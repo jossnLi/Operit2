@@ -8,8 +8,17 @@ import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../common/components/M3LoadingIndicator.dart';
-import '../../../theme/OperitGlassSurface.dart';
-import '../components/SettingsControlStyles.dart';
+import 'package:operit_ui/operit_ui.dart'
+    show
+        OperitChainStep,
+        OperitInfoRow,
+        OperitOptionRow,
+        OperitPalette,
+        OperitRadii,
+        OperitSectionCard,
+        OperitSpacing,
+        OperitStatusChip,
+        OperitTone;
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 
@@ -152,35 +161,58 @@ class _ToolSettingsPanelState extends State<ToolSettingsPanel>
         if (data == null) {
           return const M3LoadingPane();
         }
+        final mode = _modeFor(data.permissionMode);
+        final granted = data.hostRequirements
+            .where((requirement) => requirement.status == 'Satisfied')
+            .length;
+        final total = data.hostRequirements.length;
         return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
           children: <Widget>[
-            _SectionCard(
+            _PermissionHero(
+              mode: mode,
+              index: _PermissionMode.values.indexWhere(
+                (item) => item.permissionMode == data.permissionMode,
+              ),
+              modeCount: _PermissionMode.values.length,
+              risk: _riskOf(data.permissionMode),
+            ),
+            const SizedBox(height: OperitSpacing.sm + 2),
+            OperitSectionCard(
               title: l10n.settingsToolsPermissionMode,
+              icon: OperitIcons.admin_panel_settings_outlined,
+              meta: '决定 AI 在当前工作区能做什么',
               children: <Widget>[
                 _PermissionModeSelector(
                   selectedMode: data.permissionMode,
                   onSelected: _setPermissionMode,
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  _modeFor(data.permissionMode).description,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 2),
                 Text(
                   _permissionHint(data.permissionMode),
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    height: 1.45,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    height: 1.5,
+                    fontSize: 11,
+                    color: OperitPalette.of(context).ink3,
                   ),
                 ),
               ],
             ),
-            _SectionCard(
+            const SizedBox(height: OperitSpacing.sm + 2),
+            OperitSectionCard(
               title: '系统授权',
+              icon: OperitIcons.key_outlined,
+              tone: OperitTone.ok,
+              meta: total == 0 ? '当前设备没有需要处理的授权项' : '已授予 $granted / $total',
+              trailing: total == 0
+                  ? null
+                  : OperitStatusChip(
+                      label: granted == total ? '全部就绪' : '待处理 ${total - granted}',
+                      tone: granted == total
+                          ? OperitTone.ok
+                          : OperitTone.warn,
+                      dot: true,
+                    ),
               children: <Widget>[
                 _HostAuthorizationList(
                   requirements: data.hostRequirements,
@@ -188,45 +220,33 @@ class _ToolSettingsPanelState extends State<ToolSettingsPanel>
                 ),
               ],
             ),
-            _SectionCard(
+            const SizedBox(height: OperitSpacing.sm + 2),
+            OperitSectionCard(
               title: '高级设置',
+              icon: OperitIcons.tune_outlined,
+              tone: OperitTone.neutral,
+              meta: '权限链路、超时与运行环境',
+              expandable: true,
               initiallyExpanded: false,
+              contentPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
               children: <Widget>[
                 _PermissionChain(data: data),
-                const Divider(height: 24),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  visualDensity: VisualDensity.compact,
-                  leading: const Icon(OperitIcons.timer_outlined),
-                  title: Text(l10n.settingsToolsMcpStartupTimeout),
-                  subtitle: Text(
-                    l10n.settingsToolsMcpDescription(
-                      data.mcpStartupTimeoutSeconds,
-                    ),
+                const SizedBox(height: 10),
+                _TimeoutRow(
+                  title: l10n.settingsToolsMcpStartupTimeout,
+                  subtitle: l10n.settingsToolsMcpDescription(
+                    data.mcpStartupTimeoutSeconds,
                   ),
-                  trailing: TextButton(
-                    onPressed: () => _editMcpStartupTimeout(data),
-                    child: Text(l10n.edit),
-                  ),
+                  onEdit: () => _editMcpStartupTimeout(data),
                 ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  visualDensity: VisualDensity.compact,
-                  leading: const Icon(OperitIcons.timer_outlined),
-                  title: Text(l10n.settingsToolsToolPkgPreHookTimeout),
-                  subtitle: Text(
-                    l10n.settingsToolsToolPkgPreHookDescription(
-                      data.toolPkgPreHookTimeoutSeconds,
-                    ),
+                _TimeoutRow(
+                  title: l10n.settingsToolsToolPkgPreHookTimeout,
+                  subtitle: l10n.settingsToolsToolPkgPreHookDescription(
+                    data.toolPkgPreHookTimeoutSeconds,
                   ),
-                  trailing: TextButton(
-                    onPressed: () => _editToolPkgPreHookTimeout(data),
-                    child: Text(l10n.edit),
-                  ),
+                  onEdit: () => _editToolPkgPreHookTimeout(data),
                 ),
-                const Divider(height: 24),
+                const SizedBox(height: 6),
                 _AdvancedHostSummary(host: data.host),
               ],
             ),
@@ -269,8 +289,36 @@ enum _PermissionMode {
       _PermissionMode.full => '完整权限',
     };
   }
+
+  IconData get icon {
+    return switch (this) {
+      _PermissionMode.readOnly => OperitIcons.visibility_outlined,
+      _PermissionMode.workspaceWrite => OperitIcons.folder_outlined,
+      _PermissionMode.full => OperitIcons.bolt_outlined,
+    };
+  }
 }
 
+/// Maps the stored tier onto the tone used by chips and icon blocks.
+OperitTone _riskOf(core_proxy.AiPermissionMode mode) {
+  return switch (mode) {
+    core_proxy.AiPermissionMode.readOnly => OperitTone.ok,
+    core_proxy.AiPermissionMode.workspaceWrite => OperitTone.accent,
+    core_proxy.AiPermissionMode.full => OperitTone.warn,
+  };
+}
+
+String _riskLabel(OperitTone tone) {
+  return switch (tone) {
+    OperitTone.ok => '最安全',
+    OperitTone.warn => '影响范围大',
+    OperitTone.bad => '高风险',
+    OperitTone.accent => '推荐',
+    OperitTone.neutral => '常规',
+  };
+}
+
+/// Picks the AI permission tier as three full-width option rows.
 class _PermissionModeSelector extends StatelessWidget {
   const _PermissionModeSelector({
     required this.selectedMode,
@@ -282,89 +330,182 @@ class _PermissionModeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (final mode in _PermissionMode.values)
+          OperitOptionRow(
+            title: mode.label,
+            description: _modeFor(mode.permissionMode).description,
+            icon: mode.icon,
+            selected: selectedMode == mode.permissionMode,
+            onTap: () => onSelected(mode),
+          ),
+      ],
+    );
+  }
+}
+
+/// Header card: the current tier, its promise and how risky it is.
+class _PermissionHero extends StatelessWidget {
+  const _PermissionHero({
+    required this.mode,
+    required this.index,
+    required this.modeCount,
+    required this.risk,
+  });
+
+  final _ModeSummary mode;
+  final int index;
+  final int modeCount;
+  final OperitTone risk;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
     return Container(
-      height: 38,
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(11),
+        color: palette.surface,
+        borderRadius: OperitRadii.shellBorder,
+        border: Border.all(color: palette.lineSoft, width: 1),
+        boxShadow: palette.cardShadow,
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          for (final mode in _PermissionMode.values)
-            Expanded(
-              child: _ModeSegment(
-                label: mode.label,
-                selected: selectedMode == mode.permissionMode,
-                onTap: () => onSelected(mode),
+          Row(
+            children: <Widget>[
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: palette.toneSurface(risk),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  OperitIcons.security_outlined,
+                  size: 18,
+                  color: palette.tone(risk),
+                ),
               ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      mode.label,
+                      style: textTheme.titleMedium?.copyWith(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: palette.ink,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '第 ${index + 1} / $modeCount 档 · 随时可调整',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        height: 1.3,
+                        color: palette.ink3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              OperitStatusChip(
+                label: _riskLabel(risk),
+                tone: risk,
+                icon: risk == OperitTone.bad
+                    ? OperitIcons.error_rounded
+                    : risk == OperitTone.warn
+                    ? OperitIcons.warning_amber_rounded
+                    : OperitIcons.check_circle_rounded,
+              ),
+            ],
+          ),
+          const SizedBox(height: 11),
+          Text(
+            mode.description,
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.55,
+              color: palette.ink2,
             ),
+          ),
         ],
       ),
     );
   }
 }
 
-class _ModeSegment extends StatelessWidget {
-  const _ModeSegment({
-    required this.label,
-    required this.selected,
-    required this.onTap,
+/// One editable timeout row inside the advanced card.
+class _TimeoutRow extends StatelessWidget {
+  const _TimeoutRow({
+    required this.title,
+    required this.subtitle,
+    required this.onEdit,
   });
 
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
+  final String title;
+  final String subtitle;
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        curve: Curves.easeOut,
-        decoration: BoxDecoration(
-          color: !selected
-              ? Colors.transparent
-              : isDark
-              ? colorScheme.surfaceContainerHigh
-              : colorScheme.surface,
-          borderRadius: BorderRadius.circular(9),
-          boxShadow: selected && !isDark
-              ? <BoxShadow>[
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.06),
-                    blurRadius: 4,
-                    offset: const Offset(0, 1),
+    final palette = OperitPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        children: <Widget>[
+          Icon(OperitIcons.timer_outlined, size: 16, color: palette.ink2),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  title,
+                  style: textTheme.bodyMedium?.copyWith(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                    color: palette.ink,
+                    height: 1.3,
                   ),
-                ]
-              : null,
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(9),
-            onTap: onTap,
-            child: Center(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: selected
-                      ? colorScheme.onSurface
-                      : colorScheme.onSurfaceVariant,
                 ),
-              ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    height: 1.4,
+                    color: palette.ink3,
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
+          const SizedBox(width: 8),
+          TextButton(
+            onPressed: onEdit,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 32),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              visualDensity: VisualDensity.compact,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              foregroundColor: palette.accent,
+            ),
+            child: const Text('修改', style: TextStyle(fontSize: 12)),
+          ),
+        ],
       ),
     );
   }
@@ -381,8 +522,24 @@ class _HostAuthorizationList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
     if (requirements.isEmpty) {
-      return const Text('当前设备没有需要用户处理的授权项。');
+      return Row(
+        children: <Widget>[
+          Icon(
+            OperitIcons.check_circle_rounded,
+            size: 16,
+            color: palette.ok,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '当前设备没有需要用户处理的授权项。',
+              style: TextStyle(fontSize: 12, height: 1.4, color: palette.ink2),
+            ),
+          ),
+        ],
+      );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -408,63 +565,96 @@ class _HostAuthorizationTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+    final tone = _statusTone(requirement.status);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+      decoration: BoxDecoration(
+        color: palette.surfaceAlt.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(OperitRadii.control),
+        border: Border.all(color: palette.lineSoft, width: 1),
+      ),
       child: Row(
         children: <Widget>[
-          Icon(
-            _statusIcon(requirement.status),
-            color: _statusColor(requirement.status, colorScheme),
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: palette.toneSurface(tone),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(
+              _statusIcon(requirement.status),
+              size: 15,
+              color: palette.tone(tone),
+            ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    Expanded(
+                    Flexible(
                       child: Text(
                         requirement.title,
-                        style: textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodyMedium?.copyWith(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: palette.ink,
+                          height: 1.3,
                         ),
                       ),
                     ),
                     if (!requirement.isRequired) ...<Widget>[
-                      const SizedBox(width: 8),
-                      Text(
-                        '可选',
-                        style: textTheme.labelMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
+                      const SizedBox(width: 6),
+                      OperitStatusChip(label: '可选', tone: OperitTone.neutral),
                     ],
                   ],
                 ),
                 const SizedBox(height: 2),
                 Text(
                   requirement.description,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _statusLabel(requirement.status),
-                  style: textTheme.labelMedium?.copyWith(
-                    color: _statusColor(requirement.status, colorScheme),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    height: 1.4,
+                    color: palette.ink3,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          FilledButton.tonal(
-            onPressed: requirement.canRequest ? onRequest : null,
-            child: Text(_actionLabel(requirement)),
+          const SizedBox(width: 8),
+          SizedBox(
+            height: 30,
+            child: requirement.status == 'Satisfied'
+                ? OperitStatusChip(
+                    label: _statusLabel(requirement.status),
+                    tone: OperitTone.ok,
+                    icon: OperitIcons.check_rounded,
+                  )
+                : FilledButton.tonal(
+                    onPressed: requirement.canRequest ? onRequest : null,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 30),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      visualDensity: VisualDensity.compact,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      textStyle: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    child: Text(_actionLabel(requirement)),
+                  ),
           ),
         ],
       ),
@@ -542,28 +732,44 @@ class _PermissionChain extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mode = _modeFor(data.permissionMode);
+    final palette = OperitPalette.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        _ChainStep(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(
+            '权限链路 · 自上而下逐层收紧',
+            style: TextStyle(
+              fontSize: 10.5,
+              height: 1.3,
+              color: palette.ink3,
+            ),
+          ),
+        ),
+        OperitChainStep(
           index: '0',
           title: '应用运行隔离',
           value: _hostIsolationDescription(data.host),
+          tone: OperitTone.ok,
         ),
-        _ChainStep(
+        OperitChainStep(
           index: '1',
           title: '系统授权',
           value: '${data.host.displayName} / ${data.host.platform}',
         ),
-        _ChainStep(
+        OperitChainStep(
           index: '2',
           title: 'AI 能力限制',
           value: '${mode.label}：${mode.description}',
+          tone: _riskOf(data.permissionMode),
         ),
-        const _ChainStep(
+        const OperitChainStep(
           index: '3',
           title: '工具调用确认',
           value: '按 AI 直接调用的工具执行审批。',
+          tone: OperitTone.neutral,
+          isLast: true,
         ),
       ],
     );
@@ -577,19 +783,31 @@ class _AdvancedHostSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        _InfoRow(label: '当前运行环境', value: host.displayName),
-        _InfoRow(label: '平台', value: '${host.platform}'),
-        _InfoRow(label: '外层隔离', value: _hostIsolationDescription(host)),
-        _InfoRow(label: '文件能力', value: host.fileSystemHost ? '已注册' : '未注册'),
-        _InfoRow(label: '终端能力', value: host.terminalHost ? '已注册' : '未注册'),
-        _InfoRow(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Text(
+            '运行环境',
+            style: TextStyle(
+              fontSize: 10.5,
+              height: 1.3,
+              color: palette.ink3,
+            ),
+          ),
+        ),
+        OperitInfoRow(label: '当前运行环境', value: host.displayName),
+        OperitInfoRow(label: '平台', value: '${host.platform}'),
+        OperitInfoRow(label: '外层隔离', value: _hostIsolationDescription(host)),
+        OperitInfoRow(label: '文件能力', value: host.fileSystemHost ? '已注册' : '未注册'),
+        OperitInfoRow(label: '终端能力', value: host.terminalHost ? '已注册' : '未注册'),
+        OperitInfoRow(
           label: '授权项',
           value: '${host.onboardingRequirements.length} 项',
         ),
-        _InfoRow(
+        OperitInfoRow(
           label: '结构化能力',
           value: '${host.structuredCapabilities.length} 项',
         ),
@@ -598,87 +816,6 @@ class _AdvancedHostSummary extends StatelessWidget {
   }
 }
 
-class _ChainStep extends StatelessWidget {
-  const _ChainStep({
-    required this.index,
-    required this.title,
-    required this.value,
-  });
-
-  final String index;
-  final String title;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          CircleAvatar(
-            radius: 13,
-            backgroundColor: colorScheme.primaryContainer,
-            child: Text(index, style: textTheme.labelMedium),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  title,
-                  style: textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  value,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        children: <Widget>[
-          SizedBox(
-            width: 96,
-            child: Text(
-              label,
-              style: textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          Expanded(child: Text(value, style: textTheme.bodyMedium)),
-        ],
-      ),
-    );
-  }
-}
 
 class _HostAuthorizationBridge {
   static const MethodChannel _channel = MethodChannel('operit/runtime');
@@ -739,12 +876,12 @@ IconData _statusIcon(String status) {
   };
 }
 
-Color _statusColor(String status, ColorScheme colorScheme) {
+OperitTone _statusTone(String status) {
   return switch (status) {
-    'Satisfied' => colorScheme.primary,
-    'Missing' => colorScheme.error,
-    'Unavailable' => colorScheme.tertiary,
-    _ => colorScheme.onSurfaceVariant,
+    'Satisfied' => OperitTone.ok,
+    'Missing' => OperitTone.bad,
+    'Unavailable' => OperitTone.warn,
+    _ => OperitTone.neutral,
   };
 }
 
@@ -871,44 +1008,3 @@ class _NumberInputDialogState extends State<_NumberInputDialog> {
   }
 }
 
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({
-    required this.title,
-    required this.children,
-    this.initiallyExpanded = true,
-  });
-
-  final String title;
-  final List<Widget> children;
-  final bool initiallyExpanded;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(16);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: OperitGlassSurface(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.36),
-        borderRadius: radius,
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.25),
-          width: 0.8,
-        ),
-        material: true,
-        child: ExpansionTile(
-          initiallyExpanded: initiallyExpanded,
-          tilePadding: const EdgeInsets.symmetric(horizontal: 14),
-          childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-          shape: RoundedRectangleBorder(borderRadius: radius),
-          collapsedShape: RoundedRectangleBorder(borderRadius: radius),
-          title: Text(
-            title,
-            style: SettingsControlStyles.sectionTitleTextStyle(context),
-          ),
-          children: children,
-        ),
-      ),
-    );
-  }
-}

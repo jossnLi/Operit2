@@ -1,6 +1,7 @@
 // ignore_for_file: file_names
 
 import 'package:flutter/material.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 import '../../../../../data/preferences/UserPreferencesManager.dart';
 import '../../../../common/markdown/StreamMarkdownRenderer.dart';
@@ -133,20 +134,24 @@ ChatMessageThemeColors resolveChatMessageThemeColors(
   ThemePreferenceSnapshot snapshot,
   ColorScheme colorScheme,
 ) {
+  // Defaults follow the refined transcript: the reader's own turns get a very
+  // light accent wash, assistant turns a neutral low surface. Both are derived
+  // from the active scheme, so a custom seed or palette keeps working and the
+  // dark theme flips without a second table.
+  final palette = OperitPalette.fromScheme(colorScheme);
   return (
     userMessageColor:
         _optionalColor(snapshot.bubbleUserBubbleColor) ??
-        colorScheme.primaryContainer,
+        Color.alphaBlend(
+          palette.accent.withValues(alpha: palette.isDark ? 0.16 : 0.10),
+          palette.surface,
+        ),
     aiMessageColor:
-        _optionalColor(snapshot.bubbleAiBubbleColor) ??
-        colorScheme.surfaceContainerHighest,
-    userTextColor:
-        _optionalColor(snapshot.bubbleUserTextColor) ??
-        colorScheme.onPrimaryContainer,
-    aiTextColor:
-        _optionalColor(snapshot.bubbleAiTextColor) ?? colorScheme.onSurface,
-    systemMessageColor: colorScheme.surfaceContainerHighest,
-    systemTextColor: colorScheme.onSurfaceVariant,
+        _optionalColor(snapshot.bubbleAiBubbleColor) ?? palette.surfaceAlt,
+    userTextColor: _optionalColor(snapshot.bubbleUserTextColor) ?? palette.ink,
+    aiTextColor: _optionalColor(snapshot.bubbleAiTextColor) ?? palette.ink,
+    systemMessageColor: palette.surfaceAlt,
+    systemTextColor: palette.ink3,
   );
 }
 

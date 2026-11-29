@@ -15,6 +15,7 @@ class AgentInputSurface extends StatelessWidget {
     required this.width,
     required this.margin,
     required this.transparentSurface,
+    this.paintShadows = true,
     this.imageStyle,
   });
 
@@ -26,6 +27,10 @@ class AgentInputSurface extends StatelessWidget {
   final double width;
   final EdgeInsetsGeometry margin;
   final bool transparentSurface;
+
+  /// Whether this surface paints its own drop shadow. The composer frame does
+  /// when it owns the container, so the surface stays paint-only in that case.
+  final bool paintShadows;
   final BubbleImageStyle? imageStyle;
 
   /// Retains the input surface paint while keyboard motion changes its position.
@@ -48,7 +53,7 @@ class AgentInputSurface extends StatelessWidget {
                   decoration: ShapeDecoration(
                     color: effectiveColor,
                     shape: shape,
-                    shadows: (transparentSurface || useImage)
+                    shadows: (transparentSurface || useImage || !paintShadows)
                         ? const <BoxShadow>[]
                         : <BoxShadow>[
                             BoxShadow(
@@ -118,6 +123,7 @@ class ClassicInputSurface extends StatelessWidget {
     required this.width,
     required this.margin,
     required this.child,
+    this.paintShadows = true,
     this.imageStyle,
   });
 
@@ -129,6 +135,9 @@ class ClassicInputSurface extends StatelessWidget {
   final double width;
   final EdgeInsetsGeometry margin;
   final Widget child;
+
+  /// Whether this surface paints its own drop shadow.
+  final bool paintShadows;
   final BubbleImageStyle? imageStyle;
 
   /// Builds the classic input surface with opaque, nine-slice or glass styling.
@@ -150,7 +159,7 @@ class ClassicInputSurface extends StatelessWidget {
                 decoration: ShapeDecoration(
                   color: effectiveColor,
                   shape: shape,
-                  shadows: (transparentSurface || useImage)
+                  shadows: (transparentSurface || useImage || !paintShadows)
                       ? const <BoxShadow>[]
                       : <BoxShadow>[
                           BoxShadow(

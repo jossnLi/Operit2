@@ -30,6 +30,8 @@ import 'ChatMessageSlotHost.dart';
 import 'TransformedChatMessage.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart'
+    show OperitPalette, OperitRadii, OperitSpacing;
 
 const Duration _navigatorHideDelay = Duration(milliseconds: 1200);
 const Duration _viewportResizeSettleDelay = Duration(milliseconds: 120);
@@ -450,7 +452,7 @@ class _ChatAreaState extends State<ChatArea>
       key: ValueKey<Key>(rowKey),
       extent: _rowExtents[_extentKeyForIndex(index)]!,
       child: Padding(
-        padding: EdgeInsets.only(bottom: index == itemCount - 1 ? 0 : 8),
+        padding: EdgeInsets.only(bottom: index == itemCount - 1 ? 0 : 10),
         child: SizeChangedLayoutNotifier(
           key: rowKey,
           child: _LiveBottomStreamSizeObserver(
@@ -1884,79 +1886,89 @@ class _EmptyChatArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final palette = OperitPalette.of(context);
     if (!showMark) {
       return const SizedBox.shrink();
     }
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Container(
-              width: 58,
-              height: 58,
+              width: 52,
+              height: 52,
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                border: Border.all(
-                  color: colorScheme.outlineVariant.withValues(alpha: 0.25),
-                  width: 0.8,
-                ),
+                color: palette.accentSoft,
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Center(
                 child: Icon(
                   OperitIcons.smart_toy_outlined,
-                  size: 26,
-                  color: colorScheme.primary,
+                  size: 24,
+                  color: palette.accent,
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             Text(
               '今天有什么我可以帮您？',
               textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: colorScheme.onSurface,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontSize: 18,
+                color: palette.ink,
                 fontWeight: FontWeight.w600,
                 letterSpacing: -0.3,
+                height: 1.3,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 5),
             Text(
               '提出问题、探讨创意或开启一段深度分析',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.75),
+                fontSize: 12,
+                color: palette.ink3,
+                height: 1.5,
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 22),
             ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                children: <Widget>[
-                  _PromptSuggestionPill(
-                    icon: OperitIcons.code_outlined,
-                    text: '编写或优化一段代码',
-                    colorScheme: colorScheme,
-                    theme: theme,
-                  ),
-                  const SizedBox(height: 8),
-                  _PromptSuggestionPill(
-                    icon: Icons.lightbulb_outline_rounded,
-                    text: '头脑风暴并探索方案创意',
-                    colorScheme: colorScheme,
-                    theme: theme,
-                  ),
-                  const SizedBox(height: 8),
-                  _PromptSuggestionPill(
-                    icon: OperitIcons.article_outlined,
-                    text: '总结分析文档或提炼核心要点',
-                    colorScheme: colorScheme,
-                    theme: theme,
-                  ),
-                ],
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final gap = OperitSpacing.sm;
+                  final cardWidth = constraints.maxWidth >= 340
+                      ? (constraints.maxWidth - gap) / 2
+                      : constraints.maxWidth;
+                  return Wrap(
+                    spacing: gap,
+                    runSpacing: gap,
+                    children: <Widget>[
+                      _EntryCard(
+                        width: cardWidth,
+                        icon: OperitIcons.code_outlined,
+                        text: '编写或优化代码',
+                      ),
+                      _EntryCard(
+                        width: cardWidth,
+                        icon: Icons.lightbulb_outline_rounded,
+                        text: '头脑风暴创意',
+                      ),
+                      _EntryCard(
+                        width: cardWidth,
+                        icon: OperitIcons.article_outlined,
+                        text: '总结文档要点',
+                      ),
+                      _EntryCard(
+                        width: cardWidth,
+                        icon: OperitIcons.auto_awesome_rounded,
+                        text: '深度分析问题',
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ],
@@ -1966,53 +1978,65 @@ class _EmptyChatArea extends StatelessWidget {
   }
 }
 
-class _PromptSuggestionPill extends StatelessWidget {
-  const _PromptSuggestionPill({
+/// Entry card on the empty transcript: icon block, one-line label, chevron.
+class _EntryCard extends StatelessWidget {
+  const _EntryCard({
+    required this.width,
     required this.icon,
     required this.text,
-    required this.colorScheme,
-    required this.theme,
   });
 
+  final double width;
   final IconData icon;
   final String text;
-  final ColorScheme colorScheme;
-  final ThemeData theme;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.22),
-          width: 0.8,
+    final palette = OperitPalette.of(context);
+    return SizedBox(
+      width: width,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(10, 10, 8, 10),
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: OperitRadii.surfaceBorder,
+          border: Border.all(color: palette.lineSoft, width: 1),
+          boxShadow: palette.cardShadow,
         ),
-      ),
-      child: Row(
-        children: <Widget>[
-          Icon(
-            icon,
-            size: 16,
-            color: colorScheme.primary.withValues(alpha: 0.85),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w400,
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                color: palette.accentSoft,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(icon, size: 15, color: palette.accent),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.3,
+                  fontWeight: FontWeight.w500,
+                  color: palette.ink,
+                ),
               ),
             ),
-          ),
-        ],
+            Icon(
+              OperitIcons.chevron_right_rounded,
+              size: 14,
+              color: palette.ink3,
+            ),
+          ],
+        ),
       ),
     );
   }
 }
+

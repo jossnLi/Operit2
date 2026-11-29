@@ -7,6 +7,7 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../viewmodel/ChatViewModel.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitRadii;
 import 'tool_permission_risk.dart';
 
 /// Inline approval surface for one pending tool call.
@@ -114,13 +115,20 @@ class _ChatToolPermissionPanelState extends State<ChatToolPermissionPanel> {
       container: true,
       label: '工具权限请求：${assessment.actionLabel}，${assessment.riskLabel}，需要你确认',
       child: Container(
-        margin: const EdgeInsets.fromLTRB(0, 6, 0, 8),
+        margin: const EdgeInsets.fromLTRB(0, 6, 0, 10),
         decoration: BoxDecoration(
           color: surface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: OperitRadii.surfaceBorder,
           border: Border.all(
-            color: accent.withValues(alpha: isDark ? 0.42 : 0.30),
+            color: accent.withValues(alpha: isDark ? 0.38 : 0.26),
           ),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.03),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -128,20 +136,47 @@ class _ChatToolPermissionPanelState extends State<ChatToolPermissionPanel> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 11, 12, 0),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
               child: Row(
                 children: <Widget>[
-                  Icon(assessment.icon, size: 18, color: accent),
-                  const SizedBox(width: 7),
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: isDark ? 0.16 : 0.10),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(assessment.icon, size: 15, color: accent),
+                  ),
+                  const SizedBox(width: 9),
                   Expanded(
-                    child: Text(
-                      '${l10n.toolApprovalTitle} · ${assessment.actionLabel}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: accent,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(
+                          '${l10n.toolApprovalTitle} · ${assessment.actionLabel}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontSize: 13.5,
+                            color: colorScheme.onSurface,
+                            fontWeight: FontWeight.w600,
+                            height: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '需要你确认后才继续执行',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10,
+                            height: 1.2,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -521,7 +556,7 @@ class _PermissionButton extends StatelessWidget {
       return FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 38),
+          minimumSize: const Size(0, 40),
           padding: const EdgeInsets.symmetric(horizontal: 8),
           shape: shape,
           visualDensity: VisualDensity.compact,
@@ -534,7 +569,7 @@ class _PermissionButton extends StatelessWidget {
     return OutlinedButton(
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(0, 38),
+        minimumSize: const Size(0, 40),
         padding: const EdgeInsets.symmetric(horizontal: 8),
         shape: shape,
         foregroundColor: foreground ?? colorScheme.onSurface,

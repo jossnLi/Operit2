@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../assets/theme_asset_resolver.dart';
+import 'operit_design.dart';
 
 import '../icons/operit_icons.dart';
 class ThemeComposerHorizontalVisibility extends StatelessWidget {
@@ -77,12 +78,8 @@ class ThemeClassicComposerTextEditor extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final inputBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(
-        color: scheme.outline.withValues(alpha: hasDraftText ? 0.68 : 0.42),
-      ),
-    );
+    // The composer frame owns the outline and the fill, so the field itself
+    // stays borderless: one container, two layers, no nested boxy outline.
     return Stack(
       children: <Widget>[
         TextField(
@@ -94,29 +91,30 @@ class ThemeClassicComposerTextEditor extends StatelessWidget {
           readOnly: readOnly,
           textInputAction: TextInputAction.newline,
           contentInsertionConfiguration: contentInsertionConfiguration,
-          style: theme.textTheme.bodyMedium?.copyWith(height: 20 / 14),
+          cursorColor: scheme.primary,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            height: 1.42,
+            color: scheme.onSurface,
+          ),
           decoration: InputDecoration(
             hintText: hintText,
             hintStyle: theme.textTheme.bodyMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
+              height: 1.42,
+              color: scheme.onSurfaceVariant.withValues(alpha: 0.72),
             ),
-            filled: !transparentSurface,
-            fillColor: transparentSurface
-                ? Colors.transparent
-                : scheme.surface.withValues(alpha: 0.84),
-            border: inputBorder,
-            enabledBorder: inputBorder,
-            focusedBorder: inputBorder.copyWith(
-              borderSide: BorderSide(color: scheme.primary, width: 1.2),
-            ),
-            contentPadding: const EdgeInsets.fromLTRB(14, 9, 44, 9),
+            filled: false,
+            isDense: true,
+            border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            contentPadding: const EdgeInsets.fromLTRB(0, 7, 34, 6),
             prefixIconConstraints: const BoxConstraints(
               minWidth: 0,
-              minHeight: 34,
+              minHeight: 30,
             ),
             prefixIcon: ThemeComposerHorizontalVisibility(
-              width: 34,
-              height: 34,
+              width: 32,
+              height: 30,
               visible: !inputExpanded,
               alignment: AlignmentDirectional.centerStart,
               child: settings,
@@ -125,14 +123,14 @@ class ThemeClassicComposerTextEditor extends StatelessWidget {
           onSubmitted: onSubmitted,
         ),
         PositionedDirectional(
-          top: 0,
-          end: 4,
+          top: 2,
+          end: 0,
           child: ThemeComposerIconTarget(
             icon: inputExpanded ? OperitIcons.fullscreen_exit_rounded : OperitIcons.fullscreen_rounded,
-            color: scheme.onSurfaceVariant,
+            color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
             onTap: onToggleExpansion,
-            size: 18,
-            targetSize: 34,
+            size: 16,
+            targetSize: 30,
             tooltip: inputExpanded ? collapseTooltip : expandTooltip,
           ),
         ),
@@ -156,34 +154,45 @@ class ThemeClassicComposerBody extends StatelessWidget {
   final Widget attachment;
   final Widget action;
   final double actionWidth;
+
   @override
-  Widget build(BuildContext context) => AnimatedSize(
-    duration: const Duration(milliseconds: 340),
-    reverseDuration: const Duration(milliseconds: 300),
-    curve: Curves.easeInOutCubicEmphasized,
-    alignment: Alignment.bottomCenter,
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: <Widget>[
-        Expanded(child: editor),
-        ThemeComposerHorizontalVisibility(
-          width: 50 + actionWidth,
-          height: 36,
-          visible: !inputExpanded,
-          alignment: AlignmentDirectional.centerEnd,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              const SizedBox(width: 8),
-              attachment,
-              const SizedBox(width: 8),
-              action,
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 340),
+      reverseDuration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOutCubicEmphasized,
+      alignment: Alignment.bottomCenter,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          // Layer one: the writing surface, exactly as wide as the card.
+          editor,
+          if (!inputExpanded) ...<Widget>[
+            const SizedBox(height: 4),
+            // Layer two: capability bar. Icons only, so labels never wrap
+            // once the composer is narrow.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                attachment,
+                const SizedBox(width: 2),
+                Container(
+                  width: 1,
+                  height: 16,
+                  margin: const EdgeInsets.symmetric(horizontal: 6),
+                  color: palette.lineSoft,
+                ),
+                const Spacer(),
+                action,
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 /// Shared model identity using the active font's actual x-height and cap height.
@@ -383,17 +392,21 @@ class ThemeComposerModelSelector extends StatelessWidget {
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(20);
+    final palette = OperitPalette.of(context);
+    final radius = BorderRadius.circular(OperitRadii.pill);
     return Container(
       decoration: BoxDecoration(
         color: expanded
-            ? scheme.surfaceContainerHighest
-            : scheme.surfaceContainerHigh.withValues(alpha: 0.45),
+            ? palette.accentSoft
+            : palette.surfaceAlt.withValues(
+                alpha: palette.isDark ? 0.72 : 0.86,
+              ),
         borderRadius: radius,
         border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.25),
-          width: 0.8,
+          color: expanded
+              ? palette.accent.withValues(alpha: 0.35)
+              : palette.lineSoft,
+          width: 1,
         ),
       ),
       child: Material(
@@ -405,11 +418,11 @@ class ThemeComposerModelSelector extends StatelessWidget {
           splashFactory: NoSplash.splashFactory,
           overlayColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.pressed)) {
-              return scheme.onSurface.withValues(alpha: 0.12);
+              return palette.ink.withValues(alpha: 0.10);
             }
             if (states.contains(WidgetState.hovered) ||
                 states.contains(WidgetState.focused)) {
-              return scheme.onSurface.withValues(alpha: 0.08);
+              return palette.ink.withValues(alpha: 0.05);
             }
             return Colors.transparent;
           }),
@@ -417,7 +430,7 @@ class ThemeComposerModelSelector extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 220),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               child: identity,
             ),
           ),
@@ -446,25 +459,21 @@ class ThemeAgentComposerBody extends StatelessWidget {
   final List<Widget> attachments;
   @override
   Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     mainAxisSize: MainAxisSize.min,
     children: <Widget>[
       ...attachments,
       editor,
-      const SizedBox(height: 6),
+      const SizedBox(height: 4),
       Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
           attachment,
-          const SizedBox(width: 8),
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: modelSelector,
-            ),
-          ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 4),
           settings,
-          const SizedBox(width: 8),
+          const Spacer(),
+          modelSelector,
+          const SizedBox(width: 6),
           action,
         ],
       ),
@@ -584,26 +593,44 @@ class ThemeComposerIconTarget extends StatelessWidget {
     final effectiveTargetSize = visualSize > targetSize
         ? visualSize
         : targetSize;
+    final palette = OperitPalette.of(context);
+    final radius = BorderRadius.circular(10);
     return Tooltip(
       message: tooltip,
-      child: InkResponse(
-        onTap: onTap,
-        radius: effectiveTargetSize / 2,
-        child: SizedBox(
-          width: effectiveTargetSize,
-          height: effectiveTargetSize,
-          child: Center(
-            child: hasImage
-                ? SizedBox(
-                    width: visualSize,
-                    height: visualSize,
-                    child: ResolvedThemeImage(
-                      resolver: ThemeAssetScope.of(context),
-                      reference: imageAsset!,
-                      fit: BoxFit.contain,
-                    ),
-                  )
-                : Icon(icon, size: size, color: color),
+      waitDuration: const Duration(milliseconds: 600),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onTap,
+          splashFactory: NoSplash.splashFactory,
+          overlayColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.pressed)) {
+              return palette.ink.withValues(alpha: 0.10);
+            }
+            if (states.contains(WidgetState.hovered) ||
+                states.contains(WidgetState.focused)) {
+              return palette.ink.withValues(alpha: 0.05);
+            }
+            return Colors.transparent;
+          }),
+          child: SizedBox(
+            width: effectiveTargetSize,
+            height: effectiveTargetSize,
+            child: Center(
+              child: hasImage
+                  ? SizedBox(
+                      width: visualSize,
+                      height: visualSize,
+                      child: ResolvedThemeImage(
+                        resolver: ThemeAssetScope.of(context),
+                        reference: imageAsset!,
+                        fit: BoxFit.contain,
+                      ),
+                    )
+                  : Icon(icon, size: size, color: color),
+            ),
           ),
         ),
       ),

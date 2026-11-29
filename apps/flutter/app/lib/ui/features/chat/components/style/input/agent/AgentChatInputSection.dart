@@ -647,6 +647,7 @@ class _AgentChatInputSectionState extends State<AgentChatInputSection>
                 child: ThemeComposerCard(
                   inputStyle: ThemePreferenceDefaults.INPUT_STYLE_AGENT,
                   floating: themePreferenceSnapshot.chatInputFloating,
+                  focusNode: widget.focusNode,
                   transparentSurface:
                       themePreferenceSnapshot.transparentSurfaceEnabled,
                   backgroundColor:

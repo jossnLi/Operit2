@@ -433,6 +433,7 @@ class _ClassicChatInputSectionState extends State<ClassicChatInputSection>
                 child: ThemeComposerCard(
                   inputStyle: ThemePreferenceDefaults.INPUT_STYLE_CLASSIC,
                   floating: snapshot.chatInputFloating,
+                  focusNode: widget.focusNode,
                   transparentSurface: snapshot.transparentSurfaceEnabled,
                   backgroundColor: snapshot.inputBackgroundColor != null
                       ? Color(snapshot.inputBackgroundColor!)

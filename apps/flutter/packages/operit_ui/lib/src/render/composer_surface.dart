@@ -4,6 +4,7 @@ import '../model/theme_preference_defaults.dart';
 import '../model/theme_preference_snapshot.dart';
 import 'bubble_surface.dart';
 import 'chat_input_surface.dart';
+import 'operit_design.dart';
 
 const double themeChatContentMaxWidth = 700;
 const double themeChatWideContentMaxWidth = 1040;
@@ -29,6 +30,130 @@ BubbleImageStyle? buildThemeInputImageStyle(ThemePreferenceSnapshot snapshot) {
   );
 }
 
+/// Paints the single composer container and reacts to editor focus.
+///
+/// One container holds both layers of the composer, so the outline, the
+/// fill and the halo always describe the same rectangle. Focus only brightens
+/// the border and adds a 20px accent halo; geometry never changes, which
+/// keeps the keyboard-adjacent layout from re-flowing while typing.
+class _ComposerFrame extends StatefulWidget {
+  const _ComposerFrame({
+    required this.focusNode,
+    required this.borderRadius,
+    required this.floating,
+    required this.color,
+    required this.transparentSurface,
+    required this.shape,
+    required this.child,
+  });
+
+  final FocusNode? focusNode;
+  final BorderRadius borderRadius;
+  final bool floating;
+  final Color? color;
+  final bool transparentSurface;
+  final ShapeBorder shape;
+  final Widget child;
+
+  @override
+  State<_ComposerFrame> createState() => _ComposerFrameState();
+}
+
+class _ComposerFrameState extends State<_ComposerFrame> {
+  bool _focused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _bind(widget.focusNode);
+  }
+
+  @override
+  void didUpdateWidget(covariant _ComposerFrame oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode != widget.focusNode) {
+      _unbind(oldWidget.focusNode);
+      _bind(widget.focusNode);
+    }
+  }
+
+  @override
+  void dispose() {
+    _unbind(widget.focusNode);
+    super.dispose();
+  }
+
+  void _bind(FocusNode? node) {
+    if (node == null) {
+      return;
+    }
+    _focused = node.hasFocus;
+    node.addListener(_handleFocusChange);
+  }
+
+  void _unbind(FocusNode? node) {
+    node?.removeListener(_handleFocusChange);
+  }
+
+  void _handleFocusChange() {
+    final next = widget.focusNode?.hasFocus ?? false;
+    if (next == _focused || !mounted) {
+      return;
+    }
+    setState(() => _focused = next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.transparentSurface) {
+      return widget.child;
+    }
+    final palette = OperitPalette.of(context);
+    final fill = widget.color ?? palette.surface;
+    final borderColor = _focused
+        ? palette.accent.withValues(alpha: 0.55)
+        : palette.line.withValues(alpha: widget.floating ? 0.52 : 0.34);
+    final borderSide = BorderSide(
+      color: borderColor,
+      width: _focused ? 1.2 : 1,
+    );
+    final surface = AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: widget.borderRadius,
+        border: widget.floating
+            ? Border.fromBorderSide(borderSide)
+            : Border(top: borderSide),
+      ),
+      child: widget.child,
+    );
+    final framed = ClipPath(
+      clipper: ShapeBorderClipper(shape: widget.shape),
+      child: surface,
+    );
+    if (!widget.floating) {
+      return framed;
+    }
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: widget.borderRadius,
+        boxShadow: <BoxShadow>[
+          if (_focused)
+            BoxShadow(
+              color: palette.accent.withValues(alpha: 0.15),
+              blurRadius: 18,
+              spreadRadius: 1,
+            ),
+          ...palette.cardShadow,
+        ],
+      ),
+      child: framed,
+    );
+  }
+}
+
 /// Shared input-card configuration, including the distinct Classic geometry.
 class ThemeComposerCard extends StatelessWidget {
   const ThemeComposerCard({
@@ -37,14 +162,17 @@ class ThemeComposerCard extends StatelessWidget {
     required this.floating,
     required this.transparentSurface,
     required this.child,
+    this.focusNode,
     this.backgroundColor,
     this.roundedCorners = true,
     this.imageStyle,
   });
+
   final String inputStyle;
   final bool floating;
   final bool transparentSurface;
   final Widget child;
+  final FocusNode? focusNode;
   final Color? backgroundColor;
   final bool roundedCorners;
   final BubbleImageStyle? imageStyle;
@@ -52,72 +180,83 @@ class ThemeComposerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.fromScheme(scheme);
     switch (inputStyle) {
       case ThemePreferenceDefaults.INPUT_STYLE_AGENT:
         final radius = !roundedCorners
             ? BorderRadius.zero
             : floating
-            ? BorderRadius.circular(28)
-            : const BorderRadius.vertical(top: Radius.circular(26));
-        final shape = RoundedRectangleBorder(
-          borderRadius: radius,
-          side: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.28),
-            width: 0.8,
-          ),
-        );
+            ? const BorderRadius.all(Radius.circular(26))
+            : const BorderRadius.vertical(top: Radius.circular(24));
+        final shape = RoundedRectangleBorder(borderRadius: radius);
         return AgentInputSurface(
           floating: floating,
-          color: backgroundColor ??
-              Color.alphaBlend(
-                scheme.surfaceContainerHighest.withValues(alpha: 0.40),
-                scheme.surface,
-              ),
+          color: Colors.transparent,
           shape: shape,
           borderRadius: radius,
+          paintShadows: false,
           transparentSurface: transparentSurface,
           imageStyle: imageStyle,
           width: double.infinity,
           margin: floating
               ? const EdgeInsets.fromLTRB(12, 4, 12, 10)
               : const EdgeInsets.only(top: 4),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
-            child: child,
+          child: _ComposerFrame(
+            focusNode: focusNode,
+            borderRadius: radius,
+            floating: floating,
+            color: imageStyle != null
+                ? Colors.transparent
+                : backgroundColor ??
+                      Color.alphaBlend(
+                        palette.surfaceAlt.withValues(alpha: 0.62),
+                        palette.surface,
+                      ),
+            transparentSurface: transparentSurface,
+            shape: shape,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 12, 9),
+              child: child,
+            ),
           ),
         );
       case ThemePreferenceDefaults.INPUT_STYLE_CLASSIC:
         final radius = !roundedCorners
             ? BorderRadius.zero
             : floating
-            ? BorderRadius.circular(24)
+            ? const BorderRadius.all(Radius.circular(24))
             : BorderRadius.zero;
-        final shape = RoundedRectangleBorder(
-          borderRadius: radius,
-          side: floating
-              ? BorderSide(
-                  color: scheme.outlineVariant.withValues(alpha: 0.35),
-                  width: 0.8,
-                )
-              : BorderSide.none,
-        );
+        final shape = RoundedRectangleBorder(borderRadius: radius);
         return ClassicInputSurface(
           floating: floating,
-          color: backgroundColor ?? scheme.surface,
+          color: Colors.transparent,
           shape: shape,
           borderRadius: radius,
+          paintShadows: false,
           transparentSurface: transparentSurface,
           imageStyle: imageStyle,
           width: double.infinity,
           margin: floating
-              ? const EdgeInsets.fromLTRB(8, 0, 8, 6)
+              ? const EdgeInsets.fromLTRB(10, 0, 10, 8)
               : EdgeInsets.zero,
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: floating ? 14 : 22,
-              vertical: floating ? 6 : 8,
+          child: _ComposerFrame(
+            focusNode: focusNode,
+            borderRadius: radius,
+            floating: floating,
+            color: imageStyle != null
+                ? Colors.transparent
+                : backgroundColor ?? palette.surface,
+            transparentSurface: transparentSurface,
+            shape: shape,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                floating ? 12 : 16,
+                floating ? 8 : 8,
+                floating ? 8 : 10,
+                floating ? 6 : 8,
+              ),
+              child: child,
             ),
-            child: child,
           ),
         );
       default:
