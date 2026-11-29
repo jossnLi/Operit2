@@ -24,6 +24,12 @@ abstract final class OperitRadii {
   /// Pill radius that always resolves to a full capsule.
   static const double pill = 999;
 
+  /// Segmented-control track radius, slightly softer than a button.
+  static const double segment = 12;
+
+  /// Checkbox corner radius; the small variant drops by one pixel.
+  static const double checkbox = 5;
+
   static const BorderRadius surfaceBorder = BorderRadius.all(
     Radius.circular(surface),
   );
@@ -614,6 +620,554 @@ class OperitInfoRow extends StatelessWidget {
                 color: valueColor ?? palette.ink,
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Boxed tick used wherever a state is concrete rather than tappable.
+///
+/// A granted item reads as a filled rounded square with a tick; an item that is
+/// not available stays an empty outlined square, so the two never look like the
+/// same control. Nothing here draws a bare check mark.
+class OperitCheckBox extends StatelessWidget {
+  const OperitCheckBox({
+    super.key,
+    this.checked = true,
+    this.size = 18,
+    this.color,
+    this.radius,
+  });
+
+  final bool checked;
+  final double size;
+  final Color? color;
+  final double? radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final corner = radius ?? (size >= 18 ? OperitRadii.checkbox : OperitRadii.checkbox - 1);
+    if (!checked) {
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(corner),
+          border: Border.all(
+            color: palette.line.withValues(alpha: 0.95),
+            width: 1.5,
+          ),
+        ),
+      );
+    }
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: color ?? palette.ink,
+        borderRadius: BorderRadius.circular(corner),
+      ),
+      alignment: Alignment.center,
+      child: Icon(
+        OperitIcons.check_rounded,
+        size: size * 0.62,
+        color: scheme.surface,
+      ),
+    );
+  }
+}
+
+/// Three-way segmented control: one track, one raised thumb, no extra chrome.
+class OperitSegmented extends StatelessWidget {
+  const OperitSegmented({
+    super.key,
+    required this.labels,
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  final List<String> labels;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return Container(
+      height: 40,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: palette.surfaceAlt,
+        borderRadius: BorderRadius.circular(OperitRadii.segment),
+      ),
+      child: Row(
+        children: <Widget>[
+          for (var index = 0; index < labels.length; index++)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: index == selectedIndex,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onSelected(index),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    curve: Curves.easeOut,
+                    margin: const EdgeInsets.symmetric(horizontal: 1),
+                    decoration: BoxDecoration(
+                      color: index == selectedIndex
+                          ? palette.surface
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(
+                        OperitRadii.segment - 3,
+                      ),
+                      boxShadow: index == selectedIndex
+                          ? <BoxShadow>[
+                              BoxShadow(
+                                color: palette.shadow.withValues(alpha: 0.10),
+                                blurRadius: 2,
+                                offset: const Offset(0, 1),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      labels[index],
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.1,
+                        letterSpacing: 0.01,
+                        fontWeight: index == selectedIndex
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                        color: index == selectedIndex
+                            ? palette.ink
+                            : palette.ink2,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Plain card with a title row and a hairline-separated list inside.
+///
+/// Used by the settings pages instead of nested tiles: the card is the only
+/// container, every item is one row, and nothing is boxed twice.
+class OperitListCard extends StatelessWidget {
+  const OperitListCard({
+    super.key,
+    required this.title,
+    required this.children,
+    this.trailing,
+    this.padding = const EdgeInsets.fromLTRB(16, 15, 16, 8),
+  });
+
+  final String title;
+  final List<Widget> children;
+  final String? trailing;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final trailingText = trailing;
+    return Container(
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: OperitRadii.surfaceBorder,
+        border: Border.all(color: palette.lineSoft, width: 1),
+        boxShadow: palette.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 15, 16, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      height: 1.2,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.01,
+                      color: palette.ink,
+                    ),
+                  ),
+                ),
+                if (trailingText != null)
+                  Text(
+                    trailingText,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.2,
+                      color: palette.ink3,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: padding,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                for (var index = 0; index < children.length; index++) ...<Widget>[
+                  if (index > 0)
+                    Divider(height: 1, thickness: 1, color: palette.lineSoft),
+                  children[index],
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One capability line: boxed tick, label and an optional quiet note.
+class OperitCheckRow extends StatelessWidget {
+  const OperitCheckRow({
+    super.key,
+    required this.label,
+    this.checked = true,
+    this.note,
+    this.noteTone = OperitTone.warn,
+    this.checkColor,
+    this.onTap,
+  });
+
+  final String label;
+  final bool checked;
+  final String? note;
+  final OperitTone noteTone;
+  final Color? checkColor;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final noteText = note;
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      child: Row(
+        children: <Widget>[
+          OperitCheckBox(checked: checked, color: checkColor),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.3,
+                color: checked ? palette.ink : palette.ink2,
+              ),
+            ),
+          ),
+          if (noteText != null)
+            Text(
+              noteText,
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.3,
+                color: palette.tone(noteTone),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (onTap == null) {
+      return row;
+    }
+    return InkWell(
+      onTap: onTap,
+      splashFactory: NoSplash.splashFactory,
+      overlayColor: WidgetStatePropertyAll<Color>(
+        palette.ink.withValues(alpha: 0.04),
+      ),
+      child: row,
+    );
+  }
+}
+
+/// Two-line row with a right-aligned status; the settings list workhorse.
+class OperitStatusRow extends StatelessWidget {
+  const OperitStatusRow({
+    super.key,
+    required this.title,
+    required this.trailing,
+    this.subtitle,
+    this.onTap,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final subtitleText = subtitle;
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.3,
+                    fontWeight: FontWeight.w600,
+                    color: palette.ink,
+                  ),
+                ),
+                if (subtitleText != null && subtitleText.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitleText,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.5,
+                      color: palette.ink3,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          trailing,
+        ],
+      ),
+    );
+    if (onTap == null) {
+      return row;
+    }
+    return InkWell(
+      onTap: onTap,
+      splashFactory: NoSplash.splashFactory,
+      overlayColor: WidgetStatePropertyAll<Color>(
+        palette.ink.withValues(alpha: 0.04),
+      ),
+      child: row,
+    );
+  }
+}
+
+/// Green state read-out: boxed tick plus a short label.
+class OperitCheckStatus extends StatelessWidget {
+  const OperitCheckStatus({
+    super.key,
+    required this.label,
+    this.tone = OperitTone.ok,
+    this.size = 15,
+  });
+
+  final String label;
+  final OperitTone tone;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final color = palette.tone(tone);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        OperitCheckBox(size: size, color: color),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.5,
+            height: 1.2,
+            fontWeight: FontWeight.w600,
+            color: color,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Text-only action at the end of a row, with an optional chevron.
+class OperitActionText extends StatelessWidget {
+  const OperitActionText({
+    super.key,
+    required this.label,
+    this.tone = OperitTone.warn,
+    this.showChevron = true,
+  });
+
+  final String label;
+  final OperitTone tone;
+  final bool showChevron;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final color = palette.tone(tone);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.5,
+            height: 1.2,
+            fontWeight: FontWeight.w600,
+            color: color,
+          ),
+        ),
+        if (showChevron) ...<Widget>[
+          const SizedBox(width: 2),
+          Icon(OperitIcons.chevron_right_rounded, size: 14, color: color),
+        ],
+      ],
+    );
+  }
+}
+
+/// Single-row card that unfolds into detailed settings.
+///
+/// The collapsed state is deliberately one line: the summary belongs to the
+/// header, not to a second block of copy.
+class OperitDisclosureCard extends StatefulWidget {
+  const OperitDisclosureCard({
+    super.key,
+    required this.title,
+    required this.children,
+    this.meta,
+    this.initiallyExpanded = false,
+  });
+
+  final String title;
+  final String? meta;
+  final List<Widget> children;
+  final bool initiallyExpanded;
+
+  @override
+  State<OperitDisclosureCard> createState() => _OperitDisclosureCardState();
+}
+
+class _OperitDisclosureCardState extends State<OperitDisclosureCard> {
+  late bool _expanded = widget.initiallyExpanded;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final metaText = widget.meta;
+    return Container(
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: OperitRadii.surfaceBorder,
+        border: Border.all(color: palette.lineSoft, width: 1),
+        boxShadow: palette.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          InkWell(
+            onTap: () => setState(() => _expanded = !_expanded),
+            splashFactory: NoSplash.splashFactory,
+            overlayColor: WidgetStatePropertyAll<Color>(
+              palette.ink.withValues(alpha: 0.04),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+              child: Row(
+                children: <Widget>[
+                  Text(
+                    widget.title,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      height: 1.2,
+                      fontWeight: FontWeight.w600,
+                      color: palette.ink,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (metaText != null && !_expanded)
+                    Text(
+                      metaText,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.2,
+                        color: palette.ink3,
+                      ),
+                    ),
+                  const SizedBox(width: 2),
+                  AnimatedRotation(
+                    turns: _expanded ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    child: Icon(
+                      OperitIcons.expand_more_rounded,
+                      size: 17,
+                      color: palette.ink3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: _expanded
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Divider(
+                          height: 1,
+                          thickness: 1,
+                          color: palette.lineSoft,
+                        ),
+                        const SizedBox(height: 10),
+                        ...widget.children,
+                      ],
+                    ),
+                  )
+                : const SizedBox(width: double.infinity),
           ),
         ],
       ),

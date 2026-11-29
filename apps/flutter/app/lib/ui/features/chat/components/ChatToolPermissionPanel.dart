@@ -139,16 +139,6 @@ class _ChatToolPermissionPanelState extends State<ChatToolPermissionPanel> {
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
               child: Row(
                 children: <Widget>[
-                  Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: isDark ? 0.16 : 0.10),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(assessment.icon, size: 15, color: accent),
-                  ),
-                  const SizedBox(width: 9),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -180,11 +170,7 @@ class _ChatToolPermissionPanelState extends State<ChatToolPermissionPanel> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  _RiskPill(
-                    label: assessment.riskLabel,
-                    color: accent,
-                    risk: assessment.risk,
-                  ),
+                  _RiskPill(label: assessment.riskLabel, color: accent),
                 ],
               ),
             ),
@@ -208,30 +194,12 @@ class _ChatToolPermissionPanelState extends State<ChatToolPermissionPanel> {
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 9, 12, 0),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Padding(
-                    padding: const EdgeInsets.only(top: 1),
-                    child: Icon(
-                      assessment.risk == ToolPermissionRisk.low
-                          ? OperitIcons.visibility_outlined
-                          : OperitIcons.warning_amber_rounded,
-                      size: 13,
-                      color: accent,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      assessment.consequence,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        height: 1.5,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
+              child: Text(
+                assessment.consequence,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  height: 1.5,
+                  color: colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
             if (parameters.isNotEmpty) ...<Widget>[
@@ -348,24 +316,12 @@ class _ChatToolPermissionPanelState extends State<ChatToolPermissionPanel> {
         if (assessment.risk == ToolPermissionRisk.high)
           Padding(
             padding: const EdgeInsets.only(top: 9),
-            child: Row(
-              children: <Widget>[
-                Icon(
-                  OperitIcons.lock_outline_rounded,
-                  size: 12,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: Text(
-                    '高风险不提供「本次会话始终允许」，如需放行请逐次确认。',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      height: 1.4,
-                    ),
-                  ),
-                ),
-              ],
+            child: Text(
+              '高风险不提供「本次会话始终允许」，如需放行请逐次确认。',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+                height: 1.4,
+              ),
             ),
           ),
       ],
@@ -381,46 +337,31 @@ Color _riskColor(ColorScheme colorScheme, ToolPermissionRisk risk) {
   };
 }
 
-/// Risk badge in the card header.
+/// Risk badge in the card header; text and tint only, no warning glyph.
 class _RiskPill extends StatelessWidget {
-  const _RiskPill({
-    required this.label,
-    required this.color,
-    required this.risk,
-  });
+  const _RiskPill({required this.label, required this.color});
 
   final String label;
   final Color color;
-  final ToolPermissionRisk risk;
 
   @override
   Widget build(BuildContext context) {
-    final icon = switch (risk) {
-      ToolPermissionRisk.low => OperitIcons.check_circle_rounded,
-      ToolPermissionRisk.medium => OperitIcons.warning_amber_rounded,
-      ToolPermissionRisk.high => OperitIcons.error_rounded,
-    };
     return Container(
       height: 20,
-      padding: const EdgeInsets.symmetric(horizontal: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(icon, size: 11, color: color),
-          const SizedBox(width: 3),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w600,
-              color: color,
-            ),
-          ),
-        ],
+      alignment: Alignment.center,
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 10.5,
+          height: 1.1,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
       ),
     );
   }
