@@ -64,10 +64,14 @@ abstract final class ModelAiIcons {
   static const waiting = OperitIcons.hourglass_top_rounded;
 
   /// Function mapping roles.
+  ///
+  /// Each glyph has to stay recognisable at 16px in a dense list and must not
+  /// collide with a neighbouring role: summary reads as lines of text, title as
+  /// the "T" of a heading, memory as stored records rather than a person.
   static const chatFunction = OperitIcons.chat_bubble_outline_rounded;
-  static const summaryFunction = OperitIcons.description_outlined;
-  static const titleFunction = OperitIcons.edit_note_outlined;
-  static const memoryFunction = OperitIcons.memory_outlined;
+  static const summaryFunction = OperitIcons.notes_outlined;
+  static const titleFunction = OperitIcons.text_fields_outlined;
+  static const memoryFunction = OperitIcons.storage_outlined;
   static const uiControlFunction = OperitIcons.dashboard_customize_outlined;
   static const translationFunction = OperitIcons.language_outlined;
   static const retrievalFunction = OperitIcons.search_rounded;

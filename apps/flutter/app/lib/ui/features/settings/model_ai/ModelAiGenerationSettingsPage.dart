@@ -12,6 +12,10 @@ import 'package:operit2/ui/features/settings/model/ProviderLogo.dart';
 /// Function mapping (which model serves which job) and the history budget were
 /// two separate pages that almost always get touched together, so they share a
 /// single surface: mapping on top, replay limits below, both saved on the spot.
+///
+/// Rows only show a value when they deviate from the default: repeating
+/// "follows the chat model" on every line added noise without adding state, so
+/// the count of deviations lives once in the section hint.
 class ModelAiGenerationSettingsPage extends StatefulWidget {
   const ModelAiGenerationSettingsPage({
     super.key,
@@ -201,20 +205,20 @@ class _ModelAiGenerationSettingsPageState
     }
   }
 
+  int get _customCount =>
+      _bindings.values.where((binding) => !binding.followsChat).length;
+
   @override
   Widget build(BuildContext context) {
     final palette = ModelAiPalette.of(context);
-    final following = _bindings.values
-        .where((binding) => binding.followsChat)
-        .length;
     return ModelAiPageScaffold(
       title: '生成设置',
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           ModelAiMetrics.pagePadding,
-          2,
+          0,
           ModelAiMetrics.pagePadding,
-          28,
+          24,
         ),
         children: <Widget>[
           Center(
@@ -231,7 +235,7 @@ class _ModelAiGenerationSettingsPageState
                     action: TextButton(
                       onPressed: _busy ? null : _followAll,
                       style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
@@ -239,12 +243,19 @@ class _ModelAiGenerationSettingsPageState
                         '全部跟随对话',
                         style: TextStyle(
                           fontSize: 11.5,
+                          fontWeight: FontWeight.w400,
                           color: palette.textTertiary,
                         ),
                       ),
                     ),
                   ),
-                  _group(context, <Widget>[
+                  _hint(
+                    context,
+                    _customCount == 0
+                        ? '全部跟随当前对话模型'
+                        : '$_customCount 项已单独指定，其余跟随当前对话模型',
+                  ),
+                  _card(context, <Widget>[
                     for (
                       var index = 0;
                       index < _primaryFunctions.length;
@@ -254,28 +265,20 @@ class _ModelAiGenerationSettingsPageState
                       _functionRow(context, _primaryFunctions[index]),
                     ],
                     _divider(context),
-                    _moreRow(context, following),
+                    _moreRow(context),
+                    if (_moreOpen) ...<Widget>[
+                      _divider(context),
+                      _moreGroup(context),
+                    ],
                   ]),
-                  if (_moreOpen) ...<Widget>[
-                    const SizedBox(height: 8),
-                    _group(context, <Widget>[
-                      for (
-                        var index = 0;
-                        index < _moreFunctions.length;
-                        index++
-                      ) ...<Widget>[
-                        if (index > 0) _divider(context),
-                        _functionRow(context, _moreFunctions[index]),
-                      ],
-                    ]),
-                  ],
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 4),
                   _sectionLabel(context, '历史'),
-                  _group(context, <Widget>[
+                  _hint(context, '控制回放到对话里的图片与媒体轮数'),
+                  _card(context, <Widget>[
                     _historyRow(
                       context,
                       label: '图片历史',
-                      hint: '回放到对话里的图片轮数',
+                      hint: '上一次对话里保留的图片',
                       value: _imageTurns ?? 3,
                       min: 0,
                       max: 20,
@@ -294,10 +297,12 @@ class _ModelAiGenerationSettingsPageState
                   ]),
                   const SizedBox(height: 14),
                   Text(
-                    '未单独指定的功能一律跟随当前对话模型；单改一项不会影响其他功能。改动即时生效。',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: palette.textTertiary,
+                    '未指定的功能跟随对话模型；改动即时生效。',
+                    style: TextStyle(
+                      fontSize: 10.4,
                       height: 1.5,
+                      letterSpacing: 0.1,
+                      color: palette.textTertiary,
                     ),
                   ),
                 ],
@@ -312,16 +317,17 @@ class _ModelAiGenerationSettingsPageState
   Widget _sectionLabel(BuildContext context, String text, {Widget? action}) {
     final palette = ModelAiPalette.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 12, 2, 8),
+      padding: const EdgeInsets.fromLTRB(2, 16, 2, 0),
       child: Row(
         children: <Widget>[
           Expanded(
             child: Text(
               text,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: palette.textSecondary,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.2,
+              style: TextStyle(
+                fontSize: 12.2,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.3,
+                color: palette.textTertiary,
               ),
             ),
           ),
@@ -331,7 +337,22 @@ class _ModelAiGenerationSettingsPageState
     );
   }
 
-  Widget _group(BuildContext context, List<Widget> children) {
+  Widget _hint(BuildContext context, String text) {
+    final palette = ModelAiPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 7, 2, 8),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 10.4,
+          letterSpacing: 0.1,
+          color: palette.textTertiary.withValues(alpha: 0.85),
+        ),
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context, List<Widget> children) {
     return ModelAiSection(
       padding: EdgeInsets.zero,
       child: Column(
@@ -345,21 +366,20 @@ class _ModelAiGenerationSettingsPageState
     return Divider(
       height: 1,
       thickness: 1,
-      indent: 12,
-      endIndent: 12,
+      indent: 10,
+      endIndent: 10,
       color: ModelAiPalette.of(context).border.withValues(alpha: 0.4),
     );
   }
 
   Widget _functionRow(BuildContext context, core.FunctionType type) {
-    final palette = ModelAiPalette.of(context);
     final binding = _bindings[type];
     final follows = binding?.followsChat ?? true;
     final model = binding == null
         ? null
         : _findModel(binding.providerId, binding.modelId);
     final value = follows
-        ? '跟随对话模型'
+        ? null
         : (model == null
               ? binding?.modelId ?? '未设置'
               : '${model.providerName} · ${model.modelId}');
@@ -367,83 +387,118 @@ class _ModelAiGenerationSettingsPageState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: _busy
-                ? null
-                : () => setState(() => _expanded = expanded ? null : type),
-            child: SizedBox(
-              height: 50,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Row(
-                  children: <Widget>[
-                    Icon(
-                      _iconFor(type),
-                      size: 16,
-                      color: follows ? palette.textTertiary : palette.accent,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        _label(type),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13.2,
-                          letterSpacing: -0.1,
-                          fontWeight: FontWeight.w500,
-                          color: palette.text,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        value,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.right,
-                        style: TextStyle(
-                          fontSize: 11.3,
-                          letterSpacing: 0.1,
-                          color: follows
-                              ? palette.textTertiary
-                              : palette.textSecondary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 2),
-                    AnimatedRotation(
-                      turns: expanded ? 0.25 : 0,
-                      duration: const Duration(milliseconds: 180),
-                      curve: Curves.easeOutCubic,
-                      child: Icon(
-                        ModelAiIcons.chevron,
-                        size: 15,
-                        color: palette.textTertiary.withValues(alpha: 0.75),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+        _row(
+          context,
+          icon: _iconFor(type),
+          title: _label(type),
+          value: value,
+          expanded: expanded,
+          highlighted: !follows,
+          tinted: expanded,
+          onTap: _busy
+              ? null
+              : () => setState(() => _expanded = expanded ? null : type),
         ),
         if (expanded) _inlinePicker(context, type, follows, binding),
       ],
     );
   }
 
-  Widget _moreRow(BuildContext context, int following) {
+  Widget _moreGroup(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (var index = 0; index < _moreFunctions.length; index++) ...<Widget>[
+          if (index > 0) _divider(context),
+          _functionRow(context, _moreFunctions[index]),
+        ],
+      ],
+    );
+  }
+
+  Widget _row(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    String? value,
+    bool expanded = false,
+    bool highlighted = false,
+    bool tinted = false,
+    VoidCallback? onTap,
+  }) {
+    final palette = ModelAiPalette.of(context);
+    return Material(
+      color: tinted
+          ? palette.inset.withValues(alpha: 0.55)
+          : Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          height: 48,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              children: <Widget>[
+                Icon(
+                  icon,
+                  size: 16,
+                  color: highlighted ? palette.text : palette.textTertiary,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.2,
+                      letterSpacing: -0.1,
+                      fontWeight: FontWeight.w500,
+                      color: palette.text,
+                    ),
+                  ),
+                ),
+                if (value != null) ...<Widget>[
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(
+                      value,
+                      textAlign: TextAlign.right,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.1,
+                        letterSpacing: 0.1,
+                        color: palette.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(width: 4),
+                Icon(
+                  expanded ? ModelAiIcons.expandLess : ModelAiIcons.expandMore,
+                  size: 15,
+                  color: palette.textTertiary.withValues(alpha: 0.8),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _moreRow(BuildContext context) {
     final palette = ModelAiPalette.of(context);
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => setState(() => _moreOpen = !_moreOpen),
+        onTap: () => setState(() {
+          _moreOpen = !_moreOpen;
+          _expanded = null;
+        }),
         child: SizedBox(
-          height: 46,
+          height: 48,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(
@@ -453,27 +508,36 @@ class _ModelAiGenerationSettingsPageState
                   style: TextStyle(
                     fontSize: 12.8,
                     letterSpacing: -0.1,
-                    color: palette.textSecondary,
+                    fontWeight: FontWeight.w500,
+                    color: palette.text,
                   ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: palette.background,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: palette.border.withValues(alpha: 0.5),
+                    ),
+                  ),
                   child: Text(
-                    '${_moreFunctions.length} 项 · 识别与高级',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, color: palette.textTertiary),
+                    '${_moreFunctions.length} 项',
+                    style: TextStyle(
+                      fontSize: 10.4,
+                      color: palette.textTertiary,
+                    ),
                   ),
                 ),
-                AnimatedRotation(
-                  turns: _moreOpen ? 0.25 : 0,
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOutCubic,
-                  child: Icon(
-                    ModelAiIcons.chevron,
-                    size: 15,
-                    color: palette.textTertiary.withValues(alpha: 0.75),
-                  ),
+                const SizedBox(width: 4),
+                Icon(
+                  _moreOpen ? ModelAiIcons.expandLess : ModelAiIcons.expandMore,
+                  size: 15,
+                  color: palette.textTertiary.withValues(alpha: 0.8),
                 ),
               ],
             ),
@@ -491,8 +555,8 @@ class _ModelAiGenerationSettingsPageState
   ) {
     final palette = ModelAiPalette.of(context);
     return Container(
-      color: palette.inset.withValues(alpha: 0.32),
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      color: palette.inset.withValues(alpha: 0.4),
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -506,12 +570,14 @@ class _ModelAiGenerationSettingsPageState
           ),
           if (widget.summaries.isNotEmpty) ...<Widget>[
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
+              padding: const EdgeInsets.fromLTRB(2, 8, 2, 3),
               child: Text(
                 '指定模型',
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                style: TextStyle(
+                  fontSize: 10.2,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.3,
                   color: palette.textTertiary,
-                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -521,7 +587,7 @@ class _ModelAiGenerationSettingsPageState
                 leading: ProviderLogo(
                   providerTypeId: model.providerTypeId,
                   fallbackName: model.providerName,
-                  size: 22,
+                  size: 15,
                   preserveBrandColor: true,
                 ),
                 title: model.modelId,
@@ -537,9 +603,10 @@ class _ModelAiGenerationSettingsPageState
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   '当前绑定不在模型库里，去供应商详情检查一下。',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: palette.warning,
+                  style: TextStyle(
+                    fontSize: 10.4,
                     height: 1.4,
+                    color: palette.warning,
                   ),
                 ),
               ),
@@ -562,26 +629,27 @@ class _ModelAiGenerationSettingsPageState
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
+      child: SizedBox(
+        height: 32,
         child: Row(
           children: <Widget>[
             SizedBox(
-              width: 22,
-              height: 22,
+              width: 16,
+              height: 16,
               child: Center(
                 child:
                     leading ??
                     Icon(
                       icon ?? ModelAiIcons.model,
                       size: 15,
-                      color: selected ? palette.accent : palette.textTertiary,
+                      color: selected ? palette.text : palette.textTertiary,
                     ),
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
@@ -589,8 +657,8 @@ class _ModelAiGenerationSettingsPageState
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12.6,
-                      color: selected ? palette.accent : palette.text,
+                      fontSize: 12.4,
+                      color: palette.text,
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     ),
                   ),
@@ -599,7 +667,7 @@ class _ModelAiGenerationSettingsPageState
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 10.4,
+                      fontSize: 10.2,
                       color: palette.textTertiary,
                     ),
                   ),
@@ -607,7 +675,7 @@ class _ModelAiGenerationSettingsPageState
               ),
             ),
             if (selected)
-              Icon(ModelAiIcons.selection, size: 16, color: palette.accent),
+              Icon(ModelAiIcons.selection, size: 16, color: palette.text),
           ],
         ),
       ),
@@ -633,7 +701,7 @@ class _ModelAiGenerationSettingsPageState
           height: 28,
           child: Icon(
             icon,
-            size: 14,
+            size: 13,
             color: onTap == null
                 ? palette.textTertiary.withValues(alpha: 0.35)
                 : palette.textSecondary,
@@ -643,7 +711,7 @@ class _ModelAiGenerationSettingsPageState
     }
 
     return SizedBox(
-      height: 54,
+      height: 52,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Row(
@@ -662,13 +730,13 @@ class _ModelAiGenerationSettingsPageState
                       color: palette.text,
                     ),
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 2),
                   Text(
                     hint,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 10.6,
+                      fontSize: 10.4,
                       color: palette.textTertiary,
                     ),
                   ),
@@ -694,16 +762,27 @@ class _ModelAiGenerationSettingsPageState
                         : () => onChanged(current - 1),
                   ),
                   SizedBox(
-                    width: 42,
-                    child: Text(
-                      current == 0 ? '关闭' : '$current 轮',
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 11.4,
-                        fontWeight: FontWeight.w600,
-                        color: palette.text,
-                      ),
+                    width: 44,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: <Widget>[
+                        Text(
+                          current == 0 ? '关闭' : '$current',
+                          style: TextStyle(
+                            fontSize: 12.4,
+                            fontWeight: FontWeight.w600,
+                            color: palette.text,
+                          ),
+                        ),
+                        if (current != 0)
+                          Text(
+                            ' 轮',
+                            style: TextStyle(
+                              fontSize: 10.4,
+                              color: palette.textTertiary,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                   step(
