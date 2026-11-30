@@ -9,7 +9,6 @@ import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../../../../core/runtime/RuntimeBootstrapManager.dart';
 import '../../../../l10n/generated/app_localizations.dart';
-import '../../../theme/OperitGlassSurface.dart';
 import '../../../theme/OperitTheme.dart';
 import '../../../theme/OperitThemeAssets.dart';
 
@@ -76,60 +75,73 @@ class _UserProfileSummaryTileState extends State<UserProfileSummaryTile> {
       context,
     ).themePreferenceSnapshot.customUserAvatarUri;
     final foreground = widget.selected
-        ? colorScheme.onPrimaryContainer
+        ? colorScheme.primary
         : colorScheme.onSurface;
     final background = widget.selected
-        ? colorScheme.primaryContainer
-        : colorScheme.surfaceContainerHighest.withValues(alpha: 0.46);
+        ? colorScheme.primaryContainer.withValues(alpha: 0.7)
+        : colorScheme.surfaceContainerHighest.withValues(alpha: 0.62);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 0, 0, 12),
-      child: OperitGlassSurface(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Material(
         color: background,
-        layer: OperitGlassSurfaceLayer.control,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: widget.selected
-              ? colorScheme.primary.withValues(alpha: 0.28)
-              : colorScheme.outlineVariant.withValues(alpha: 0.2),
-        ),
-        material: true,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
           onTap: widget.onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
-            child: Row(
-              children: <Widget>[
-                UserProfileAvatar(storagePath: avatarUri, size: 48),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        profileName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: foreground,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _githubStatus(l10n),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: foreground.withValues(alpha: 0.7),
-                        ),
-                      ),
-                    ],
+          child: SizedBox(
+            height: 64,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(11, 0, 12, 0),
+              child: Row(
+                children: <Widget>[
+                  UserProfileAvatar(
+                    storagePath: avatarUri,
+                    size: 42,
+                    fallbackLabel: profileName,
                   ),
-                ),
-                const SizedBox(width: 8),
-                Icon(OperitIcons.chevron_right_rounded, color: foreground, size: 20),
-              ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          profileName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                fontSize: 15,
+                                color: foreground,
+                                fontWeight: FontWeight.w600,
+                                height: 1.2,
+                              ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          _githubStatus(l10n),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                fontSize: 12,
+                                color: colorScheme.onSurfaceVariant.withValues(
+                                  alpha: 0.85,
+                                ),
+                                height: 1.2,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(
+                    OperitIcons.chevron_right_rounded,
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.45),
+                    size: 18,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -202,35 +214,61 @@ class UserProfileAvatar extends StatelessWidget {
     super.key,
     required this.storagePath,
     required this.size,
+    this.fallbackLabel,
   });
 
   final String? storagePath;
   final double size;
+
+  /// Letter rendered when no custom avatar is configured.
+  final String? fallbackLabel;
 
   /// Builds either the configured user image or an empty profile placeholder.
   @override
   Widget build(BuildContext context) {
     final normalizedPath = storagePath?.trim();
     final colorScheme = Theme.of(context).colorScheme;
+    final hasImage = normalizedPath != null && normalizedPath.isNotEmpty;
+    final initial = _initialLetter(fallbackLabel);
     return Container(
       width: size,
       height: size,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: colorScheme.surfaceContainerHighest,
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.45),
-        ),
+        color: hasImage
+            ? colorScheme.surfaceContainerHighest
+            : colorScheme.onSurface,
       ),
-      child: normalizedPath == null || normalizedPath.isEmpty
-          ? Icon(
+      child: hasImage
+          ? ThemeAssetImage(storagePath: normalizedPath, fit: BoxFit.cover)
+          : initial != null
+          ? Center(
+              child: Text(
+                initial,
+                style: TextStyle(
+                  fontSize: size * 0.38,
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.surface,
+                  height: 1,
+                ),
+              ),
+            )
+          : Icon(
               OperitIcons.person_outline_rounded,
               size: size * 0.54,
               color: colorScheme.onSurfaceVariant,
-            )
-          : ThemeAssetImage(storagePath: normalizedPath, fit: BoxFit.cover),
+            ),
     );
+  }
+
+  /// Takes the first grapheme of the profile name for the placeholder avatar.
+  String? _initialLetter(String? label) {
+    final trimmed = label?.trim();
+    if (trimmed == null || trimmed.isEmpty) {
+      return null;
+    }
+    return trimmed.substring(0, 1).toUpperCase();
   }
 }
 
