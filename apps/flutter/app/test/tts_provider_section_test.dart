@@ -64,6 +64,11 @@ void main() {
 
     expect(find.text('当前 · remote-model · remote-voice'), findsOneWidget);
     expect(find.text('当前 · 系统默认音色'), findsNothing);
+
+    // 切换成功的提示条带着 3.5s 的自动消失计时器，测试结束前要让它走完，
+    // 否则 teardown 会因为还有 pending timer 而失败。
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 
