@@ -121,7 +121,7 @@ class _ChatToolPermissionPanelState extends State<ChatToolPermissionPanel> {
               ? palette.cardShadow
               : <BoxShadow>[
                   BoxShadow(
-                    color: palette.accent.withValues(alpha: 0.07),
+                    color: palette.shadow.withValues(alpha: 0.5),
                     blurRadius: 32,
                     offset: const Offset(0, 12),
                   ),
@@ -143,7 +143,7 @@ class _ChatToolPermissionPanelState extends State<ChatToolPermissionPanel> {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: palette.accentSoft,
+                      color: palette.surfaceAlt,
                       borderRadius: BorderRadius.circular(5),
                     ),
                     child: Text(
@@ -202,7 +202,7 @@ class _ChatToolPermissionPanelState extends State<ChatToolPermissionPanel> {
                   padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
                   decoration: BoxDecoration(
                     color: Color.alphaBlend(
-                      palette.accent.withValues(alpha: 0.025),
+                      palette.surface.withValues(alpha: 0.6),
                       palette.surfaceAlt,
                     ),
                     borderRadius: BorderRadius.circular(10),
@@ -396,10 +396,10 @@ class _PrimaryDecisionButton extends StatelessWidget {
       child: FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: palette.accent,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: palette.accent.withValues(alpha: 0.5),
-          disabledForegroundColor: Colors.white.withValues(alpha: 0.9),
+          backgroundColor: palette.ink,
+          foregroundColor: palette.surface,
+          disabledBackgroundColor: palette.ink.withValues(alpha: 0.45),
+          disabledForegroundColor: palette.surface.withValues(alpha: 0.9),
           elevation: 0,
           padding: EdgeInsets.zero,
           shape: RoundedRectangleBorder(
@@ -412,12 +412,12 @@ class _PrimaryDecisionButton extends StatelessWidget {
           ),
         ),
         child: busy
-            ? const SizedBox(
+            ? SizedBox(
                 width: 16,
                 height: 16,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  valueColor: AlwaysStoppedAnimation<Color>(palette.surface),
                 ),
               )
             : Text(label),
@@ -573,3 +573,4 @@ class _ChatToolPermissionParameters extends StatelessWidget {
     );
   }
 }
+

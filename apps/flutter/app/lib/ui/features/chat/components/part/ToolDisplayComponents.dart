@@ -519,6 +519,7 @@ class _ToolCallRowState extends State<ToolCallRow> {
   Widget build(BuildContext context) {
     final presentation = widget.presentation;
     final theme = Theme.of(context);
+    final palette = OperitPalette.of(context);
     final l10n =
         AppLocalizations.of(context) ??
         lookupAppLocalizations(Localizations.localeOf(context));
@@ -591,8 +592,9 @@ class _ToolCallRowState extends State<ToolCallRow> {
                   isFailure: presentation.isSuccess == false,
                   label: status,
                   durationLabel: durationLabel,
-                  accent: theme.colorScheme.primary,
-                  onError: theme.colorScheme.error,
+                  accent: palette.ink,
+                  accentInk: palette.surface,
+                  onError: palette.bad,
                 ),
                 if (presentation.hasDetails) ...[
                   const SizedBox(width: 2),
@@ -668,17 +670,13 @@ class _ToolCallRowState extends State<ToolCallRow> {
     );
     // One quiet block per tool step: the row and its details share the same
     // tinted card, so a stream of steps reads as one column of records.
-    final palette = OperitPalette.of(context);
     final card = Container(
       margin: const EdgeInsets.symmetric(vertical: 3),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
       decoration: BoxDecoration(
         color: palette.isDark
             ? palette.surfaceAlt.withValues(alpha: 0.7)
-            : Color.alphaBlend(
-                palette.accent.withValues(alpha: 0.022),
-                palette.surfaceAlt,
-              ),
+            : palette.surfaceAlt,
         borderRadius: BorderRadius.circular(14),
       ),
       child: content,
@@ -705,6 +703,7 @@ class _ToolRowStatus extends StatefulWidget {
     required this.label,
     required this.durationLabel,
     required this.accent,
+    required this.accentInk,
     required this.onError,
   });
 
@@ -713,6 +712,7 @@ class _ToolRowStatus extends StatefulWidget {
   final String label;
   final String? durationLabel;
   final Color accent;
+  final Color accentInk;
   final Color onError;
 
   @override
@@ -804,10 +804,10 @@ class _ToolRowStatusState extends State<_ToolRowStatus>
           color: widget.accent,
           borderRadius: BorderRadius.circular(4),
         ),
-        child: const Icon(
+        child: Icon(
           OperitIcons.check_rounded,
           size: 11,
-          color: Colors.white,
+          color: widget.accentInk,
         ),
       );
     }
@@ -1229,3 +1229,4 @@ List<String> extractParamPayloadsForSize(String params) {
       ? payloads
       : <String>[normalizeEscapedTextForDisplay(params)];
 }
+

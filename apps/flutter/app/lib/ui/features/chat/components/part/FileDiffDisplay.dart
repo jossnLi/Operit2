@@ -52,10 +52,7 @@ class FileDiffDisplay extends StatelessWidget {
         decoration: BoxDecoration(
           color: palette.isDark
               ? palette.surfaceAlt.withValues(alpha: 0.8)
-              : Color.alphaBlend(
-                  palette.accent.withValues(alpha: 0.03),
-                  palette.surfaceAlt,
-                ),
+              : palette.surfaceAlt,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: palette.line.withValues(alpha: 0.55)),
         ),

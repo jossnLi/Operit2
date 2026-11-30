@@ -728,10 +728,7 @@ class _ThinkPanelState extends State<_ThinkPanel> {
           decoration: BoxDecoration(
             color: palette.isDark
                 ? palette.surfaceAlt.withValues(alpha: 0.7)
-                : Color.alphaBlend(
-                    palette.accent.withValues(alpha: 0.022),
-                    palette.surfaceAlt,
-                  ),
+                : palette.surfaceAlt,
             borderRadius: BorderRadius.circular(14),
           ),
           child: Column(

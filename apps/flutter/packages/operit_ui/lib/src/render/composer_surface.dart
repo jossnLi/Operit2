@@ -46,6 +46,7 @@ class _ComposerFrame extends StatefulWidget {
     required this.shape,
     required this.child,
     this.flat = false,
+    this.quiet = false,
   });
 
   final FocusNode? focusNode;
@@ -59,6 +60,10 @@ class _ComposerFrame extends StatefulWidget {
   /// Skips the outline and the halo: one quiet block, focus only deepens the
   /// fill instead of drawing a second rectangle around the text.
   final bool flat;
+
+  /// One hairline and one soft shadow, always on — the ChatGPT composer reads
+  /// as a white sheet lifted off the page rather than a tinted well.
+  final bool quiet;
 
   @override
   State<_ComposerFrame> createState() => _ComposerFrameState();
@@ -129,6 +134,20 @@ class _ComposerFrameState extends State<_ComposerFrame> {
           borderRadius: widget.borderRadius,
         ),
         child: widget.child,
+      );
+    }
+    if (widget.quiet) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: widget.borderRadius,
+          border: Border.all(color: palette.line.withValues(alpha: 0.9)),
+          boxShadow: palette.cardShadow,
+        ),
+        child: ClipPath(
+          clipper: ShapeBorderClipper(shape: widget.shape),
+          child: widget.child,
+        ),
       );
     }
     final borderColor = _focused
@@ -210,14 +229,7 @@ class ThemeComposerCard extends StatelessWidget {
         final shape = RoundedRectangleBorder(borderRadius: radius);
         final flatFill =
             backgroundColor ??
-            (imageStyle != null
-                ? Colors.transparent
-                : palette.isDark
-                ? palette.surfaceAlt
-                : Color.alphaBlend(
-                    palette.accent.withValues(alpha: 0.045),
-                    palette.surfaceAlt,
-                  ));
+            (imageStyle != null ? Colors.transparent : palette.surface);
         return AgentInputSurface(
           floating: floating,
           color: Colors.transparent,
@@ -237,7 +249,8 @@ class ThemeComposerCard extends StatelessWidget {
             color: flatFill,
             transparentSurface: transparentSurface,
             shape: shape,
-            flat: true,
+            flat: false,
+            quiet: true,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
               child: child,
