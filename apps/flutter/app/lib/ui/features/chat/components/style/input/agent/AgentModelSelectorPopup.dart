@@ -484,6 +484,11 @@ class _AgentModelSearchFieldState extends State<_AgentModelSearchField> {
                 ),
                 decoration: InputDecoration(
                   isDense: true,
+                  // The theme fills every field; the surrounding container is
+                  // already the field surface, so a second fill reads as a
+                  // nested box inside the search row.
+                  filled: false,
+                  contentPadding: EdgeInsets.zero,
                   border: InputBorder.none,
                   hintText: '搜索模型',
                   hintStyle: TextStyle(
@@ -691,8 +696,10 @@ class _AgentModelRow extends StatelessWidget {
                 ),
                 if (selected)
                   Icon(
-                    OperitIcons.check_rounded,
-                    size: 16,
+                    // A boxed check reads as "this one is picked" far faster
+                    // than a bare stroke glyph at 16px.
+                    OperitIcons.check_box_rounded,
+                    size: 17,
                     color: colorScheme.onSurface,
                   ),
               ],

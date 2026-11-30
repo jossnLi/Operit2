@@ -1376,6 +1376,9 @@ class _InlineField extends StatelessWidget {
       inputFormatters: inputFormatters,
       decoration: InputDecoration(
         isDense: true,
+        // The surrounding shell already paints the field surface; the global
+        // theme fill would add a second, lighter box inside it.
+        filled: false,
         border: InputBorder.none,
         hintText: hint,
         hintStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -1383,7 +1386,7 @@ class _InlineField extends StatelessWidget {
           fontSize: 12.8,
         ),
         hintMaxLines: 1,
-        contentPadding: const EdgeInsets.symmetric(vertical: 12),
+        contentPadding: EdgeInsets.zero,
       ),
     );
   }
