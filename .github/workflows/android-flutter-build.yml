@@ -226,6 +226,9 @@ jobs:
 
       - name: Cache built plugins and prebuild state
         uses: actions/cache@v4
+        # A cache save must never fail the build: this step only restores
+        # prebuilt plugin output, and the checkout already carries the sources.
+        continue-on-error: true
         with:
           path: |
             plugins/packages/buildin/.sync_state.json
@@ -236,8 +239,11 @@ jobs:
             plugins/.out
             ~/.local/share/pnpm/store
             ~/AppData/Local/pnpm/store
-          key: ${{ runner.os }}-plugins-v2-${{ hashFiles('plugins/packages/**', 'plugins/types/**', 'plugins/tools/**') }}
+          # Hash only the manifests: `plugins/**` walks 20k+ files including
+          # node_modules and dist, which blows the 120s hashFiles budget.
+          key: ${{ runner.os }}-plugins-v3-${{ hashFiles('plugins/packages/buildin/*/package.json', 'plugins/packages/external/*/package.json', 'plugins/types/package.json') }}
           restore-keys: |
+            ${{ runner.os }}-plugins-v3-
             ${{ runner.os }}-plugins-v2-
 
       - name: Prepare bundled models.dev catalog
