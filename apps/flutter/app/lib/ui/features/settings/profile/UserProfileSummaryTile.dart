@@ -89,14 +89,14 @@ class _UserProfileSummaryTileState extends State<UserProfileSummaryTile> {
         child: InkWell(
           onTap: widget.onTap,
           child: SizedBox(
-            height: 64,
+            height: 56,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(11, 0, 12, 0),
               child: Row(
                 children: <Widget>[
                   UserProfileAvatar(
                     storagePath: avatarUri,
-                    size: 42,
+                    size: 38,
                     fallbackLabel: profileName,
                   ),
                   const SizedBox(width: 12),
@@ -111,7 +111,7 @@ class _UserProfileSummaryTileState extends State<UserProfileSummaryTile> {
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(
-                                fontSize: 15,
+                                fontSize: 14.5,
                                 color: foreground,
                                 fontWeight: FontWeight.w600,
                                 height: 1.2,
@@ -124,7 +124,7 @@ class _UserProfileSummaryTileState extends State<UserProfileSummaryTile> {
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
-                                fontSize: 12,
+                                fontSize: 11.5,
                                 color: colorScheme.onSurfaceVariant.withValues(
                                   alpha: 0.85,
                                 ),

@@ -9,16 +9,23 @@ import '../../../theme/OperitTheme.dart';
 import '../models/SettingsModels.dart';
 import '../profile/UserProfileSummaryTile.dart';
 
-/// Shows the settings index as flat hairline-separated lists grouped by scope.
+/// Settings index: large title, account row, then tile grids per scope.
+///
+/// Narrow hosts (the desktop side rail) fall back to single-line rows so the
+/// same hierarchy still reads inside a 260dp column.
 class SettingsCategoryList extends StatelessWidget {
   const SettingsCategoryList({
     super.key,
     required this.selectedCategory,
     required this.onCategorySelected,
+    this.showLargeTitle = true,
   });
 
   final SettingsCategory? selectedCategory;
   final ValueChanged<SettingsCategory> onCategorySelected;
+
+  /// The phone entry draws its own "设置" heading; the side rail hides it.
+  final bool showLargeTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -51,66 +58,99 @@ class SettingsCategoryList extends StatelessWidget {
         categories: const <SettingsCategory>[
           SettingsCategory.data,
           SettingsCategory.accessLinks,
-          SettingsCategory.about,
         ],
       ),
     ];
-    final children = <Widget>[
-      Padding(
-        padding: const EdgeInsets.fromLTRB(14, 2, 14, 0),
-        child: UserProfileSummaryTile(
-          selected: selectedCategory == SettingsCategory.profile,
-          revision: 0,
-          onTap: () => onCategorySelected(SettingsCategory.profile),
-        ),
-      ),
-    ];
-    for (final group in groups) {
-      children.add(
-        Padding(
-          padding: const EdgeInsets.fromLTRB(52, 10, 20, 6),
-          child: Text(
-            group.title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.9),
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.4,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 320;
+        final children = <Widget>[
+          if (showLargeTitle)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 2),
+              child: Text(
+                l10n.settings,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.3,
+                  color: colorScheme.onSurface,
+                ),
+              ),
+            ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(compact ? 12 : 20, 4, compact ? 12 : 20, 0),
+            child: UserProfileSummaryTile(
+              selected: selectedCategory == SettingsCategory.profile,
+              revision: 0,
+              onTap: () => onCategorySelected(SettingsCategory.profile),
             ),
           ),
-        ),
-      );
-      for (var i = 0; i < group.categories.length; i++) {
-        final category = group.categories[i];
-        if (i > 0) {
+        ];
+        for (final group in groups) {
           children.add(
-            Container(
-              height: 0.6,
-              margin: const EdgeInsets.only(left: 52),
-              color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+            Padding(
+              padding: EdgeInsets.fromLTRB(compact ? 14 : 20, 16, 20, 9),
+              child: Text(
+                group.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontSize: 12,
+                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.9),
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.3,
+                ),
+              ),
+            ),
+          );
+          children.add(
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16),
+              child: compact
+                  ? _CompactGroupColumn(
+                      categories: group.categories,
+                      selectedCategory: selectedCategory,
+                      onCategorySelected: onCategorySelected,
+                    )
+                  : _GridGroup(
+                      categories: group.categories,
+                      selectedCategory: selectedCategory,
+                      onCategorySelected: onCategorySelected,
+                    ),
             ),
           );
         }
         children.add(
-          SettingsCategoryTile(
-            spec: SettingsCategorySpec.of(category, l10n),
-            selected: selectedCategory == category,
-            value: _trailingValue(category, context),
-            trailing: category == SettingsCategory.about
-                ? const SettingsAppVersionValue()
-                : null,
-            onTap: () => onCategorySelected(category),
+          Padding(
+            padding: EdgeInsets.fromLTRB(compact ? 12 : 16, 12, compact ? 12 : 16, 0),
+            child: Column(
+              children: <Widget>[
+                Container(
+                  height: 0.6,
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+                ),
+                SettingsCategoryTile(
+                  spec: SettingsCategorySpec.of(SettingsCategory.about, l10n),
+                  selected: selectedCategory == SettingsCategory.about,
+                  trailing: const SettingsAppVersionValue(),
+                  flat: true,
+                  onTap: () => onCategorySelected(SettingsCategory.about),
+                ),
+              ],
+            ),
           ),
         );
-      }
-    }
-    return ColoredBox(
-      color: _listBackground(context),
-      child: ListView(
-        padding: const EdgeInsets.only(top: 6, bottom: 24),
-        children: children,
-      ),
+        return ColoredBox(
+          color: _listBackground(context),
+          child: ListView(
+            padding: EdgeInsets.only(bottom: 24),
+            children: children,
+          ),
+        );
+      },
     );
   }
 
@@ -124,24 +164,7 @@ class SettingsCategoryList extends StatelessWidget {
     if (backgroundVisible) {
       return colorScheme.surface.withValues(alpha: 0.72);
     }
-    return colorScheme.surface;
-  }
-
-  /// Resolves the quiet current-value hints shown on two rows only.
-  String? _trailingValue(SettingsCategory category, BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    switch (category) {
-      case SettingsCategory.appearance:
-        final mode = OperitTheme.of(context).themeMode;
-        return switch (mode) {
-          ThemeMode.light => l10n.settingsAppearanceThemeLight,
-          ThemeMode.dark => l10n.settingsAppearanceThemeDark,
-          ThemeMode.system => l10n.settingsAppearanceThemeSystem,
-          null => null,
-        };
-      default:
-        return null;
-    }
+    return Colors.transparent;
   }
 }
 
@@ -152,7 +175,154 @@ class _SettingsCategoryGroup {
   final List<SettingsCategory> categories;
 }
 
-/// One flat settings row: 18dp icon, title, optional value hint, chevron.
+/// Two-column tile grid used by the phone entry.
+class _GridGroup extends StatelessWidget {
+  const _GridGroup({
+    required this.categories,
+    required this.selectedCategory,
+    required this.onCategorySelected,
+  });
+
+  final List<SettingsCategory> categories;
+  final SettingsCategory? selectedCategory;
+  final ValueChanged<SettingsCategory> onCategorySelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const spacing = 10.0;
+        final tileWidth = (constraints.maxWidth - spacing) / 2;
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: <Widget>[
+            for (final category in categories)
+              SizedBox(
+                width: tileWidth,
+                child: _SettingsGridTile(
+                  spec: SettingsCategorySpec.of(category, l10n),
+                  hero: category == SettingsCategory.model,
+                  selected: selectedCategory == category,
+                  onTap: () => onCategorySelected(category),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Single-line column used inside the desktop side rail.
+class _CompactGroupColumn extends StatelessWidget {
+  const _CompactGroupColumn({
+    required this.categories,
+    required this.selectedCategory,
+    required this.onCategorySelected,
+  });
+
+  final List<SettingsCategory> categories;
+  final SettingsCategory? selectedCategory;
+  final ValueChanged<SettingsCategory> onCategorySelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+    return Column(
+      children: <Widget>[
+        for (var i = 0; i < categories.length; i++) ...<Widget>[
+          if (i > 0)
+            Container(
+              height: 0.6,
+              margin: const EdgeInsets.only(left: 46),
+              color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+            ),
+          SettingsCategoryTile(
+            spec: SettingsCategorySpec.of(categories[i], l10n),
+            selected: selectedCategory == categories[i],
+            compact: true,
+            onTap: () => onCategorySelected(categories[i]),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// One tappable tile: icon on top, label at the bottom.
+class _SettingsGridTile extends StatelessWidget {
+  const _SettingsGridTile({
+    required this.spec,
+    required this.hero,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final SettingsCategorySpec spec;
+  final bool hero;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final foreground = hero ? colorScheme.onPrimary : colorScheme.onSurface;
+    final iconColor = hero
+        ? colorScheme.onPrimary
+        : colorScheme.onSurfaceVariant.withValues(alpha: 0.95);
+    final border = hero
+        ? colorScheme.primary
+        : colorScheme.outlineVariant.withValues(alpha: 0.55);
+    return Container(
+      decoration: BoxDecoration(
+        color: hero
+            ? colorScheme.primary
+            : selected
+            ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.65)
+            : colorScheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 76,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 13, 14, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: <Widget>[
+                  Icon(spec.icon, size: 20, color: iconColor),
+                  Text(
+                    spec.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: 13.5,
+                      height: 1.1,
+                      fontWeight: FontWeight.w500,
+                      color: foreground,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Flat row: icon, title, optional value/trailing, chevron.
 class SettingsCategoryTile extends StatelessWidget {
   const SettingsCategoryTile({
     super.key,
@@ -161,6 +331,8 @@ class SettingsCategoryTile extends StatelessWidget {
     required this.onTap,
     this.value,
     this.trailing,
+    this.compact = false,
+    this.flat = false,
     this.prominent = false,
   });
 
@@ -169,41 +341,47 @@ class SettingsCategoryTile extends StatelessWidget {
   final VoidCallback onTap;
   final String? value;
   final Widget? trailing;
+  final bool compact;
+  final bool flat;
   final bool prominent;
 
-  /// Builds a selectable row for one settings category.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final foreground = selected ? colorScheme.primary : colorScheme.onSurface;
+    final background = selected
+        ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.5)
+        : flat
+        ? Colors.transparent
+        : colorScheme.surfaceContainerHighest.withValues(alpha: 0.35);
     return Material(
-      color: selected
-          ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.5)
-          : Colors.transparent,
+      color: background,
+      borderRadius: BorderRadius.circular(compact ? 10 : 14),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: SizedBox(
-          height: 44,
+          height: compact ? 40 : 46,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 16, 0),
+            padding: EdgeInsets.fromLTRB(compact ? 10 : 14, 0, compact ? 8 : 12, 0),
             child: Row(
               children: <Widget>[
                 Icon(
                   spec.icon,
-                  size: 18,
+                  size: compact ? 17 : 18,
                   color: selected
                       ? colorScheme.primary
                       : colorScheme.onSurfaceVariant.withValues(alpha: 0.95),
                 ),
-                const SizedBox(width: 14),
+                SizedBox(width: compact ? 10 : 12),
                 Expanded(
                   child: Text(
                     spec.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      fontSize: 14.5,
+                      fontSize: compact ? 13.5 : 14.5,
                       color: foreground,
                       fontWeight: selected || prominent
                           ? FontWeight.w600
@@ -225,7 +403,7 @@ class SettingsCategoryTile extends StatelessWidget {
                 const SizedBox(width: 6),
                 Icon(
                   OperitIcons.chevron_right_rounded,
-                  size: 16,
+                  size: compact ? 15 : 16,
                   color: colorScheme.onSurfaceVariant.withValues(alpha: 0.45),
                 ),
               ],

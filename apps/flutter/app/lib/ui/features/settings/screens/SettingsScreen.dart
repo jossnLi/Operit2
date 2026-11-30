@@ -125,6 +125,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: SettingsCategoryList(
               selectedCategory: _wideSelectedCategory,
               onCategorySelected: _selectWideCategory,
+              showLargeTitle: false,
             ),
           ),
         ),
@@ -197,7 +198,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ? _wideSelectedCategory
         : _phoneSelectedCategory;
     if (category == null) {
-      controller.clearTitleContent(owner: this);
+      // The phone index draws its own large heading, so the shared bar keeps
+      // only the navigation button to avoid a duplicated title.
+      controller.setTitleContent(
+        TopBarTitleContent((context) => const SizedBox.shrink(), toolbarHeight: 44),
+        owner: this,
+      );
       return;
     }
     final spec = SettingsCategorySpec.of(
