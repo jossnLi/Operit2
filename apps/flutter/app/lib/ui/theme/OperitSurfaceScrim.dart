@@ -44,4 +44,20 @@ abstract final class OperitSurfaceScrim {
     }
     return ColoredBox(color: sheet, child: child);
   }
+
+  /// Fill of a panel that sits on the sheet — the same frosted tint the
+  /// settings index gives its tiles, so detail pages carried the identical
+  /// card texture instead of an opaque slab punched into the wallpaper.
+  static Color panelTint(BuildContext context) {
+    return Theme.of(
+      context,
+    ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.28);
+  }
+
+  /// Hairline that matches [panelTint].
+  static Color panelBorder(BuildContext context) {
+    return Theme.of(
+      context,
+    ).colorScheme.outlineVariant.withValues(alpha: 0.35);
+  }
 }

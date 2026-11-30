@@ -8,6 +8,7 @@ import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../common/components/M3LoadingIndicator.dart';
+import '../../../theme/OperitSurfaceScrim.dart';
 import 'package:operit_ui/operit_ui.dart'
     show
         OperitActionText,
@@ -202,6 +203,10 @@ class _ToolSettingsPanelState extends State<ToolSettingsPanel>
             .where((requirement) => requirement.status == 'Satisfied')
             .length;
         final total = data.hostRequirements.length;
+        // Same frosted tint the settings index uses for its tiles, so the cards
+        // read as glass over the wallpaper instead of opaque blocks.
+        final panelTint = OperitSurfaceScrim.panelTint(context);
+        final panelBorder = OperitSurfaceScrim.panelBorder(context);
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
           children: <Widget>[
@@ -216,6 +221,8 @@ class _ToolSettingsPanelState extends State<ToolSettingsPanel>
             OperitListCard(
               title: '当前可用能力',
               trailing: '$enabled 项已开启',
+              surfaceColor: panelTint,
+              borderColor: panelBorder,
               children: <Widget>[
                 for (final capability in capabilities)
                   OperitCheckRow(
@@ -229,12 +236,16 @@ class _ToolSettingsPanelState extends State<ToolSettingsPanel>
             OperitListCard(
               title: '系统授权',
               trailing: total == 0 ? '无需授权' : '$granted / $total',
+              surfaceColor: panelTint,
+              borderColor: panelBorder,
               children: _authorizationRows(data, granted: granted, total: total),
             ),
             const SizedBox(height: 14),
             OperitDisclosureCard(
               title: '权限链路',
               meta: '隔离 · 授权 · 能力 · 确认',
+              surfaceColor: panelTint,
+              borderColor: panelBorder,
               children: <Widget>[
                 _PermissionChain(data: data),
                 const SizedBox(height: 12),

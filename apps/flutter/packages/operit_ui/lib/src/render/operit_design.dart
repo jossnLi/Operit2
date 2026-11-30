@@ -773,6 +773,8 @@ class OperitListCard extends StatelessWidget {
     required this.children,
     this.trailing,
     this.padding = const EdgeInsets.fromLTRB(16, 15, 16, 8),
+    this.surfaceColor,
+    this.borderColor,
   });
 
   final String title;
@@ -780,15 +782,22 @@ class OperitListCard extends StatelessWidget {
   final String? trailing;
   final EdgeInsetsGeometry padding;
 
+  /// Overrides the card fill, so pages that sit on a wallpaper can hand in a
+  /// translucent tint instead of the default opaque surface.
+  final Color? surfaceColor;
+
+  /// Overrides the hairline border to match [surfaceColor].
+  final Color? borderColor;
+
   @override
   Widget build(BuildContext context) {
     final palette = OperitPalette.of(context);
     final trailingText = trailing;
     return Container(
       decoration: BoxDecoration(
-        color: palette.surface,
+        color: surfaceColor ?? palette.surface,
         borderRadius: OperitRadii.surfaceBorder,
-        border: Border.all(color: palette.lineSoft, width: 1),
+        border: Border.all(color: borderColor ?? palette.lineSoft, width: 1),
         boxShadow: palette.cardShadow,
       ),
       child: Column(
@@ -1073,12 +1082,20 @@ class OperitDisclosureCard extends StatefulWidget {
     required this.children,
     this.meta,
     this.initiallyExpanded = false,
+    this.surfaceColor,
+    this.borderColor,
   });
 
   final String title;
   final String? meta;
   final List<Widget> children;
   final bool initiallyExpanded;
+
+  /// Overrides the card fill, matching [OperitListCard].
+  final Color? surfaceColor;
+
+  /// Overrides the hairline border, matching [OperitListCard].
+  final Color? borderColor;
 
   @override
   State<OperitDisclosureCard> createState() => _OperitDisclosureCardState();
@@ -1093,9 +1110,12 @@ class _OperitDisclosureCardState extends State<OperitDisclosureCard> {
     final metaText = widget.meta;
     return Container(
       decoration: BoxDecoration(
-        color: palette.surface,
+        color: widget.surfaceColor ?? palette.surface,
         borderRadius: OperitRadii.surfaceBorder,
-        border: Border.all(color: palette.lineSoft, width: 1),
+        border: Border.all(
+          color: widget.borderColor ?? palette.lineSoft,
+          width: 1,
+        ),
         boxShadow: palette.cardShadow,
       ),
       child: Column(

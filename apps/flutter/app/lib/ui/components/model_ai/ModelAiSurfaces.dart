@@ -188,9 +188,9 @@ class ModelAiBottomBar extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
         child: OperitGlassSurface(
-          color: palette.group,
+          color: OperitSurfaceScrim.panelTint(context),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: palette.border.withValues(alpha: 0.5)),
+          border: Border.all(color: OperitSurfaceScrim.panelBorder(context)),
           layer: OperitGlassSurfaceLayer.card,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
@@ -287,9 +287,9 @@ class ModelAiSection extends StatelessWidget {
             ),
           ),
         OperitGlassSurface(
-          color: palette.group,
+          color: OperitSurfaceScrim.panelTint(context),
           borderRadius: BorderRadius.circular(ModelAiMetrics.cardRadius),
-          border: Border.all(color: palette.border.withValues(alpha: 0.52)),
+          border: Border.all(color: OperitSurfaceScrim.panelBorder(context)),
           layer: OperitGlassSurfaceLayer.card,
           child: Padding(padding: padding, child: child),
         ),
