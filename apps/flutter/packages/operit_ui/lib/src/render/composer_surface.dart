@@ -141,8 +141,14 @@ class _ComposerFrameState extends State<_ComposerFrame> {
         decoration: BoxDecoration(
           color: fill,
           borderRadius: widget.borderRadius,
-          border: Border.all(color: palette.line.withValues(alpha: 0.9)),
-          boxShadow: palette.cardShadow,
+          border: Border.all(color: palette.line.withValues(alpha: 0.85)),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: palette.shadow.withValues(alpha: palette.isDark ? 0.3 : 0.5),
+              blurRadius: 6,
+              offset: const Offset(0, 1),
+            ),
+          ],
         ),
         child: ClipPath(
           clipper: ShapeBorderClipper(shape: widget.shape),
@@ -252,7 +258,7 @@ class ThemeComposerCard extends StatelessWidget {
             flat: false,
             quiet: true,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
               child: child,
             ),
           ),
@@ -323,3 +329,4 @@ double resolveThemeInputActionAssetSize(
   if (isSend) return snapshot.inputSendAssetSize;
   return snapshot.inputMicAssetSize;
 }
+

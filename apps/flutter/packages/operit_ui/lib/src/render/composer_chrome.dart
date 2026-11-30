@@ -394,39 +394,31 @@ class ThemeComposerModelSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = OperitPalette.of(context);
     final radius = BorderRadius.circular(OperitRadii.pill);
-    return Container(
-      decoration: BoxDecoration(
-        color: expanded
-            ? palette.accentSoft
-            : palette.isDark
-            ? palette.surfaceAlt.withValues(alpha: 0.9)
-            : palette.surface,
+    // No chip, no outline: the model is a word next to "+", exactly the way
+    // the reference composer treats it. Expansion only darkens the label.
+    return Material(
+      color: Colors.transparent,
+      borderRadius: radius,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
         borderRadius: radius,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: radius,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          borderRadius: radius,
-          splashFactory: NoSplash.splashFactory,
-          overlayColor: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.pressed)) {
-              return palette.ink.withValues(alpha: 0.10);
-            }
-            if (states.contains(WidgetState.hovered) ||
-                states.contains(WidgetState.focused)) {
-              return palette.ink.withValues(alpha: 0.05);
-            }
-            return Colors.transparent;
-          }),
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 190, minHeight: 26),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 9),
-              child: Center(widthFactor: 1, child: identity),
-            ),
+        splashFactory: NoSplash.splashFactory,
+        overlayColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.pressed)) {
+            return palette.ink.withValues(alpha: 0.08);
+          }
+          if (states.contains(WidgetState.hovered) ||
+              states.contains(WidgetState.focused)) {
+            return palette.ink.withValues(alpha: 0.04);
+          }
+          return Colors.transparent;
+        }),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 190, minHeight: 32),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Center(widthFactor: 1, child: identity),
           ),
         ),
       ),
@@ -540,15 +532,15 @@ class ThemeComposerTextEditor extends StatelessWidget {
             textInputAction: TextInputAction.newline,
             contentInsertionConfiguration: contentInsertionConfiguration,
             style: theme.textTheme.bodyMedium?.copyWith(
-              fontSize: 15,
-              height: 1.5,
+              fontSize: 15.5,
+              height: 1.45,
               color: scheme.onSurface,
             ),
             decoration: InputDecoration(
               hintText: hintText,
               hintStyle: theme.textTheme.bodyMedium?.copyWith(
-                fontSize: 15,
-                height: 1.5,
+                fontSize: 15.5,
+                height: 1.45,
                 color: scheme.onSurfaceVariant,
               ),
               filled: false,
@@ -558,9 +550,9 @@ class ThemeComposerTextEditor extends StatelessWidget {
               focusedBorder: InputBorder.none,
               contentPadding: EdgeInsets.fromLTRB(
                 4,
-                0,
+                1,
                 inputExpanded ? 44 : 4,
-                9,
+                7,
               ),
             ),
             onSubmitted: onSubmitted,
@@ -755,3 +747,4 @@ class ThemeComposerActionButton extends StatelessWidget {
     return tooltip.isEmpty ? button : Tooltip(message: tooltip, child: button);
   }
 }
+

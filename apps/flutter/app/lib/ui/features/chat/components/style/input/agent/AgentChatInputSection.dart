@@ -842,15 +842,15 @@ class _InputBody extends StatelessWidget {
     final palette = OperitPalette.of(context);
     final modelLabelStyle =
         theme.textTheme.bodyMedium?.copyWith(
-          color: palette.ink2,
-          fontSize: 11.5,
+          color: palette.ink,
+          fontSize: 12.5,
           fontWeight: FontWeight.w500,
           height: 1,
           leadingDistribution: TextLeadingDistribution.even,
         ) ??
         TextStyle(
-          color: palette.ink2,
-          fontSize: 11.5,
+          color: palette.ink,
+          fontSize: 12.5,
           fontWeight: FontWeight.w500,
           height: 1,
           leadingDistribution: TextLeadingDistribution.even,
@@ -1709,6 +1709,9 @@ class _ActionButton extends StatelessWidget {
       imageAsset: imageAsset,
       imageSize: imageSize,
       onPressed: onPressed,
+      buttonSize: 36,
+      contentSize: 32,
+      iconSize: 16,
     );
   }
 }
@@ -1775,3 +1778,4 @@ IconData _actionIcon({
   }
   return OperitIcons.mic_none_rounded;
 }
+
