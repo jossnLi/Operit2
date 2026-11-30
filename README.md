@@ -3,6 +3,8 @@
 <p align="center"><sub>An Agent core that connects your device space.</sub></p>
 <p align="center"><strong>Preview Release</strong> · <a href="docs/Operit2-Technical-Whitepaper.pdf">Read the technical whitepaper</a></p>
 
+> **Unofficial repository.** This is a personal, unofficial repository and build of Operit2. It is not the official Operit2 repository and does not represent the official project or its maintainers. Official source, releases, and support live at [AAswordman/Operit2](https://github.com/AAswordman/Operit2). See [Unofficial Notice](#unofficial-notice).
+
 <p align="center">
   <img src="docs/assets/operit-device-space-concept-v7-en.png" alt="Operit2 device space concept" width="100%">
 </p>
@@ -259,6 +261,16 @@ If you modify cross-device capabilities, try to preserve these three boundaries:
 3. Features may evolve, but the continuity of the user's tasks and recoverable records must not be silently lost.
 
 Read [`CONTRIBUTING.md`](CONTRIBUTING.md) before getting started. For changes involving protocols, persistence, Binding, Host capabilities, or plugin contracts, also update the corresponding architecture documentation and tests.
+
+## Unofficial Notice
+
+This repository is a personal, unofficial repository of Operit2. It is **not** the official Operit2 repository, does not speak for the official project or its maintainers, and is not affiliated with, sponsored by, or endorsed by them. The official repository is [AAswordman/Operit2](https://github.com/AAswordman/Operit2); refer to it for official releases, documentation, and support.
+
+- Releases, installers, and artifacts published here are built independently. They may lag behind, differ from, or contain unverified changes relative to official builds, and they are not official releases.
+- Problems caused by builds from this repository — including bugs, security issues, data loss, or failed upgrades — should be reported here, not to the official project.
+- The project name, "Operit" / "Operit2", the logo, and related marks belong to their respective owners. They are used here only to describe where the code comes from.
+- The code is distributed under AGPL-3.0 (see [License](#license)). Copyright in the original work remains with its original authors, and modifications in this repository are released under the same license where required.
+- Nothing in this repository grants the right to present these builds as official releases, or to use the official project's identity, domains, or distribution channels.
 
 ## License
 

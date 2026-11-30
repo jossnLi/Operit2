@@ -3,6 +3,8 @@
 <p align="center"><sub>一个 Agent 核心，连接你的设备空间。</sub></p>
 <p align="center"><strong>预览版本</strong> · <a href="docs/Operit2技术白皮书.pdf">阅读技术白皮书</a></p>
 
+> **非官方仓库声明**：本仓库是个人维护的非官方仓库与构建，不是 Operit2 的官方仓库，不代表官方项目及其维护者。官方源码、发行版与支持渠道见 [AAswordman/Operit2](https://github.com/AAswordman/Operit2)。详见[非官方声明](#非官方声明)。
+
 <p align="center">
   <img src="docs/assets/operit-device-space-concept-v7.png" alt="Operit2 设备空间概念图" width="100%">
 </p>
@@ -256,6 +258,16 @@ Operit2 仍然是一项长期工程。我们欢迎代码、文档、测试、平
 3. 功能可以演进，但不能静默丢失用户的任务连续性和可恢复记录。
 
 开始前请阅读 [`CONTRIBUTING.md`](CONTRIBUTING.md)。涉及协议、持久化、Binding、Host capability 或插件契约的改动，也请同步更新对应架构文档和测试。
+
+## 非官方声明
+
+本仓库是个人维护的非官方仓库。它**不是** Operit2 的官方仓库，不代表官方项目及其维护者，与官方项目之间不存在隶属、赞助或背书关系。官方仓库为 [AAswordman/Operit2](https://github.com/AAswordman/Operit2)，官方发行版、文档与支持请以该仓库为准。
+
+- 本仓库发布的发行版、安装包和构建产物均为自行构建，可能滞后于官方版本、与官方构建存在差异，或包含尚未验证的改动，不属于官方发行版。
+- 由本仓库构建产物引起的问题（缺陷、安全问题、数据丢失、升级失败等）请反馈到本仓库，不要提交给官方项目。
+- 项目名称「Operit」/「Operit2」、Logo 及相关标识归其各自权利人所有，此处仅用于说明代码来源。
+- 代码以 AGPL-3.0 分发（见[许可证](#许可证)）。原始作品的著作权归其原作者所有，本仓库中的修改在许可证要求范围内同样以 AGPL-3.0 发布。
+- 本仓库不授予任何将构建产物作为官方版本发布的权利，也不授予使用官方项目身份、域名或分发渠道的权利。
 
 ## 许可证
 

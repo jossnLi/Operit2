@@ -49,6 +49,8 @@ class AboutOperitScreen extends StatelessWidget {
                     ),
                   ),
                   SizedBox(height: 12),
+                  _UnofficialBuildNotice(),
+                  SizedBox(height: 12),
                   _ProjectLinksSection(),
                   SizedBox(height: 12),
                   _SupportSection(),
@@ -216,7 +218,7 @@ class _ProjectLinksSection extends StatelessWidget {
           _AboutActionRow(
             icon: OperitIcons.code_outlined,
             title: '项目源码',
-            subtitle: 'github.com/jossnLi/Operit2',
+            subtitle: 'github.com/jossnLi/Operit2（非官方）',
             onTap: () => _launchExternalUri(context, _projectUri),
           ),
           const Divider(height: 1),
@@ -232,6 +234,48 @@ class _ProjectLinksSection extends StatelessWidget {
             title: '开源许可证',
             subtitle: 'Operit2 使用 AGPL-3.0',
             onTap: () => _showOpenSourceLicenses(context),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _UnofficialBuildNotice extends StatelessWidget {
+  const _UnofficialBuildNotice();
+
+  /// Builds the unofficial-build notice shown on the about screen.
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.22),
+          width: 0.8,
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Icon(
+            OperitIcons.info_outline_rounded,
+            size: 18,
+            color: colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '非官方构建：本应用由个人维护，不是 Operit2 官方发行版，不代表官方项目及其维护者。'
+              '官方仓库见 AAswordman/Operit2。',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+                height: 1.45,
+              ),
+            ),
           ),
         ],
       ),
