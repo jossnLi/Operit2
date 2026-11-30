@@ -296,171 +296,160 @@ class _CurrentModelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final palette = ModelAiPalette.of(context);
     final config = data.currentConfig;
     final summary = data.currentSummary;
     final modelName = config?.modelId ?? data.chatBinding.modelId;
     final providerName = config?.providerName ?? '未选择供应商';
     final providerTypeId = config?.apiProviderTypeId ?? '';
     final configured = modelName.isNotEmpty;
-    final foreground = scheme.onPrimary;
+    // The current model is a panel like every other group on the page, not a
+    // filled primary block: a saturated card was the only saturated thing left
+    // once the rest of the page moved onto the frosted tint.
+    final foreground = palette.text;
+    final secondary = palette.textSecondary;
     final capabilities = <String>[
       if (summary?.capabilities.directImage == true) '视觉',
       if (summary?.capabilities.toolCall == true) '工具调用',
       if (summary?.capabilities.directAudio == true) '语音',
     ];
     final contextLabel = _formatContext(summary?.context.maxContextLength);
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[
-            Color.alphaBlend(
-              foreground.withValues(alpha: 0.07),
-              scheme.primary,
-            ),
-            scheme.primary,
-          ],
-        ),
-        border: Border.all(color: foreground.withValues(alpha: 0.08)),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: scheme.primary.withValues(alpha: 0.16),
-            blurRadius: 18,
-            offset: const Offset(0, 10),
-            spreadRadius: -10,
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 13),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          SizedBox(
-            height: 44,
-            child: Row(
-              children: <Widget>[
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: foreground.withValues(alpha: 0.1),
-                    border: Border.all(
-                      color: foreground.withValues(alpha: 0.1),
+    return OperitGlassSurface(
+      color: OperitSurfaceScrim.panelTint(context),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: OperitSurfaceScrim.panelBorder(context)),
+      layer: OperitGlassSurfaceLayer.card,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 13),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            SizedBox(
+              height: 44,
+              child: Row(
+                children: <Widget>[
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: palette.inset.withValues(alpha: 0.42),
+                      border: Border.all(
+                        color: palette.border.withValues(alpha: 0.32),
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: ColorFiltered(
+                      colorFilter: ColorFilter.mode(
+                        secondary,
+                        BlendMode.srcIn,
+                      ),
+                      child: ProviderLogo(
+                        providerTypeId: providerTypeId,
+                        fallbackName: providerName,
+                        size: 26,
+                        showBackdrop: false,
+                      ),
                     ),
                   ),
-                  alignment: Alignment.center,
-                  child: ColorFiltered(
-                    colorFilter: ColorFilter.mode(foreground, BlendMode.srcIn),
-                    child: ProviderLogo(
-                      providerTypeId: providerTypeId,
-                      fallbackName: providerName,
-                      size: 26,
-                      showBackdrop: false,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: <Widget>[
-                      Text(
-                        configured ? modelName : '尚未设置对话模型',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: -0.4,
-                          height: 1,
-                          color: foreground,
-                        ),
-                      ),
-                      Text(
-                        configured ? providerName : '选择一个供应商和模型开始使用',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          height: 1.1,
-                          color: foreground.withValues(alpha: 0.62),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(999),
-                    onTap: onChange,
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(999),
-                        color: foreground.withValues(alpha: 0.06),
-                        border: Border.all(
-                          color: foreground.withValues(alpha: 0.2),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Icon(
-                            Icons.swap_vert_rounded,
-                            size: 13,
-                            color: foreground.withValues(alpha: 0.82),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: <Widget>[
+                        Text(
+                          configured ? modelName : '尚未设置对话模型',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.4,
+                            height: 1,
+                            color: foreground,
                           ),
-                          const SizedBox(width: 5),
-                          Text(
-                            configured ? '更换' : '设置',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: foreground,
+                        ),
+                        Text(
+                          configured ? providerName : '选择一个供应商和模型开始使用',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.1,
+                            color: secondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: onChange,
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: palette.border.withValues(alpha: 0.42),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Icon(
+                              Icons.swap_vert_rounded,
+                              size: 13,
+                              color: secondary,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 5),
+                            Text(
+                              configured ? '更换' : '设置',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: secondary,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 13),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    capabilities.isEmpty ? '需要配置能力' : capabilities.join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      letterSpacing: 0.1,
+                      color: secondary.withValues(alpha: 0.8),
+                    ),
+                  ),
                 ),
+                if (contextLabel != null)
+                  Text(
+                    '$contextLabel 上下文',
+                    style: TextStyle(
+                      fontSize: 11,
+                      letterSpacing: 0.2,
+                      color: secondary.withValues(alpha: 0.66),
+                    ),
+                  ),
               ],
             ),
-          ),
-          const SizedBox(height: 13),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  capabilities.isEmpty ? '需要配置能力' : capabilities.join(' · '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    letterSpacing: 0.1,
-                    color: foreground.withValues(alpha: 0.55),
-                  ),
-                ),
-              ),
-              if (contextLabel != null)
-                Text(
-                  '$contextLabel 上下文',
-                  style: TextStyle(
-                    fontSize: 11,
-                    letterSpacing: 0.2,
-                    color: foreground.withValues(alpha: 0.5),
-                  ),
-                ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
