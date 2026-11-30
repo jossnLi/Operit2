@@ -49,6 +49,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
         builder: (context) => ModelAiModelLibraryPage(
           models: data.summaries,
           clients: widget.clients,
+          onCreateProvider: () => _createProvider(data),
         ),
       ),
     );
