@@ -7,13 +7,26 @@ typedef TopBarActionsBuilder = List<Widget> Function(BuildContext context);
 typedef TopBarTitleBuilder = Widget Function(BuildContext context);
 
 class TopBarTitleContent {
-  const TopBarTitleContent(this.content, {this.toolbarHeight});
+  const TopBarTitleContent(
+    this.content, {
+    this.toolbarHeight,
+    this.surfaceColor,
+  });
 
   final TopBarTitleBuilder content;
 
   /// Optional page-specific bar height; keeps compact pages from inheriting
   /// the shared chrome height.
   final double? toolbarHeight;
+
+  /// Lets the page paint the bar with the surface its body already draws.
+  ///
+  /// Pages that lay a scrim over a custom background would otherwise leave the
+  /// chrome fully transparent, so the wallpaper ran at full strength behind the
+  /// title and stopped abruptly at the body's darker sheet. Returning null
+  /// keeps the shell's default (transparent over the background, surface
+  /// otherwise).
+  final Color? Function(BuildContext context)? surfaceColor;
 }
 
 class TopBarController extends ChangeNotifier {

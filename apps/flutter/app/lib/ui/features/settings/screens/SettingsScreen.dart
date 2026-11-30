@@ -12,6 +12,7 @@ import '../../../theme/OperitGlassSurface.dart';
 import '../../../theme/OperitTheme.dart';
 import '../components/SettingsCategoryList.dart';
 import '../components/SettingsDetailView.dart';
+import '../components/SettingsIndexSurface.dart';
 import '../components/SettingsLayoutMetrics.dart';
 import '../models/SettingsModels.dart';
 
@@ -214,6 +215,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           toolbarHeight: 52,
+          // The index covers a custom background with its own sheet; the bar
+          // continues it so the chrome never shows the wallpaper brighter than
+          // the rows below it.
+          surfaceColor: !_useWideLayout ? SettingsIndexSurface.colorOf : null,
         ),
         owner: this,
       );

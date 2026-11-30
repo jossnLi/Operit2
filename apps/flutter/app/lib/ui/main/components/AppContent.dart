@@ -295,6 +295,11 @@ class _AppContentState extends State<AppContent> {
                     ? null
                     : OperitIcons.view_sidebar_outlined;
                 final shouldFlipNavigationIcon = false;
+                // A page that scrims a custom background also owns the chrome
+                // fill, so the title bar and the body read as one sheet.
+                final pageSurfaceColor = titleContent?.surfaceColor?.call(
+                  context,
+                );
                 return ThemeTopBarChrome(
                   barHeight: titleContent?.toolbarHeight,
                   title:
@@ -308,7 +313,7 @@ class _AppContentState extends State<AppContent> {
                   onNavigationPressed: widget.canGoBack
                       ? widget.onGoBack
                       : widget.onNavigationButtonPressed,
-                  contentColor: contentColor,
+                  contentColor: pageSurfaceColor ?? contentColor,
                   contentForeground: appBarContentColor,
                   topPadding: topPadding,
                   flipNavigationIcon: shouldFlipNavigationIcon,

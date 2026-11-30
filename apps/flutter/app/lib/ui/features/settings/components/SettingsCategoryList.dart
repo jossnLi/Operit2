@@ -6,9 +6,9 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../theme/OperitGlassSurface.dart';
-import '../../../theme/OperitTheme.dart';
 import '../models/SettingsModels.dart';
 import '../profile/UserProfileSummaryTile.dart';
+import 'SettingsIndexSurface.dart';
 
 /// Settings index: account row, then tile grids grouped by scope.
 ///
@@ -63,7 +63,12 @@ class SettingsCategoryList extends StatelessWidget {
         final compact = constraints.maxWidth < 320;
         final children = <Widget>[
           Padding(
-            padding: EdgeInsets.fromLTRB(compact ? 12 : 20, 4, compact ? 12 : 20, 0),
+            padding: EdgeInsets.fromLTRB(
+              compact ? 12 : 20,
+              4,
+              compact ? 12 : 20,
+              0,
+            ),
             child: UserProfileSummaryTile(
               selected: selectedCategory == SettingsCategory.profile,
               revision: 0,
@@ -107,7 +112,12 @@ class SettingsCategoryList extends StatelessWidget {
         }
         children.add(
           Padding(
-            padding: EdgeInsets.fromLTRB(compact ? 12 : 16, 12, compact ? 12 : 16, 0),
+            padding: EdgeInsets.fromLTRB(
+              compact ? 12 : 16,
+              12,
+              compact ? 12 : 16,
+              0,
+            ),
             child: Column(
               children: <Widget>[
                 Container(
@@ -129,7 +139,7 @@ class SettingsCategoryList extends StatelessWidget {
         // index still frosts a custom background or wallpaper behind it.
         return ThemeGlassSurfaceGroup(
           child: ColoredBox(
-            color: _listBackground(context),
+            color: SettingsIndexSurface.colorOf(context) ?? Colors.transparent,
             child: ListView(
               padding: EdgeInsets.only(bottom: 24),
               children: children,
@@ -138,19 +148,6 @@ class SettingsCategoryList extends StatelessWidget {
         );
       },
     );
-  }
-
-  /// Keeps the index readable when a custom background image is active.
-  Color _listBackground(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final snapshot = OperitTheme.of(context).themePreferenceSnapshot;
-    final backgroundVisible =
-        snapshot.useBackgroundImage &&
-        (snapshot.backgroundImageUri?.isNotEmpty ?? false);
-    if (backgroundVisible) {
-      return colorScheme.surface.withValues(alpha: 0.72);
-    }
-    return Colors.transparent;
   }
 }
 
@@ -356,7 +353,12 @@ class SettingsCategoryTile extends StatelessWidget {
         child: SizedBox(
           height: compact ? 40 : 46,
           child: Padding(
-            padding: EdgeInsets.fromLTRB(compact ? 10 : 14, 0, compact ? 8 : 12, 0),
+            padding: EdgeInsets.fromLTRB(
+              compact ? 10 : 14,
+              0,
+              compact ? 8 : 12,
+              0,
+            ),
             child: Row(
               children: <Widget>[
                 Icon(
