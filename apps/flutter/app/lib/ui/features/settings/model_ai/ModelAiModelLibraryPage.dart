@@ -198,7 +198,6 @@ class _ModelAiModelLibraryPageState extends State<ModelAiModelLibraryPage> {
           _HeaderAction(
             icon: ModelAiIcons.add,
             tooltip: '添加供应商',
-            outlined: true,
             onTap: _createProvider,
           ),
       ],
@@ -308,6 +307,7 @@ class _ModelAiModelLibraryPageState extends State<ModelAiModelLibraryPage> {
                 cursorHeight: 15,
                 decoration: InputDecoration(
                   isCollapsed: true,
+                  filled: false,
                   border: InputBorder.none,
                   hintText: '搜索模型或供应商',
                   hintStyle: TextStyle(
@@ -583,13 +583,11 @@ class _HeaderAction extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onTap,
-    this.outlined = false,
   });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
-  final bool outlined;
 
   @override
   Widget build(BuildContext context) {
@@ -601,18 +599,9 @@ class _HeaderAction extends StatelessWidget {
         child: InkResponse(
           radius: 20,
           onTap: onTap,
-          child: Container(
+          child: SizedBox(
             width: 32,
             height: 32,
-            decoration: outlined
-                ? BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: palette.border.withValues(alpha: 0.9),
-                    ),
-                  )
-                : null,
-            alignment: Alignment.center,
             child: Icon(icon, size: 17, color: palette.textSecondary),
           ),
         ),

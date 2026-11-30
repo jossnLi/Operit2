@@ -80,6 +80,32 @@ class ModelAiPalette {
   double get cardRadius => ModelAiMetrics.cardRadius;
 }
 
+/// Removes ink feedback inside model and AI surfaces.
+///
+/// Tabs, header actions and rows sit on already-quiet surfaces, so the default
+/// splash/hover block reads as a stray grey shape (a circle behind an icon, a
+/// rounded block behind a tab). Every page and embedded panel wraps its subtree
+/// in this so tapping never repaints the background.
+class ModelAiInkSurface extends StatelessWidget {
+  const ModelAiInkSurface({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Theme(
+      data: Theme.of(context).copyWith(
+        splashFactory: NoSplash.splashFactory,
+        splashColor: Colors.transparent,
+        highlightColor: Colors.transparent,
+        hoverColor: Colors.transparent,
+        focusColor: Colors.transparent,
+      ),
+      child: child,
+    );
+  }
+}
+
 /// Shared page frame for every full-screen model and AI surface.
 ///
 /// The app bar is transparent and elevation-free so the wallpaper and the
@@ -133,7 +159,7 @@ class ModelAiPageScaffold extends StatelessWidget {
         ),
         actions: <Widget>[...actions, const SizedBox(width: 8)],
       ),
-      body: body,
+      body: ModelAiInkSurface(child: body),
     );
   }
 }

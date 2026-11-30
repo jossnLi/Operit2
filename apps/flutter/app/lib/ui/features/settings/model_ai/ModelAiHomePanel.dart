@@ -176,6 +176,10 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
 
   @override
   Widget build(BuildContext context) {
+    return ModelAiInkSurface(child: _buildPanel(context));
+  }
+
+  Widget _buildPanel(BuildContext context) {
     return FutureBuilder<ModelAiHomeData>(
       future: _future,
       builder: (context, snapshot) {
