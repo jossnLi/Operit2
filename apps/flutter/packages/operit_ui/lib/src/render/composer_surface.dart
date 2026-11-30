@@ -45,6 +45,7 @@ class _ComposerFrame extends StatefulWidget {
     required this.transparentSurface,
     required this.shape,
     required this.child,
+    this.flat = false,
   });
 
   final FocusNode? focusNode;
@@ -54,6 +55,10 @@ class _ComposerFrame extends StatefulWidget {
   final bool transparentSurface;
   final ShapeBorder shape;
   final Widget child;
+
+  /// Skips the outline and the halo: one quiet block, focus only deepens the
+  /// fill instead of drawing a second rectangle around the text.
+  final bool flat;
 
   @override
   State<_ComposerFrame> createState() => _ComposerFrameState();
@@ -110,6 +115,22 @@ class _ComposerFrameState extends State<_ComposerFrame> {
     }
     final palette = OperitPalette.of(context);
     final fill = widget.color ?? palette.surface;
+    if (widget.flat) {
+      return AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          color: _focused && !palette.isDark
+              ? Color.alphaBlend(
+                  palette.accent.withValues(alpha: 0.03),
+                  fill,
+                )
+              : fill,
+          borderRadius: widget.borderRadius,
+        ),
+        child: widget.child,
+      );
+    }
     final borderColor = _focused
         ? palette.accent.withValues(alpha: 0.55)
         : palette.line.withValues(alpha: widget.floating ? 0.52 : 0.34);
@@ -185,10 +206,18 @@ class ThemeComposerCard extends StatelessWidget {
       case ThemePreferenceDefaults.INPUT_STYLE_AGENT:
         final radius = !roundedCorners
             ? BorderRadius.zero
-            : floating
-            ? const BorderRadius.all(Radius.circular(26))
-            : const BorderRadius.vertical(top: Radius.circular(24));
+            : const BorderRadius.all(Radius.circular(26));
         final shape = RoundedRectangleBorder(borderRadius: radius);
+        final flatFill =
+            backgroundColor ??
+            (imageStyle != null
+                ? Colors.transparent
+                : palette.isDark
+                ? palette.surfaceAlt
+                : Color.alphaBlend(
+                    palette.accent.withValues(alpha: 0.045),
+                    palette.surfaceAlt,
+                  ));
         return AgentInputSurface(
           floating: floating,
           color: Colors.transparent,
@@ -205,17 +234,12 @@ class ThemeComposerCard extends StatelessWidget {
             focusNode: focusNode,
             borderRadius: radius,
             floating: floating,
-            color: imageStyle != null
-                ? Colors.transparent
-                : backgroundColor ??
-                      Color.alphaBlend(
-                        palette.surfaceAlt.withValues(alpha: 0.62),
-                        palette.surface,
-                      ),
+            color: flatFill,
             transparentSurface: transparentSurface,
             shape: shape,
+            flat: true,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 12, 9),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
               child: child,
             ),
           ),

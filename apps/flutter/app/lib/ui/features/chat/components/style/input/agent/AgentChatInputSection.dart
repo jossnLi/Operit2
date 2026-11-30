@@ -710,8 +710,6 @@ class _AgentChatInputSectionState extends State<AgentChatInputSection>
   }
 }
 
-const double _modelSelectorLogoSize = 14;
-
 class _ModelSelectorIdentity extends StatelessWidget {
   const _ModelSelectorIdentity({
     required this.label,
@@ -841,15 +839,19 @@ class _InputBody extends StatelessWidget {
         !showQueueAction &&
         !isSpeechRecording &&
         !isSpeechTranscribing;
+    final palette = OperitPalette.of(context);
     final modelLabelStyle =
         theme.textTheme.bodyMedium?.copyWith(
-          color: colorScheme.onSurface,
+          color: palette.ink2,
+          fontSize: 11.5,
+          fontWeight: FontWeight.w500,
           height: 1,
           leadingDistribution: TextLeadingDistribution.even,
         ) ??
         TextStyle(
-          color: colorScheme.onSurface,
-          fontSize: _modelSelectorLogoSize,
+          color: palette.ink2,
+          fontSize: 11.5,
+          fontWeight: FontWeight.w500,
           height: 1,
           leadingDistribution: TextLeadingDistribution.even,
         );
@@ -905,39 +907,39 @@ class _InputBody extends StatelessWidget {
           ),
         ),
       ),
-      settings: CompositedTransformTarget(
+      settings: null,
+      speech: canSendMessage && !processing && !isSpeechRecording
+          ? _IconTapTarget(
+              icon: OperitIcons.mic_none_rounded,
+              color: palette.ink2,
+              onTap: onSpeechInput,
+              size: 21,
+              targetSize: 34,
+              tooltip: '语音输入',
+            )
+          : null,
+      attachment: CompositedTransformTarget(
         key: settingsKey,
         link: settingsLink,
-        child: _IconTapTarget(
-          icon: OperitIcons.tune_outlined,
-          color: colorScheme.onSurfaceVariant,
-          onTap: onSettings,
-          imageAsset: OperitTheme.of(
-            context,
-          ).themePreferenceSnapshot.inputSettingsAsset,
-          imageSize: OperitTheme.of(
-            context,
-          ).themePreferenceSnapshot.inputSettingsAssetSize,
-          size: 20,
-          targetSize: 36,
-          tooltip: l10n.settings,
-        ),
-      ),
-      attachment: KeyedSubtree(
-        key: attachmentKey,
-        child: _IconTapTarget(
-          icon: OperitIcons.attach_file_rounded,
-          color: colorScheme.onSurfaceVariant.withValues(alpha: 0.9),
-          onTap: onAttach,
-          imageAsset: OperitTheme.of(
-            context,
-          ).themePreferenceSnapshot.inputAttachmentAsset,
-          imageSize: OperitTheme.of(
-            context,
-          ).themePreferenceSnapshot.inputAttachmentAssetSize,
-          size: 20,
-          targetSize: 36,
-          tooltip: l10n.addAttachment,
+        child: KeyedSubtree(
+          key: attachmentKey,
+          child: GestureDetector(
+            onLongPress: onSettings,
+            child: _IconTapTarget(
+              icon: OperitIcons.attach_file_rounded,
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.9),
+              onTap: onAttach,
+              imageAsset: OperitTheme.of(
+                context,
+              ).themePreferenceSnapshot.inputAttachmentAsset,
+              imageSize: OperitTheme.of(
+                context,
+              ).themePreferenceSnapshot.inputAttachmentAssetSize,
+              size: 20,
+              targetSize: 32,
+              tooltip: l10n.addAttachment,
+            ),
+          ),
         ),
       ),
       action: Row(

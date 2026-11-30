@@ -398,16 +398,10 @@ class ThemeComposerModelSelector extends StatelessWidget {
       decoration: BoxDecoration(
         color: expanded
             ? palette.accentSoft
-            : palette.surfaceAlt.withValues(
-                alpha: palette.isDark ? 0.72 : 0.86,
-              ),
+            : palette.isDark
+            ? palette.surfaceAlt.withValues(alpha: 0.9)
+            : palette.surface,
         borderRadius: radius,
-        border: Border.all(
-          color: expanded
-              ? palette.accent.withValues(alpha: 0.35)
-              : palette.lineSoft,
-          width: 1,
-        ),
       ),
       child: Material(
         color: Colors.transparent,
@@ -428,10 +422,10 @@ class ThemeComposerModelSelector extends StatelessWidget {
           }),
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 220),
+            constraints: const BoxConstraints(maxWidth: 190, minHeight: 26),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-              child: identity,
+              padding: const EdgeInsets.symmetric(horizontal: 9),
+              child: Center(widthFactor: 1, child: identity),
             ),
           ),
         ),
@@ -446,16 +440,23 @@ class ThemeAgentComposerBody extends StatelessWidget {
     super.key,
     required this.editor,
     required this.modelSelector,
-    required this.settings,
     required this.attachment,
     required this.action,
+    this.speech,
+    this.settings,
     this.attachments = const <Widget>[],
   });
   final Widget editor;
   final Widget modelSelector;
-  final Widget settings;
+
+  /// Kept for callers that still build the legacy settings entry; the two-tier
+  /// composer no longer paints it, so the row stays at `+ · model · mic · send`.
+  final Widget? settings;
   final Widget attachment;
   final Widget action;
+
+  /// Optional dictation control shown next to send while a draft exists.
+  final Widget? speech;
   final List<Widget> attachments;
   @override
   Widget build(BuildContext context) => Column(
@@ -464,15 +465,22 @@ class ThemeAgentComposerBody extends StatelessWidget {
     children: <Widget>[
       ...attachments,
       editor,
-      const SizedBox(height: 4),
+      const SizedBox(height: 2),
       Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
           attachment,
-          const SizedBox(width: 4),
-          settings,
-          const Spacer(),
-          modelSelector,
+          const SizedBox(width: 2),
+          Flexible(
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: modelSelector,
+            ),
+          ),
+          if (speech != null) ...<Widget>[
+            const SizedBox(width: 2),
+            speech!,
+          ],
           const SizedBox(width: 6),
           action,
         ],
@@ -531,10 +539,16 @@ class ThemeComposerTextEditor extends StatelessWidget {
             readOnly: readOnly,
             textInputAction: TextInputAction.newline,
             contentInsertionConfiguration: contentInsertionConfiguration,
-            style: theme.textTheme.bodyMedium?.copyWith(height: 20 / 14),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontSize: 15,
+              height: 1.5,
+              color: scheme.onSurface,
+            ),
             decoration: InputDecoration(
               hintText: hintText,
               hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                fontSize: 15,
+                height: 1.5,
                 color: scheme.onSurfaceVariant,
               ),
               filled: false,
@@ -542,7 +556,12 @@ class ThemeComposerTextEditor extends StatelessWidget {
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
-              contentPadding: EdgeInsets.fromLTRB(16, 10, inputExpanded ? 48 : 16, 8),
+              contentPadding: EdgeInsets.fromLTRB(
+                4,
+                0,
+                inputExpanded ? 44 : 4,
+                9,
+              ),
             ),
             onSubmitted: onSubmitted,
           ),
