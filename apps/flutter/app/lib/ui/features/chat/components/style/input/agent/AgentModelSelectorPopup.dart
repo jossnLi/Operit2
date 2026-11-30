@@ -553,6 +553,7 @@ class _AgentModelSheetBody extends StatelessWidget {
       for (final model in models) {
         groups.add(
           _AgentModelRow(
+            provider: provider,
             model: model,
             selected:
                 provider.id == data.currentBinding.providerId &&
@@ -591,11 +592,13 @@ class _AgentModelSheetBody extends StatelessWidget {
 /// One 14px row: disc, model name, and a check on the active model.
 class _AgentModelRow extends StatelessWidget {
   const _AgentModelRow({
+    required this.provider,
     required this.model,
     required this.selected,
     required this.onTap,
   });
 
+  final core_proxy.ProviderProfile provider;
   final core_proxy.ModelProfile model;
   final bool selected;
   final VoidCallback onTap;
@@ -629,17 +632,27 @@ class _AgentModelRow extends StatelessWidget {
                     ),
                   ),
                   alignment: Alignment.center,
-                  child: Text(
-                    _modelMonogram(model.id),
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: _modelMonogram(model.id).length > 1 ? 8.6 : 10,
-                      fontWeight: FontWeight.w600,
-                      height: 1,
-                      letterSpacing: 0.2,
-                      color: colorScheme.onSurface,
-                    ),
-                  ),
+                  child: providerLogoAssets.containsKey(provider.providerTypeId)
+                      ? ProviderLogo(
+                          providerTypeId: provider.providerTypeId,
+                          fallbackName: model.id,
+                          size: 22,
+                          contentScale: 0.62,
+                          showBackdrop: false,
+                        )
+                      : Text(
+                          _modelMonogram(model.id),
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: _modelMonogram(model.id).length > 1
+                                ? 8.6
+                                : 10,
+                            fontWeight: FontWeight.w600,
+                            height: 1,
+                            letterSpacing: 0.2,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(

@@ -734,6 +734,7 @@ class _ModelSelectorIdentity extends StatelessWidget {
           )
         : null,
     avatarBuilder: (size) => _ModelAvatar(
+      providerTypeId: providerTypeId,
       label: label.isNotEmpty ? label : fallbackName,
       size: size,
     ),
@@ -747,10 +748,12 @@ class _ModelSelectorIdentity extends StatelessWidget {
 /// Tapping the disc opens the model sheet, which is where the full name lives.
 class _ModelAvatar extends StatelessWidget {
   const _ModelAvatar({
+    required this.providerTypeId,
     required this.label,
     required this.size,
   });
 
+  final String providerTypeId;
   final String label;
   final double size;
 
@@ -774,18 +777,26 @@ class _ModelAvatar extends StatelessWidget {
           color: palette.surfaceAlt,
         ),
         alignment: Alignment.center,
-        child: Text(
-          _monogram,
-          maxLines: 1,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: palette.ink,
-            fontSize: _monogram.length > 1 ? size * 0.36 : size * 0.46,
-            fontWeight: FontWeight.w600,
-            height: 1,
-            letterSpacing: _monogram.length > 1 ? 0.2 : 0,
-          ),
-        ),
+        child: providerLogoAssets.containsKey(providerTypeId)
+            ? ProviderLogo(
+                providerTypeId: providerTypeId,
+                fallbackName: label,
+                size: size,
+                contentScale: 0.62,
+                showBackdrop: false,
+              )
+            : Text(
+                _monogram,
+                maxLines: 1,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: palette.ink,
+                  fontSize: _monogram.length > 1 ? size * 0.36 : size * 0.46,
+                  fontWeight: FontWeight.w600,
+                  height: 1,
+                  letterSpacing: _monogram.length > 1 ? 0.2 : 0,
+                ),
+              ),
       ),
     );
   }
