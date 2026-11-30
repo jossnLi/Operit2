@@ -13,6 +13,8 @@ class ApiKeyTextField extends StatefulWidget {
     this.minLines = 1,
     this.maxLines = 1,
     this.validator,
+    this.decoration,
+    this.onFocusChange,
   });
 
   final TextEditingController controller;
@@ -21,6 +23,13 @@ class ApiKeyTextField extends StatefulWidget {
   final int minLines;
   final int maxLines;
   final FormFieldValidator<String>? validator;
+
+  /// Replaces the default decoration so the field can sit borderless inside a
+  /// custom row that draws its own frame.
+  final InputDecoration? decoration;
+
+  /// Reports focus changes so the surrounding row can mirror the focus state.
+  final ValueChanged<bool>? onFocusChange;
 
   /// Creates the field's focus and presentation state.
   @override
@@ -39,6 +48,13 @@ class _ApiKeyTextFieldState extends State<ApiKeyTextField> {
       widget.controller,
       _focusNode,
     );
+    _focusNode.addListener(_handleFocusChange);
+  }
+
+  /// Forwards the focus state to the row that draws the field frame.
+  void _handleFocusChange() {
+    widget.onFocusChange?.call(_focusNode.hasFocus);
+    setState(() {});
   }
 
   /// Rebinds the presentation when the caller replaces its controller.
@@ -57,6 +73,7 @@ class _ApiKeyTextFieldState extends State<ApiKeyTextField> {
   /// Releases presentation listeners without disposing the caller's controller.
   @override
   void dispose() {
+    _focusNode.removeListener(_handleFocusChange);
     _displayController.dispose();
     _focusNode.dispose();
     super.dispose();
@@ -80,10 +97,12 @@ class _ApiKeyTextFieldState extends State<ApiKeyTextField> {
       enableIMEPersonalizedLearning: false,
       smartDashesType: SmartDashesType.disabled,
       smartQuotesType: SmartQuotesType.disabled,
-      decoration: InputDecoration(
-        labelText: widget.labelText,
-        helperText: widget.helperText,
-      ),
+      decoration:
+          widget.decoration ??
+          InputDecoration(
+            labelText: widget.labelText,
+            helperText: widget.helperText,
+          ),
       validator: widget.validator,
     );
   }
