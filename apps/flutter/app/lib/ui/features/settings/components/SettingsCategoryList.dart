@@ -65,7 +65,7 @@ class SettingsCategoryList extends StatelessWidget {
           Padding(
             padding: EdgeInsets.fromLTRB(
               compact ? 12 : 20,
-              4,
+              compact ? 12 : 16,
               compact ? 12 : 20,
               0,
             ),
