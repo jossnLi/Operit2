@@ -29,6 +29,7 @@ abstract class OperitScreen {
     this.retainInBackStack = false,
     this.handlesBottomSafeArea = false,
     this.showTopBarNavigation = true,
+    this.centerTopBarTitle = false,
   });
 
   final String routeTypeName;
@@ -44,6 +45,9 @@ abstract class OperitScreen {
 
   /// Whether the shared top bar shows the drawer button on a root page.
   final bool showTopBarNavigation;
+
+  /// Centers the bar title on the screen midline instead of beside the icon.
+  final bool centerTopBarTitle;
 
   Map<String, Object?> routeArgs() {
     return const <String, Object?>{};
@@ -244,7 +248,7 @@ class SettingsScreenRoute extends OperitScreen {
         routeTypeName: 'Settings',
         title: '设置',
         keepAlive: true,
-        showTopBarNavigation: false,
+        centerTopBarTitle: true,
       );
 
   final SettingsCategory? category;

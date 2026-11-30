@@ -312,8 +312,8 @@ class _AppContentState extends State<AppContent> {
                   contentForeground: appBarContentColor,
                   topPadding: topPadding,
                   flipNavigationIcon: shouldFlipNavigationIcon,
-                  // 所有页面共用同一顶栏骨架：导航图标在左，标题紧随其后左对齐。
-                  centerTitle: false,
+                  // 默认标题贴图标左对齐；需要居中标题的页面（如设置首页）自带开关。
+                  centerTitle: widget.currentScreen.centerTopBarTitle,
                   actions: <Widget>[
                     if (actions != null) ...actions(context),
                     for (final entry in widget.appBarEntries)

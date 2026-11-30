@@ -206,9 +206,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontSize: 24,
+              fontSize: 22,
               fontWeight: FontWeight.w600,
-              letterSpacing: -0.3,
+              letterSpacing: -0.2,
+              height: 1,
               color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
