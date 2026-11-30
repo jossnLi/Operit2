@@ -206,12 +206,20 @@ class ThemeComposerModelIdentity extends StatelessWidget {
     this.logoBuilder,
     this.badge,
     this.badgeColor,
+    this.avatarBuilder,
   }) : assert(badge == null || badgeColor != null, 'a badge needs a color');
   final String label;
   final TextStyle style;
   final Color chevronColor;
   final bool expanded;
   final Widget Function(double size)? logoBuilder;
+
+  /// Renders the model as a standalone mark instead of a word plus chevron.
+  ///
+  /// The composer follows the reference client here: the active model is a
+  /// small circular avatar at the leading edge of the action row, so the bar
+  /// carries one quiet glyph instead of a label competing with the draft.
+  final Widget Function(double size)? avatarBuilder;
 
   /// A short note after the label, such as the model's thinking level; `null`
   /// shows none.
@@ -220,6 +228,18 @@ class ThemeComposerModelIdentity extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final avatar = avatarBuilder;
+    if (avatar != null) {
+      return Semantics(
+        button: true,
+        label: label,
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: avatar(28),
+        ),
+      );
+    }
     TextPainter probe(String glyph) => TextPainter(
       text: TextSpan(text: glyph, style: style),
       textDirection: Directionality.of(context),
@@ -394,8 +414,8 @@ class ThemeComposerModelSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = OperitPalette.of(context);
     final radius = BorderRadius.circular(OperitRadii.pill);
-    // No chip, no outline: the model is a word next to "+", exactly the way
-    // the reference composer treats it. Expansion only darkens the label.
+    // A bare 28px mark with a 32px hit target: no chip, no outline, no
+    // chevron. Pressed state only dims the plate.
     return Material(
       color: Colors.transparent,
       borderRadius: radius,
@@ -415,10 +435,10 @@ class ThemeComposerModelSelector extends StatelessWidget {
         }),
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 190, minHeight: 32),
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Center(widthFactor: 1, child: identity),
+            padding: const EdgeInsets.all(2),
+            child: Center(widthFactor: 1, heightFactor: 1, child: identity),
           ),
         ),
       ),
@@ -461,14 +481,14 @@ class ThemeAgentComposerBody extends StatelessWidget {
       Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          attachment,
-          const SizedBox(width: 2),
           Flexible(
             child: Align(
               alignment: AlignmentDirectional.centerStart,
               child: modelSelector,
             ),
           ),
+          const SizedBox(width: 2),
+          attachment,
           if (speech != null) ...<Widget>[
             const SizedBox(width: 2),
             speech!,

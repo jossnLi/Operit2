@@ -740,7 +740,62 @@ class _ModelSelectorIdentity extends StatelessWidget {
             showBackdrop: false,
           )
         : null,
+    avatarBuilder: (size) => _ModelAvatar(
+      label: label.isNotEmpty ? label : fallbackName,
+      size: size,
+    ),
   );
+}
+
+/// Circular model mark used as the composer's model entry.
+///
+/// Mirrors the reference client: the active model is a 28px disc carrying the
+/// model's short monogram, with no word label and no chevron in the action row.
+/// Tapping the disc opens the model sheet, which is where the full name lives.
+class _ModelAvatar extends StatelessWidget {
+  const _ModelAvatar({
+    required this.label,
+    required this.size,
+  });
+
+  final String label;
+  final double size;
+
+  String get _monogram {
+    final trimmed = label.trim();
+    if (trimmed.isEmpty) return '?';
+    if (trimmed.length <= 3) return trimmed.toUpperCase();
+    return trimmed.substring(0, 1).toUpperCase();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return Semantics(
+      label: label,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: palette.surfaceAlt,
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          _monogram,
+          maxLines: 1,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: palette.ink,
+            fontSize: _monogram.length > 1 ? size * 0.36 : size * 0.46,
+            fontWeight: FontWeight.w600,
+            height: 1,
+            letterSpacing: _monogram.length > 1 ? 0.2 : 0,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _InputBody extends StatelessWidget {
