@@ -23,7 +23,8 @@ void main() {
 
     expect(find.text('语音合成'), findsOneWidget);
     expect(find.text('系统 TTS'), findsOneWidget);
-    expect(find.text('当前 · 系统默认音色'), findsOneWidget);
+    expect(find.text('系统默认音色'), findsOneWidget);
+    expect(find.text('当前'), findsOneWidget);
     expect(find.text('SiliconFlow'), findsOneWidget);
     expect(find.text('2 个音色'), findsOneWidget);
 
@@ -62,8 +63,9 @@ void main() {
     await tester.tap(find.byTooltip('返回'));
     await tester.pumpAndSettle();
 
-    expect(find.text('当前 · remote-model · remote-voice'), findsOneWidget);
-    expect(find.text('当前 · 系统默认音色'), findsNothing);
+    expect(find.text('remote-model · remote-voice'), findsOneWidget);
+    expect(find.text('系统默认音色'), findsNothing);
+    expect(find.text('当前'), findsOneWidget);
 
     // 切换成功的提示条带着 3.5s 的自动消失计时器，测试结束前要让它走完，
     // 否则 teardown 会因为还有 pending timer 而失败。

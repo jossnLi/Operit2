@@ -191,11 +191,16 @@ String? _ttsConfigDeleteBlockedReason(
   return null;
 }
 
-/// Value column of one provider row: the live voice, or the catalogue size.
-String _ttsGroupValueText(_TtsProviderGroup group, String currentConfigId) {
+/// Whether this provider group holds the live configuration.
+bool _ttsGroupIsCurrent(_TtsProviderGroup group, String currentConfigId) {
+  return group.configs.any((config) => config.id == currentConfigId);
+}
+
+/// Second line of one provider row: the live voice, or how many voices exist.
+String _ttsGroupSubtitle(_TtsProviderGroup group, String currentConfigId) {
   for (final config in group.configs) {
     if (config.id == currentConfigId) {
-      return '当前 · ${_ttsConfigModelVoiceText(config)}';
+      return _ttsConfigModelVoiceText(config);
     }
   }
   return '${group.configs.length} 个音色';
@@ -229,22 +234,23 @@ String _ttsVoiceSubtitle(
   return parts.join(' · ');
 }
 
-/// Value column of one STT row: the live configuration or what it still needs.
-String _sttRowValue(
+/// Second line of one recognition row: what it runs, and whether it is offline.
+String _sttRowSubtitle(
   core_proxy.SttConfig config,
-  String? currentConfigId,
   List<core_proxy.SttProviderCatalogEntry> catalogEntries,
 ) {
-  final local = _isLocalSttProviderType(config.providerType);
   final model = config.model.trim();
-  final name = _sttProviderDisplayName(catalogEntries, config.providerType);
-  if (config.id == currentConfigId) {
-    return '当前 · ${model.isNotEmpty ? model : name}';
+  final local = _isLocalSttProviderType(config.providerType);
+  if (model.isNotEmpty) {
+    return local ? '$model · 离线可用' : model;
   }
-  if (!local && config.apiKey.trim().isEmpty) {
+  if (local) {
+    return '离线可用 · 无网络也能转写';
+  }
+  if (config.apiKey.trim().isEmpty) {
     return '需要 API Key';
   }
-  return model.isNotEmpty ? model : name;
+  return _sttProviderDisplayName(catalogEntries, config.providerType);
 }
 
 /// Catalog name of one STT provider type, falling back to its id.

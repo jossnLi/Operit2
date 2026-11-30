@@ -27,17 +27,17 @@ class _VoiceGroupLabel extends StatelessWidget {
   }
 }
 
-/// One flat row: the name on the left, the answer on the right.
+/// One row: the name and its voice on the left, the state on the right.
 ///
-/// There is no card, tint or check mark here. The row is separated from its
-/// neighbours by a hairline and the value text carries the state, so a list of
-/// providers reads as one continuous surface instead of a stack of tiles.
+/// The live configuration is marked with a hairline pill instead of a check
+/// mark, so the row never reads as a multi-select.
 class _VoiceRow extends StatelessWidget {
   const _VoiceRow({
     required this.title,
     this.value,
     this.subtitle,
     this.trailing,
+    this.isCurrent = false,
     this.onTap,
   });
 
@@ -45,6 +45,7 @@ class _VoiceRow extends StatelessWidget {
   final String? value;
   final String? subtitle;
   final Widget? trailing;
+  final bool isCurrent;
   final VoidCallback? onTap;
 
   @override
@@ -87,6 +88,10 @@ class _VoiceRow extends StatelessWidget {
                 ],
               ),
             ),
+            if (isCurrent) ...<Widget>[
+              const SizedBox(width: 10),
+              const _VoiceCurrentPill(),
+            ],
             if (value != null) ...<Widget>[
               const SizedBox(width: 12),
               Flexible(
@@ -126,7 +131,32 @@ class _VoiceRow extends StatelessWidget {
   }
 }
 
-/// Rounded list container that replaces the old card-per-section stacks.
+/// Hairline pill that marks the configuration in use.
+class _VoiceCurrentPill extends StatelessWidget {
+  const _VoiceCurrentPill();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: palette.border.withValues(alpha: 0.42)),
+      ),
+      child: Text(
+        '当前',
+        style: TextStyle(
+          fontSize: 11,
+          height: 1.2,
+          color: palette.textSecondary,
+        ),
+      ),
+    );
+  }
+}
+
+/// Frosted list container that holds one section of providers.
 class _VoiceGroup extends StatelessWidget {
   const _VoiceGroup({required this.children});
 
@@ -150,13 +180,11 @@ class _VoiceGroup extends StatelessWidget {
       }
       rows.add(children[index]);
     }
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: palette.group,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: palette.border.withValues(alpha: 0.26)),
-      ),
+    return OperitGlassSurface(
+      color: OperitSurfaceScrim.panelTint(context),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: OperitSurfaceScrim.panelBorder(context)),
+      layer: OperitGlassSurfaceLayer.card,
       child: Column(children: rows),
     );
   }

@@ -12,6 +12,8 @@ import '../../../common/components/M3LoadingIndicator.dart';
 import '../../../components/model_ai/ModelAiIcons.dart';
 import '../../../components/model_ai/ModelAiSurfaces.dart';
 import '../../../theme/OperitFormStyles.dart';
+import '../../../theme/OperitGlassSurface.dart';
+import '../../../theme/OperitSurfaceScrim.dart';
 import '../../chat/tts/TtsPlaybackController.dart';
 import '../components/ApiKeyTextField.dart';
 import '../model/ProviderTypePicker.dart';
@@ -149,7 +151,8 @@ class _TtsProviderSectionState extends State<TtsProviderSection> {
             for (final group in groups)
               _VoiceRow(
                 title: group.title,
-                value: _ttsGroupValueText(group, _currentTtsConfigId),
+                subtitle: _ttsGroupSubtitle(group, _currentTtsConfigId),
+                isCurrent: _ttsGroupIsCurrent(group, _currentTtsConfigId),
                 onTap: () => _openProvider(group, data),
               ),
           ],
@@ -349,11 +352,11 @@ class _SttProviderSectionState extends State<SttProviderSection> {
             for (final config in data.sttConfigs)
               _VoiceRow(
                 title: config.name,
-                value: _sttRowValue(
+                subtitle: _sttRowSubtitle(
                   config,
-                  data.currentSttConfigId,
                   data.sttProviderCatalogEntries,
                 ),
+                isCurrent: config.id == data.currentSttConfigId,
                 trailing: config.id == data.currentSttConfigId
                     ? null
                     : _VoiceTextAction(
