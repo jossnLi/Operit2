@@ -710,12 +710,17 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
                         ),
                       ),
                       const SizedBox(width: 2),
-                      Icon(
-                        _advancedOpen
-                            ? ModelAiIcons.expandLess
-                            : ModelAiIcons.expandMore,
-                        size: 17,
-                        color: palette.textTertiary,
+                      // Same glyph in both states, rotated when open, so the
+                      // row keeps one optical weight instead of swapping icons.
+                      AnimatedRotation(
+                        turns: _advancedOpen ? 0.25 : 0,
+                        duration: const Duration(milliseconds: 180),
+                        curve: Curves.easeOutCubic,
+                        child: Icon(
+                          ModelAiIcons.chevron,
+                          size: 16,
+                          color: palette.textTertiary,
+                        ),
                       ),
                     ],
                   ),
