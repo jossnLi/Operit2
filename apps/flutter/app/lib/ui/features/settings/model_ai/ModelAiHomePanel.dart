@@ -7,12 +7,9 @@ import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core;
 import 'package:operit2/ui/components/model_ai/ModelAiIcons.dart';
 import 'package:operit2/ui/components/model_ai/ModelAiSurfaces.dart';
 import 'package:operit2/ui/features/settings/model/ProviderLogo.dart';
-import 'package:operit2/ui/features/settings/model_ai/ModelAiAccountsPage.dart';
-import 'package:operit2/ui/features/settings/model_ai/ModelAiDiagnosticsPage.dart';
-import 'package:operit2/ui/features/settings/model_ai/ModelAiFunctionMappingPage.dart';
+import 'package:operit2/ui/features/settings/model_ai/ModelAiGenerationSettingsPage.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiHomeData.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiModelLibraryPage.dart';
-import 'package:operit2/ui/features/settings/model_ai/ModelAiPreferencesPage.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiProviderDetailPage.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiProviderEditorPage.dart';
 
@@ -58,47 +55,17 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     }
   }
 
-  Future<void> _openFunctionMapping(ModelAiHomeData data) async {
+  /// One page for both function mapping and the history budget: they answer the
+  /// same question ("how does generation behave?") and were almost always
+  /// opened one after the other.
+  Future<void> _openGeneration(ModelAiHomeData data) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (context) => ModelAiFunctionMappingPage(
+        builder: (context) => ModelAiGenerationSettingsPage(
           clients: widget.clients,
           summaries: data.summaries,
           initialBindings: data.functionBindings,
         ),
-      ),
-    );
-    if (mounted) {
-      _reload();
-    }
-  }
-
-  Future<void> _openPreferences(ModelAiHomeData data) async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (context) =>
-            ModelAiPreferencesPage(data: data, clients: widget.clients),
-      ),
-    );
-    if (mounted) {
-      _reload();
-    }
-  }
-
-  Future<void> _openDiagnostics(ModelAiHomeData data) async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (context) =>
-            ModelAiDiagnosticsPage(data: data, clients: widget.clients),
-      ),
-    );
-  }
-
-  Future<void> _openAccounts(ModelAiHomeData data) async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (context) =>
-            ModelAiAccountsPage(data: data, clients: widget.clients),
       ),
     );
     if (mounted) {
@@ -216,33 +183,6 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
                   data: data,
                   onChange: () => _openModelLibrary(data),
                 ),
-                _SectionLabel(title: '模型工具'),
-                _Group(
-                  children: <Widget>[
-                    _GroupRow(
-                      icon: ModelAiIcons.modelLibrary,
-                      title: '模型库',
-                      value: '${data.summaries.length} 个',
-                      onTap: () => _openModelLibrary(data),
-                    ),
-                    _GroupRow(
-                      icon: ModelAiIcons.preferences,
-                      title: 'AI 参数',
-                      onTap: () => _openPreferences(data),
-                    ),
-                    _GroupRow(
-                      icon: ModelAiIcons.functionMapping,
-                      title: '功能映射',
-                      value: '${data.functionBindings.length} 项已绑定',
-                      onTap: () => _openFunctionMapping(data),
-                    ),
-                    _GroupRow(
-                      icon: ModelAiIcons.diagnostics,
-                      title: '连接诊断',
-                      onTap: () => _openDiagnostics(data),
-                    ),
-                  ],
-                ),
                 _SectionLabel(
                   title: '供应商',
                   action: _LabelAction(
@@ -251,14 +191,19 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
                   ),
                 ),
                 _Group(children: _providerRows(context, data)),
-                _SectionLabel(
-                  title: '账号授权',
-                  action: _LabelAction(
-                    label: '管理',
-                    onTap: () => _openAccounts(data),
-                  ),
+                _SectionLabel(title: '生成'),
+                _Group(
+                  children: <Widget>[
+                    _GroupRow(
+                      icon: ModelAiIcons.functionMapping,
+                      title: '生成设置',
+                      subtitle: '功能映射与历史上下文',
+                      onTap: () => _openGeneration(data),
+                    ),
+                  ],
                 ),
-                _Group(children: <Widget>[_accountRow(context, data)]),
+                const SizedBox(height: 14),
+                const _FootNote('模型库、参数与账号都在供应商里改；这里只放全局的生成行为。'),
               ],
             ),
           ),
@@ -284,10 +229,21 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
         _ProviderRow(
           provider: provider,
           modelLine: _modelLine(data, provider.id),
+          accountLine: _accountLine(data, provider.providerTypeId),
           isDefault: provider.id == chatProviderId,
           onTap: () => _openProvider(provider),
         ),
     ];
+  }
+
+  /// Signed-in state lives on the provider row now that the separate account
+  /// page is gone: the only thing the old page added was the email.
+  String? _accountLine(ModelAiHomeData data, String providerTypeId) {
+    final account = data.accounts[providerTypeId.toUpperCase()];
+    if (account == null) {
+      return null;
+    }
+    return account.email.isEmpty ? '账号已连接' : '账号 ${account.email}';
   }
 
   /// Lists the provider's model ids the way a person scans them: three at most.
@@ -302,83 +258,23 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     final shown = models.take(3).join(' · ');
     return models.length > 3 ? '$shown …' : shown;
   }
+}
 
-  Widget _accountRow(BuildContext context, ModelAiHomeData data) {
-    final palette = ModelAiPalette.of(context);
-    final total = data.authProviders.length;
-    final connected = data.authProviders
-        .where(
-          (provider) =>
-              data.accounts[provider.providerTypeId.toUpperCase()]?.signedIn ==
-              true,
-        )
-        .length;
-    final logos = data.authProviders.take(3).toList(growable: false);
-    return SizedBox(
-      height: 54,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => _openAccounts(data),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Row(
-            children: <Widget>[
-              if (logos.isEmpty)
-                Icon(
-                  ModelAiIcons.account,
-                  size: 18,
-                  color: palette.text.withValues(alpha: 0.8),
-                )
-              else
-                for (var index = 0; index < logos.length; index++) ...<Widget>[
-                  if (index > 0) const SizedBox(width: 5),
-                  ProviderLogo(
-                    providerTypeId: logos[index].providerTypeId,
-                    fallbackName: logos[index].displayName,
-                    size: 21,
-                    contentScale: 0.58,
-                    preserveBrandColor: true,
-                  ),
-                ],
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: <Widget>[
-                    Text(
-                      '订阅账号',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13.8,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.1,
-                        color: palette.text,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      total == 0
-                          ? '暂无可授权供应商'
-                          : '$connected / $total 已连接 · 凭据只保存在本机',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11.3,
-                        color: palette.textTertiary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                ModelAiIcons.chevron,
-                size: 14,
-                color: palette.textTertiary.withValues(alpha: 0.55),
-              ),
-            ],
-          ),
+/// Quiet footer note: explains where the removed destinations went.
+class _FootNote extends StatelessWidget {
+  const _FootNote(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: ModelAiPalette.of(context).textTertiary,
+          height: 1.5,
         ),
       ),
     );
@@ -684,14 +580,12 @@ class _GroupRow extends StatelessWidget {
   const _GroupRow({
     required this.icon,
     required this.title,
-    this.value,
     this.subtitle,
     this.onTap,
   });
 
   final IconData icon;
   final String title;
-  final String? value;
   final String? subtitle;
   final VoidCallback? onTap;
 
@@ -740,16 +634,6 @@ class _GroupRow extends StatelessWidget {
                   ],
                 ),
               ),
-              if (value != null) ...<Widget>[
-                const SizedBox(width: 10),
-                Text(
-                  value!,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    color: palette.textTertiary,
-                  ),
-                ),
-              ],
               const SizedBox(width: 6),
               Icon(
                 ModelAiIcons.chevron,
@@ -769,12 +653,14 @@ class _ProviderRow extends StatelessWidget {
   const _ProviderRow({
     required this.provider,
     required this.modelLine,
+    this.accountLine,
     required this.isDefault,
     required this.onTap,
   });
 
   final core.ProviderProfile provider;
   final String modelLine;
+  final String? accountLine;
   final bool isDefault;
   final VoidCallback onTap;
 
@@ -845,7 +731,9 @@ class _ProviderRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      modelLine,
+                      accountLine == null
+                          ? modelLine
+                          : '$modelLine · $accountLine',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
