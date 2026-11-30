@@ -5,7 +5,6 @@ import 'package:operit2/core/bridge/ProxyCoreRuntimeBridge.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core;
 import 'package:operit2/ui/components/model_ai/ModelAiIcons.dart';
-import 'package:operit2/ui/components/model_ai/ModelAiProviderCard.dart';
 import 'package:operit2/ui/components/model_ai/ModelAiSurfaces.dart';
 import 'package:operit2/ui/features/settings/model/ProviderLogo.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiAccountsPage.dart';
@@ -160,7 +159,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
           keyRotationMode: provider.keyRotationMode,
           customHeaders: result.customHeaders,
           requestLimitPerMinute: result.requestLimitPerMinute,
-          maxConcurrentRequests: result.maxConcurrentRequests,
+          maxConcurrentRequests: provider.maxConcurrentRequests,
           models: provider.models,
         ),
       );
@@ -198,12 +197,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
 
   Widget _buildContent(BuildContext context, ModelAiHomeData data) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        ModelAiMetrics.pagePadding,
-        10,
-        ModelAiMetrics.pagePadding,
-        32,
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
       children: <Widget>[
         Center(
           child: ConstrainedBox(
@@ -213,232 +207,99 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                _currentModelCard(context, data),
-                const SizedBox(height: ModelAiMetrics.sectionGap),
-                _toolsGrid(context, data),
-                const SizedBox(height: ModelAiMetrics.sectionGap),
-                _providersSection(context, data),
-                const SizedBox(height: ModelAiMetrics.sectionGap),
-                _accountsSection(context, data),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _currentModelCard(BuildContext context, ModelAiHomeData data) {
-    final palette = ModelAiPalette.of(context);
-    final config = data.currentConfig;
-    final summary = data.currentSummary;
-    final modelName = config?.modelId ?? data.chatBinding.modelId;
-    final providerName = config?.providerName ?? '未选择供应商';
-    final providerTypeId = config?.apiProviderTypeId ?? '';
-    final configured = modelName.isNotEmpty;
-    return ModelAiSection(
-      title: '当前使用',
-      subtitle: '对话默认模型',
-      action: TextButton(
-        onPressed: () => _openModelLibrary(data),
-        child: Text(configured ? '更换' : '设置'),
-      ),
-      padding: const EdgeInsets.all(18),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          ProviderLogo(
-            providerTypeId: providerTypeId,
-            fallbackName: providerName,
-            size: 56,
-            preserveBrandColor: true,
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  configured ? modelName : '尚未设置对话模型',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: palette.text,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.2,
-                  ),
+                _CurrentModelCard(
+                  data: data,
+                  onChange: () => _openModelLibrary(data),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  configured ? providerName : '选择一个供应商和模型开始使用',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: palette.textTertiary),
-                ),
-                const SizedBox(height: 11),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+                _SectionLabel(title: '模型工具'),
+                _Group(
                   children: <Widget>[
-                    if (summary != null) ...<Widget>[
-                      if (summary.capabilities.directImage)
-                        const ModelAiStatusPill(
-                          label: '视觉',
-                          tone: ModelAiStatusTone.accent,
-                          compact: true,
-                        ),
-                      if (summary.capabilities.toolCall)
-                        const ModelAiStatusPill(label: '工具', compact: true),
-                      if (summary.capabilities.directAudio)
-                        const ModelAiStatusPill(label: '语音', compact: true),
-                    ] else
-                      const ModelAiStatusPill(
-                        label: '需要配置',
-                        tone: ModelAiStatusTone.warning,
-                        compact: true,
-                      ),
+                    _GroupRow(
+                      icon: ModelAiIcons.modelLibrary,
+                      title: '模型库',
+                      value: '${data.summaries.length} 个',
+                      onTap: () => _openModelLibrary(data),
+                    ),
+                    _GroupRow(
+                      icon: ModelAiIcons.preferences,
+                      title: 'AI 参数',
+                      onTap: () => _openPreferences(data),
+                    ),
+                    _GroupRow(
+                      icon: ModelAiIcons.functionMapping,
+                      title: '功能映射',
+                      value: '${data.functionBindings.length} 项已绑定',
+                      onTap: () => _openFunctionMapping(data),
+                    ),
+                    _GroupRow(
+                      icon: ModelAiIcons.diagnostics,
+                      title: '连接诊断',
+                      onTap: () => _openDiagnostics(data),
+                    ),
                   ],
                 ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _toolsGrid(BuildContext context, ModelAiHomeData data) {
-    final tools = <Widget>[
-      ModelAiToolTile(
-        icon: ModelAiIcons.modelLibrary,
-        title: '模型库',
-        subtitle: '浏览模型、能力与上下文',
-        tone: ModelAiIconTone.blue,
-        onTap: () => _openModelLibrary(data),
-      ),
-      ModelAiToolTile(
-        icon: ModelAiIcons.preferences,
-        title: 'AI 参数',
-        subtitle: '历史轮数与模型行为',
-        onTap: () => _openPreferences(data),
-      ),
-      ModelAiToolTile(
-        icon: ModelAiIcons.functionMapping,
-        title: '功能映射',
-        subtitle: '为每个功能指定模型',
-        tone: ModelAiIconTone.amber,
-        onTap: () => _openFunctionMapping(data),
-      ),
-      ModelAiToolTile(
-        icon: ModelAiIcons.diagnostics,
-        title: '连接诊断',
-        subtitle: '端点、凭据与最近错误',
-        tone: ModelAiIconTone.green,
-        onTap: () => _openDiagnostics(data),
-      ),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
-          child: Text(
-            '模型工具',
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: ModelAiPalette.of(context).textSecondary,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final columns = constraints.maxWidth >= 680 ? 4 : 2;
-            const gap = 12.0;
-            final itemWidth =
-                (constraints.maxWidth - gap * (columns - 1)) / columns;
-            return Wrap(
-              spacing: gap,
-              runSpacing: gap,
-              children: <Widget>[
-                for (final tool in tools)
-                  SizedBox(
-                    width: itemWidth,
-                    height: columns == 4 ? 116 : 118,
-                    child: tool,
+                _SectionLabel(
+                  title: '供应商',
+                  action: _LabelAction(
+                    label: '添加',
+                    onTap: () => _createProvider(data),
                   ),
+                ),
+                _Group(children: _providerRows(context, data)),
+                _SectionLabel(
+                  title: '账号授权',
+                  action: _LabelAction(
+                    label: '管理',
+                    onTap: () => _openAccounts(data),
+                  ),
+                ),
+                _Group(children: <Widget>[_accountRow(context, data)]),
               ],
-            );
-          },
+            ),
+          ),
         ),
       ],
     );
   }
 
-  Widget _providersSection(BuildContext context, ModelAiHomeData data) {
-    final palette = ModelAiPalette.of(context);
+  List<Widget> _providerRows(BuildContext context, ModelAiHomeData data) {
     if (data.providers.isEmpty) {
-      return ModelAiSection(
-        title: '供应商',
-        subtitle: '还没有配置模型来源',
-        child: ModelAiRow(
+      return <Widget>[
+        _GroupRow(
           icon: ModelAiIcons.add,
           title: '添加第一个供应商',
           subtitle: '连接 OpenAI、Claude、Gemini 或兼容端点',
-          tone: ModelAiIconTone.blue,
           onTap: () => _createProvider(data),
         ),
-      );
+      ];
     }
     final chatProviderId = data.chatBinding.providerId;
-    return ModelAiSection(
-      title: '供应商',
-      subtitle: '${data.providers.length} 个来源 · ${data.summaries.length} 个模型',
-      action: TextButton(
-        onPressed: () => _createProvider(data),
-        child: const Text('添加'),
-      ),
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: <Widget>[
-          for (
-            var index = 0;
-            index < data.providers.length;
-            index++
-          ) ...<Widget>[
-            if (index > 0)
-              Divider(
-                height: 1,
-                indent: 66,
-                endIndent: 16,
-                color: palette.border.withValues(alpha: 0.5),
-              ),
-            _providerCard(context, data, data.providers[index], chatProviderId),
-          ],
-        ],
-      ),
-    );
+    return <Widget>[
+      for (final provider in data.providers)
+        _ProviderRow(
+          provider: provider,
+          modelLine: _modelLine(data, provider.id),
+          isDefault: provider.id == chatProviderId,
+          onTap: () => _openProvider(provider),
+        ),
+    ];
   }
 
-  Widget _providerCard(
-    BuildContext context,
-    ModelAiHomeData data,
-    core.ProviderProfile provider,
-    String chatProviderId,
-  ) {
-    final account = data.accounts[provider.providerTypeId.toUpperCase()];
-    return ModelAiProviderCard(
-      providerTypeId: provider.providerTypeId,
-      name: provider.name,
-      modelCount: data.modelCountFor(provider.id),
-      accountEmail: account?.email,
-      planEnabled: account?.planEnabled ?? false,
-      needsReauthentication: account?.needsReauthentication ?? false,
-      isDefault: provider.id == chatProviderId,
-      onTap: () => _openProvider(provider),
-    );
+  /// Lists the provider's model ids the way a person scans them: three at most.
+  String _modelLine(ModelAiHomeData data, String providerId) {
+    final models = <String>[
+      for (final summary in data.summaries)
+        if (summary.providerId == providerId) summary.modelId,
+    ];
+    if (models.isEmpty) {
+      return '暂无模型';
+    }
+    final shown = models.take(3).join(' · ');
+    return models.length > 3 ? '$shown …' : shown;
   }
 
-  Widget _accountsSection(BuildContext context, ModelAiHomeData data) {
+  Widget _accountRow(BuildContext context, ModelAiHomeData data) {
+    final palette = ModelAiPalette.of(context);
     final total = data.authProviders.length;
     final connected = data.authProviders
         .where(
@@ -447,61 +308,558 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
               true,
         )
         .length;
-    return ModelAiSection(
-      title: '账号授权',
-      subtitle: total == 0 ? '使用订阅账号登录' : '$connected / $total 已连接',
-      action: TextButton(
-        onPressed: () => _openAccounts(data),
-        child: const Text('管理'),
-      ),
-      padding: EdgeInsets.zero,
-      child: ModelAiRow(
-        icon: ModelAiIcons.account,
-        leading: _accountStack(context, data),
-        title: '订阅账号',
-        subtitle: total == 0 ? '暂无可授权供应商' : '凭据只保存在本机',
+    final logos = data.authProviders.take(3).toList(growable: false);
+    return SizedBox(
+      height: 54,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
         onTap: () => _openAccounts(data),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            children: <Widget>[
+              if (logos.isEmpty)
+                Icon(
+                  ModelAiIcons.account,
+                  size: 18,
+                  color: palette.text.withValues(alpha: 0.8),
+                )
+              else
+                for (var index = 0; index < logos.length; index++) ...<Widget>[
+                  if (index > 0) const SizedBox(width: 5),
+                  ProviderLogo(
+                    providerTypeId: logos[index].providerTypeId,
+                    fallbackName: logos[index].displayName,
+                    size: 21,
+                    contentScale: 0.58,
+                    preserveBrandColor: true,
+                  ),
+                ],
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    Text(
+                      '订阅账号',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.8,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.1,
+                        color: palette.text,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      total == 0
+                          ? '暂无可授权供应商'
+                          : '$connected / $total 已连接 · 凭据只保存在本机',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.3,
+                        color: palette.textTertiary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                ModelAiIcons.chevron,
+                size: 14,
+                color: palette.textTertiary.withValues(alpha: 0.55),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
+}
 
-  Widget _accountStack(BuildContext context, ModelAiHomeData data) {
-    final providers = data.authProviders.take(3).toList(growable: false);
-    if (providers.isEmpty) {
-      return const ModelAiIconTile(
-        icon: ModelAiIcons.account,
-        tone: ModelAiIconTone.blue,
-      );
-    }
-    final palette = ModelAiPalette.of(context);
-    return SizedBox(
-      width: 34 + (providers.length - 1) * 16,
-      height: 36,
-      child: Stack(
+/// Hero card for the conversation model.
+///
+/// The card follows the theme primary instead of hard-coding black: a light
+/// theme gives the black entry card, a dark or tinted theme gives its own
+/// primary surface with on-colour text.
+class _CurrentModelCard extends StatelessWidget {
+  const _CurrentModelCard({required this.data, required this.onChange});
+
+  final ModelAiHomeData data;
+  final VoidCallback onChange;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final config = data.currentConfig;
+    final summary = data.currentSummary;
+    final modelName = config?.modelId ?? data.chatBinding.modelId;
+    final providerName = config?.providerName ?? '未选择供应商';
+    final providerTypeId = config?.apiProviderTypeId ?? '';
+    final configured = modelName.isNotEmpty;
+    final foreground = scheme.onPrimary;
+    final capabilities = <String>[
+      if (summary?.capabilities.directImage == true) '视觉',
+      if (summary?.capabilities.toolCall == true) '工具调用',
+      if (summary?.capabilities.directAudio == true) '语音',
+    ];
+    final contextLabel = _formatContext(summary?.context.maxContextLength);
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[
+            Color.alphaBlend(
+              foreground.withValues(alpha: 0.07),
+              scheme.primary,
+            ),
+            scheme.primary,
+          ],
+        ),
+        border: Border.all(color: foreground.withValues(alpha: 0.08)),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: scheme.primary.withValues(alpha: 0.16),
+            blurRadius: 18,
+            offset: const Offset(0, 10),
+            spreadRadius: -10,
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 13),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          for (var index = 0; index < providers.length; index++)
-            Positioned(
-              left: index * 16,
-              child: Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: palette.background,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: palette.border.withValues(alpha: 0.6),
+          SizedBox(
+            height: 44,
+            child: Row(
+              children: <Widget>[
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: foreground.withValues(alpha: 0.1),
+                    border: Border.all(
+                      color: foreground.withValues(alpha: 0.1),
+                    ),
+                  ),
+                  alignment: Alignment.center,
+                  child: ColorFiltered(
+                    colorFilter: ColorFilter.mode(foreground, BlendMode.srcIn),
+                    child: ProviderLogo(
+                      providerTypeId: providerTypeId,
+                      fallbackName: providerName,
+                      size: 26,
+                      showBackdrop: false,
+                    ),
                   ),
                 ),
-                alignment: Alignment.center,
-                child: ProviderLogo(
-                  providerTypeId: providers[index].providerTypeId,
-                  fallbackName: providers[index].displayName,
-                  size: 28,
-                  preserveBrandColor: true,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: <Widget>[
+                      Text(
+                        configured ? modelName : '尚未设置对话模型',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.4,
+                          height: 1,
+                          color: foreground,
+                        ),
+                      ),
+                      Text(
+                        configured ? providerName : '选择一个供应商和模型开始使用',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.1,
+                          color: foreground.withValues(alpha: 0.62),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(999),
+                    onTap: onChange,
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        color: foreground.withValues(alpha: 0.06),
+                        border: Border.all(
+                          color: foreground.withValues(alpha: 0.2),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Icon(
+                            Icons.swap_vert_rounded,
+                            size: 13,
+                            color: foreground.withValues(alpha: 0.82),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            configured ? '更换' : '设置',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: foreground,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 13),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  capabilities.isEmpty ? '需要配置能力' : capabilities.join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    letterSpacing: 0.1,
+                    color: foreground.withValues(alpha: 0.55),
+                  ),
                 ),
               ),
-            ),
+              if (contextLabel != null)
+                Text(
+                  '$contextLabel 上下文',
+                  style: TextStyle(
+                    fontSize: 11,
+                    letterSpacing: 0.2,
+                    color: foreground.withValues(alpha: 0.5),
+                  ),
+                ),
+            ],
+          ),
         ],
+      ),
+    );
+  }
+}
+
+/// Formats a context length the same way the chat surfaces do.
+String? _formatContext(double? length) {
+  if (length == null || length <= 0) {
+    return null;
+  }
+  final k = length >= 10000 ? length / 1000.0 : length;
+  if (k >= 950) {
+    final millions = k / 1000.0;
+    final millionsRounded = millions.round();
+    if ((millions - millionsRounded).abs() < 0.08) {
+      return '${millionsRounded}M';
+    }
+    return '${millions.toStringAsFixed(1)}M';
+  }
+  return '${k.round()}K';
+}
+
+/// Small grey label above a group, with an optional trailing text action.
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel({required this.title, this.action});
+
+  final String title;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(6, 22, 6, 7),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(
+              title,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.4,
+                color: palette.textTertiary,
+              ),
+            ),
+          ),
+          ?action,
+        ],
+      ),
+    );
+  }
+}
+
+class _LabelAction extends StatelessWidget {
+  const _LabelAction({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: palette.text,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Rounded group container that replaces the old card-per-section stacks.
+class _Group extends StatelessWidget {
+  const _Group({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    final rows = <Widget>[];
+    for (var index = 0; index < children.length; index++) {
+      if (index > 0) {
+        rows.add(
+          Divider(
+            height: 1,
+            thickness: 1,
+            indent: 14,
+            endIndent: 14,
+            color: palette.border.withValues(alpha: 0.32),
+          ),
+        );
+      }
+      rows.add(children[index]);
+    }
+    return Container(
+      decoration: BoxDecoration(
+        color: palette.group,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: palette.border.withValues(alpha: 0.28)),
+      ),
+      child: Column(children: rows),
+    );
+  }
+}
+
+/// Hairline row with a bare 18px glyph and an optional trailing value.
+class _GroupRow extends StatelessWidget {
+  const _GroupRow({
+    required this.icon,
+    required this.title,
+    this.value,
+    this.subtitle,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? value;
+  final String? subtitle;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 46),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          child: Row(
+            children: <Widget>[
+              Icon(icon, size: 18, color: palette.text.withValues(alpha: 0.8)),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.8,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: -0.1,
+                        color: palette.text,
+                      ),
+                    ),
+                    if (subtitle != null) ...<Widget>[
+                      const SizedBox(height: 3),
+                      Text(
+                        subtitle!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.3,
+                          color: palette.textTertiary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (value != null) ...<Widget>[
+                const SizedBox(width: 10),
+                Text(
+                  value!,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: palette.textTertiary,
+                  ),
+                ),
+              ],
+              const SizedBox(width: 6),
+              Icon(
+                ModelAiIcons.chevron,
+                size: 14,
+                color: palette.textTertiary.withValues(alpha: 0.55),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Provider row: official mark, name plus default badge, model list underneath.
+class _ProviderRow extends StatelessWidget {
+  const _ProviderRow({
+    required this.provider,
+    required this.modelLine,
+    required this.isDefault,
+    required this.onTap,
+  });
+
+  final core.ProviderProfile provider;
+  final String modelLine;
+  final bool isDefault;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 54),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          child: Row(
+            children: <Widget>[
+              ProviderLogo(
+                providerTypeId: provider.providerTypeId,
+                fallbackName: provider.name,
+                size: 29,
+                preserveBrandColor: true,
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Flexible(
+                          child: Text(
+                            provider.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.8,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.1,
+                              color: palette.text,
+                            ),
+                          ),
+                        ),
+                        if (isDefault) ...<Widget>[
+                          const SizedBox(width: 7),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 1,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(5),
+                              border: Border.all(
+                                color: palette.border.withValues(alpha: 0.6),
+                              ),
+                            ),
+                            child: Text(
+                              '默认',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w500,
+                                letterSpacing: 0.2,
+                                color: palette.textTertiary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      modelLine,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.3,
+                        color: palette.textTertiary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(
+                ModelAiIcons.chevron,
+                size: 14,
+                color: palette.textTertiary.withValues(alpha: 0.55),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
