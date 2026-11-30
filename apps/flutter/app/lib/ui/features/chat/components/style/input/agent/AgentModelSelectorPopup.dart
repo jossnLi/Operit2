@@ -255,6 +255,453 @@ class _AgentModelSelectorPopupState extends State<AgentModelSelectorPopup> {
   }
 }
 
+/// Flat model picker sheet, ported from the reference client.
+///
+/// Chrome: 20px top radius, a 40×4 grabber, one 14px search field, then
+/// provider group headers over 14px rows. Choosing the active model only
+/// tints its row, so every model stays visible without drilling down.
+class AgentModelSheet extends StatefulWidget {
+  const AgentModelSheet({
+    super.key,
+    required this.viewModel,
+    this.currentChatId,
+    required this.onDismiss,
+    required this.onModelChanged,
+    this.onThinkingChanged,
+  });
+
+  final ChatViewModel viewModel;
+  final String? currentChatId;
+  final VoidCallback onDismiss;
+  final void Function(
+    String modelId, {
+    String? providerTypeId,
+    String? providerName,
+  })
+  onModelChanged;
+  final ValueChanged<core_proxy.ModelThinkingSettings>? onThinkingChanged;
+
+  @override
+  State<AgentModelSheet> createState() => _AgentModelSheetState();
+}
+
+class _AgentModelSheetState extends State<AgentModelSheet> {
+  Future<_AgentModelSelectorData>? _future;
+  final TextEditingController _search = TextEditingController();
+  double _dragOffset = 0;
+
+  GeneratedCoreProxyClients get _clients => widget.viewModel.clients;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _loadAgentModelSelectorData(_clients, widget.currentChatId);
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _select(
+    core_proxy.ProviderProfile provider,
+    core_proxy.ModelProfile model,
+  ) async {
+    if (_isDisallowedChatModel(model.id)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('这个模型只用于界面控制，不能作为对话模型。')),
+      );
+      return;
+    }
+    final selection = await ToolPkgChatUiCatalog(
+      clients: _clients,
+    ).loadModelSelection(chatId: widget.currentChatId);
+    if (!mounted) return;
+    if (!selection.canSelectGlobal) {
+      setState(() {
+        _future = _loadAgentModelSelectorData(_clients, widget.currentChatId);
+      });
+      return;
+    }
+    await _clients.preferencesFunctionalConfigManager.setModelForFunction(
+      functionType: core_proxy.FunctionType.chat,
+      providerId: provider.id,
+      modelId: model.id,
+    );
+    if (!mounted) return;
+    widget.onModelChanged(
+      model.id,
+      providerTypeId: provider.providerTypeId,
+      providerName: provider.name,
+    );
+    widget.onDismiss();
+  }
+
+  void _openSettings() {
+    widget.onDismiss();
+    final entry = ScreenRouteRegistry.toEntry(
+      screen: const SettingsScreenRoute(category: SettingsCategory.model),
+    );
+    AppRouterGateway.navigate(
+      routeId: entry.routeId,
+      args: entry.args,
+      source: entry.source,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final radius = const BorderRadius.vertical(top: Radius.circular(20));
+    return GestureDetector(
+      onVerticalDragUpdate: (details) {
+        final next = _dragOffset + details.delta.dy;
+        setState(() => _dragOffset = next < 0 ? 0 : next);
+      },
+      onVerticalDragEnd: (details) {
+        if (_dragOffset > 84 || (details.primaryVelocity ?? 0) > 700) {
+          widget.onDismiss();
+        } else {
+          setState(() => _dragOffset = 0);
+        }
+      },
+      child: Transform.translate(
+        offset: Offset(0, _dragOffset),
+        child: Material(
+          color: Colors.transparent,
+          child: Container(
+            decoration: BoxDecoration(
+              color: colorScheme.surface,
+              borderRadius: radius,
+              boxShadow: const <BoxShadow>[
+                BoxShadow(
+                  color: Color(0x1A000000),
+                  blurRadius: 28,
+                  offset: Offset(0, -6),
+                ),
+              ],
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  const SizedBox(height: 8),
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: colorScheme.onSurface.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  _AgentModelSearchField(controller: _search),
+                  Flexible(
+                    child: FutureBuilder<_AgentModelSelectorData>(
+                      future: _future,
+                      builder: (context, snapshot) {
+                        final data = snapshot.data;
+                        if (snapshot.hasError) {
+                          return const Padding(
+                            padding: EdgeInsets.fromLTRB(16, 16, 16, 24),
+                            child: Text('模型配置不可用，请检查当前会话的模型绑定。'),
+                          );
+                        }
+                        if (data == null) {
+                          return const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 48),
+                            child: Center(child: CircularProgressIndicator()),
+                          );
+                        }
+                        return ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: _search,
+                          builder: (context, value, _) => _AgentModelSheetBody(
+                            data: data,
+                            query: value.text.trim(),
+                            onSelect: _select,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  _AgentModelSheetFooter(onTap: _openSettings),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Search field: 14px rounded fill, one hairline, 16px glyph.
+class _AgentModelSearchField extends StatefulWidget {
+  const _AgentModelSearchField({required this.controller});
+
+  final TextEditingController controller;
+
+  @override
+  State<_AgentModelSearchField> createState() => _AgentModelSearchFieldState();
+}
+
+class _AgentModelSearchFieldState extends State<_AgentModelSearchField> {
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      child: Container(
+        height: 40,
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+          ),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 11),
+        child: Row(
+          children: <Widget>[
+            Icon(
+              OperitIcons.search_rounded,
+              size: 16,
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.75),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: widget.controller,
+                cursorColor: colorScheme.onSurface,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  color: colorScheme.onSurface,
+                  height: 1.2,
+                ),
+                decoration: InputDecoration(
+                  isDense: true,
+                  border: InputBorder.none,
+                  hintText: '搜索模型',
+                  hintStyle: TextStyle(
+                    fontSize: 13.5,
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Provider headers over flat model rows, filtered by the search query.
+class _AgentModelSheetBody extends StatelessWidget {
+  const _AgentModelSheetBody({
+    required this.data,
+    required this.query,
+    required this.onSelect,
+  });
+
+  final _AgentModelSelectorData data;
+  final String query;
+
+  final Future<void> Function(
+    core_proxy.ProviderProfile provider,
+    core_proxy.ModelProfile model,
+  )
+  onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final lower = query.toLowerCase();
+    final groups = <Widget>[];
+    for (final provider in data.providers) {
+      final models = lower.isEmpty
+          ? provider.models
+          : provider.models
+                .where(
+                  (model) =>
+                      model.id.toLowerCase().contains(lower) ||
+                      provider.name.toLowerCase().contains(lower),
+                )
+                .toList();
+      if (models.isEmpty) continue;
+      groups.add(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              provider.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
+              ),
+            ),
+          ),
+        ),
+      );
+      for (final model in models) {
+        groups.add(
+          _AgentModelRow(
+            model: model,
+            selected:
+                provider.id == data.currentBinding.providerId &&
+                model.id == data.currentBinding.modelId,
+            onTap: () => onSelect(provider, model),
+          ),
+        );
+      }
+    }
+    if (groups.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 28, 16, 28),
+        child: Text(
+          '没有匹配的模型',
+          style: TextStyle(
+            fontSize: 13,
+            color: colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
+          ),
+        ),
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+      children: <Widget>[
+        if (!data.selection.canSelectGlobal)
+          _BoundModelSelection(
+            selection: data.selection,
+            providers: data.providers,
+          ),
+        ...groups,
+      ],
+    );
+  }
+}
+
+/// One 14px row: disc, model name, and a check on the active model.
+class _AgentModelRow extends StatelessWidget {
+  const _AgentModelRow({
+    required this.model,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final core_proxy.ModelProfile model;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+      child: Material(
+        color: selected
+            ? colorScheme.onSurface.withValues(alpha: 0.055)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          splashFactory: NoSplash.splashFactory,
+          highlightColor: colorScheme.onSurface.withValues(alpha: 0.05),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
+            child: Row(
+              children: <Widget>[
+                Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: colorScheme.surfaceContainerHighest.withValues(
+                      alpha: 0.6,
+                    ),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    _modelMonogram(model.id),
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: _modelMonogram(model.id).length > 1 ? 8.6 : 10,
+                      fontWeight: FontWeight.w600,
+                      height: 1,
+                      letterSpacing: 0.2,
+                      color: colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    model.id,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      color: colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+                if (selected)
+                  Icon(
+                    OperitIcons.check_rounded,
+                    size: 16,
+                    color: colorScheme.onSurface,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Footer action that hands the user to the full model configuration page.
+class _AgentModelSheetFooter extends StatelessWidget {
+  const _AgentModelSheetFooter({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+          ),
+        ),
+      ),
+      child: TextButton(
+        onPressed: onTap,
+        style: TextButton.styleFrom(
+          minimumSize: const Size.fromHeight(52),
+          foregroundColor: colorScheme.onSurfaceVariant,
+          shape: const RoundedRectangleBorder(),
+        ),
+        child: const Text(
+          '管理模型配置',
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+        ),
+      ),
+    );
+  }
+}
+
 class AgentModelMenuSection extends StatefulWidget {
   const AgentModelMenuSection({
     super.key,
@@ -1556,7 +2003,6 @@ class _CurrentModelLine extends StatelessWidget {
     required this.onManageClick,
   });
 
-  final core_proxy.ProviderProfile provider;
   final core_proxy.ModelProfile model;
   final VoidCallback onManageClick;
 
@@ -1946,4 +2392,12 @@ Future<_AgentModelSelectorData> _loadAgentModelSelectorData(
 /// Returns whether the model is reserved for UI control instead of chat.
 bool _isDisallowedChatModel(String modelId) {
   return modelId.toLowerCase().contains('autoglm');
+}
+
+/// Short mark for a model disc: up to three characters, else the initial.
+String _modelMonogram(String label) {
+  final trimmed = label.trim();
+  if (trimmed.isEmpty) return '?';
+  if (trimmed.length <= 3) return trimmed.toUpperCase();
+  return trimmed.substring(0, 1).toUpperCase();
 }

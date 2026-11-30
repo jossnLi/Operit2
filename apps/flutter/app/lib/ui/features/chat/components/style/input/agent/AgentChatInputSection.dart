@@ -245,39 +245,32 @@ class _AgentChatInputSectionState extends State<AgentChatInputSection>
 
   void _showModelSettingsPopup() {
     final overlay = Overlay.of(context);
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.62;
     _modelPopupEntry = OverlayEntry(
       builder: (context) {
-        final placement = _popupPlacement(
-          context,
-          targetKey: _modelPopupTargetKey,
-          alignEnd: false,
-          maxWidth: 300,
-        );
         return Stack(
           children: <Widget>[
             Positioned.fill(
-              child: Listener(
+              child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onPointerDown: (_) => _dismissModelSettingsPopup(),
-                child: const SizedBox.expand(),
+                onTap: _dismissModelSettingsPopup,
+                child: ColoredBox(
+                  color: Colors.black.withValues(alpha: 0.28),
+                ),
               ),
             ),
             Positioned(
-              left: placement.left,
-              bottom: placement.bottom,
-              width: placement.width,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {},
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: placement.maxHeight),
-                  child: AgentModelSelectorPopup(
-                    key: _modelPopupWidgetKey,
-                    viewModel: widget.viewModel,
-                    currentChatId: widget.currentChatId,
-                    onDismiss: _dismissModelSettingsPopup,
-                    onModelChanged: _handleModelChanged,
-                  ),
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: maxHeight),
+                child: AgentModelSheet(
+                  key: _modelPopupWidgetKey,
+                  viewModel: widget.viewModel,
+                  currentChatId: widget.currentChatId,
+                  onDismiss: _dismissModelSettingsPopup,
+                  onModelChanged: _handleModelChanged,
                 ),
               ),
             ),
