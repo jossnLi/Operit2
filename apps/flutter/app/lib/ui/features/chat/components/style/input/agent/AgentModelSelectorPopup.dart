@@ -422,6 +422,7 @@ class _AgentModelSheetState extends State<AgentModelSheet> {
                             data: data,
                             query: value.text.trim(),
                             onSelect: _select,
+                            onManage: _openSettings,
                           ),
                         );
                       },
@@ -505,6 +506,7 @@ class _AgentModelSheetBody extends StatelessWidget {
     required this.data,
     required this.query,
     required this.onSelect,
+    required this.onManage,
   });
 
   final _AgentModelSelectorData data;
@@ -515,6 +517,8 @@ class _AgentModelSheetBody extends StatelessWidget {
     core_proxy.ModelProfile model,
   )
   onSelect;
+
+  final VoidCallback onManage;
 
   @override
   Widget build(BuildContext context) {
@@ -534,19 +538,37 @@ class _AgentModelSheetBody extends StatelessWidget {
       if (models.isEmpty) continue;
       groups.add(
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              provider.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
+          padding: const EdgeInsets.fromLTRB(14, 8, 12, 0),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  provider.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.75),
+                  ),
+                ),
               ),
-            ),
+              SizedBox(
+                width: 28,
+                height: 28,
+                child: IconButton(
+                  onPressed: onManage,
+                  padding: EdgeInsets.zero,
+                  splashRadius: 14,
+                  tooltip: '管理这个供应商',
+                  icon: Icon(
+                    OperitIcons.settings_outlined,
+                    size: 16,
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.9),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       );
@@ -2016,6 +2038,7 @@ class _CurrentModelLine extends StatelessWidget {
     required this.onManageClick,
   });
 
+  final core_proxy.ProviderProfile provider;
   final core_proxy.ModelProfile model;
   final VoidCallback onManageClick;
 
