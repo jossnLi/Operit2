@@ -282,11 +282,7 @@ class _TtsProviderDialogState extends State<_TtsProviderDialog> {
                               'POST',
                           minLines: 4,
                         ),
-                        _field(
-                          _headersController,
-                          'Headers JSON',
-                          minLines: 3,
-                        ),
+                        _field(_headersController, 'Headers JSON', minLines: 3),
                         _field(
                           _responsePipelineController,
                           '响应管道 JSON',
@@ -295,7 +291,8 @@ class _TtsProviderDialogState extends State<_TtsProviderDialog> {
                       ],
                     ),
                   ],
-                  if (widget.deleteBlockedReason case final reason?) ...<Widget>[
+                  if (widget.deleteBlockedReason
+                      case final reason?) ...<Widget>[
                     const SizedBox(height: 16),
                     Text(
                       reason,
@@ -315,9 +312,7 @@ class _TtsProviderDialogState extends State<_TtsProviderDialog> {
                         onPressed: widget.deleteBlockedReason == null
                             ? _delete
                             : null,
-                        icon: const Icon(
-                          OperitIcons.delete_outline_rounded,
-                        ),
+                        icon: const Icon(OperitIcons.delete_outline_rounded),
                         label: Text(l10n.delete),
                       ),
                     ),
@@ -662,26 +657,37 @@ class _TtsVoiceEditDeleted extends _TtsVoiceEditResult {
 class _TtsVoiceConfigDialog extends StatefulWidget {
   const _TtsVoiceConfigDialog({
     required this.config,
+    required this.isCurrent,
     required this.deleteBlockedReason,
     required this.onTest,
+    required this.onSetCurrent,
   });
 
   final core_proxy.CoreOperitModelTtsConfigTtsConfig config;
+  final bool isCurrent;
   final String? deleteBlockedReason;
   final Future<void> Function() onTest;
+
+  /// Switches the global voice from inside the editor, so the list itself can
+  /// stay a plain list of voices without a second control per row.
+  final Future<void> Function() onSetCurrent;
 
   static Future<_TtsVoiceEditResult?> show({
     required BuildContext context,
     required core_proxy.CoreOperitModelTtsConfigTtsConfig config,
+    required bool isCurrent,
     required String? deleteBlockedReason,
     required Future<void> Function() onTest,
+    required Future<void> Function() onSetCurrent,
   }) {
     return showDialog<_TtsVoiceEditResult>(
       context: context,
       builder: (context) => _TtsVoiceConfigDialog(
         config: config,
+        isCurrent: isCurrent,
         deleteBlockedReason: deleteBlockedReason,
         onTest: onTest,
+        onSetCurrent: onSetCurrent,
       ),
     );
   }
@@ -816,6 +822,17 @@ class _TtsVoiceConfigDialogState extends State<_TtsVoiceConfigDialog> {
                 Navigator.of(context).pop(const _TtsVoiceEditDeleted()),
             icon: const Icon(OperitIcons.delete_outline_rounded),
             label: const Text('删除'),
+          ),
+        if (!widget.isCurrent)
+          TextButton(
+            onPressed: () async {
+              final navigator = Navigator.of(context);
+              final messenger = ScaffoldMessenger.of(context);
+              await widget.onSetCurrent();
+              navigator.pop();
+              messenger.showSnackBar(const SnackBar(content: Text('已切换当前音色')));
+            },
+            child: const Text('设为当前'),
           ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),

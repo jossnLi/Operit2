@@ -2,6 +2,22 @@
 
 part of 'TtsSettingsPanel.dart';
 
+sealed class _SttConfigEditResult {
+  const _SttConfigEditResult();
+}
+
+class _SttConfigSaved extends _SttConfigEditResult {
+  const _SttConfigSaved(this.config);
+
+  final core_proxy.SttConfig config;
+}
+
+/// Asking to delete from inside the editor keeps destructive actions off the
+/// list rows while still being one tap away from the configuration itself.
+class _SttConfigRemoved extends _SttConfigEditResult {
+  const _SttConfigRemoved();
+}
+
 class _SttConfigDialog extends StatefulWidget {
   const _SttConfigDialog({
     required this.config,
@@ -17,7 +33,7 @@ class _SttConfigDialog extends StatefulWidget {
   loadModels;
 
   /// Opens the STT provider editor and returns one validated configuration.
-  static Future<core_proxy.SttConfig?> show({
+  static Future<_SttConfigEditResult?> show({
     required BuildContext context,
     required core_proxy.SttConfig? config,
     required List<core_proxy.SttProviderCatalogEntry> providerCatalogEntries,
@@ -26,8 +42,8 @@ class _SttConfigDialog extends StatefulWidget {
     )
     loadModels,
   }) {
-    return Navigator.of(context).push<core_proxy.SttConfig>(
-      MaterialPageRoute<core_proxy.SttConfig>(
+    return Navigator.of(context).push<_SttConfigEditResult>(
+      MaterialPageRoute<_SttConfigEditResult>(
         fullscreenDialog: true,
         builder: (context) => _SttConfigDialog(
           config: config,
@@ -316,6 +332,22 @@ class _SttConfigDialogState extends State<_SttConfigDialog> {
                       ],
                     ),
                   ],
+                  if (editing) ...<Widget>[
+                    const SizedBox(height: 22),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => Navigator.of(
+                          context,
+                        ).pop(const _SttConfigRemoved()),
+                        style: TextButton.styleFrom(
+                          foregroundColor: colorScheme.error,
+                          padding: EdgeInsets.zero,
+                        ),
+                        child: const Text('删除这个供应商'),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -490,24 +522,26 @@ class _SttConfigDialogState extends State<_SttConfigDialog> {
     final now = DateTime.now().millisecondsSinceEpoch;
     final existing = widget.config;
     Navigator.of(context).pop(
-      core_proxy.SttConfig(
-        id: existing?.id ?? '',
-        name: _nameController.text.trim(),
-        providerType: _providerType,
-        endpoint: localModel ? '' : _endpointController.text.trim(),
-        apiKey: localModel ? '' : _apiKeyController.text.trim(),
-        model: _modelController.text.trim(),
-        fileFieldName: localModel ? '' : _fileFieldController.text.trim(),
-        modelFieldName: localModel ? '' : _modelFieldController.text.trim(),
-        languageFieldName: localModel
-            ? ''
-            : _languageFieldController.text.trim(),
-        responseTextJsonPath: localModel
-            ? r'$.text'
-            : _responsePathController.text.trim(),
-        headers: headers,
-        createdAt: existing?.createdAt ?? now,
-        updatedAt: now,
+      _SttConfigSaved(
+        core_proxy.SttConfig(
+          id: existing?.id ?? '',
+          name: _nameController.text.trim(),
+          providerType: _providerType,
+          endpoint: localModel ? '' : _endpointController.text.trim(),
+          apiKey: localModel ? '' : _apiKeyController.text.trim(),
+          model: _modelController.text.trim(),
+          fileFieldName: localModel ? '' : _fileFieldController.text.trim(),
+          modelFieldName: localModel ? '' : _modelFieldController.text.trim(),
+          languageFieldName: localModel
+              ? ''
+              : _languageFieldController.text.trim(),
+          responseTextJsonPath: localModel
+              ? r'$.text'
+              : _responsePathController.text.trim(),
+          headers: headers,
+          createdAt: existing?.createdAt ?? now,
+          updatedAt: now,
+        ),
       ),
     );
   }

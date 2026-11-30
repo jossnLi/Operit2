@@ -83,7 +83,10 @@ bool _ttsProviderCatalogUsesPlaceholder(
       );
 }
 
-bool _ttsConfigUsesPlaceholder(core_proxy.CoreOperitModelTtsConfigTtsConfig config, String name) {
+bool _ttsConfigUsesPlaceholder(
+  core_proxy.CoreOperitModelTtsConfigTtsConfig config,
+  String name,
+) {
   return _templateHasPlaceholder(config.endpoint, name) ||
       _templateHasPlaceholder(config.requestBody, name) ||
       config.headers.any(
@@ -101,11 +104,18 @@ bool _templateHasPlaceholder(String template, String name) {
   return false;
 }
 
-List<_TtsProviderGroup> _ttsProviderGroups(List<core_proxy.CoreOperitModelTtsConfigTtsConfig> configs) {
+List<_TtsProviderGroup> _ttsProviderGroups(
+  List<core_proxy.CoreOperitModelTtsConfigTtsConfig> configs,
+) {
   final byKey = <String, List<core_proxy.CoreOperitModelTtsConfigTtsConfig>>{};
   for (final config in configs) {
     final key = _ttsProviderGroupKey(config);
-    byKey.putIfAbsent(key, () => <core_proxy.CoreOperitModelTtsConfigTtsConfig>[]).add(config);
+    byKey
+        .putIfAbsent(
+          key,
+          () => <core_proxy.CoreOperitModelTtsConfigTtsConfig>[],
+        )
+        .add(config);
   }
   final groups = <_TtsProviderGroup>[];
   for (final entry in byKey.entries) {
@@ -126,17 +136,24 @@ List<_TtsProviderGroup> _ttsProviderGroups(List<core_proxy.CoreOperitModelTtsCon
   return groups;
 }
 
-String _ttsProviderGroupKey(core_proxy.CoreOperitModelTtsConfigTtsConfig config) {
+String _ttsProviderGroupKey(
+  core_proxy.CoreOperitModelTtsConfigTtsConfig config,
+) {
   return '${config.providerType}\u001F${config.endpoint}\u001F${config.name}';
 }
 
-int _compareTtsConfig(core_proxy.CoreOperitModelTtsConfigTtsConfig left, core_proxy.CoreOperitModelTtsConfigTtsConfig right) {
+int _compareTtsConfig(
+  core_proxy.CoreOperitModelTtsConfigTtsConfig left,
+  core_proxy.CoreOperitModelTtsConfigTtsConfig right,
+) {
   return _ttsConfigModelVoiceText(
     left,
   ).toLowerCase().compareTo(_ttsConfigModelVoiceText(right).toLowerCase());
 }
 
-String _ttsConfigProviderTypeText(core_proxy.CoreOperitModelTtsConfigTtsConfig config) {
+String _ttsConfigProviderTypeText(
+  core_proxy.CoreOperitModelTtsConfigTtsConfig config,
+) {
   final endpoint = config.endpoint.trim();
   if (endpoint.isEmpty) {
     return config.providerType;
@@ -144,7 +161,9 @@ String _ttsConfigProviderTypeText(core_proxy.CoreOperitModelTtsConfigTtsConfig c
   return '${config.providerType} · $endpoint';
 }
 
-String _ttsConfigModelVoiceText(core_proxy.CoreOperitModelTtsConfigTtsConfig config) {
+String _ttsConfigModelVoiceText(
+  core_proxy.CoreOperitModelTtsConfigTtsConfig config,
+) {
   final model = config.model.trim();
   final voice = config.voice.trim();
   if (model.isEmpty && voice.isEmpty) {
@@ -172,13 +191,83 @@ String? _ttsConfigDeleteBlockedReason(
   return null;
 }
 
-/// Returns why an entire TTS provider group cannot be deleted.
-String? _ttsProviderGroupDeleteBlockedReason(
-  _TtsProviderGroup group,
+/// Value column of one provider row: the live voice, or the catalogue size.
+String _ttsGroupValueText(_TtsProviderGroup group, String currentConfigId) {
+  for (final config in group.configs) {
+    if (config.id == currentConfigId) {
+      return '当前 · ${_ttsConfigModelVoiceText(config)}';
+    }
+  }
+  return '${group.configs.length} 个音色';
+}
+
+/// Short, human name for one provider implementation.
+String _ttsProviderKindLabel(String providerType) {
+  if (_isSystemProviderType(providerType)) {
+    return '系统合成';
+  }
+  if (_isLocalModelProviderType(providerType)) {
+    return '本地模型';
+  }
+  if (_isHttpProviderType(providerType)) {
+    return 'HTTP 接口';
+  }
+  return providerType;
+}
+
+/// Second line of one voice row: how it is produced and whether it is live.
+String _ttsVoiceSubtitle(
+  core_proxy.CoreOperitModelTtsConfigTtsConfig config,
+  bool current,
+) {
+  final parts = <String>[
+    _ttsProviderKindLabel(config.providerType),
+    if (config.responseFormat.trim().isNotEmpty) config.responseFormat.trim(),
+    '${config.speed.toStringAsFixed(2)}×',
+    if (current) '当前使用',
+  ];
+  return parts.join(' · ');
+}
+
+/// Value column of one STT row: the live configuration or what it still needs.
+String _sttRowValue(
+  core_proxy.SttConfig config,
+  String? currentConfigId,
+  List<core_proxy.SttProviderCatalogEntry> catalogEntries,
+) {
+  final local = _isLocalSttProviderType(config.providerType);
+  final model = config.model.trim();
+  final name = _sttProviderDisplayName(catalogEntries, config.providerType);
+  if (config.id == currentConfigId) {
+    return '当前 · ${model.isNotEmpty ? model : name}';
+  }
+  if (!local && config.apiKey.trim().isEmpty) {
+    return '需要 API Key';
+  }
+  return model.isNotEmpty ? model : name;
+}
+
+/// Catalog name of one STT provider type, falling back to its id.
+String _sttProviderDisplayName(
+  List<core_proxy.SttProviderCatalogEntry> entries,
+  String providerType,
+) {
+  final normalized = providerType.trim().toUpperCase();
+  for (final entry in entries) {
+    if (entry.providerTypeId.trim().toUpperCase() == normalized) {
+      return entry.displayName;
+    }
+  }
+  return providerType;
+}
+
+/// Returns why an entire TTS provider cannot be deleted.
+String? _ttsProviderDeleteBlockedReason(
+  List<core_proxy.CoreOperitModelTtsConfigTtsConfig> configs,
   String currentConfigId,
   AppLocalizations l10n,
 ) {
-  for (final config in group.configs) {
+  for (final config in configs) {
     final reason = _ttsConfigDeleteBlockedReason(config, currentConfigId, l10n);
     if (reason != null) {
       return reason;
