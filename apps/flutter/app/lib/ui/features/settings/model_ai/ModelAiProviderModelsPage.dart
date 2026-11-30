@@ -6,6 +6,7 @@ import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core;
 import 'package:operit2/ui/components/model_ai/ModelAiIcons.dart';
 import 'package:operit2/ui/components/model_ai/ModelAiSurfaces.dart';
 import 'package:operit2/ui/features/settings/model/ProviderLogo.dart';
+import 'package:operit2/ui/theme/OperitInputDecoration.dart';
 
 /// Dedicated provider-model management surface.
 ///
@@ -418,14 +419,15 @@ class _ModelAiProviderModelsPageState extends State<ModelAiProviderModelsPage> {
               onChanged: (value) => setState(() => _query = value),
               style: TextStyle(fontSize: 12.8, color: palette.text),
               cursorHeight: 15,
-              decoration: InputDecoration(
-                isCollapsed: true,
-                filled: false,
-                border: InputBorder.none,
-                hintText: '搜索模型 ID',
-                hintStyle: TextStyle(
-                  fontSize: 12.8,
-                  color: palette.textTertiary,
+              decoration: operitBorderlessInput(
+                InputDecoration(
+                  isCollapsed: true,
+                  filled: false,
+                  hintText: '搜索模型 ID',
+                  hintStyle: TextStyle(
+                    fontSize: 12.8,
+                    color: palette.textTertiary,
+                  ),
                 ),
               ),
             ),

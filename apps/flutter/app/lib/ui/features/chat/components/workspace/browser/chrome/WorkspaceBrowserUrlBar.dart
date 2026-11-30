@@ -7,6 +7,8 @@ import '../../../../../../theme/OperitGlassSurface.dart';
 import '../tabs/WorkspaceBrowserTabModels.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit2/ui/theme/OperitInputDecoration.dart';
+
 class WorkspaceBrowserUrlBar extends StatefulWidget {
   const WorkspaceBrowserUrlBar({
     super.key,
@@ -108,7 +110,9 @@ class _WorkspaceBrowserUrlBarState extends State<WorkspaceBrowserUrlBar> {
                     ),
                     _ToolbarIconButton(
                       tooltip: tab.isLoading ? l10n.stop : l10n.refresh,
-                      icon: tab.isLoading ? OperitIcons.close_rounded : OperitIcons.refresh_rounded,
+                      icon: tab.isLoading
+                          ? OperitIcons.close_rounded
+                          : OperitIcons.refresh_rounded,
                       onPressed: widget.onRefreshOrStop,
                     ),
                     const SizedBox(width: 6),
@@ -137,11 +141,12 @@ class _WorkspaceBrowserUrlBarState extends State<WorkspaceBrowserUrlBar> {
                                     maxLines: 1,
                                     textInputAction: TextInputAction.go,
                                     onSubmitted: (_) => _submit(),
-                                    decoration: const InputDecoration(
-                                      isDense: true,
-                                      border: InputBorder.none,
-                                      contentPadding: EdgeInsets.symmetric(
-                                        vertical: 7,
+                                    decoration: operitBorderlessInput(
+                                      const InputDecoration(
+                                        isDense: true,
+                                        contentPadding: EdgeInsets.symmetric(
+                                          vertical: 7,
+                                        ),
                                       ),
                                     ),
                                     style: theme.textTheme.bodyMedium?.copyWith(
@@ -152,7 +157,10 @@ class _WorkspaceBrowserUrlBarState extends State<WorkspaceBrowserUrlBar> {
                                 IconButton(
                                   tooltip: l10n.open,
                                   onPressed: _submit,
-                                  icon: const Icon(OperitIcons.check_rounded, size: 20),
+                                  icon: const Icon(
+                                    OperitIcons.check_rounded,
+                                    size: 20,
+                                  ),
                                   style: const ButtonStyle(
                                     tapTargetSize:
                                         MaterialTapTargetSize.shrinkWrap,

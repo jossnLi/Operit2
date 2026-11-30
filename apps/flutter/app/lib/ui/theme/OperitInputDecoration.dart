@@ -1,0 +1,25 @@
+import 'package:flutter/material.dart';
+
+/// Strips every border state from [decoration] so the field paints no frame.
+///
+/// `border: InputBorder.none` alone does **not** make a field borderless.
+/// `InputDecorator` resolves the border per state and falls back to the
+/// `InputDecorationTheme` whenever the matching state border is null, so the
+/// theme's `focusedBorder` (accent colour) and `errorBorder` keep drawing on
+/// top of the "borderless" field.
+///
+/// Fields that sit inside a shell which already paints its own outline — the
+/// provider editor rows, the model search bars, the browser address bar — then
+/// end up with two concentric accent rings while focused: the shell frame and
+/// the leaked theme border, a few pixels apart. Every state has to be cleared
+/// here for the surface to retain sole ownership of the frame.
+InputDecoration operitBorderlessInput(InputDecoration decoration) {
+  return decoration.copyWith(
+    border: InputBorder.none,
+    enabledBorder: InputBorder.none,
+    disabledBorder: InputBorder.none,
+    focusedBorder: InputBorder.none,
+    errorBorder: InputBorder.none,
+    focusedErrorBorder: InputBorder.none,
+  );
+}

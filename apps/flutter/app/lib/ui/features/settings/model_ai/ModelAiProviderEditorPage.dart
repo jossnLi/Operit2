@@ -13,6 +13,7 @@ import 'package:operit2/ui/features/settings/model/ApiKeyPoolEditor.dart';
 import 'package:operit2/ui/features/settings/model/ProviderBalanceService.dart';
 import 'package:operit2/ui/features/settings/model/ProviderLogo.dart';
 import 'package:operit2/ui/features/settings/model_ai/ProviderAuthLoginDialog.dart';
+import 'package:operit2/ui/theme/OperitInputDecoration.dart';
 
 /// Values returned by the provider editor and written by the caller.
 class ModelAiProviderEditResult {
@@ -950,7 +951,9 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
             ? ApiKeyTextField(
                 controller: controller!,
                 labelText: '',
-                decoration: InputDecoration.collapsed(hintText: hint ?? ''),
+                decoration: operitBorderlessInput(
+                  InputDecoration.collapsed(hintText: hint ?? ''),
+                ),
                 onFocusChange: (_) => field.didChange(controller.text),
               )
             : _InlineField(
@@ -1379,19 +1382,20 @@ class _InlineField extends StatelessWidget {
       keyboardType:
           keyboardType ?? (maxLines > 1 ? TextInputType.multiline : null),
       inputFormatters: inputFormatters,
-      decoration: InputDecoration(
-        isDense: true,
-        // The surrounding shell already paints the field surface; the global
-        // theme fill would add a second, lighter box inside it.
-        filled: false,
-        border: InputBorder.none,
-        hintText: hint,
-        hintStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: palette.textTertiary,
-          fontSize: 12.8,
+      decoration: operitBorderlessInput(
+        InputDecoration(
+          isDense: true,
+          // The surrounding shell already paints the field surface; the global
+          // theme fill would add a second, lighter box inside it.
+          filled: false,
+          hintText: hint,
+          hintStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: palette.textTertiary,
+            fontSize: 12.8,
+          ),
+          hintMaxLines: 1,
+          contentPadding: EdgeInsets.zero,
         ),
-        hintMaxLines: 1,
-        contentPadding: EdgeInsets.zero,
       ),
     );
   }

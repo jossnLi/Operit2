@@ -27,6 +27,7 @@ import 'ProviderLogo.dart';
 import 'ProviderTypePicker.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit2/ui/theme/OperitInputDecoration.dart';
 
 class ModelSettingsPanel extends StatefulWidget {
   const ModelSettingsPanel({super.key, GeneratedCoreProxyClients? clients})
@@ -1025,9 +1026,9 @@ class _ProviderEditorPageState extends State<_ProviderEditorPage> {
       setState(() {
         _apiKeyController.text = key;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('账号授权成功，凭证已自动填入！')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('账号授权成功，凭证已自动填入！')));
       unawaited(_fetchBalance());
     }
   }
@@ -1248,7 +1249,8 @@ class _ProviderEditorPageState extends State<_ProviderEditorPage> {
                         inputFormatters: <TextInputFormatter>[
                           FilteringTextInputFormatter.deny(RegExp(r'\s')),
                         ],
-                        suffixIcon: (endpointOptions.isEmpty || _isCodexProvider)
+                        suffixIcon:
+                            (endpointOptions.isEmpty || _isCodexProvider)
                             ? null
                             : IconButton(
                                 tooltip: l10n.settingsModelApiEndpoint,
@@ -1266,7 +1268,8 @@ class _ProviderEditorPageState extends State<_ProviderEditorPage> {
                       else ...[
                         if (_isAccountLoginSupported)
                           _ProviderAccountLoginField(
-                            config: kAccountSupportedProviders[_selectedProviderTypeId]!,
+                            config:
+                                kAccountSupportedProviders[_selectedProviderTypeId]!,
                             apiKey: _apiKeyController.text,
                             onLogin: _openAccountLogin,
                           ),
@@ -2003,50 +2006,51 @@ class _AvailableModelDialogState extends State<_AvailableModelDialog> {
                       controller: _searchController,
                       style: textTheme.bodyMedium,
                       textAlignVertical: TextAlignVertical.center,
-                      decoration: InputDecoration(
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                        ),
-                        border: InputBorder.none,
-                        prefixIcon: Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: _LucideIcon(
-                            _kSvgSearch,
-                            size: 16,
-                            color: colorScheme.onSurfaceVariant.withValues(
-                              alpha: 0.7,
+                      decoration: operitBorderlessInput(
+                        InputDecoration(
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                          ),
+                          prefixIcon: Padding(
+                            padding: const EdgeInsets.all(10),
+                            child: _LucideIcon(
+                              _kSvgSearch,
+                              size: 16,
+                              color: colorScheme.onSurfaceVariant.withValues(
+                                alpha: 0.7,
+                              ),
                             ),
                           ),
-                        ),
-                        prefixIconConstraints: const BoxConstraints(
-                          minWidth: 36,
-                          minHeight: 36,
-                        ),
-                        hintText: l10n.search,
-                        hintStyle: textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant.withValues(
-                            alpha: 0.6,
+                          prefixIconConstraints: const BoxConstraints(
+                            minWidth: 36,
+                            minHeight: 36,
                           ),
-                        ),
-                        suffixIcon: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                icon: _LucideIcon(
-                                  _kSvgClose,
-                                  size: 14,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                                visualDensity: VisualDensity.compact,
-                                padding: EdgeInsets.zero,
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() {});
-                                },
-                              )
-                            : null,
-                        suffixIconConstraints: const BoxConstraints(
-                          minWidth: 32,
-                          minHeight: 32,
+                          hintText: l10n.search,
+                          hintStyle: textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant.withValues(
+                              alpha: 0.6,
+                            ),
+                          ),
+                          suffixIcon: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  icon: _LucideIcon(
+                                    _kSvgClose,
+                                    size: 14,
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                  visualDensity: VisualDensity.compact,
+                                  padding: EdgeInsets.zero,
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() {});
+                                  },
+                                )
+                              : null,
+                          suffixIconConstraints: const BoxConstraints(
+                            minWidth: 32,
+                            minHeight: 32,
+                          ),
                         ),
                       ),
                       onChanged: (_) => setState(() {}),
@@ -3640,9 +3644,7 @@ class _ProviderDetailScreenState extends State<_ProviderDetailScreen> {
               PopupMenuItem<_ProviderDetailAction>(
                 value: _ProviderDetailAction.testAll,
                 enabled:
-                    provider.models.isNotEmpty &&
-                    !_selecting &&
-                    !_batchRunning,
+                    provider.models.isNotEmpty && !_selecting && !_batchRunning,
                 child: Row(
                   children: <Widget>[
                     const Icon(OperitIcons.speed_rounded, size: 18),

@@ -18,6 +18,7 @@ import '../../../../viewmodel/ChatViewModel.dart';
 import '../../../../../settings/model/ProviderLogo.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit2/ui/theme/OperitInputDecoration.dart';
 
 class AgentModelSelectorPopup extends StatefulWidget {
   const AgentModelSelectorPopup({
@@ -309,9 +310,9 @@ class _AgentModelSheetState extends State<AgentModelSheet> {
     core_proxy.ModelProfile model,
   ) async {
     if (_isDisallowedChatModel(model.id)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('这个模型只用于界面控制，不能作为对话模型。')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('这个模型只用于界面控制，不能作为对话模型。')));
       return;
     }
     final selection = await ToolPkgChatUiCatalog(
@@ -482,18 +483,21 @@ class _AgentModelSearchFieldState extends State<_AgentModelSearchField> {
                   color: colorScheme.onSurface,
                   height: 1.2,
                 ),
-                decoration: InputDecoration(
-                  isDense: true,
-                  // The theme fills every field; the surrounding container is
-                  // already the field surface, so a second fill reads as a
-                  // nested box inside the search row.
-                  filled: false,
-                  contentPadding: EdgeInsets.zero,
-                  border: InputBorder.none,
-                  hintText: '搜索模型',
-                  hintStyle: TextStyle(
-                    fontSize: 13.5,
-                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                decoration: operitBorderlessInput(
+                  InputDecoration(
+                    isDense: true,
+                    // The theme fills every field; the surrounding container is
+                    // already the field surface, so a second fill reads as a
+                    // nested box inside the search row.
+                    filled: false,
+                    contentPadding: EdgeInsets.zero,
+                    hintText: '搜索模型',
+                    hintStyle: TextStyle(
+                      fontSize: 13.5,
+                      color: colorScheme.onSurfaceVariant.withValues(
+                        alpha: 0.7,
+                      ),
+                    ),
                   ),
                 ),
               ),
