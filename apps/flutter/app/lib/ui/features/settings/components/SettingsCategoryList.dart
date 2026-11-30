@@ -9,7 +9,7 @@ import '../../../theme/OperitTheme.dart';
 import '../models/SettingsModels.dart';
 import '../profile/UserProfileSummaryTile.dart';
 
-/// Settings index: large title, account row, then tile grids per scope.
+/// Settings index: account row, then tile grids grouped by scope.
 ///
 /// Narrow hosts (the desktop side rail) fall back to single-line rows so the
 /// same hierarchy still reads inside a 260dp column.
@@ -18,14 +18,10 @@ class SettingsCategoryList extends StatelessWidget {
     super.key,
     required this.selectedCategory,
     required this.onCategorySelected,
-    this.showLargeTitle = true,
   });
 
   final SettingsCategory? selectedCategory;
   final ValueChanged<SettingsCategory> onCategorySelected;
-
-  /// The phone entry draws its own "设置" heading; the side rail hides it.
-  final bool showLargeTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -65,21 +61,6 @@ class SettingsCategoryList extends StatelessWidget {
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 320;
         final children = <Widget>[
-          if (showLargeTitle)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 2),
-              child: Text(
-                l10n.settings,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.3,
-                  color: colorScheme.onSurface,
-                ),
-              ),
-            ),
           Padding(
             padding: EdgeInsets.fromLTRB(compact ? 12 : 20, 4, compact ? 12 : 20, 0),
             child: UserProfileSummaryTile(

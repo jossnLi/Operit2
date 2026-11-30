@@ -125,7 +125,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: SettingsCategoryList(
               selectedCategory: _wideSelectedCategory,
               onCategorySelected: _selectWideCategory,
-              showLargeTitle: false,
             ),
           ),
         ),
@@ -198,10 +197,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ? _wideSelectedCategory
         : _phoneSelectedCategory;
     if (category == null) {
-      // The phone index draws its own large heading, so the shared bar keeps
-      // only the navigation button to avoid a duplicated title.
+      // The index keeps its navigation button and heading on one shared row.
+      final l10n = AppLocalizations.of(context)!;
       controller.setTitleContent(
-        TopBarTitleContent((context) => const SizedBox.shrink(), toolbarHeight: 44),
+        TopBarTitleContent(
+          (context) => Text(
+            l10n.settings,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              fontSize: 24,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.3,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+          ),
+          toolbarHeight: 52,
+        ),
         owner: this,
       );
       return;
