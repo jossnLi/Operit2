@@ -81,6 +81,11 @@ const Map<String, Color> providerLogoBrandColors = <String, Color>{
   'ZHIPU': Color(0xFF3859FF),
 };
 
+/// OpenAI's official mark is monochrome; tinting it with the legacy teal would
+/// not match the brand, so it follows the surface color instead of a brand hue.
+bool providerLogoUsesSurfaceColor(String providerTypeId) =>
+    providerTypeId.startsWith('OPENAI');
+
 /// Renders a provider logo with an optional circular container and initial fallback.
 class ProviderLogo extends StatelessWidget {
   const ProviderLogo({

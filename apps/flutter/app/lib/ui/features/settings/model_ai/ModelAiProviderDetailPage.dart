@@ -5,15 +5,21 @@ import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core;
 import 'package:operit2/ui/components/model_ai/ModelAiIcons.dart';
 import 'package:operit2/ui/components/model_ai/ModelAiSurfaces.dart';
-import 'package:operit2/ui/features/settings/model/ProviderLogo.dart';
 import 'package:operit2/ui/features/settings/model/CodexLoginDialog.dart';
+import 'package:operit2/ui/features/settings/model/ProviderLogo.dart';
+import 'package:operit2/ui/features/settings/model_ai/ModelAiDiagnosticsPage.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiHomeData.dart';
+import 'package:operit2/ui/features/settings/model_ai/ModelAiModelLibraryPage.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiProviderEditorPage.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiProviderModelsPage.dart';
 import 'package:operit2/ui/features/settings/model_ai/ProviderAuthLoginDialog.dart';
 
 /// Detail for one configured provider with read-only configuration and account
 /// actions. Editing opens the dedicated full-screen provider editor.
+///
+/// The page leads with the model this provider currently feeds the conversation:
+/// that is the question the user came to answer, and every other row is
+/// reference data underneath it.
 class ModelAiProviderDetailPage extends StatefulWidget {
   const ModelAiProviderDetailPage({
     super.key,
@@ -31,7 +37,6 @@ class ModelAiProviderDetailPage extends StatefulWidget {
 
 class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
   Future<ModelAiHomeData>? _future;
-  ModelAiHomeData? _currentData;
   bool _confirmLogout = false;
 
   @override
@@ -91,7 +96,7 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
           keyRotationMode: provider.keyRotationMode,
           customHeaders: result.customHeaders,
           requestLimitPerMinute: result.requestLimitPerMinute,
-          maxConcurrentRequests: result.maxConcurrentRequests,
+          maxConcurrentRequests: provider.maxConcurrentRequests,
           models: provider.models,
         ),
       );
@@ -136,6 +141,32 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
           providerName: provider.name,
           clients: widget.clients,
         ),
+      ),
+    );
+    if (mounted) {
+      _reload();
+    }
+  }
+
+  Future<void> _openLibrary(ModelAiHomeData data) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (context) => ModelAiModelLibraryPage(
+          models: data.summaries,
+          clients: widget.clients,
+        ),
+      ),
+    );
+    if (mounted) {
+      _reload();
+    }
+  }
+
+  Future<void> _openDiagnostics(ModelAiHomeData data) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (context) =>
+            ModelAiDiagnosticsPage(data: data, clients: widget.clients),
       ),
     );
     if (mounted) {
@@ -190,18 +221,6 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
   Widget build(BuildContext context) {
     return ModelAiPageScaffold(
       title: '供应商详情',
-      actions: <Widget>[
-        TextButton(
-          onPressed: () {
-            final data = _currentData;
-            final provider = data == null ? null : _provider(data);
-            if (provider != null) {
-              _openEditor(provider);
-            }
-          },
-          child: const Text('编辑'),
-        ),
-      ],
       body: FutureBuilder<ModelAiHomeData>(
         future: _future,
         builder: (context, snapshot) {
@@ -218,7 +237,6 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
             );
           }
           final data = snapshot.data!;
-          _currentData = data;
           final provider = _provider(data);
           if (provider == null) {
             return const Center(child: Text('供应商已被删除'));
@@ -234,7 +252,7 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(
               ModelAiMetrics.pagePadding,
-              8,
+              6,
               ModelAiMetrics.pagePadding,
               30,
             ),
@@ -247,85 +265,67 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      _hero(context, provider, account, accountProvider),
-                      if (accountProvider != null) ...<Widget>[
-                        const SizedBox(height: 12),
-                        _accountAction(context, account, accountProvider),
-                      ],
-                      if (_confirmLogout) ...<Widget>[
-                        const SizedBox(height: 12),
-                        ModelAiInlineConfirm(
-                          title: '退出 ${provider.name} 账号',
-                          message: '会从本机移除账号凭据，供应商与模型配置仍会保留。',
-                          confirmLabel: '退出账号',
-                          onCancel: () =>
-                              setState(() => _confirmLogout = false),
-                          onConfirm: () => _performLogout(provider),
-                        ),
-                      ],
-                      const SizedBox(height: ModelAiMetrics.sectionGap),
+                      _hero(context, provider, account),
+                      const SizedBox(height: 14),
+                      _chatStrip(context, data, provider),
+                      _groupLabel(context, '连接'),
                       ModelAiSection(
-                        title: '连接',
                         padding: EdgeInsets.zero,
                         child: Column(
                           children: <Widget>[
-                            ModelAiRow(
-                              icon: ModelAiIcons.endpoint,
-                              title: '接口地址',
-                              subtitle: provider.endpoint.isEmpty
-                                  ? '使用供应商默认端点'
-                                  : provider.endpoint,
-                              showChevron: false,
-                            ),
-                            Divider(
-                              height: 1,
-                              indent: 64,
-                              color: ModelAiPalette.of(
-                                context,
-                              ).border.withValues(alpha: 0.5),
-                            ),
-                            ModelAiRow(
-                              icon: ModelAiIcons.apiKey,
-                              title: '凭据',
-                              subtitle: provider.useMultipleApiKeys
-                                  ? 'API Key 池 · ${provider.apiKeyPool.length} 个 Key'
+                            _kvRow(
+                              context,
+                              label: '凭据',
+                              value: provider.useMultipleApiKeys
+                                  ? 'API Key 池 · ${provider.apiKeyPool.length} 个'
                                   : (account?.signedIn == true
                                         ? '账号授权'
                                         : '单个 API Key'),
-                              tone: account?.signedIn == true
-                                  ? ModelAiIconTone.green
-                                  : ModelAiIconTone.blue,
-                              showChevron: false,
+                              trailing: account?.signedIn == true
+                                  ? _statusDot(context, '已连接')
+                                  : null,
                             ),
-                            Divider(
-                              height: 1,
-                              indent: 64,
-                              color: ModelAiPalette.of(
-                                context,
-                              ).border.withValues(alpha: 0.5),
+                            _rowDivider(context),
+                            _kvRow(
+                              context,
+                              label: '接口地址',
+                              value: provider.endpoint.isEmpty
+                                  ? '供应商默认端点'
+                                  : provider.endpoint,
+                              mono: provider.endpoint.isNotEmpty,
                             ),
-                            ModelAiRow(
-                              icon: ModelAiIcons.rateLimit,
-                              title: '请求限制',
-                              subtitle:
+                            _rowDivider(context),
+                            _kvRow(
+                              context,
+                              label: '请求限制',
+                              value:
                                   '${provider.requestLimitPerMinute} 次/分钟 · 并发 ${provider.maxConcurrentRequests}',
-                              showChevron: false,
+                            ),
+                            _rowDivider(context),
+                            _linkRow(
+                              context,
+                              label: '连接检查',
+                              onTap: () => _openDiagnostics(data),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: ModelAiMetrics.sectionGap),
+                      _groupLabel(
+                        context,
+                        '模型',
+                        trailing: '${models.length} 个 · 管理 ›',
+                        onTrailingTap: () => _openModels(provider),
+                      ),
                       ModelAiSection(
-                        title: '模型',
-                        subtitle: '${models.length} 个可用模型',
-                        action: TextButton(
-                          onPressed: () => _openModels(provider),
-                          child: const Text('管理模型'),
-                        ),
                         padding: EdgeInsets.zero,
                         child: models.isEmpty
                             ? Padding(
-                                padding: const EdgeInsets.all(18),
+                                padding: const EdgeInsets.fromLTRB(
+                                  10,
+                                  14,
+                                  10,
+                                  14,
+                                ),
                                 child: Text(
                                   '尚未配置模型',
                                   style: Theme.of(context).textTheme.bodySmall
@@ -343,19 +343,67 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
                                     index < models.length;
                                     index++
                                   ) ...<Widget>[
-                                    if (index > 0)
-                                      Divider(
-                                        height: 1,
-                                        indent: 64,
-                                        color: ModelAiPalette.of(
-                                          context,
-                                        ).border.withValues(alpha: 0.5),
-                                      ),
-                                    _modelRow(context, models[index]),
+                                    if (index > 0) _rowDivider(context),
+                                    _modelRow(context, data, models[index]),
                                   ],
                                 ],
                               ),
                       ),
+                      _groupLabel(context, '账号'),
+                      ModelAiSection(
+                        padding: EdgeInsets.zero,
+                        child: Column(
+                          children: <Widget>[
+                            if (accountProvider != null)
+                              _accountRow(
+                                context,
+                                label: account?.signedIn == true
+                                    ? '重新授权'
+                                    : '账号登录',
+                                onTap: () => _login(accountProvider),
+                              ),
+                            if (account?.signedIn == true) ...<Widget>[
+                              if (accountProvider != null) _rowDivider(context),
+                              _accountRow(
+                                context,
+                                label: '退出账号',
+                                danger: true,
+                                onTap: () =>
+                                    setState(() => _confirmLogout = true),
+                              ),
+                            ],
+                            if (accountProvider == null)
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  10,
+                                  14,
+                                  10,
+                                  14,
+                                ),
+                                child: Text(
+                                  '此供应商使用 API Key，无需登录账号',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: ModelAiPalette.of(
+                                          context,
+                                        ).textTertiary,
+                                      ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      if (_confirmLogout) ...<Widget>[
+                        const SizedBox(height: 12),
+                        ModelAiInlineConfirm(
+                          title: '退出 ${provider.name} 账号',
+                          message: '会从本机移除账号凭据，供应商与模型配置仍会保留。',
+                          confirmLabel: '退出账号',
+                          onCancel: () =>
+                              setState(() => _confirmLogout = false),
+                          onConfirm: () => _performLogout(provider),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -371,72 +419,135 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
     BuildContext context,
     core.ProviderProfile provider,
     core.ProviderAuthStatus? account,
-    core.ProviderAuthProviderView? accountProvider,
   ) {
     final palette = ModelAiPalette.of(context);
-    final signedIn = account?.signedIn == true;
-    return ModelAiSection(
-      padding: const EdgeInsets.all(18),
+    final credential = account?.signedIn == true ? '账号已连接' : 'API Key 模式';
+    return Padding(
+      padding: const EdgeInsets.only(left: 2, right: 2, top: 4),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           ProviderLogo(
             providerTypeId: provider.providerTypeId,
             fallbackName: provider.name,
-            size: 56,
-            preserveBrandColor: true,
+            size: 30,
+            showBackdrop: false,
+            preserveBrandColor: !providerLogoUsesSurfaceColor(
+              provider.providerTypeId,
+            ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 11),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
                   provider.name,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: palette.text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w600,
                     letterSpacing: -0.2,
+                    color: palette.text,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(
-                  provider.providerTypeId,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: palette.textTertiary),
+                  '${provider.providerTypeId} · $credential',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    letterSpacing: 0.1,
+                    color: palette.textTertiary,
+                  ),
                 ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: <Widget>[
-                    if (signedIn)
-                      ModelAiStatusPill(
-                        label: account!.email.isEmpty ? '账号已连接' : account.email,
-                        tone: account.planEnabled
-                            ? ModelAiStatusTone.success
-                            : ModelAiStatusTone.accent,
-                        compact: true,
-                      )
-                    else if (accountProvider != null)
-                      const ModelAiStatusPill(
-                        label: '账号未连接',
-                        tone: ModelAiStatusTone.neutral,
-                        compact: true,
-                      )
-                    else
-                      const ModelAiStatusPill(
-                        label: 'API Key 模式',
-                        tone: ModelAiStatusTone.neutral,
-                        compact: true,
-                      ),
-                    ModelAiStatusPill(
-                      label: '${provider.models.length} 个模型',
-                      tone: ModelAiStatusTone.neutral,
-                      compact: true,
-                    ),
-                  ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          GestureDetector(
+            onTap: () => _openEditor(provider),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: palette.border.withValues(alpha: 0.9),
+                ),
+              ),
+              child: Text(
+                '编辑',
+                style: TextStyle(fontSize: 12, color: palette.textSecondary),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chatStrip(
+    BuildContext context,
+    ModelAiHomeData data,
+    core.ProviderProfile provider,
+  ) {
+    final palette = ModelAiPalette.of(context);
+    final binding = data.chatBinding;
+    final usesThisProvider = binding.providerId == provider.id;
+    final label = binding.modelId.isEmpty
+        ? '未设置'
+        : (usesThisProvider ? binding.modelId : '${binding.modelId}（其他供应商）');
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+      decoration: BoxDecoration(
+        color: palette.text,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  '当前对话模型',
+                  style: TextStyle(
+                    fontSize: 10,
+                    letterSpacing: 0.2,
+                    color: palette.background.withValues(alpha: 0.52),
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.1,
+                    color: palette.background,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          GestureDetector(
+            onTap: () => _openLibrary(data),
+            child: Row(
+              children: <Widget>[
+                Text(
+                  '切换',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: palette.background.withValues(alpha: 0.82),
+                  ),
+                ),
+                Icon(
+                  ModelAiIcons.chevron,
+                  size: 13,
+                  color: palette.background.withValues(alpha: 0.55),
                 ),
               ],
             ),
@@ -446,51 +557,285 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
     );
   }
 
-  Widget _accountAction(
+  Widget _groupLabel(
     BuildContext context,
-    core.ProviderAuthStatus? account,
-    core.ProviderAuthProviderView accountProvider,
-  ) {
-    final signedIn = account?.signedIn == true;
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      children: <Widget>[
-        FilledButton.tonalIcon(
-          onPressed: () => _login(accountProvider),
-          icon: const Icon(ModelAiIcons.signIn, size: 17),
-          label: Text(signedIn ? '重新授权' : '账号登录'),
-        ),
-        if (signedIn)
-          OutlinedButton.icon(
-            onPressed: () => setState(() => _confirmLogout = true),
-            icon: const Icon(ModelAiIcons.signOut, size: 17),
-            label: const Text('退出账号'),
+    String label, {
+    String? trailing,
+    VoidCallback? onTrailingTap,
+  }) {
+    final palette = ModelAiPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 18, 0, 8),
+      child: Row(
+        children: <Widget>[
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.4,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.3,
+              color: palette.textSecondary,
+            ),
           ),
+          const Spacer(),
+          if (trailing != null)
+            GestureDetector(
+              onTap: onTrailingTap,
+              child: Text(
+                trailing,
+                style: TextStyle(
+                  fontSize: 11,
+                  letterSpacing: 0.2,
+                  color: palette.textTertiary,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _kvRow(
+    BuildContext context, {
+    required String label,
+    required String value,
+    bool mono = false,
+    Widget? trailing,
+  }) {
+    final palette = ModelAiPalette.of(context);
+    return SizedBox(
+      height: 42,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: Row(
+          children: <Widget>[
+            SizedBox(
+              width: 60,
+              child: Text(
+                label,
+                style: TextStyle(fontSize: 11.8, color: palette.textTertiary),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: mono ? 11.3 : 12.2,
+                  fontFamily: mono ? 'monospace' : null,
+                  letterSpacing: mono ? -0.1 : 0,
+                  color: palette.text,
+                ),
+              ),
+            ),
+            if (trailing != null) ...<Widget>[
+              const SizedBox(width: 8),
+              trailing,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _statusDot(BuildContext context, String label) {
+    final palette = ModelAiPalette.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Container(
+          width: 5,
+          height: 5,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: palette.success,
+          ),
+        ),
+        const SizedBox(width: 4),
+        Text(label, style: TextStyle(fontSize: 10.5, color: palette.success)),
       ],
     );
   }
 
-  Widget _modelRow(BuildContext context, core.ProviderModelSummary model) {
-    return ModelAiRow(
-      icon: ModelAiIcons.model,
-      title: model.modelId,
-      subtitle: model.capabilities.toolCall ? '支持工具调用' : null,
-      showChevron: true,
-      onTap: () => _setChatModel(model),
-      trailing: Wrap(
-        spacing: 5,
-        children: <Widget>[
-          if (model.capabilities.directImage)
-            const ModelAiStatusPill(
-              label: '视觉',
-              tone: ModelAiStatusTone.accent,
-              compact: true,
-            ),
-          if (model.capabilities.toolCall)
-            const ModelAiStatusPill(label: '工具', compact: true),
-        ],
+  Widget _linkRow(
+    BuildContext context, {
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    final palette = ModelAiPalette.of(context);
+    return InkWell(
+      onTap: onTap,
+      child: SizedBox(
+        height: 42,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Row(
+            children: <Widget>[
+              SizedBox(
+                width: 60,
+                child: Text(
+                  label,
+                  style: TextStyle(fontSize: 11.8, color: palette.textTertiary),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  '检查可用性与延迟',
+                  style: TextStyle(fontSize: 12.2, color: palette.textTertiary),
+                ),
+              ),
+              Icon(ModelAiIcons.chevron, size: 14, color: palette.textTertiary),
+            ],
+          ),
+        ),
       ),
     );
+  }
+
+  Widget _accountRow(
+    BuildContext context, {
+    required String label,
+    required VoidCallback onTap,
+    bool danger = false,
+  }) {
+    final palette = ModelAiPalette.of(context);
+    return InkWell(
+      onTap: onTap,
+      child: SizedBox(
+        height: 46,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12.8,
+                    color: danger ? palette.danger : palette.text,
+                  ),
+                ),
+              ),
+              if (!danger)
+                Icon(
+                  ModelAiIcons.chevron,
+                  size: 15,
+                  color: palette.textTertiary,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _rowDivider(BuildContext context) {
+    return Divider(
+      height: 1,
+      thickness: 1,
+      indent: 10,
+      endIndent: 10,
+      color: ModelAiPalette.of(context).border.withValues(alpha: 0.42),
+    );
+  }
+
+  Widget _modelRow(
+    BuildContext context,
+    ModelAiHomeData data,
+    core.ProviderModelSummary model,
+  ) {
+    final palette = ModelAiPalette.of(context);
+    final current =
+        data.chatBinding.providerId == model.providerId &&
+        data.chatBinding.modelId == model.modelId;
+    final parts = <String>[
+      if (model.context.maxContextLength > 0)
+        _formatContext(model.context.maxContextLength),
+      if (model.capabilities.directImage) '视觉',
+      if (model.capabilities.directAudio) '语音',
+      if (model.capabilities.toolCall) '工具',
+    ];
+    return InkWell(
+      onTap: current ? null : () => _setChatModel(model),
+      child: SizedBox(
+        height: 50,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  model.modelId,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.6,
+                    letterSpacing: -0.05,
+                    fontWeight: current ? FontWeight.w600 : FontWeight.w500,
+                    color: palette.text,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              for (var index = 0; index < parts.length; index++) ...<Widget>[
+                if (index > 0)
+                  Container(
+                    width: 2,
+                    height: 2,
+                    margin: const EdgeInsets.symmetric(horizontal: 5),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: palette.textTertiary.withValues(alpha: 0.5),
+                    ),
+                  ),
+                Text(
+                  parts[index],
+                  style: TextStyle(
+                    fontSize: 11.3,
+                    letterSpacing: 0.1,
+                    color: palette.textTertiary,
+                  ),
+                ),
+              ],
+              if (current) ...<Widget>[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: palette.text,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '对话中',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.2,
+                      color: palette.background,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _formatContext(double value) {
+    if (value >= 1_000_000) {
+      return '${(value / 1_000_000).toStringAsFixed(1)}M';
+    }
+    if (value >= 1_000) {
+      return '${(value / 1_000).round()}K';
+    }
+    return value.toStringAsFixed(0);
   }
 }

@@ -366,7 +366,9 @@ class _ModelAiModelLibraryPageState extends State<ModelAiModelLibraryPage> {
                     fallbackName: label,
                     size: 13,
                     showBackdrop: false,
-                    preserveBrandColor: _usesBrandColor(providerTypeId),
+                    preserveBrandColor: !providerLogoUsesSurfaceColor(
+                      providerTypeId,
+                    ),
                   ),
                   const SizedBox(width: 5),
                 ],
@@ -403,7 +405,9 @@ class _ModelAiModelLibraryPageState extends State<ModelAiModelLibraryPage> {
                   fallbackName: group.name,
                   size: 18,
                   showBackdrop: false,
-                  preserveBrandColor: _usesBrandColor(group.providerTypeId),
+                  preserveBrandColor: !providerLogoUsesSurfaceColor(
+                    group.providerTypeId,
+                  ),
                 ),
               ),
               const SizedBox(width: 7),
@@ -549,12 +553,6 @@ class _ModelAiModelLibraryPageState extends State<ModelAiModelLibraryPage> {
       ),
     );
   }
-
-  /// OpenAI's official mark is monochrome, so it follows the surface color
-  /// instead of the legacy teal tint; the remaining providers keep their
-  /// declared brand color.
-  static bool _usesBrandColor(String providerTypeId) =>
-      !providerTypeId.startsWith('OPENAI');
 
   String _formatContext(double value) {
     if (value >= 1_000_000) {
