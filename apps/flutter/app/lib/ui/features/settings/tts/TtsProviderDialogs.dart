@@ -829,6 +829,9 @@ class _TtsVoiceConfigDialogState extends State<_TtsVoiceConfigDialog> {
               final navigator = Navigator.of(context);
               final messenger = ScaffoldMessenger.of(context);
               await widget.onSetCurrent();
+              if (!mounted) {
+                return;
+              }
               navigator.pop();
               messenger.showSnackBar(const SnackBar(content: Text('已切换当前音色')));
             },

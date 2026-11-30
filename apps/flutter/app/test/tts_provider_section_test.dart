@@ -10,177 +10,140 @@ import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core;
 import 'package:operit2/data/preferences/UserPreferencesManager.dart';
 import 'package:operit2/l10n/generated/app_localizations.dart';
-import 'package:operit2/ui/common/components/M3LoadingIndicator.dart';
 import 'package:operit2/ui/features/settings/tts/TtsSettingsPanel.dart';
 import 'package:operit2/ui/theme/OperitTheme.dart';
 
-/// Verifies global voice selection preserves the existing provider widget tree.
+/// Verifies the speech list states the live voice and keeps editing one tap in.
 void main() {
-  testWidgets(
-    'global selection keeps the section and both providers expanded',
-    (tester) async {
-      final bridge = _TtsSettingsBridge();
-      await _pumpSection(tester, bridge);
-      await tester.tap(find.text('TTS 供应商'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('SiliconFlow'));
-      await tester.pumpAndSettle();
-
-      final sectionSize = tester.getSize(find.byType(TtsProviderSection));
-      final initialReads = bridge.calls.length;
-      expect(find.text('remote-model · remote-voice'), findsOneWidget);
-      expect(find.text('系统默认音色'), findsOneWidget);
-
-      await tester.tap(find.text('设为全局'));
-      await tester.pump();
-      expect(find.byType(M3LoadingIndicator), findsNothing);
-      expect(find.text('remote-model · remote-voice'), findsOneWidget);
-      expect(find.text('系统默认音色'), findsOneWidget);
-      expect(bridge.calls, hasLength(initialReads + 1));
-      expect(bridge.calls.last.methodName, 'setCurrentTtsConfigId');
-      expect(bridge.calls.last.args, <String, Object?>{'id': 'remote'});
-
-      bridge.completeSelection();
-      await tester.pump();
-      expect(find.byType(M3LoadingIndicator), findsNothing);
-      await tester.pumpAndSettle();
-
-      expect(tester.getSize(find.byType(TtsProviderSection)), sectionSize);
-      expect(find.text('remote-model · remote-voice'), findsOneWidget);
-      expect(find.text('系统默认音色'), findsOneWidget);
-      expect(bridge.calls, hasLength(initialReads + 1));
-      expect(
-        tester.getTopLeft(find.text('全局当前')).dy,
-        lessThan(tester.getTopLeft(find.text('系统 TTS')).dy),
-      );
-      expect(tester.takeException(), isNull);
-
-      await tester.tap(find.text('设为全局'));
-      bridge.completeSelection();
-      await tester.pumpAndSettle();
-      expect(bridge.calls, hasLength(initialReads + 2));
-      expect(
-        tester.getTopLeft(find.text('全局当前')).dy,
-        greaterThan(tester.getTopLeft(find.text('系统 TTS')).dy),
-      );
-      expect(tester.getSize(find.byType(TtsProviderSection)), sectionSize);
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets('selection does not reopen a manually collapsed provider', (
+  testWidgets('the list names the live voice and opens one provider page', (
     tester,
   ) async {
     final bridge = _TtsSettingsBridge();
     await _pumpSection(tester, bridge);
-    await tester.tap(find.text('TTS 供应商'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('系统 TTS'));
-    await tester.pumpAndSettle();
+
+    expect(find.text('语音合成'), findsOneWidget);
+    expect(find.text('系统 TTS'), findsOneWidget);
+    expect(find.text('当前 · 系统默认音色'), findsOneWidget);
+    expect(find.text('SiliconFlow'), findsOneWidget);
+    expect(find.text('2 个音色'), findsOneWidget);
+
     await tester.tap(find.text('SiliconFlow'));
     await tester.pumpAndSettle();
-    expect(find.text('系统默认音色'), findsNothing);
 
-    await tester.tap(find.text('设为全局'));
-    bridge.completeSelection();
-    await tester.pumpAndSettle();
-
+    expect(find.text('音色'), findsOneWidget);
     expect(find.text('remote-model · remote-voice'), findsOneWidget);
-    expect(find.text('系统默认音色'), findsNothing);
-    expect(find.text('全局当前'), findsOneWidget);
+    expect(find.text('试听'), findsNWidgets(2));
+    expect(find.text('供应商设置'), findsOneWidget);
+    expect(find.text('删除供应商'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'inactive TTS deletion uses only the independent configuration manager',
-    (tester) async {
-      final bridge = _TtsSettingsBridge();
-      await _pumpSection(tester, bridge);
-      await tester.tap(find.text('TTS 供应商'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('SiliconFlow'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('remote-model · remote-voice'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('编辑 TTS 音色'), findsOneWidget);
-      expect(find.widgetWithText(TextButton, '删除'), findsOneWidget);
-      await tester.tap(find.widgetWithText(TextButton, '删除'));
-      await tester.pumpAndSettle();
-
-      final deletions = bridge.calls.where(
-        (call) => call.methodName == 'deleteTtsConfig',
-      );
-      expect(deletions, hasLength(1));
-      expect(deletions.single.args, <String, Object?>{'id': 'remote'});
-      expect(bridge.configs.map((config) => config.id), <String>['system']);
-      expect(bridge.currentConfigId, 'system');
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'editing a TTS provider opens a full page with the shared picker field',
-    (tester) async {
-      final bridge = _TtsSettingsBridge();
-      await _pumpSection(tester, bridge);
-      await tester.tap(find.text('TTS 供应商'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('系统 TTS'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('SiliconFlow'));
-      await tester.pumpAndSettle();
-
-      expect(find.byTooltip('编辑供应商'), findsOneWidget);
-      await tester.tap(find.byTooltip('编辑供应商'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('编辑 TTS 供应商'), findsOneWidget);
-      expect(find.text('调整 TTS 连接'), findsOneWidget);
-      expect(find.text('SILICONFLOW_TTS'), findsOneWidget);
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(find.byType(DropdownButtonFormField<String>), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'the independent current TTS configuration still cannot be deleted',
-    (tester) async {
-      final bridge = _TtsSettingsBridge();
-      await _pumpSection(tester, bridge);
-      await tester.tap(find.text('TTS 供应商'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('系统默认音色'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('编辑 TTS 音色'), findsOneWidget);
-      final l10n = AppLocalizations.of(
-        tester.element(find.byType(TtsProviderSection)),
-      )!;
-      expect(
-        find.text(l10n.settingsTtsCurrentConfigCannotDelete),
-        findsOneWidget,
-      );
-      expect(find.widgetWithText(TextButton, '删除'), findsNothing);
-      expect(
-        bridge.calls.where((call) => call.methodName == 'deleteTtsConfig'),
-        isEmpty,
-      );
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets('a pending selection can complete after the section is removed', (
+  testWidgets('switching the live voice from its editor reaches the list', (
     tester,
   ) async {
     final bridge = _TtsSettingsBridge();
     await _pumpSection(tester, bridge);
-    await tester.tap(find.text('TTS 供应商'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('SiliconFlow'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('设为全局'));
+
+    await tester.tap(find.text('remote-model · remote-voice'));
+    await tester.pumpAndSettle();
+    expect(find.text('编辑 TTS 音色'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, '设为当前'));
+    await tester.pump();
+    bridge.completeSelection();
+    await tester.pumpAndSettle();
+
+    expect(find.text('编辑 TTS 音色'), findsNothing);
+    expect(find.textContaining('当前使用'), findsOneWidget);
+    expect(bridge.currentConfigId, 'remote');
+
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('当前 · remote-model · remote-voice'), findsOneWidget);
+    expect(find.text('当前 · 系统默认音色'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('deleting an inactive voice only touches its configuration', (
+    tester,
+  ) async {
+    final bridge = _TtsSettingsBridge();
+    await _pumpSection(tester, bridge);
+    await tester.tap(find.text('SiliconFlow'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('remote-model · remote-voice'));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(TextButton, '删除'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, '删除'));
+    await tester.pumpAndSettle();
+
+    final deletions = bridge.calls.where(
+      (call) => call.methodName == 'deleteTtsConfig',
+    );
+    expect(deletions, hasLength(1));
+    expect(deletions.single.args, <String, Object?>{'id': 'remote'});
+    expect(bridge.configs.map((config) => config.id), <String>[
+      'system',
+      'remote-2',
+    ]);
+    expect(bridge.currentConfigId, 'system');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the live voice still cannot be deleted', (tester) async {
+    final bridge = _TtsSettingsBridge();
+    await _pumpSection(tester, bridge);
+    await tester.tap(find.text('系统 TTS'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('系统默认音色'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('编辑 TTS 音色'), findsOneWidget);
+    final l10n = AppLocalizations.of(tester.element(find.text('音色')))!;
+    expect(
+      find.text(l10n.settingsTtsCurrentConfigCannotDelete),
+      findsOneWidget,
+    );
+    expect(find.widgetWithText(TextButton, '删除'), findsNothing);
+    expect(find.widgetWithText(TextButton, '设为当前'), findsNothing);
+    expect(
+      bridge.calls.where((call) => call.methodName == 'deleteTtsConfig'),
+      isEmpty,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('provider settings open the shared editor page', (tester) async {
+    final bridge = _TtsSettingsBridge();
+    await _pumpSection(tester, bridge);
+    await tester.tap(find.text('SiliconFlow'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('供应商设置'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('编辑 TTS 供应商'), findsOneWidget);
+    expect(find.text('调整 TTS 连接'), findsOneWidget);
+    expect(find.text('SILICONFLOW_TTS'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a pending selection can complete after the page is removed', (
+    tester,
+  ) async {
+    final bridge = _TtsSettingsBridge();
+    await _pumpSection(tester, bridge);
+    await tester.tap(find.text('SiliconFlow'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('remote-model · remote-voice'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, '设为当前'));
+    await tester.pump();
 
     await tester.pumpWidget(const SizedBox.shrink());
     bridge.completeSelection();
@@ -189,7 +152,7 @@ void main() {
   });
 }
 
-/// Mounts the same initially collapsed TTS section used by model settings.
+/// Mounts the synthesis section the same way the settings page does.
 Future<void> _pumpSection(
   WidgetTester tester,
   _TtsSettingsBridge bridge,
@@ -258,6 +221,13 @@ class _TtsSettingsBridge extends OperitRuntimeBridge {
           providerType: 'SILICONFLOW_TTS',
           model: 'remote-model',
           voice: 'remote-voice',
+        ),
+        _config(
+          id: 'remote-2',
+          name: 'SiliconFlow',
+          providerType: 'SILICONFLOW_TTS',
+          model: 'remote-model',
+          voice: 'remote-voice-2',
         ),
       ];
   String currentConfigId = 'system';
