@@ -5,6 +5,7 @@ import 'package:operit_ui/operit_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../theme/OperitGlassSurface.dart';
 import '../../../theme/OperitTheme.dart';
 import '../models/SettingsModels.dart';
 import '../profile/UserProfileSummaryTile.dart';
@@ -124,11 +125,15 @@ class SettingsCategoryList extends StatelessWidget {
             ),
           ),
         );
-        return ColoredBox(
-          color: _listBackground(context),
-          child: ListView(
-            padding: EdgeInsets.only(bottom: 24),
-            children: children,
+        // One glass group keeps every tile on a single shared backdrop so the
+        // index still frosts a custom background or wallpaper behind it.
+        return ThemeGlassSurfaceGroup(
+          child: ColoredBox(
+            color: _listBackground(context),
+            child: ListView(
+              padding: EdgeInsets.only(bottom: 24),
+              children: children,
+            ),
           ),
         );
       },
@@ -212,23 +217,33 @@ class _CompactGroupColumn extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
-    return Column(
-      children: <Widget>[
-        for (var i = 0; i < categories.length; i++) ...<Widget>[
-          if (i > 0)
-            Container(
-              height: 0.6,
-              margin: const EdgeInsets.only(left: 46),
-              color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+    return OperitGlassSurface(
+      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.28),
+      layer: OperitGlassSurfaceLayer.control,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(
+        color: colorScheme.outlineVariant.withValues(alpha: 0.35),
+        width: 0.8,
+      ),
+      material: true,
+      child: Column(
+        children: <Widget>[
+          for (var i = 0; i < categories.length; i++) ...<Widget>[
+            if (i > 0)
+              Container(
+                height: 0.6,
+                margin: const EdgeInsets.only(left: 46),
+                color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+              ),
+            SettingsCategoryTile(
+              spec: SettingsCategorySpec.of(categories[i], l10n),
+              selected: selectedCategory == categories[i],
+              compact: true,
+              onTap: () => onCategorySelected(categories[i]),
             ),
-          SettingsCategoryTile(
-            spec: SettingsCategorySpec.of(categories[i], l10n),
-            selected: selectedCategory == categories[i],
-            compact: true,
-            onTap: () => onCategorySelected(categories[i]),
-          ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -258,43 +273,39 @@ class _SettingsGridTile extends StatelessWidget {
     final border = hero
         ? colorScheme.primary
         : colorScheme.outlineVariant.withValues(alpha: 0.55);
-    return Container(
-      decoration: BoxDecoration(
-        color: hero
-            ? colorScheme.primary
-            : selected
-            ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.65)
-            : colorScheme.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          child: SizedBox(
-            height: 76,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 13, 14, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: <Widget>[
-                  Icon(spec.icon, size: 20, color: iconColor),
-                  Text(
-                    spec.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontSize: 13.5,
-                      height: 1.1,
-                      fontWeight: FontWeight.w500,
-                      color: foreground,
-                    ),
+    return OperitGlassSurface(
+      color: hero
+          ? colorScheme.primary
+          : selected
+          ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.55)
+          : colorScheme.surfaceContainerHighest.withValues(alpha: 0.28),
+      layer: OperitGlassSurfaceLayer.control,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: border, width: 0.8),
+      material: true,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          height: 76,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 13, 14, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: <Widget>[
+                Icon(spec.icon, size: 20, color: iconColor),
+                Text(
+                  spec.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontSize: 13.5,
+                    height: 1.1,
+                    fontWeight: FontWeight.w500,
+                    color: foreground,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -378,7 +389,9 @@ class SettingsCategoryTile extends StatelessWidget {
                     maxLines: 1,
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontSize: 12.5,
-                      color: colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
+                      color: colorScheme.onSurfaceVariant.withValues(
+                        alpha: 0.8,
+                      ),
                     ),
                   ),
                 const SizedBox(width: 6),
@@ -401,7 +414,8 @@ class SettingsAppVersionValue extends StatefulWidget {
   const SettingsAppVersionValue({super.key});
 
   @override
-  State<SettingsAppVersionValue> createState() => _SettingsAppVersionValueState();
+  State<SettingsAppVersionValue> createState() =>
+      _SettingsAppVersionValueState();
 }
 
 class _SettingsAppVersionValueState extends State<SettingsAppVersionValue> {
