@@ -6,15 +6,16 @@ import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../../../../l10n/generated/app_localizations.dart';
 import '../viewmodel/ChatViewModel.dart';
 
-import 'package:operit2/ui/common/icons/operit_icons.dart';
-import 'package:operit_ui/operit_ui.dart' show OperitRadii;
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 import 'tool_permission_risk.dart';
 
 /// Inline approval surface for one pending tool call.
 ///
-/// Layout follows four layers: who is asking, what it touches, what can go
-/// wrong, and which decisions are safe to offer. The offered options shrink
-/// as the risk grows — a high-risk call never shows a session-wide approval.
+/// One card answers three questions in reading order: who is asking, on what,
+/// and what happens if you allow it. The decision lives at the bottom as one
+/// full-width primary action and a quiet secondary line, so the card never
+/// turns into a row of competing buttons. Options shrink as risk grows — a
+/// high-risk call never offers a session-wide approval.
 class ChatToolPermissionPanel extends StatefulWidget {
   /// Creates the inline permission state surface for one chat.
   const ChatToolPermissionPanel({
@@ -91,16 +92,8 @@ class _ChatToolPermissionPanelState extends State<ChatToolPermissionPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final palette = OperitPalette.of(context);
     final assessment = assessToolPermission(widget.request);
-    final accent = _riskColor(colorScheme, assessment.risk);
-    final isDark = theme.brightness == Brightness.dark;
-    final surface = Color.alphaBlend(
-      accent.withValues(alpha: isDark ? 0.10 : 0.07),
-      colorScheme.surface,
-    );
 
     final parameters = widget.request.tool.parameters
         .where(
@@ -110,6 +103,10 @@ class _ChatToolPermissionPanelState extends State<ChatToolPermissionPanel> {
               parameter.name != '__operit_package_caller_card_id',
         )
         .toList(growable: false);
+    final diff = _diffLines(parameters);
+    final target = assessment.objects.isEmpty
+        ? null
+        : assessment.objects.first.value.trim();
 
     return Semantics(
       container: true,
@@ -117,411 +114,398 @@ class _ChatToolPermissionPanelState extends State<ChatToolPermissionPanel> {
       child: Container(
         margin: const EdgeInsets.fromLTRB(0, 6, 0, 10),
         decoration: BoxDecoration(
-          color: surface,
-          borderRadius: OperitRadii.surfaceBorder,
-          border: Border.all(
-            color: accent.withValues(alpha: isDark ? 0.38 : 0.26),
-          ),
-          boxShadow: <BoxShadow>[
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.03),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          color: palette.surface,
+          borderRadius: const BorderRadius.all(Radius.circular(20)),
+          border: Border.all(color: palette.line.withValues(alpha: 0.9)),
+          boxShadow: palette.isDark
+              ? palette.cardShadow
+              : <BoxShadow>[
+                  BoxShadow(
+                    color: palette.accent.withValues(alpha: 0.07),
+                    blurRadius: 32,
+                    offset: const Offset(0, 12),
+                  ),
+                ],
         ),
         clipBehavior: Clip.antiAlias,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-              child: Row(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 15, 16, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              // Layer one: the small授权 tag and the action family.
+              Row(
                 children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Text(
-                          '${l10n.toolApprovalTitle} · ${assessment.actionLabel}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontSize: 13.5,
-                            color: colorScheme.onSurface,
-                            fontWeight: FontWeight.w600,
-                            height: 1.2,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '需要你确认后才继续执行',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10,
-                            height: 1.2,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: palette.accentSoft,
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Text(
+                      '需要授权',
+                      style: TextStyle(
+                        fontSize: 10,
+                        height: 1.1,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.2,
+                        color: palette.accentInk,
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  _RiskPill(label: assessment.riskLabel, color: accent),
+                  const Spacer(),
+                  Text(
+                    assessment.actionLabel,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      height: 1.1,
+                      color: palette.ink3,
+                    ),
+                  ),
                 ],
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-              child: Text(
-                widget.request.description,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  height: 1.5,
-                  color: colorScheme.onSurface,
+              const SizedBox(height: 10),
+              // Layer two: the question, the target and the change itself.
+              Text(
+                _headline(assessment.kind),
+                style: TextStyle(
+                  fontSize: 15.5,
+                  height: 1.35,
+                  fontWeight: FontWeight.w600,
+                  color: palette.ink,
                 ),
               ),
-            ),
-            if (assessment.objects.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                child: _ObjectList(
-                  objects: assessment.objects,
-                  hiddenCount: assessment.hiddenObjectCount,
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 9, 12, 0),
-              child: Text(
-                assessment.consequence,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  height: 1.5,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            if (parameters.isNotEmpty) ...<Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(6, 4, 12, 0),
-                child: TextButton.icon(
-                  onPressed: () {
-                    setState(() {
-                      _parametersExpanded = !_parametersExpanded;
-                    });
-                  },
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(0, 30),
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    visualDensity: VisualDensity.compact,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    foregroundColor: colorScheme.onSurfaceVariant,
-                  ),
-                  icon: Icon(
-                    _parametersExpanded
-                        ? OperitIcons.expand_less_rounded
-                        : OperitIcons.expand_more_rounded,
-                    size: 15,
-                  ),
-                  label: Text(
-                    '${assessment.parameterLabel} · ${parameters.length}',
-                    style: theme.textTheme.labelSmall,
+              if (target != null) ...<Widget>[
+                const SizedBox(height: 7),
+                Text(
+                  assessment.objects.length > 1
+                      ? '$target  等 ${assessment.objects.length} 项'
+                      : target,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.6,
+                    height: 1.3,
+                    fontFamily: 'OperitTerminalMono',
+                    color: palette.ink3,
                   ),
                 ),
+              ],
+              if (diff.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
+                  decoration: BoxDecoration(
+                    color: Color.alphaBlend(
+                      palette.accent.withValues(alpha: 0.025),
+                      palette.surfaceAlt,
+                    ),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      for (final line in diff)
+                        Text(
+                          '${line.added ? '+' : '−'} ${line.text}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10.8,
+                            height: 1.65,
+                            fontFamily: 'OperitTerminalMono',
+                            color: line.added ? palette.ok : palette.bad,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 9),
+              // Layer three: the cost of saying yes.
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      assessment.consequence,
+                      style: TextStyle(
+                        fontSize: 10.8,
+                        height: 1.5,
+                        color: palette.ink3,
+                      ),
+                    ),
+                  ),
+                  if (parameters.isNotEmpty) ...<Widget>[
+                    const SizedBox(width: 8),
+                    _QuietTextAction(
+                      label: _parametersExpanded ? '收起' : '参数',
+                      onPressed: () {
+                        setState(() {
+                          _parametersExpanded = !_parametersExpanded;
+                        });
+                      },
+                    ),
+                  ],
+                ],
               ),
-              if (_parametersExpanded)
+              if (_parametersExpanded && parameters.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 8),
+                _ChatToolPermissionParameters(parameters: parameters),
+              ],
+              const SizedBox(height: 14),
+              // Layer four: one primary decision, everything else quiet.
+              _PrimaryDecisionButton(
+                label: '允许并继续',
+                busy: _submitting,
+                palette: palette,
+                onPressed: _submitting
+                    ? null
+                    : () => _respond(ChatToolPermissionResult.allow),
+              ),
+              const SizedBox(height: 2),
+              _SecondaryDecisions(
+                palette: palette,
+                busy: _submitting,
+                sessionAllowed: assessment.sessionAllowed,
+                onSession: () => _respond(ChatToolPermissionResult.allowSession),
+                onDeny: () => _respond(ChatToolPermissionResult.deny),
+                denyColor: assessment.risk == ToolPermissionRisk.high
+                    ? palette.bad
+                    : palette.ink3,
+              ),
+              if (assessment.risk == ToolPermissionRisk.high)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
-                  child: _ChatToolPermissionParameters(parameters: parameters),
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    '高风险不提供「本次会话始终允许」，如需放行请逐次确认。',
+                    style: TextStyle(
+                      fontSize: 10.8,
+                      height: 1.45,
+                      color: palette.ink3,
+                    ),
+                  ),
+                ),
+              if (widget.pendingCount > 1)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2, bottom: 4),
+                  child: Text(
+                    '另有 ${widget.pendingCount - 1} 个请求排队，处理完这条会自动出现。',
+                    style: TextStyle(fontSize: 10.8, color: palette.ink3),
+                  ),
                 ),
             ],
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-              child: Divider(height: 1, color: colorScheme.outlineVariant),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-              child: _buildActions(context, l10n, assessment, accent),
-            ),
-            if (widget.pendingCount > 1)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-                child: Text(
-                  '另有 ${widget.pendingCount - 1} 个请求排队，处理完这条会自动出现。',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-          ],
+          ),
         ),
       ),
     );
   }
-
-  /// Offers fewer, safer decisions as the risk tier rises.
-  Widget _buildActions(
-    BuildContext context,
-    AppLocalizations l10n,
-    ToolPermissionAssessment assessment,
-    Color accent,
-  ) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final busy = _submitting;
-
-    final denyButton = _PermissionButton(
-      label: l10n.toolApprovalDeny,
-      onPressed: busy ? null : () => _respond(ChatToolPermissionResult.deny),
-      foreground: assessment.risk == ToolPermissionRisk.high
-          ? colorScheme.error
-          : colorScheme.onSurface,
-      borderColor: colorScheme.outlineVariant,
-    );
-
-    final allowOnceButton = _PermissionButton(
-      label: l10n.toolApprovalAllowOnce,
-      onPressed: busy ? null : () => _respond(ChatToolPermissionResult.allow),
-      filled: assessment.sessionAllowed,
-      busy: busy,
-    );
-
-    final sessionButton = assessment.sessionAllowed
-        ? _PermissionButton(
-            // The localised full label is too wide for a third of the card.
-            label: '本会话允许',
-            onPressed: busy
-                ? null
-                : () => _respond(ChatToolPermissionResult.allowSession),
-            filled: assessment.risk == ToolPermissionRisk.low,
-            foreground: colorScheme.onSurfaceVariant,
-            borderColor: colorScheme.outlineVariant,
-          )
-        : null;
-
-    final children = <Widget>[
-      Expanded(child: denyButton),
-      const SizedBox(width: 8),
-      Expanded(child: allowOnceButton),
-      if (sessionButton != null) ...<Widget>[
-        const SizedBox(width: 8),
-        Expanded(child: sessionButton),
-      ],
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Row(children: children),
-        if (assessment.risk == ToolPermissionRisk.high)
-          Padding(
-            padding: const EdgeInsets.only(top: 9),
-            child: Text(
-              '高风险不提供「本次会话始终允许」，如需放行请逐次确认。',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-                height: 1.4,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
 }
 
-Color _riskColor(ColorScheme colorScheme, ToolPermissionRisk risk) {
-  return switch (risk) {
-    ToolPermissionRisk.low => colorScheme.primary,
-    ToolPermissionRisk.medium => colorScheme.tertiary,
-    ToolPermissionRisk.high => colorScheme.error,
+/// The card asks a question instead of naming a permission mode.
+String _headline(ToolActionKind kind) {
+  return switch (kind) {
+    ToolActionKind.read => '允许 Operit 读取这个文件吗？',
+    ToolActionKind.write => '允许 Operit 修改这个文件吗？',
+    ToolActionKind.command => '允许 Operit 执行这条命令吗？',
+    ToolActionKind.network => '允许 Operit 访问这个地址吗？',
+    ToolActionKind.other => '允许 Operit 调用这个工具吗？',
   };
 }
 
-/// Risk badge in the card header; text and tint only, no warning glyph.
-class _RiskPill extends StatelessWidget {
-  const _RiskPill({required this.label, required this.color});
+class _DiffLine {
+  const _DiffLine({required this.text, required this.added});
+  final String text;
+  final bool added;
+}
+
+/// Pulls a short before/after snippet out of the requested parameters, so the
+/// card shows the real change instead of a restatement of the tool name.
+List<_DiffLine> _diffLines(
+  List<core_proxy.RuntimeHostInteractionToolPermissionToolParameter> parameters,
+) {
+  String? pick(List<String> keys) {
+    for (final parameter in parameters) {
+      final name = parameter.name.toLowerCase();
+      if (keys.any(name.contains)) {
+        final value = parameter.value.trim();
+        if (value.isNotEmpty) {
+          return value;
+        }
+      }
+    }
+    return null;
+  }
+
+  List<String> head(String value, {required int max}) {
+    return value
+        .split('\n')
+        .map((line) => line.trimRight())
+        .where((line) => line.trim().isNotEmpty)
+        .take(max)
+        .toList(growable: false);
+  }
+
+  final removed = pick(<String>['old_string', 'old_str', 'old_text']);
+  final added = pick(<String>[
+    'new_string',
+    'new_str',
+    'new_text',
+    'content',
+    'text',
+  ]);
+  final lines = <_DiffLine>[];
+  if (removed != null) {
+    for (final line in head(removed, max: 3)) {
+      lines.add(_DiffLine(text: line, added: false));
+    }
+  }
+  if (added != null) {
+    for (final line in head(added, max: 3)) {
+      lines.add(_DiffLine(text: line, added: true));
+    }
+  }
+  return lines;
+}
+
+/// Full-width decision: the only saturated element on the card.
+class _PrimaryDecisionButton extends StatelessWidget {
+  const _PrimaryDecisionButton({
+    required this.label,
+    required this.busy,
+    required this.palette,
+    required this.onPressed,
+  });
 
   final String label;
-  final Color color;
+  final bool busy;
+  final OperitPalette palette;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 20,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 10.5,
-          height: 1.1,
-          fontWeight: FontWeight.w600,
-          color: color,
-        ),
-      ),
-    );
-  }
-}
-
-/// Concrete targets of the call: paths, commands or URLs.
-class _ObjectList extends StatelessWidget {
-  const _ObjectList({required this.objects, required this.hiddenCount});
-
-  final List<ToolPermissionObject> objects;
-  final int hiddenCount;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    return Container(
+    return SizedBox(
+      height: 44,
       width: double.infinity,
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.8),
+      child: FilledButton(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: palette.accent,
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: palette.accent.withValues(alpha: 0.5),
+          disabledForegroundColor: Colors.white.withValues(alpha: 0.9),
+          elevation: 0,
+          padding: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.1,
+          ),
         ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          for (final object in objects)
-            Container(
-              decoration: BoxDecoration(
-                border: object == objects.first
-                    ? null
-                    : Border(
-                        top: BorderSide(
-                          color: colorScheme.outlineVariant.withValues(
-                            alpha: 0.7,
-                          ),
-                        ),
-                      ),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Padding(
-                    padding: const EdgeInsets.only(top: 1),
-                    child: Icon(
-                      object.icon,
-                      size: 12,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: SelectableText(
-                      object.value,
-                      maxLines: 3,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        height: 1.4,
-                        fontFamily: 'OperitTerminalMono',
-                        color: colorScheme.onSurface,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          if (hiddenCount > 0)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-              decoration: BoxDecoration(
-                border: Border(
-                  top: BorderSide(
-                    color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-                  ),
+        child: busy
+            ? const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                 ),
-              ),
-              child: Text(
-                '还有 $hiddenCount 个对象',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-        ],
+              )
+            : Text(label),
       ),
     );
   }
 }
 
-/// Flat 38px action used across the three decisions.
-class _PermissionButton extends StatelessWidget {
-  const _PermissionButton({
+/// "本会话都允许 · 拒绝" — one quiet line, never a second button row.
+class _SecondaryDecisions extends StatelessWidget {
+  const _SecondaryDecisions({
+    required this.palette,
+    required this.busy,
+    required this.sessionAllowed,
+    required this.onSession,
+    required this.onDeny,
+    required this.denyColor,
+  });
+
+  final OperitPalette palette;
+  final bool busy;
+  final bool sessionAllowed;
+  final VoidCallback onSession;
+  final VoidCallback onDeny;
+  final Color denyColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 34,
+      child: Center(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (sessionAllowed) ...<Widget>[
+              _QuietTextAction(
+                label: '本会话都允许',
+                color: palette.ink3,
+                onPressed: busy ? null : onSession,
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(
+                  '·',
+                  style: TextStyle(fontSize: 11, color: palette.ink3),
+                ),
+              ),
+            ],
+            _QuietTextAction(
+              label: '拒绝',
+              color: denyColor,
+              onPressed: busy ? null : onDeny,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QuietTextAction extends StatelessWidget {
+  const _QuietTextAction({
     required this.label,
     required this.onPressed,
-    this.filled = false,
-    this.busy = false,
-    this.foreground,
-    this.borderColor,
+    this.color,
   });
 
   final String label;
   final VoidCallback? onPressed;
-  final bool filled;
-  final bool busy;
-  final Color? foreground;
-  final Color? borderColor;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(10),
-    );
-    final content = busy
-        ? const SizedBox(
-            width: 15,
-            height: 15,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          )
-        : Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-          );
-
-    if (filled) {
-      return FilledButton(
-        onPressed: onPressed,
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 40),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          shape: shape,
-          visualDensity: VisualDensity.compact,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    return InkWell(
+      onTap: onPressed,
+      borderRadius: BorderRadius.circular(6),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            height: 1.1,
+            fontWeight: FontWeight.w500,
+            color: color ?? OperitPalette.of(context).ink3,
+          ),
         ),
-        child: Center(child: content),
-      );
-    }
-
-    return OutlinedButton(
-      onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(0, 40),
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        shape: shape,
-        foregroundColor: foreground ?? colorScheme.onSurface,
-        side: BorderSide(
-          color: borderColor ?? colorScheme.outlineVariant,
-          width: 0.8,
-        ),
-        visualDensity: VisualDensity.compact,
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
-      child: Center(child: content),
     );
   }
 }
@@ -535,18 +519,14 @@ class _ChatToolPermissionParameters extends StatelessWidget {
   /// Builds a compact, scrollable summary of requested tool arguments.
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final palette = OperitPalette.of(context);
     return Container(
       width: double.infinity,
       constraints: const BoxConstraints(maxHeight: 120),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
       decoration: BoxDecoration(
-        color: colorScheme.surface,
+        color: palette.surfaceAlt,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.8),
-        ),
       ),
       child: SingleChildScrollView(
         child: Column(
@@ -564,9 +544,11 @@ class _ChatToolPermissionParameters extends StatelessWidget {
                         parameter.name,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+                        style: TextStyle(
+                          fontSize: 10.6,
+                          height: 1.3,
                           fontWeight: FontWeight.w600,
+                          color: palette.ink3,
                         ),
                       ),
                     ),
@@ -575,9 +557,10 @@ class _ChatToolPermissionParameters extends StatelessWidget {
                       flex: 3,
                       child: SelectableText(
                         parameter.value,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          height: 1.3,
-                          color: colorScheme.onSurface,
+                        style: TextStyle(
+                          fontSize: 11,
+                          height: 1.35,
+                          color: palette.ink2,
                         ),
                       ),
                     ),

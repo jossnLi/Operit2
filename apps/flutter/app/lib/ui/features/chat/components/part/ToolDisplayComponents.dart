@@ -5,7 +5,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:operit_ui/operit_ui.dart'
-    show operitDesignBridgeEnabled, OperitDesignSource;
+    show operitDesignBridgeEnabled, OperitDesignSource, OperitPalette;
 import 'package:flutter/services.dart';
 
 import '../../../../../l10n/generated/app_localizations.dart';
@@ -536,16 +536,9 @@ class _ToolCallRowState extends State<ToolCallRow> {
     final color = presentation.isSuccess == false
         ? theme.colorScheme.error
         : theme.colorScheme.onSurfaceVariant;
-    // 行尾不再挂状态勾，改为这一步实际花了多久：成功淡灰，失败转红并加感叹号，
-    // 状态本身退到 tooltip 里，避免每行都有符号抢注意力。
+    // 行尾状态收成一个符号：运行中是呼吸点 + 文案，完成是方框勾，失败是红叹号。
+    // 这一步花了多久退到 tooltip，不再每行都挂一串数字。
     final durationLabel = _resolveDurationLabel();
-    final durationColor = presentation.isSuccess == false
-        ? theme.colorScheme.error
-        : theme.colorScheme.onSurfaceVariant.withValues(
-            alpha: widget.isStreaming ? 0.6 : 0.55,
-          );
-    final showsFailureMark =
-        !widget.isStreaming && presentation.isSuccess == false;
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -561,13 +554,18 @@ class _ToolCallRowState extends State<ToolCallRow> {
             padding: ChatActivityRowStyle.headerPadding,
             child: Row(
               children: [
-                Icon(
-                  presentation.icon,
-                  size: ChatActivityRowStyle.iconSize,
-                  color: color,
+                // The action family is the row's label; the concrete target
+                // reads as machine text next to it, so a command never looks
+                // like prose.
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.25,
+                    fontWeight: FontWeight.w500,
+                    color: color,
+                  ),
                 ),
-                const SizedBox(width: ChatActivityRowStyle.iconGap),
-                Text(title, style: ChatActivityRowStyle.textStyle(context)),
                 if (presentation.target.isNotEmpty) ...[
                   const SizedBox(width: 8),
                   Expanded(
@@ -575,56 +573,40 @@ class _ToolCallRowState extends State<ToolCallRow> {
                       presentation.target,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: ChatActivityRowStyle.textStyle(context),
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 1.3,
+                        fontFamily: 'OperitTerminalMono',
+                        color: theme.colorScheme.onSurfaceVariant.withValues(
+                          alpha: 0.85,
+                        ),
+                      ),
                     ),
                   ),
                 ] else
                   const Spacer(),
-                if (widget.isStreaming) const StreamingCursor(),
-                if (durationLabel != null)
-                  SizedBox(
-                    width: 44,
-                    child: Tooltip(
-                      message: '$status · $durationLabel',
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (showsFailureMark) ...[
-                            Icon(
-                              OperitIcons.error_outline_rounded,
-                              size: 10,
-                              color: durationColor,
-                            ),
-                            const SizedBox(width: 3),
-                          ],
-                          Flexible(
-                            child: Text(
-                              durationLabel,
-                              maxLines: 1,
-                              softWrap: false,
-                              textAlign: TextAlign.end,
-                              style: TextStyle(
-                                fontSize: 11,
-                                height: 1.2,
-                                color: durationColor,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                const SizedBox(width: 6),
+                _ToolRowStatus(
+                  isStreaming: widget.isStreaming,
+                  isFailure: presentation.isSuccess == false,
+                  label: status,
+                  durationLabel: durationLabel,
+                  accent: theme.colorScheme.primary,
+                  onError: theme.colorScheme.error,
+                ),
                 if (presentation.hasDetails) ...[
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 2),
                   AnimatedRotation(
                     turns: _expanded ? 0.25 : 0,
                     duration: ChatActivityDisclosure.duration,
                     curve: ChatActivityDisclosure.curve,
-                    child: const Icon(OperitIcons.chevron_right_rounded, size: 16),
+                    child: Icon(
+                      OperitIcons.chevron_right_rounded,
+                      size: 15,
+                      color: theme.colorScheme.onSurfaceVariant.withValues(
+                        alpha: 0.55,
+                      ),
+                    ),
                   ),
                 ],
               ],
@@ -635,10 +617,7 @@ class _ToolCallRowState extends State<ToolCallRow> {
           child: _expanded && presentation.hasDetails
               ? Padding(
                   key: const ValueKey('tool-details'),
-                  padding: const EdgeInsets.only(
-                    left: ChatActivityRowStyle.contentInset,
-                    bottom: 8,
-                  ),
+                  padding: const EdgeInsets.only(bottom: 10, top: 2),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -687,6 +666,23 @@ class _ToolCallRowState extends State<ToolCallRow> {
         ),
       ],
     );
+    // One quiet block per tool step: the row and its details share the same
+    // tinted card, so a stream of steps reads as one column of records.
+    final palette = OperitPalette.of(context);
+    final card = Container(
+      margin: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
+      decoration: BoxDecoration(
+        color: palette.isDark
+            ? palette.surfaceAlt.withValues(alpha: 0.7)
+            : Color.alphaBlend(
+                palette.accent.withValues(alpha: 0.022),
+                palette.surfaceAlt,
+              ),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: content,
+    );
     return operitDesignBridgeEnabled
         ? OperitDesignSource(
             source: {
@@ -694,9 +690,128 @@ class _ToolCallRowState extends State<ToolCallRow> {
               'tool': presentation.toolName,
               'expanded': _expanded,
             },
-            child: content,
+            child: card,
           )
-        : content;
+        : card;
+  }
+}
+
+/// Trailing state of one tool row: breathing dot while running, a small
+/// square check when finished, a red mark on failure.
+class _ToolRowStatus extends StatefulWidget {
+  const _ToolRowStatus({
+    required this.isStreaming,
+    required this.isFailure,
+    required this.label,
+    required this.durationLabel,
+    required this.accent,
+    required this.onError,
+  });
+
+  final bool isStreaming;
+  final bool isFailure;
+  final String label;
+  final String? durationLabel;
+  final Color accent;
+  final Color onError;
+
+  @override
+  State<_ToolRowStatus> createState() => _ToolRowStatusState();
+}
+
+class _ToolRowStatusState extends State<_ToolRowStatus>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _breath;
+
+  @override
+  void initState() {
+    super.initState();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ToolRowStatus oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isStreaming != widget.isStreaming) {
+      _sync();
+    }
+  }
+
+  void _sync() {
+    if (widget.isStreaming) {
+      _breath ??= AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 1100),
+      )..repeat(reverse: true);
+    } else {
+      _breath?.dispose();
+      _breath = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _breath?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tooltip = widget.durationLabel == null
+        ? widget.label
+        : '${widget.label} · ${widget.durationLabel}';
+    final Widget mark;
+    if (widget.isStreaming) {
+      final controller = _breath;
+      mark = FadeTransition(
+        opacity: controller == null
+            ? const AlwaysStoppedAnimation<double>(1)
+            : Tween<double>(begin: 0.35, end: 1).animate(controller),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: widget.accent,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              '运行中',
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.2,
+                color: widget.accent,
+              ),
+            ),
+          ],
+        ),
+      );
+    } else if (widget.isFailure) {
+      mark = Icon(
+        OperitIcons.error_outline_rounded,
+        size: 13,
+        color: widget.onError,
+      );
+    } else {
+      mark = Container(
+        width: 15,
+        height: 15,
+        decoration: BoxDecoration(
+          color: widget.accent,
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: const Icon(
+          OperitIcons.check_rounded,
+          size: 11,
+          color: Colors.white,
+        ),
+      );
+    }
+    return Tooltip(message: tooltip, child: mark);
   }
 }
 

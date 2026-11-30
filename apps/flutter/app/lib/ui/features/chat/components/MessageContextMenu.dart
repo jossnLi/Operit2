@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:operit2/l10n/generated/app_localizations.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 import 'style/MessageHeaderMetadata.dart';
 
 import '../../../../core/logging/ClientLogger.dart';
@@ -199,21 +200,18 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
     if (!mounted) {
       return;
     }
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     final action = await showMenu<_MessageMenuSelection>(
       context: context,
       position: rect,
-      constraints: const BoxConstraints(minWidth: 180, maxWidth: 220),
-      color: Color.alphaBlend(
-        colorScheme.surfaceContainerHighest.withValues(alpha: 0.85),
-        colorScheme.surface,
-      ),
-      elevation: 6,
-      shadowColor: Colors.black.withValues(alpha: 0.35),
+      constraints: const BoxConstraints(minWidth: 184, maxWidth: 224),
+      color: palette.surface,
+      elevation: 10,
+      shadowColor: palette.shadow.withValues(alpha: 0.5),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.35),
+          color: palette.line.withValues(alpha: 0.7),
           width: 0.8,
         ),
       ),
@@ -372,22 +370,25 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
     required String label,
     bool enabled = true,
   }) {
+    final palette = OperitPalette.of(context);
     return PopupMenuItem<_MessageMenuSelection>(
       value: _MessageMenuSelection.builtIn(value),
       enabled: enabled,
-      height: 36,
+      height: 38,
       child: Row(
         children: <Widget>[
           Icon(
             icon,
             size: 16,
-            color: enabled ? null : Theme.of(context).disabledColor,
+            color: enabled ? palette.ink2 : Theme.of(context).disabledColor,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 11),
           Text(
             label,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: enabled ? null : Theme.of(context).disabledColor,
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.2,
+              color: enabled ? palette.ink : Theme.of(context).disabledColor,
             ),
           ),
         ],
