@@ -9,10 +9,10 @@ import '../../../main/navigation/AppNavigationModels.dart';
 import '../../../main/screens/OperitScreens.dart';
 import '../../../main/screens/ScreenRouteRegistry.dart';
 import '../../../theme/OperitGlassSurface.dart';
+import '../../../theme/OperitSurfaceScrim.dart';
 import '../../../theme/OperitTheme.dart';
 import '../components/SettingsCategoryList.dart';
 import '../components/SettingsDetailView.dart';
-import '../components/SettingsIndexSurface.dart';
 import '../components/SettingsLayoutMetrics.dart';
 import '../models/SettingsModels.dart';
 
@@ -103,7 +103,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         themeSnapshot.backgroundImageUri!.isNotEmpty;
     final transparentSurface = themeSnapshot.transparentSurfaceEnabled;
     final sidebarColor = backgroundVisible
-        ? colorScheme.surface.withValues(alpha: 0.72)
+        ? colorScheme.surface.withValues(alpha: OperitSurfaceScrim.alpha)
         : transparentSurface
         ? colorScheme.surface.withValues(alpha: 0.04)
         : colorScheme.surface;
@@ -218,7 +218,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           // The index covers a custom background with its own sheet; the bar
           // continues it so the chrome never shows the wallpaper brighter than
           // the rows below it.
-          surfaceColor: !_useWideLayout ? SettingsIndexSurface.colorOf : null,
+          surfaceColor: OperitSurfaceScrim.colorOf,
         ),
         owner: this,
       );
@@ -239,6 +239,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             fontWeight: FontWeight.w600,
           ),
         ),
+        // Detail pages sit on the same sheet as the index; the bar continues it
+        // so the chrome never shows the wallpaper brighter than the body.
+        surfaceColor: OperitSurfaceScrim.colorOf,
       ),
       owner: this,
     );

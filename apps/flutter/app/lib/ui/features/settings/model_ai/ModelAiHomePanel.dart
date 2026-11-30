@@ -6,6 +6,7 @@ import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core;
 import 'package:operit2/ui/components/model_ai/ModelAiIcons.dart';
 import 'package:operit2/ui/components/model_ai/ModelAiSurfaces.dart';
+import 'package:operit2/ui/theme/OperitGlassSurface.dart';
 import 'package:operit2/ui/features/settings/model/ProviderLogo.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiGenerationSettingsPage.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiHomeData.dart';
@@ -564,12 +565,11 @@ class _Group extends StatelessWidget {
       }
       rows.add(children[index]);
     }
-    return Container(
-      decoration: BoxDecoration(
-        color: palette.group,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: palette.border.withValues(alpha: 0.28)),
-      ),
+    return OperitGlassSurface(
+      color: palette.group,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: palette.border.withValues(alpha: 0.28)),
+      layer: OperitGlassSurfaceLayer.card,
       child: Column(children: rows),
     );
   }

@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/OperitGlassSurface.dart';
+import '../../theme/OperitSurfaceScrim.dart';
 import 'ModelAiIcons.dart';
 
 /// Shared rhythm for every model and AI surface.
@@ -130,11 +131,15 @@ class ModelAiPageScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = ModelAiPalette.of(context);
+    // Pushed pages cover the wallpaper with the same sheet the settings pages
+    // use; the bar continues it so the chrome and the body never split into two
+    // different fills.
+    final sheet = OperitSurfaceScrim.colorOf(context);
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: sheet ?? Colors.transparent,
       bottomNavigationBar: bottomNavigationBar,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: sheet ?? Colors.transparent,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,

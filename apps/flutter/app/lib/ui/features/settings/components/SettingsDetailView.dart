@@ -18,6 +18,7 @@ import '../tools/ToolSettingsPanel.dart';
 import '../tts/TtsSettingsPanel.dart';
 import '../workspace/WorkspaceSettingsPanel.dart';
 import '../../../main/screens/OperitScreens.dart';
+import '../../../theme/OperitSurfaceScrim.dart';
 
 class SettingsDetailView extends StatelessWidget {
   const SettingsDetailView({
@@ -63,60 +64,69 @@ class SettingsDetailView extends StatelessWidget {
       SettingsCategory.about => const AboutOperitScreen(),
     };
 
+    // Every detail page sits on the same sheet as the index. Without it the
+    // wallpaper ran at full strength behind a column of opaque cards, so the
+    // page looked like it had ignored the theme entirely.
     if (!showHeader) {
-      return ThemeGlassSurfaceGroup(child: content);
+      return OperitSurfaceScrim.wrap(
+        context,
+        child: ThemeGlassSurfaceGroup(child: content),
+      );
     }
 
     final spec = SettingsCategorySpec.of(
       category,
       AppLocalizations.of(context)!,
     );
-    return ThemeGlassSurfaceGroup(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(28, 26, 28, 18),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 920),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      spec.title,
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.45,
-                          ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      spec.description,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        height: 1.45,
+    return OperitSurfaceScrim.wrap(
+      context,
+      child: ThemeGlassSurfaceGroup(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(28, 26, 28, 18),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 920),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        spec.title,
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurface,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.45,
+                            ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 5),
+                      Text(
+                        spec.description,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          height: 1.45,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28),
-            child: Divider(
-              height: 1,
-              color: Theme.of(
-                context,
-              ).colorScheme.outlineVariant.withValues(alpha: 0.55),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 28),
+              child: Divider(
+                height: 1,
+                color: Theme.of(
+                  context,
+                ).colorScheme.outlineVariant.withValues(alpha: 0.55),
+              ),
             ),
-          ),
-          Expanded(child: content),
-        ],
+            Expanded(child: content),
+          ],
+        ),
       ),
     );
   }
