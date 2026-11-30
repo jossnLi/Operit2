@@ -5,11 +5,13 @@ import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core;
 import 'package:operit2/ui/components/model_ai/ModelAiIcons.dart';
 import 'package:operit2/ui/components/model_ai/ModelAiSurfaces.dart';
+import 'package:operit2/ui/features/settings/model/ProviderLogo.dart';
 
 /// Dedicated provider-model management surface.
 ///
-/// Replaces the old settings modal: configured models can be removed and
-/// catalog models can be added without leaving the redesigned module.
+/// Reads as one provider document: the brand mark and counts sit at the top,
+/// then a two-tab switch separates the models already configured here from the
+/// ones the provider catalog offers, so neither list crowds the other out.
 class ModelAiProviderModelsPage extends StatefulWidget {
   const ModelAiProviderModelsPage({
     super.key,
@@ -34,6 +36,7 @@ class _ModelAiProviderModelsPageState extends State<ModelAiProviderModelsPage> {
   String _query = '';
   String? _pendingDelete;
   bool _busy = false;
+  bool _showAvailable = false;
   String? _error;
 
   @override
@@ -118,14 +121,19 @@ class _ModelAiProviderModelsPageState extends State<ModelAiProviderModelsPage> {
     }
   }
 
-  List<core.AvailableProviderModel> get _visibleAvailable {
+  List<core.AvailableProviderModel> get _addable {
     final existing = <String>{
       for (final model in _profile?.models ?? const <core.ModelProfile>[])
         model.id,
     };
-    final query = _query.trim().toLowerCase();
     return _available
         .where((model) => !existing.contains(model.modelId))
+        .toList(growable: false);
+  }
+
+  List<core.AvailableProviderModel> get _visibleAvailable {
+    final query = _query.trim().toLowerCase();
+    return _addable
         .where(
           (model) =>
               query.isEmpty || model.modelId.toLowerCase().contains(query),
@@ -134,19 +142,29 @@ class _ModelAiProviderModelsPageState extends State<ModelAiProviderModelsPage> {
         .toList(growable: false);
   }
 
+  core.AvailableProviderModel? _catalogEntry(String modelId) {
+    for (final model in _available) {
+      if (model.modelId == modelId) {
+        return model;
+      }
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = ModelAiPalette.of(context);
     final models = _profile?.models ?? const <core.ModelProfile>[];
-    final available = _visibleAvailable;
+    final configured = models.length;
+    final addable = _addable.length;
     return ModelAiPageScaffold(
-      title: widget.providerName,
+      title: '模型',
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           ModelAiMetrics.pagePadding,
-          8,
+          2,
           ModelAiMetrics.pagePadding,
-          30,
+          28,
         ),
         children: <Widget>[
           Center(
@@ -157,129 +175,18 @@ class _ModelAiProviderModelsPageState extends State<ModelAiProviderModelsPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  if (_error != null)
+                  _hero(context, configured, addable),
+                  const SizedBox(height: 14),
+                  _tabs(context, configured, addable),
+                  const SizedBox(height: 14),
+                  if (_error != null) ...<Widget>[
                     ModelAiInlineError(message: _error!, onRetry: _reload),
-                  if (_error != null) const SizedBox(height: 16),
-                  ModelAiSection(
-                    title: '已配置模型',
-                    subtitle: '${models.length} 个 · 点击移除后可重新添加',
-                    padding: EdgeInsets.zero,
-                    child: Column(
-                      children: <Widget>[
-                        if (_pendingDelete != null) ...<Widget>[
-                          Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: ModelAiInlineConfirm(
-                              title: '移除 $_pendingDelete？',
-                              message: '只会删除本机模型配置，不影响供应商账号。',
-                              confirmLabel: '移除',
-                              onCancel: () =>
-                                  setState(() => _pendingDelete = null),
-                              onConfirm: () {
-                                final id = _pendingDelete;
-                                if (id != null) {
-                                  _delete(id);
-                                }
-                              },
-                            ),
-                          ),
-                          _line(context),
-                        ],
-                        if (models.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Text(
-                              '还没有配置模型。可从下方目录添加。',
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: palette.textSecondary),
-                            ),
-                          )
-                        else
-                          for (
-                            var index = 0;
-                            index < models.length;
-                            index++
-                          ) ...<Widget>[
-                            if (index > 0) _line(context),
-                            ModelAiRow(
-                              icon: ModelAiIcons.model,
-                              title: models[index].id,
-                              subtitle: '本机模型配置',
-                              showChevron: false,
-                              trailing: TextButton(
-                                onPressed: _busy
-                                    ? null
-                                    : () => setState(
-                                        () => _pendingDelete = models[index].id,
-                                      ),
-                                child: const Text('移除'),
-                              ),
-                            ),
-                          ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: ModelAiMetrics.sectionGap),
-                  ModelAiSection(
-                    title: '添加模型',
-                    subtitle: '来自供应商目录，未配置的模型才会出现',
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
-                    child: Column(
-                      children: <Widget>[
-                        TextField(
-                          controller: _search,
-                          onChanged: (value) => setState(() => _query = value),
-                          decoration: InputDecoration(
-                            hintText: '搜索模型 ID',
-                            prefixIcon: Icon(
-                              ModelAiIcons.search,
-                              size: 18,
-                              color: palette.textTertiary,
-                            ),
-                            isDense: true,
-                            filled: true,
-                            fillColor: palette.inset.withValues(alpha: 0.7),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              borderSide: BorderSide.none,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        if (available.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.all(14),
-                            child: Text(
-                              _available.isEmpty
-                                  ? '供应商目录为空，请先在供应商详情里刷新目录。'
-                                  : '没有可添加的模型。',
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: palette.textSecondary),
-                            ),
-                          )
-                        else
-                          for (
-                            var index = 0;
-                            index < available.length;
-                            index++
-                          ) ...<Widget>[
-                            if (index > 0) _line(context),
-                            ModelAiRow(
-                              icon: ModelAiIcons.add,
-                              title: available[index].modelId,
-                              subtitle: _modelDetail(available[index]),
-                              showChevron: false,
-                              trailing: TextButton(
-                                onPressed: _busy
-                                    ? null
-                                    : () => _add(available[index]),
-                                child: const Text('添加'),
-                              ),
-                            ),
-                          ],
-                      ],
-                    ),
-                  ),
+                    const SizedBox(height: 14),
+                  ],
+                  if (_showAvailable)
+                    ..._availableTab(context, palette)
+                  else
+                    ..._configuredTab(context, palette, models),
                 ],
               ),
             ),
@@ -289,15 +196,369 @@ class _ModelAiProviderModelsPageState extends State<ModelAiProviderModelsPage> {
     );
   }
 
-  String _modelDetail(core.AvailableProviderModel model) {
+  Widget _hero(BuildContext context, int configured, int addable) {
+    final palette = ModelAiPalette.of(context);
+    final providerTypeId = _profile?.providerTypeId ?? '';
+    return Row(
+      children: <Widget>[
+        ProviderLogo(
+          providerTypeId: providerTypeId,
+          fallbackName: widget.providerName,
+          size: 30,
+          showBackdrop: false,
+          preserveBrandColor: !providerLogoUsesSurfaceColor(providerTypeId),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                _profile?.name ?? widget.providerName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: palette.text,
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.3,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '$configured 个已配置 · $addable 个可添加',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: palette.textTertiary,
+                  fontSize: 11.4,
+                  height: 1,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _tabs(BuildContext context, int configured, int addable) {
+    final palette = ModelAiPalette.of(context);
+    Widget tab(String label, int count, bool selected, VoidCallback onTap) {
+      return InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.only(right: 20, top: 2),
+          child: Container(
+            padding: const EdgeInsets.only(bottom: 8),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  width: 2,
+                  color: selected ? palette.text : Colors.transparent,
+                ),
+              ),
+            ),
+            child: Text(
+              count > 0 ? '$label $count' : label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                letterSpacing: 0.1,
+                color: selected ? palette.text : palette.textTertiary,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: <Widget>[
+        tab('已配置', configured, !_showAvailable, () {
+          setState(() {
+            _showAvailable = false;
+            _pendingDelete = null;
+          });
+        }),
+        tab('可添加', addable, _showAvailable, () {
+          setState(() {
+            _showAvailable = true;
+            _pendingDelete = null;
+          });
+        }),
+      ],
+    );
+  }
+
+  List<Widget> _configuredTab(
+    BuildContext context,
+    ModelAiPalette palette,
+    List<core.ModelProfile> models,
+  ) {
+    return <Widget>[
+      ModelAiSection(
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            if (models.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 18, 12, 18),
+                child: Text(
+                  '还没有配置模型，去「可添加」里挑几个。',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: palette.textSecondary,
+                    height: 1.5,
+                  ),
+                ),
+              )
+            else
+              for (var index = 0; index < models.length; index++) ...<Widget>[
+                if (index > 0) _divider(context),
+                _modelRow(
+                  context,
+                  palette,
+                  title: models[index].id,
+                  meta: _metaText(_catalogEntry(models[index].id)),
+                  trailing: _rowAction(
+                    context,
+                    palette,
+                    label: _pendingDelete == models[index].id ? '取消' : '移除',
+                    onTap: _busy
+                        ? null
+                        : () => setState(
+                            () => _pendingDelete =
+                                _pendingDelete == models[index].id
+                                ? null
+                                : models[index].id,
+                          ),
+                  ),
+                ),
+                if (_pendingDelete == models[index].id)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+                    child: ModelAiInlineConfirm(
+                      title: '移除 ${models[index].id}？',
+                      message: '只删除本机配置，不影响账号，随时可从目录加回。',
+                      confirmLabel: '移除',
+                      onCancel: () => setState(() => _pendingDelete = null),
+                      onConfirm: () => _delete(models[index].id),
+                    ),
+                  ),
+              ],
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      _note(context, palette, '移除只影响本机配置；对话模型被移除后需要重新选择。'),
+    ];
+  }
+
+  List<Widget> _availableTab(BuildContext context, ModelAiPalette palette) {
+    final visible = _visibleAvailable;
+    return <Widget>[
+      _searchField(context, palette),
+      const SizedBox(height: 10),
+      ModelAiSection(
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            if (visible.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 18, 12, 18),
+                child: Text(
+                  _available.isEmpty ? '供应商目录为空，请先在供应商详情里刷新目录。' : '没有可添加的模型。',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: palette.textSecondary,
+                    height: 1.5,
+                  ),
+                ),
+              )
+            else
+              for (var index = 0; index < visible.length; index++) ...<Widget>[
+                if (index > 0) _divider(context),
+                _modelRow(
+                  context,
+                  palette,
+                  title: visible[index].modelId,
+                  meta: _metaText(visible[index]),
+                  trailing: _rowAction(
+                    context,
+                    palette,
+                    icon: ModelAiIcons.add,
+                    onTap: _busy ? null : () => _add(visible[index]),
+                  ),
+                ),
+              ],
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      _note(context, palette, '取自供应商目录；添加后会立刻出现在对话模型里。'),
+    ];
+  }
+
+  Widget _searchField(BuildContext context, ModelAiPalette palette) {
+    return Container(
+      height: 36,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: palette.inset.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(ModelAiIcons.search, size: 14, color: palette.textTertiary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              controller: _search,
+              onChanged: (value) => setState(() => _query = value),
+              style: TextStyle(fontSize: 12.8, color: palette.text),
+              cursorHeight: 15,
+              decoration: InputDecoration(
+                isCollapsed: true,
+                filled: false,
+                border: InputBorder.none,
+                hintText: '搜索模型 ID',
+                hintStyle: TextStyle(
+                  fontSize: 12.8,
+                  color: palette.textTertiary,
+                ),
+              ),
+            ),
+          ),
+          if (_query.isNotEmpty)
+            GestureDetector(
+              onTap: () {
+                _search.clear();
+                setState(() => _query = '');
+              },
+              child: Icon(
+                ModelAiIcons.close,
+                size: 14,
+                color: palette.textTertiary,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _modelRow(
+    BuildContext context,
+    ModelAiPalette palette, {
+    required String title,
+    required String meta,
+    required Widget trailing,
+  }) {
+    return SizedBox(
+      height: 50,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13.6,
+                  letterSpacing: -0.05,
+                  fontWeight: FontWeight.w500,
+                  color: palette.text,
+                ),
+              ),
+            ),
+            if (meta.isNotEmpty) ...<Widget>[
+              const SizedBox(width: 8),
+              Text(
+                meta,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.3,
+                  letterSpacing: 0.1,
+                  color: palette.textTertiary,
+                ),
+              ),
+            ],
+            const SizedBox(width: 12),
+            trailing,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _rowAction(
+    BuildContext context,
+    ModelAiPalette palette, {
+    String? label,
+    IconData? icon,
+    VoidCallback? onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: SizedBox(
+        height: 30,
+        child: Center(
+          widthFactor: 1,
+          child: icon != null
+              ? Icon(icon, size: 15, color: palette.textSecondary)
+              : Text(
+                  label ?? '',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    letterSpacing: 0.1,
+                    color: palette.textTertiary,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+
+  Widget _divider(BuildContext context) {
+    return Divider(
+      height: 1,
+      thickness: 1,
+      indent: 10,
+      endIndent: 10,
+      color: ModelAiPalette.of(context).border.withValues(alpha: 0.42),
+    );
+  }
+
+  Widget _note(BuildContext context, ModelAiPalette palette, String text) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: palette.textTertiary,
+          fontSize: 11,
+          height: 1.45,
+        ),
+      ),
+    );
+  }
+
+  String _metaText(core.AvailableProviderModel? model) {
+    if (model == null) {
+      return '';
+    }
     final parts = <String>[
       if (model.context != null && model.context!.maxContextLength > 0)
-        '上下文 ${_formatContext(model.context!.maxContextLength)}',
-      if (model.capabilities?.toolCall == true) '工具',
+        _formatContext(model.context!.maxContextLength),
       if (model.capabilities?.directImage == true) '视觉',
       if (model.capabilities?.directAudio == true) '语音',
+      if (model.capabilities?.toolCall == true) '工具',
     ];
-    return parts.isEmpty ? '文本模型' : parts.join(' · ');
+    return parts.join(' · ');
   }
 
   String _formatContext(double value) {
@@ -308,14 +569,5 @@ class _ModelAiProviderModelsPageState extends State<ModelAiProviderModelsPage> {
       return '${(value / 1_000).round()}K';
     }
     return value.toStringAsFixed(0);
-  }
-
-  Widget _line(BuildContext context) {
-    return Divider(
-      height: 1,
-      indent: 16,
-      endIndent: 16,
-      color: ModelAiPalette.of(context).border.withValues(alpha: 0.55),
-    );
   }
 }
