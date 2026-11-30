@@ -14,6 +14,7 @@ import 'package:operit2/ui/features/settings/model_ai/ModelAiHomeData.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiModelLibraryPage.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiProviderDetailPage.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiProviderEditorPage.dart';
+import 'package:operit2/ui/features/settings/model_ai/ModelAiProviderDeleteFlow.dart';
 
 /// High-fidelity overview for the model and AI settings module.
 class ModelAiHomePanel extends StatefulWidget {
@@ -87,6 +88,74 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     if (mounted) {
       _reload();
     }
+  }
+
+  /// Removes one configured provider after releasing any bound functions.
+  Future<void> _deleteProvider(
+    ModelAiHomeData data,
+    core.ProviderProfile provider,
+  ) async {
+    final boundFunctions = modelAiBoundFunctionTypes(
+      data.functionBindings,
+      provider.id,
+    );
+    if (boundFunctions.isNotEmpty) {
+      final canDetach = !boundFunctions.contains(core.FunctionType.chat);
+      final detach = await ModelAiDeleteProviderDialog.showBlocked(
+        context: context,
+        functionTypes: boundFunctions,
+        canDetach: canDetach,
+      );
+      if (detach != true || !mounted) {
+        return;
+      }
+      try {
+        for (final functionType in boundFunctions) {
+          if (functionType == core.FunctionType.chat) {
+            continue;
+          }
+          await widget.clients.preferencesFunctionalConfigManager
+              .setFunctionFollowChat(functionType: functionType);
+        }
+      } catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('解除功能占用失败：$error')));
+        }
+        return;
+      }
+    }
+    if (!mounted) {
+      return;
+    }
+    final confirmed = await ModelAiDeleteProviderDialog.showConfirm(
+      context: context,
+      providerName: provider.name,
+      modelCount: provider.models.length,
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    try {
+      await widget.clients.preferencesModelConfigManager.deleteProvider(
+        providerId: provider.id,
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('删除供应商失败：$error')));
+      }
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    _reload();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('已删除供应商「${provider.name}」')),
+    );
   }
 
   Future<void> _createProvider(ModelAiHomeData data) async {
@@ -234,6 +303,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
           accountLine: _accountLine(data, provider.providerTypeId),
           isDefault: provider.id == chatProviderId,
           onTap: () => _openProvider(provider),
+          onDelete: () => _deleteProvider(data, provider),
         ),
     ];
   }
@@ -646,6 +716,7 @@ class _ProviderRow extends StatelessWidget {
     this.accountLine,
     required this.isDefault,
     required this.onTap,
+    this.onDelete,
   });
 
   final core.ProviderProfile provider;
@@ -653,6 +724,7 @@ class _ProviderRow extends StatelessWidget {
   final String? accountLine;
   final bool isDefault;
   final VoidCallback onTap;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -734,7 +806,46 @@ class _ProviderRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 6),
+              if (onDelete != null)
+                PopupMenuButton<_ProviderRowAction>(
+                  tooltip: '供应商操作',
+                  padding: EdgeInsets.zero,
+                  position: PopupMenuPosition.under,
+                  icon: Icon(
+                    ModelAiIcons.more,
+                    size: 16,
+                    color: palette.textTertiary.withValues(alpha: 0.75),
+                  ),
+                  onSelected: (action) {
+                    if (action == _ProviderRowAction.delete) {
+                      onDelete!();
+                    }
+                  },
+                  itemBuilder: (context) => <PopupMenuEntry<_ProviderRowAction>>[
+                    PopupMenuItem<_ProviderRowAction>(
+                      value: _ProviderRowAction.delete,
+                      height: 40,
+                      child: Row(
+                        children: <Widget>[
+                          Icon(
+                            ModelAiIcons.deleteProvider,
+                            size: 16,
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            '删除供应商',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              const SizedBox(width: 2),
               Icon(
                 ModelAiIcons.chevron,
                 size: 14,
@@ -747,3 +858,6 @@ class _ProviderRow extends StatelessWidget {
     );
   }
 }
+
+/// Row-level menu actions for one configured provider.
+enum _ProviderRowAction { delete }

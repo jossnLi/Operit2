@@ -16,6 +16,10 @@ abstract final class ModelAiIcons {
   static const add = OperitIcons.add_rounded;
   static const search = OperitIcons.search_rounded;
 
+  /// Row-level actions for a configured provider.
+  static const more = OperitIcons.more_horiz_rounded;
+  static const deleteProvider = OperitIcons.delete_outline_rounded;
+
   /// Metadata used by model cards.
   static const context = OperitIcons.data_usage_rounded;
   static const spark = OperitIcons.auto_awesome_rounded;
