@@ -131,15 +131,20 @@ class ModelAiPageScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = ModelAiPalette.of(context);
-    // Pushed pages cover the wallpaper with the same sheet the settings pages
-    // use; the bar continues it so the chrome and the body never split into two
-    // different fills.
+    // A pushed page is a leaf of the navigator: the shell is not painted behind
+    // it, so a translucent fill either shows nothing or lets the route below
+    // bleed through while the sheet slides in. Land the scrim on the page
+    // colour instead - that is what the scrim resolves to over a wallpaper
+    // anyway - so the page is opaque from the first frame.
     final sheet = OperitSurfaceScrim.colorOf(context);
+    final pageFill = sheet == null
+        ? palette.background
+        : Color.alphaBlend(sheet, palette.background);
     return Scaffold(
-      backgroundColor: sheet ?? Colors.transparent,
+      backgroundColor: pageFill,
       bottomNavigationBar: bottomNavigationBar,
       appBar: AppBar(
-        backgroundColor: sheet ?? Colors.transparent,
+        backgroundColor: pageFill,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
