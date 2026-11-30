@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:xml/xml.dart' as xml;
 
@@ -715,14 +716,27 @@ class _ThinkPanelState extends State<_ThinkPanel> {
     final bodyScrollPhysics = renderFullHeight
         ? const NeverScrollableScrollPhysics()
         : null;
+    final palette = OperitPalette.of(context);
     return SelectionContainer.disabled(
       child: Semantics(
         // The visible preview/body owns its text semantics. A collapsed header
         // must not also expose the full hidden transcript to accessibility.
         label: thinkingTitle,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
+        child: Container(
+          margin: const EdgeInsets.symmetric(vertical: 3),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+          decoration: BoxDecoration(
+            color: palette.isDark
+                ? palette.surfaceAlt.withValues(alpha: 0.7)
+                : Color.alphaBlend(
+                    palette.accent.withValues(alpha: 0.022),
+                    palette.surfaceAlt,
+                  ),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
             MessagePressShieldRegion(
               child: Material(
                 color: Colors.transparent,
@@ -734,16 +748,6 @@ class _ThinkPanelState extends State<_ThinkPanel> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: <Widget>[
-                        Icon(
-                          OperitIcons.psychology_outlined,
-                          size: ChatActivityRowStyle.iconSize,
-                          color: widget.isStreaming
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.onSurfaceVariant.withValues(
-                                  alpha: 0.8,
-                                ),
-                        ),
-                        const SizedBox(width: ChatActivityRowStyle.iconGap),
                         _ThinkingTitle(
                           text: thinkingTitle,
                           color: widget.isStreaming
@@ -849,6 +853,7 @@ class _ThinkPanelState extends State<_ThinkPanel> {
                   : null,
             ),
           ],
+          ),
         ),
       ),
     );

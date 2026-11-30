@@ -1,6 +1,7 @@
 // ignore_for_file: file_names
 
 import 'package:flutter/material.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 import '../workspace/WorkspaceFileIcon.dart';
 import '../workspace/WorkspaceInlineDiff.dart';
@@ -39,6 +40,7 @@ class FileDiffDisplay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = OperitPalette.of(context);
     final stats = showHeader
         ? unifiedDiffStats(diff.diffContent)
         : (additions: 0, deletions: 0);
@@ -48,11 +50,14 @@ class FileDiffDisplay extends StatelessWidget {
         width: double.infinity,
         margin: const EdgeInsets.only(top: 2, bottom: 6),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerLowest.withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.35),
-          ),
+          color: palette.isDark
+              ? palette.surfaceAlt.withValues(alpha: 0.8)
+              : Color.alphaBlend(
+                  palette.accent.withValues(alpha: 0.03),
+                  palette.surfaceAlt,
+                ),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: palette.line.withValues(alpha: 0.55)),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -64,25 +69,24 @@ class FileDiffDisplay extends StatelessWidget {
                 child: InkWell(
                   onTap: onToggleExpand,
                   borderRadius: isExpanded
-                      ? const BorderRadius.vertical(top: Radius.circular(8))
-                      : BorderRadius.circular(8),
+                      ? const BorderRadius.vertical(top: Radius.circular(16))
+                      : BorderRadius.circular(16),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 7,
+                      horizontal: 11,
+                      vertical: 8,
                     ),
                     child: Row(
                       children: <Widget>[
-                        buildWorkspaceFileIcon(fileName, size: 15),
+                        buildWorkspaceFileIcon(fileName, size: 14),
                         const SizedBox(width: 8),
                         if (actionTitle != null && actionTitle!.isNotEmpty) ...<Widget>[
                           Text(
                             actionTitle!,
                             style: theme.textTheme.labelMedium?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant
-                                  .withValues(alpha: 0.85),
+                              color: palette.ink3,
                               fontWeight: FontWeight.w500,
-                              fontSize: 12,
+                              fontSize: 11,
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -94,20 +98,19 @@ class FileDiffDisplay extends StatelessWidget {
                                 TextSpan(
                                   text: fileName,
                                   style: theme.textTheme.labelMedium?.copyWith(
-                                    color: theme.colorScheme.onSurface,
-                                    fontWeight: FontWeight.w600,
+                                    color: palette.ink2,
+                                    fontWeight: FontWeight.w500,
                                     fontFamily: 'monospace',
-                                    fontSize: 12.5,
+                                    fontSize: 11,
                                   ),
                                 ),
                                 if (directory.isNotEmpty)
                                   TextSpan(
                                     text: '  $directory',
                                     style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant
-                                          .withValues(alpha: 0.5),
+                                      color: palette.ink3,
                                       fontFamily: 'monospace',
-                                      fontSize: 11,
+                                      fontSize: 10.6,
                                     ),
                                   ),
                               ],
@@ -121,10 +124,10 @@ class FileDiffDisplay extends StatelessWidget {
                           Text(
                             '+${stats.additions}',
                             style: theme.textTheme.labelSmall?.copyWith(
-                              color: const Color(0xFF4ADE80),
+                              color: palette.ok,
                               fontWeight: FontWeight.w600,
                               fontFamily: 'monospace',
-                              fontSize: 12,
+                              fontSize: 11,
                             ),
                           ),
                           const SizedBox(width: 6),
@@ -133,10 +136,10 @@ class FileDiffDisplay extends StatelessWidget {
                           Text(
                             '-${stats.deletions}',
                             style: theme.textTheme.labelSmall?.copyWith(
-                              color: const Color(0xFFF87171),
+                              color: palette.bad,
                               fontWeight: FontWeight.w600,
                               fontFamily: 'monospace',
-                              fontSize: 12,
+                              fontSize: 11,
                             ),
                           ),
                           const SizedBox(width: 6),
@@ -144,11 +147,10 @@ class FileDiffDisplay extends StatelessWidget {
                           Text(
                             '-0',
                             style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant
-                                  .withValues(alpha: 0.45),
+                              color: palette.ink3,
                               fontWeight: FontWeight.w600,
                               fontFamily: 'monospace',
-                              fontSize: 12,
+                              fontSize: 11,
                             ),
                           ),
                           const SizedBox(width: 6),
