@@ -1261,7 +1261,21 @@
   "settingsWorkspacePerChat": "Bound per chat",
   "settingsWorkspaceGlobalSessions": "Global terminal sessions",
   "settingsWorkspaceBrowserSessions": "Browser and WebVisit sessions",
-  "settingsWorkspaceBoundOverview": "Workspace binding overview",
+  "settingsWorkspaceSummaryLine": "{bound} chats bound · {total} chats total · {unbound} unused",
+  "@settingsWorkspaceSummaryLine": {
+    "description": "One quiet line stating how many chats are bound and how many folders are unused.",
+    "placeholders": {
+      "bound": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "unbound": {
+        "type": "int"
+      }
+    }
+  },  "settingsWorkspaceBoundOverview": "Workspace binding overview",
   "settingsWorkspaceBoundOverviewDescription": "Workspace paths recorded by chat histories are used as the binding source.",
   "settingsWorkspaceBoundChats": "Bound chats",
   "settingsWorkspaceInternalRoot": "Internal workspace root",

@@ -1155,7 +1155,21 @@
   "settingsWorkspacePerChat": "按聊天绑定",
   "settingsWorkspaceGlobalSessions": "全局终端会话",
   "settingsWorkspaceBrowserSessions": "浏览器与 WebVisit 会话",
-  "settingsWorkspaceBoundOverview": "工作区绑定概览",
+  "settingsWorkspaceSummaryLine": "{bound} 个聊天已绑定 · 共 {total} 个聊天 · {unbound} 个未使用",
+  "@settingsWorkspaceSummaryLine": {
+    "description": "One quiet line stating how many chats are bound and how many folders are unused.",
+    "placeholders": {
+      "bound": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "unbound": {
+        "type": "int"
+      }
+    }
+  },  "settingsWorkspaceBoundOverview": "工作区绑定概览",
   "settingsWorkspaceBoundOverviewDescription": "聊天记录里的工作区路径就是绑定来源。",
   "settingsWorkspaceBoundChats": "已绑定聊天",
   "settingsWorkspaceInternalRoot": "内部工作区根目录",

@@ -2516,6 +2516,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsWorkspaceBrowserSessions => '浏览器与 WebVisit 会话';
 
   @override
+  String settingsWorkspaceSummaryLine(int bound, int total, int unbound) {
+    return '$bound 个聊天已绑定 · 共 $total 个聊天 · $unbound 个未使用';
+  }
+
+  @override
   String get settingsWorkspaceBoundOverview => '工作区绑定概览';
 
   @override

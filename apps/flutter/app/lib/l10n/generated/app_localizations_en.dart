@@ -2628,6 +2628,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Browser and WebVisit sessions';
 
   @override
+  String settingsWorkspaceSummaryLine(int bound, int total, int unbound) {
+    return '$bound chats bound · $total chats total · $unbound unused';
+  }
+
+  @override
   String get settingsWorkspaceBoundOverview => 'Workspace binding overview';
 
   @override

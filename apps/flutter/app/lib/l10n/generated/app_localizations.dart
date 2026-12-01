@@ -4758,6 +4758,12 @@ abstract class AppLocalizations {
   /// **'Browser and WebVisit sessions'**
   String get settingsWorkspaceBrowserSessions;
 
+  /// One quiet line stating how many chats are bound and how many folders are unused.
+  ///
+  /// In en, this message translates to:
+  /// **'{bound} chats bound · {total} chats total · {unbound} unused'**
+  String settingsWorkspaceSummaryLine(int bound, int total, int unbound);
+
   /// No description provided for @settingsWorkspaceBoundOverview.
   ///
   /// In en, this message translates to:
