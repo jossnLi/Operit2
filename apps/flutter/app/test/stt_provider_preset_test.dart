@@ -46,7 +46,8 @@ void main() {
           widget is TextField && widget.decoration?.labelText == 'API Key',
     );
     await tester.enterText(apiKey, 'test-key');
-    await tester.tap(find.widgetWithText(TextButton, '保存'));
+    // Saving moved from the app bar into the fixed action bar under the form.
+    await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
 
     final config = bridge.saved!;

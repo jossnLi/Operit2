@@ -352,27 +352,32 @@ class _VoiceDangerRow extends StatelessWidget {
   }
 }
 
-/// The fixed bar at the bottom of the voice editor.
+/// The fixed bar that closes a speech editor page.
 ///
-/// The audition, the save and the destructive action used to be three blocks
-/// stacked at the end of the form, which read as leftover rows instead of an
-/// ending. They now share one pill so the page closes on a single line, and the
-/// delete button is dropped (with its reason shown above) when the voice is the
-/// live one, because a dead button explains less than a sentence.
+/// The page actions used to be blocks stacked at the end of the form, which
+/// read as leftover rows instead of an ending. They now share one pill so the
+/// page closes on a single line. The audition circle only appears when the page
+/// can actually play something, and a destructive action that is not available
+/// is dropped (with its reason shown above) rather than greyed out, because a
+/// dead button explains less than a sentence.
 class _VoiceActionBar extends StatelessWidget {
   const _VoiceActionBar({
-    required this.label,
     required this.onSave,
+    this.label,
     this.onTest,
     this.onDelete,
+    this.deleteLabel = '删除音色',
     this.testing = false,
     this.hint,
   });
 
-  final String label;
-  final VoidCallback onSave;
+  final String? label;
+
+  /// Null disables the primary button while the page is still loading.
+  final VoidCallback? onSave;
   final VoidCallback? onTest;
   final VoidCallback? onDelete;
+  final String deleteLabel;
   final bool testing;
   final String? hint;
 
@@ -423,22 +428,28 @@ class _VoiceActionBar extends StatelessWidget {
                     ),
                     child: Row(
                       children: <Widget>[
-                        _circle(context, palette),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              color: palette.textTertiary,
+                        if (onTest != null) ...<Widget>[
+                          _circle(context, palette),
+                          const SizedBox(width: 10),
+                        ] else
+                          const SizedBox(width: 6),
+                        if (label case final text?)
+                          Expanded(
+                            child: Text(
+                              text,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                color: palette.textTertiary,
+                              ),
                             ),
-                          ),
-                        ),
+                          )
+                        else
+                          const Spacer(),
                         if (onDelete case final delete?) ...<Widget>[
                           _button(
-                            label: '删除音色',
+                            label: deleteLabel,
                             onTap: delete,
                             foreground: palette.danger,
                             borderColor: palette.danger.withValues(alpha: 0.4),
@@ -449,9 +460,13 @@ class _VoiceActionBar extends StatelessWidget {
                         _button(
                           label: '保存',
                           onTap: onSave,
-                          foreground: scheme.onPrimary,
+                          foreground: onSave == null
+                              ? scheme.onPrimary.withValues(alpha: 0.5)
+                              : scheme.onPrimary,
                           borderColor: Colors.transparent,
-                          background: palette.accent,
+                          background: onSave == null
+                              ? palette.accent.withValues(alpha: 0.32)
+                              : palette.accent,
                         ),
                       ],
                     ),
@@ -493,7 +508,7 @@ class _VoiceActionBar extends StatelessWidget {
   /// One geometry for both bar buttons; only the fill separates them.
   Widget _button({
     required String label,
-    required VoidCallback onTap,
+    required VoidCallback? onTap,
     required Color foreground,
     required Color borderColor,
     required Color background,

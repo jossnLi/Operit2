@@ -201,6 +201,15 @@ class _SttConfigDialogState extends State<_SttConfigDialog> {
     return null;
   }
 
+  /// Names the service and its shape in the action bar, where the voice editor
+  /// names the voice it is about to audition.
+  String get _barLabel {
+    final name = _selectedProviderChoice?.label ?? _providerType;
+    return _isLocalSttProviderType(_providerType)
+        ? '$name · 本地模型'
+        : '$name · 远程接口';
+  }
+
   Future<void> _pickProviderType() async {
     final providerType = await showProviderCatalogChoicePicker(
       context: context,
@@ -236,20 +245,21 @@ class _SttConfigDialogState extends State<_SttConfigDialog> {
           icon: const Icon(OperitIcons.chevron_left_rounded),
         ),
         title: Text(editing ? '编辑 STT 供应商' : '新建 STT 供应商'),
-        actions: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: TextButton(
-              onPressed: _loadingModels || _modelLoadError != null
-                  ? null
-                  : _submit,
-              child: const Text(
-                '保存',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ),
-          ),
-        ],
+      ),
+      // Same bar as the voice editor: the app bar keeps the back button, and
+      // saving stays under the thumb below a form that scrolls two screens.
+      bottomNavigationBar: _VoiceActionBar(
+        label: _barLabel,
+        onSave: _loadingModels || _modelLoadError != null ? null : _submit,
+        onDelete: editing
+            ? () => Navigator.of(context).pop(const _SttConfigRemoved())
+            : null,
+        deleteLabel: '删除',
+        hint: switch (true) {
+          _ when _loadingModels => '正在读取模型列表，读完才能保存。',
+          _ when _modelLoadError != null => '模型列表加载失败，重新加载后再保存。',
+          _ => null,
+        },
       ),
       body: SafeArea(
         top: false,
@@ -333,14 +343,9 @@ class _SttConfigDialogState extends State<_SttConfigDialog> {
                       ],
                     ),
                   ],
-                  if (editing) ...<Widget>[
-                    const SizedBox(height: 16),
-                    _VoiceDangerRow(
-                      label: '删除这个供应商',
-                      onTap: () =>
-                          Navigator.of(context).pop(const _SttConfigRemoved()),
-                    ),
-                  ],
+                  // Delete moved into the fixed bar so it is reachable from the
+                  // top of a form that scrolls well past one screen.
+
                 ],
               ),
             ),
