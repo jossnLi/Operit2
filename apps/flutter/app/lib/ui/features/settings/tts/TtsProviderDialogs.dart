@@ -1066,7 +1066,10 @@ class _TtsConfigDialogState extends State<_TtsConfigDialog> {
         isLocalModelTts ||
         (!isSystemTts && _ttsProviderCatalogUsesPlaceholder(catalog, 'voice'));
     return Scaffold(
-      backgroundColor: colorScheme.surface,
+      // Creating a provider now stands on the same sheet as editing one, so the
+      // wallpaper keeps running behind the form instead of a flat fill.
+      backgroundColor:
+          OperitSurfaceScrim.colorOf(context) ?? colorScheme.surface,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
@@ -1077,18 +1080,13 @@ class _TtsConfigDialogState extends State<_TtsConfigDialog> {
           icon: const Icon(OperitIcons.chevron_left_rounded),
         ),
         title: const Text('新建 TTS 供应商'),
-        actions: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: TextButton(
-              onPressed: _submit,
-              child: const Text(
-                '保存',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ),
-          ),
-        ],
+      ),
+      bottomNavigationBar: _VoiceActionBar(
+        label:
+            '${_selectedProviderChoice?.label ?? _providerType}'
+            ' · ${_ttsProviderKindLabel(_providerType)}',
+        onSave: _submit,
+        hint: '保存后这个服务和它的第一个音色会一起出现在语音合成列表里。',
       ),
       body: SafeArea(
         top: false,
@@ -1352,4 +1350,3 @@ class _SpeechProviderSection extends StatelessWidget {
     );
   }
 }
-
