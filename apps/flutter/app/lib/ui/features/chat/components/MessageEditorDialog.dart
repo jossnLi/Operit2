@@ -3,8 +3,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/components/OperitDialog.dart';
+import '../../../common/components/ChatSurfaceKit.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
+
 enum _MessagePartType { text, xml }
 
 class _ParsedMessagePart {
@@ -121,33 +124,35 @@ class _MessageEditorDialogState extends State<MessageEditorDialog> {
       maxWidth: 520,
       contentPadding: EdgeInsets.zero,
       titleActions: <Widget>[
-        TextButton(
+        ChatActionText(
+          label: _rawEditMode ? '可视' : '纯文本',
           onPressed: _submitting ? null : () => _setRawMode(!_rawEditMode),
-          child: Text(_rawEditMode ? '可视' : '纯文本'),
         ),
       ],
       showCloseButton: true,
       closeButtonEnabled: !_submitting,
       onClose: () => Navigator.of(context).pop(),
       actions: <Widget>[
-        TextButton(
+        ChatActionText(
+          label: '取消',
           onPressed: _submitting ? null : () => Navigator.of(context).pop(),
-          child: const Text('取消'),
         ),
         if (widget.showResendButton) ...<Widget>[
-          OutlinedButton(
+          ChatActionText(
+            label: '保存',
             onPressed: _submitting ? null : () => _submit(widget.onSave),
-            child: const Text('保存'),
           ),
-          FilledButton.icon(
+          ChatPrimaryPill(
+            label: '保存并重发',
+            icon: OperitIcons.arrow_upward_rounded,
+            busy: _submitting,
             onPressed: _submitting ? null : () => _submit(widget.onResend),
-            icon: const Icon(OperitIcons.arrow_upward_rounded, size: 14),
-            label: const Text('保存并重发'),
           ),
         ] else
-          FilledButton(
+          ChatPrimaryPill(
+            label: '更新记忆',
+            busy: _submitting,
             onPressed: _submitting ? null : () => _submit(widget.onSave),
-            child: const Text('更新记忆'),
           ),
       ],
       child: ConstrainedBox(
@@ -207,6 +212,7 @@ class _RawEditorState extends State<_RawEditor> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: TextField(
@@ -218,13 +224,26 @@ class _RawEditorState extends State<_RawEditor> {
           context,
         ).textTheme.bodyMedium?.copyWith(fontFamily: 'monospace'),
         decoration: InputDecoration(
-          labelText: '纯文本内容',
+          hintText: '纯文本内容',
           alignLabelWithHint: true,
           filled: true,
-          fillColor: Theme.of(
-            context,
-          ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          fillColor: palette.surfaceAlt,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 11,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: palette.line, width: 1),
+          ),
         ),
         onChanged: widget.onChanged,
       ),
@@ -245,19 +264,13 @@ class _VisualEditor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       shrinkWrap: true,
       children: <Widget>[
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-          child: Text(
-            '内容片段',
-            style: Theme.of(
-              context,
-            ).textTheme.labelMedium?.copyWith(color: colorScheme.primary),
-          ),
+          child: ChatSectionLabel('内容片段', padding: EdgeInsets.zero),
         ),
         for (var index = 0; index < parts.length; index++)
           Padding(
@@ -283,7 +296,9 @@ class _VisualEditor extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            OutlinedButton.icon(
+            ChatActionText(
+              label: '添加文本',
+              icon: OperitIcons.add_rounded,
               onPressed: enabled
                   ? () => onChanged(<_ParsedMessagePart>[
                       ...parts,
@@ -293,11 +308,11 @@ class _VisualEditor extends StatelessWidget {
                       ),
                     ])
                   : null,
-              icon: const Icon(OperitIcons.add_rounded, size: 16),
-              label: const Text('添加文本'),
             ),
-            const SizedBox(width: 8),
-            OutlinedButton.icon(
+            const SizedBox(width: 12),
+            ChatActionText(
+              label: '添加标签',
+              icon: OperitIcons.tag_outlined,
               onPressed: enabled
                   ? () => _editXml(
                       context,
@@ -310,8 +325,6 @@ class _VisualEditor extends StatelessWidget {
                       ),
                     )
                   : null,
-              icon: const Icon(OperitIcons.tag_outlined, size: 16),
-              label: const Text('添加标签'),
             ),
           ],
         ),
@@ -390,7 +403,7 @@ class _TextPartEditorState extends State<_TextPartEditor> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final palette = OperitPalette.of(context);
     return TextField(
       controller: _controller,
       enabled: widget.enabled,
@@ -398,22 +411,37 @@ class _TextPartEditorState extends State<_TextPartEditor> {
       maxLines: 12,
       style: theme.textTheme.bodyMedium,
       decoration: InputDecoration(
-        labelText: '文本',
         hintText: '输入文本内容',
         filled: true,
-        fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        fillColor: palette.surfaceAlt,
+        contentPadding: const EdgeInsets.fromLTRB(12, 11, 8, 11),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: palette.line, width: 1),
+        ),
         suffixIconConstraints: const BoxConstraints.tightFor(
           width: 40,
           height: 40,
         ),
         suffixIcon: IconButton(
           onPressed: widget.enabled ? widget.onDelete : null,
-          icon: const Icon(OperitIcons.delete_outline_rounded, size: 16),
+          icon: Icon(
+            OperitIcons.delete_outline_rounded,
+            size: 15,
+            color: palette.ink3,
+          ),
           tooltip: '删除',
           visualDensity: VisualDensity.compact,
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+          constraints: const BoxConstraints.tightFor(width: 28, height: 28),
         ),
       ),
       onChanged: widget.onChanged,
@@ -444,21 +472,24 @@ class _XmlTagItemState extends State<_XmlTagItem> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    return Card(
-      color: colorScheme.primary.withValues(alpha: 0.08),
-      elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    final palette = OperitPalette.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: palette.surfaceAlt,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: palette.lineSoft, width: 1),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: <Widget>[
-          InkWell(
-            borderRadius: BorderRadius.circular(12),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: () => setState(() => _expanded = !_expanded),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
               child: Row(
                 children: <Widget>[
-                  Icon(OperitIcons.code_rounded, size: 18, color: colorScheme.primary),
+                  Icon(OperitIcons.code_rounded, size: 15, color: palette.ink3),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Column(
@@ -468,8 +499,8 @@ class _XmlTagItemState extends State<_XmlTagItem> {
                           widget.part.tag?.isNotEmpty == true
                               ? widget.part.tag!
                               : 'XML',
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            color: colorScheme.primary,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: palette.ink,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -479,27 +510,31 @@ class _XmlTagItemState extends State<_XmlTagItem> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.labelSmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
+                              color: palette.ink3,
                             ),
                           ),
                       ],
                     ),
                   ),
-                  IconButton(
-                    onPressed: widget.enabled ? widget.onEdit : null,
-                    icon: const Icon(OperitIcons.edit_outlined, size: 16),
+                  _PartIconAction(
+                    icon: OperitIcons.edit_outlined,
                     tooltip: '编辑',
+                    onPressed: widget.enabled ? widget.onEdit : null,
                   ),
-                  IconButton(
-                    onPressed: widget.enabled ? widget.onDelete : null,
-                    icon: const Icon(OperitIcons.delete_outline_rounded, size: 16),
+                  _PartIconAction(
+                    icon: OperitIcons.delete_outline_rounded,
                     tooltip: '删除',
+                    onPressed: widget.enabled ? widget.onDelete : null,
                   ),
-                  Icon(
-                    _expanded
-                        ? OperitIcons.keyboard_arrow_up_rounded
-                        : OperitIcons.keyboard_arrow_down_rounded,
-                    color: colorScheme.onSurfaceVariant,
+                  Padding(
+                    padding: const EdgeInsets.only(left: 2),
+                    child: Icon(
+                      _expanded
+                          ? OperitIcons.keyboard_arrow_up_rounded
+                          : OperitIcons.keyboard_arrow_down_rounded,
+                      size: 16,
+                      color: palette.ink3,
+                    ),
                   ),
                 ],
               ),
@@ -508,16 +543,51 @@ class _XmlTagItemState extends State<_XmlTagItem> {
           if (_expanded)
             Container(
               width: double.infinity,
-              color: colorScheme.surface.withValues(alpha: 0.5),
+              decoration: BoxDecoration(
+                color: palette.surface,
+                border: Border(top: BorderSide(color: palette.lineSoft)),
+              ),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Text(
                 widget.part.content,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurface.withValues(alpha: 0.9),
-                ),
+                style: theme.textTheme.bodySmall?.copyWith(color: palette.ink2),
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _PartIconAction extends StatelessWidget {
+  const _PartIconAction({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final enabled = onPressed != null;
+    return Tooltip(
+      message: tooltip,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed,
+        child: SizedBox(
+          width: 30,
+          height: 30,
+          child: Icon(
+            icon,
+            size: 15,
+            color: enabled ? palette.ink3 : palette.ink3.withValues(alpha: 0.3),
+          ),
+        ),
       ),
     );
   }
@@ -562,11 +632,12 @@ class _TagEditorDialogState extends State<_TagEditorDialog> {
       icon: const Icon(OperitIcons.tag_outlined, size: 20),
       maxWidth: 520,
       actions: <Widget>[
-        OutlinedButton(
+        ChatActionText(
+          label: '取消',
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
         ),
-        FilledButton(
+        ChatPrimaryPill(
+          label: '保存',
           onPressed: _tagController.text.trim().isEmpty
               ? null
               : () {
@@ -579,7 +650,6 @@ class _TagEditorDialogState extends State<_TagEditorDialog> {
                     ),
                   );
                 },
-          child: const Text('保存'),
         ),
       ],
       child: Column(

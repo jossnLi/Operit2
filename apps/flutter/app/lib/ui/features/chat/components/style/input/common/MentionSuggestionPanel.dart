@@ -7,6 +7,7 @@ import '../../../../../../../l10n/generated/app_localizations.dart';
 import '../../../../../../theme/OperitGlassSurface.dart';
 import '../../../../viewmodel/ChatViewModel.dart';
 import '../../../../viewmodel/WorkspaceFileModels.dart';
+import '../../../../../../common/components/ChatSurfaceKit.dart';
 import 'MentionPackageOptions.dart';
 
 /// Renders package and workspace suggestions for @ and / input mentions.
@@ -60,30 +61,20 @@ class _MentionSuggestionPanelState extends State<MentionSuggestionPanel> {
   /// Builds the complete suggestion panel.
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final palette = OperitPalette.of(context);
     return SizedBox(
       width: double.infinity,
       child: OperitGlassSurface(
-        color: colorScheme.surface,
+        color: palette.surface,
         layer: OperitGlassSurfaceLayer.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.3),
-        ),
-        shadows: <BoxShadow>[
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: palette.lineSoft, width: 1),
         material: true,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 280),
           child: ListView(
             shrinkWrap: true,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
             children: <Widget>[
               _MentionSuggestionSectionHeader(
                 title: _mentionText(
@@ -98,9 +89,9 @@ class _MentionSuggestionPanelState extends State<MentionSuggestionPanel> {
                 onPackageSelected: widget.onPackageSelected,
               ),
               if (_showsWorkspaceSuggestions) ...<Widget>[
-                Divider(
-                  height: 12,
-                  color: colorScheme.outlineVariant.withValues(alpha: 0.32),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                  child: ChatHairline(),
                 ),
                 _MentionSuggestionSectionHeader(
                   title: _mentionText(
@@ -280,14 +271,9 @@ class _MentionSuggestionSectionHeader extends StatelessWidget {
   /// Builds the section header text.
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-      ),
+    return ChatSectionLabel(
+      title,
+      padding: const EdgeInsets.fromLTRB(6, 6, 6, 2),
     );
   }
 }
@@ -418,6 +404,7 @@ class _MentionSuggestionFileRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final palette = OperitPalette.of(context);
     final title = _workspaceEntryTitle(entry);
     final detail = _workspaceEntryParentPath(entry.relativePath);
     return Material(
@@ -434,7 +421,7 @@ class _MentionSuggestionFileRow extends StatelessWidget {
                     ? OperitIcons.folder_outlined
                     : OperitIcons.description_outlined,
                 size: 14,
-                color: entry.isDirectory ? colors.secondary : colors.primary,
+                color: palette.ink3,
               ),
               const SizedBox(width: 6),
               Expanded(

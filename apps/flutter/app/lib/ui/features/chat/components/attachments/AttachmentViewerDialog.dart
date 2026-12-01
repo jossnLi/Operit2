@@ -11,8 +11,11 @@ import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../packages/screens/ComposeDslImageSource.dart';
 import '../style/input/common/ChatAttachmentImagePreview.dart';
 import '../workspace/file_preview/WorkspaceMediaPreviewWidgets.dart';
+import '../../../../common/components/ChatSurfaceKit.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
+
 const GeneratedCoreProxyClients _attachmentMediaClients =
     GeneratedCoreProxyClients(
       ProxyCoreRuntimeBridge(coreProxy: platformCoreProxy),
@@ -207,6 +210,8 @@ class _ImageLightboxViewerState extends State<_ImageLightboxViewer>
     final size = MediaQuery.of(context).size;
     final topPadding = MediaQuery.of(context).padding.top;
     final title = _cleanImageTitle(widget.attachment.filename);
+    final palette = OperitPalette.of(context);
+    final scheme = Theme.of(context).colorScheme;
 
     return Stack(
       fit: StackFit.expand,
@@ -216,7 +221,7 @@ class _ImageLightboxViewerState extends State<_ImageLightboxViewer>
           child: GestureDetector(
             onTap: widget.onDismiss,
             behavior: HitTestBehavior.opaque,
-            child: ColoredBox(color: Colors.black.withValues(alpha: 0.84)),
+            child: ColoredBox(color: scheme.scrim.withValues(alpha: 0.86)),
           ),
         ),
 
@@ -243,7 +248,7 @@ class _ImageLightboxViewerState extends State<_ImageLightboxViewer>
                       borderRadius: BorderRadius.circular(10),
                       boxShadow: <BoxShadow>[
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.55),
+                          color: palette.shadow,
                           blurRadius: 36,
                           spreadRadius: 2,
                           offset: const Offset(0, 10),
@@ -287,20 +292,20 @@ class _ImageLightboxViewerState extends State<_ImageLightboxViewer>
                       vertical: 7,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.12),
+                      color: scheme.surface.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.18),
+                        color: scheme.surface.withValues(alpha: 0.18),
                         width: 0.8,
                       ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
-                        const Icon(
+                        Icon(
                           OperitIcons.image_outlined,
                           size: 15,
-                          color: Colors.white70,
+                          color: scheme.surface.withValues(alpha: 0.7),
                         ),
                         const SizedBox(width: 8),
                         Flexible(
@@ -308,8 +313,8 @@ class _ImageLightboxViewerState extends State<_ImageLightboxViewer>
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: scheme.surface,
                               fontSize: 12.5,
                               fontWeight: FontWeight.w500,
                               letterSpacing: 0.2,
@@ -321,7 +326,7 @@ class _ImageLightboxViewerState extends State<_ImageLightboxViewer>
                           Text(
                             _formatFileSize(widget.attachment.size),
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.6),
+                              color: scheme.surface.withValues(alpha: 0.6),
                               fontSize: 11,
                             ),
                           ),
@@ -392,6 +397,7 @@ class _FrostedCircleButtonState extends State<_FrostedCircleButton> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Tooltip(
       message: widget.tooltip,
       child: MouseRegion(
@@ -402,28 +408,17 @@ class _FrostedCircleButtonState extends State<_FrostedCircleButton> {
           onTap: widget.onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
-            width: 36,
-            height: 36,
+            width: 34,
+            height: 34,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: _hovered
-                  ? Colors.white.withValues(alpha: 0.25)
-                  : Colors.white.withValues(alpha: 0.14),
+              color: scheme.surface.withValues(alpha: _hovered ? 0.24 : 0.14),
               border: Border.all(
-                color: _hovered
-                    ? Colors.white.withValues(alpha: 0.35)
-                    : Colors.white.withValues(alpha: 0.18),
+                color: scheme.surface.withValues(alpha: _hovered ? 0.34 : 0.18),
                 width: 0.8,
               ),
-              boxShadow: const <BoxShadow>[
-                BoxShadow(
-                  color: Colors.black26,
-                  blurRadius: 8,
-                  offset: Offset(0, 2),
-                ),
-              ],
             ),
-            child: Icon(widget.icon, color: Colors.white, size: 19),
+            child: Icon(widget.icon, color: scheme.surface, size: 18),
           ),
         ),
       ),
@@ -447,6 +442,7 @@ class _GeneralAttachmentViewer extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final palette = OperitPalette.of(context);
     final isAudio = attachment.mimeType.startsWith('audio/');
     final isVideo = attachment.mimeType.startsWith('video/');
 
@@ -458,7 +454,7 @@ class _GeneralAttachmentViewer extends StatelessWidget {
           child: GestureDetector(
             onTap: onDismiss,
             behavior: HitTestBehavior.opaque,
-            child: ColoredBox(color: Colors.black.withValues(alpha: 0.38)),
+            child: ColoredBox(color: colorScheme.scrim.withValues(alpha: 0.42)),
           ),
         ),
 
@@ -468,15 +464,12 @@ class _GeneralAttachmentViewer extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 680, maxHeight: 540),
             margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
             decoration: BoxDecoration(
-              color: colorScheme.surface,
+              color: palette.surface,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: colorScheme.outlineVariant.withValues(alpha: 0.4),
-                width: 1,
-              ),
+              border: Border.all(color: palette.lineSoft, width: 1),
               boxShadow: <BoxShadow>[
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.38),
+                  color: palette.shadow,
                   blurRadius: 32,
                   spreadRadius: 2,
                   offset: const Offset(0, 8),
@@ -497,9 +490,7 @@ class _GeneralAttachmentViewer extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(7),
                           decoration: BoxDecoration(
-                            color: colorScheme.primaryContainer.withValues(
-                              alpha: 0.7,
-                            ),
+                            color: palette.surfaceAlt,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Icon(
@@ -508,8 +499,8 @@ class _GeneralAttachmentViewer extends StatelessWidget {
                               isAudio: isAudio,
                               isVideo: isVideo,
                             ),
-                            size: 18,
-                            color: colorScheme.primary,
+                            size: 17,
+                            color: palette.ink3,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -544,8 +535,13 @@ class _GeneralAttachmentViewer extends StatelessWidget {
                         ),
                         if (isTextLike && attachment.content.isNotEmpty)
                           IconButton(
-                            icon: const Icon(OperitIcons.content_copy_outlined, size: 18),
+                            icon: Icon(
+                              OperitIcons.content_copy_outlined,
+                              size: 16,
+                              color: palette.ink3,
+                            ),
                             tooltip: '复制内容',
+                            visualDensity: VisualDensity.compact,
                             onPressed: () {
                               Clipboard.setData(
                                 ClipboardData(text: attachment.content),
@@ -559,8 +555,13 @@ class _GeneralAttachmentViewer extends StatelessWidget {
                             },
                           ),
                         IconButton(
-                          icon: const Icon(OperitIcons.close_rounded, size: 20),
+                          icon: Icon(
+                            OperitIcons.close_rounded,
+                            size: 18,
+                            color: palette.ink3,
+                          ),
                           tooltip: '关闭',
+                          visualDensity: VisualDensity.compact,
                           onPressed: onDismiss,
                         ),
                       ],
@@ -581,7 +582,12 @@ class _GeneralAttachmentViewer extends StatelessWidget {
                           ),
                           IconButton(
                             tooltip: '复制文件位置',
-                            icon: const Icon(OperitIcons.content_copy_outlined, size: 18),
+                            visualDensity: VisualDensity.compact,
+                            icon: Icon(
+                              OperitIcons.content_copy_outlined,
+                              size: 16,
+                              color: palette.ink3,
+                            ),
                             onPressed: () => Clipboard.setData(
                               ClipboardData(text: attachment.fileLocation!),
                             ),
@@ -589,16 +595,12 @@ class _GeneralAttachmentViewer extends StatelessWidget {
                         ],
                       ),
                     ),
-                  Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: colorScheme.outlineVariant.withValues(alpha: 0.35),
-                  ),
+                  ChatHairline(),
                   // Body content
                   Flexible(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.all(18),
-                      child: _buildGeneralContent(theme, colorScheme),
+                      child: _buildGeneralContent(context, theme, colorScheme),
                     ),
                   ),
                 ],
@@ -610,7 +612,12 @@ class _GeneralAttachmentViewer extends StatelessWidget {
     );
   }
 
-  Widget _buildGeneralContent(ThemeData theme, ColorScheme colorScheme) {
+  Widget _buildGeneralContent(
+    BuildContext context,
+    ThemeData theme,
+    ColorScheme colorScheme,
+  ) {
+    final palette = OperitPalette.of(context);
     if (attachment.mimeType.startsWith('audio/') ||
         attachment.mimeType.startsWith('video/')) {
       return _MediaPoolAttachmentPreview(attachment: attachment);
@@ -621,16 +628,14 @@ class _GeneralAttachmentViewer extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+          color: palette.surfaceAlt,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.3),
-          ),
+          border: Border.all(color: palette.lineSoft),
         ),
         child: SelectableText(
           attachment.content,
           style: theme.textTheme.bodySmall?.copyWith(
-            color: colorScheme.onSurface,
+            color: palette.ink,
             fontFamily: 'monospace',
             height: 1.5,
           ),
@@ -646,8 +651,8 @@ class _GeneralAttachmentViewer extends StatelessWidget {
           children: <Widget>[
             Icon(
               OperitIcons.insert_drive_file_outlined,
-              size: 48,
-              color: colorScheme.primary.withValues(alpha: 0.7),
+              size: 44,
+              color: palette.ink3,
             ),
             const SizedBox(height: 12),
             Text(
@@ -659,9 +664,7 @@ class _GeneralAttachmentViewer extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               '${attachment.mimeType} (${_formatFileSize(attachment.size)})',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
+              style: theme.textTheme.bodySmall?.copyWith(color: palette.ink3),
             ),
           ],
         ),

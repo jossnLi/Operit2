@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 
 import '../../../../../../../l10n/generated/app_localizations.dart';
 import '../../../../../../theme/OperitTheme.dart';
+import '../../../../../../common/components/ChatSurfaceKit.dart';
 import 'PendingQueueMessageItem.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 /// Displays the shared pending queue as a folder-ear tab / drawer above chat input.
 class ChatPendingMessageQueuePanel extends StatelessWidget {
@@ -44,6 +46,7 @@ class ChatPendingMessageQueuePanel extends StatelessWidget {
     final floating = OperitTheme.of(
       context,
     ).themePreferenceSnapshot.chatInputFloating;
+    final palette = OperitPalette.of(context);
 
     // Collapsed: Compact folder-ear tab sticking out above input box (Image #1)
     final tabContent = Align(
@@ -52,13 +55,10 @@ class ChatPendingMessageQueuePanel extends StatelessWidget {
         padding: EdgeInsets.only(left: floating ? 22 : 12),
         child: Material(
           key: const ValueKey("chat.pending-queue.surface"),
-          color: colorScheme.surfaceContainerHigh,
+          color: palette.surface,
           shape: RoundedRectangleBorder(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
-            side: BorderSide(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.35),
-              width: 0.8,
-            ),
+            side: BorderSide(color: palette.lineSoft, width: 0.8),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -104,13 +104,10 @@ class ChatPendingMessageQueuePanel extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: floating ? 8 : 0),
       child: Material(
         key: const ValueKey("chat.pending-queue.surface"),
-        color: colorScheme.surfaceContainerHigh.withValues(alpha: 0.95),
+        color: palette.surface,
         shape: RoundedRectangleBorder(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
-          side: BorderSide(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.25),
-            width: 0.8,
-          ),
+          side: BorderSide(color: palette.lineSoft, width: 0.8),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -155,18 +152,14 @@ class ChatPendingMessageQueuePanel extends StatelessWidget {
                 ),
               ),
             ),
-            Divider(
-              height: 1,
-              thickness: 0.6,
-              color: colorScheme.outlineVariant.withValues(alpha: 0.2),
-            ),
+            const ChatHairline(),
             ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 200),
               child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(8, 6, 8, 12),
+                padding: const EdgeInsets.only(top: 2, bottom: 8),
                 shrinkWrap: true,
                 itemCount: queuedMessages.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 4),
+                separatorBuilder: (_, _) => const ChatHairline(indent: 12),
                 itemBuilder: (context, index) {
                   final item = queuedMessages[index];
                   return _PendingQueueMessageTile(
@@ -215,21 +208,12 @@ class _PendingQueueMessageTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final palette = OperitPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final defaultIconColor = colorScheme.onSurfaceVariant.withValues(
-      alpha: 0.7,
-    );
+    final defaultIconColor = palette.ink3;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: colorScheme.surface.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.18),
-          width: 0.6,
-        ),
-      ),
-      padding: const EdgeInsets.fromLTRB(8, 4, 6, 4),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 2, 8, 2),
       child: Row(
         children: <Widget>[
           _QueueIconAction(
@@ -245,7 +229,7 @@ class _PendingQueueMessageTile extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurface.withValues(alpha: 0.88),
+                color: palette.ink,
                 fontSize: 11.5,
                 height: 1.35,
               ),

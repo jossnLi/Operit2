@@ -8,8 +8,11 @@ import '../../../common/markdown/MarkdownImageRenderer.dart';
 import '../../../common/markdown/MarkdownLatexBlock.dart';
 import '../../../common/markdown/MarkdownNodeGrouper.dart';
 import '../../../common/markdown/StreamMarkdownRendererState.dart';
+import '../../../common/components/ChatSurfaceKit.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
+
 enum MessageCopyFormat { plainText, markdownSource }
 
 typedef MarkdownCopySplitter =
@@ -69,18 +72,26 @@ class _MessageCopyPreviewSheetState extends State<MessageCopyPreviewSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = OperitPalette.of(context);
     final mediaQuery = MediaQuery.of(context);
     final copyText = _format == MessageCopyFormat.markdownSource
         ? widget.markdownText
         : _plainText;
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Text('复制消息', style: theme.textTheme.titleMedium),
+            Text(
+              '复制消息',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.1,
+              ),
+            ),
             const SizedBox(height: 12),
             SegmentedButton<MessageCopyFormat>(
               showSelectedIcon: false,
@@ -107,42 +118,50 @@ class _MessageCopyPreviewSheetState extends State<MessageCopyPreviewSheet> {
                 maxHeight: mediaQuery.size.height * 0.58,
                 minHeight: 96,
               ),
-              child: copyText == null
-                  ? FutureBuilder<String>(
-                      future: _plainTextFuture,
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState ==
-                            ConnectionState.waiting) {
-                          return const Center(
-                            child: CircularProgressIndicator(),
-                          );
-                        }
-                        if (snapshot.hasError) {
-                          return Center(
-                            child: Text(
-                              '纯文本转换失败：${snapshot.error}',
-                              style: TextStyle(color: theme.colorScheme.error),
-                            ),
-                          );
-                        }
-                        return _SelectableCopyText(text: snapshot.data!);
-                      },
-                    )
-                  : _SelectableCopyText(text: copyText),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: palette.surfaceAlt,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                child: copyText == null
+                    ? FutureBuilder<String>(
+                        future: _plainTextFuture,
+                        builder: (context, snapshot) {
+                          if (snapshot.connectionState ==
+                              ConnectionState.waiting) {
+                            return const Center(
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            );
+                          }
+                          if (snapshot.hasError) {
+                            return Center(
+                              child: Text(
+                                '纯文本转换失败：${snapshot.error}',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: theme.colorScheme.error,
+                                ),
+                              ),
+                            );
+                          }
+                          return _SelectableCopyText(text: snapshot.data!);
+                        },
+                      )
+                    : _SelectableCopyText(text: copyText),
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Align(
               alignment: Alignment.centerRight,
-              child: FilledButton.icon(
+              child: ChatPrimaryPill(
+                label: _format == MessageCopyFormat.plainText
+                    ? '复制纯文本'
+                    : '复制 Markdown 源码',
+                icon: OperitIcons.content_copy_outlined,
                 onPressed: copyText == null
                     ? null
                     : () => _copyText(context, copyText),
-                icon: const Icon(OperitIcons.content_copy_outlined, size: 18),
-                label: Text(
-                  _format == MessageCopyFormat.plainText
-                      ? '复制纯文本'
-                      : '复制 Markdown 源码',
-                ),
               ),
             ),
           ],
