@@ -332,22 +332,22 @@ class _ConversationSearchFieldState extends State<ConversationSearchField> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final appearance = widget.appearance;
     final shape = BorderRadius.circular(11);
     return SizedBox(
       height: 36,
+      // The fill comes from the drawer's own control token, not from a raw
+      // onSurface wash: over a blurred wallpaper that wash turned into a grey
+      // patch that no longer matched the panel around it.
       child: Material(
-        color: _focused
-            ? scheme.onSurface.withValues(alpha: 0.075)
-            : scheme.onSurface.withValues(alpha: 0.05),
+        color: appearance.buttonContainerColor,
         borderRadius: shape,
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: shape,
             border: Border.all(
               color: _focused
-                  ? scheme.outlineVariant.withValues(alpha: 0.55)
+                  ? appearance.dividerColor.withValues(alpha: 0.9)
                   : Colors.transparent,
               width: 1,
             ),

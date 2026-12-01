@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'package:operit2/ui/common/icons/operit_icons.dart';
-
 import '../../../../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../../../../core/proxy/generated/CoreProxyModels.g.dart'
     as core_proxy;
@@ -149,45 +147,30 @@ class _AgentThinkingSelectorState extends State<AgentThinkingSelector> {
       return const SizedBox.shrink();
     }
     final colorScheme = Theme.of(context).colorScheme;
-    final expanded = _menu != null;
+    // The level is a plain label: no icon and no chip plate, so the composer
+    // row stays a run of quiet words rather than a strip of pills.
     return CompositedTransformTarget(
       link: _link,
       child: Padding(
         padding: const EdgeInsetsDirectional.only(end: 2),
-        child: Material(
-          color: expanded
-              ? colorScheme.onSurface.withValues(alpha: 0.06)
-              : Colors.transparent,
+        child: InkWell(
           borderRadius: BorderRadius.circular(9),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(9),
-            onTap: _toggleMenu,
-            child: SizedBox(
-              height: 30,
-              child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(7, 0, 6, 0),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      thinkingLevelName(
-                        settings.current ?? settings.levels.first.level,
-                      ),
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w500,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(width: 3),
-                    Icon(
-                      OperitIcons.expand_more_rounded,
-                      size: 13,
-                      color: colorScheme.onSurfaceVariant.withValues(
-                        alpha: 0.7,
-                      ),
-                    ),
-                  ],
+          onTap: _toggleMenu,
+          child: SizedBox(
+            height: 30,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(4, 0, 4, 0),
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  thinkingLevelName(
+                    settings.current ?? settings.levels.first.level,
+                  ),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ),
@@ -202,25 +185,28 @@ class _AgentThinkingSelectorState extends State<AgentThinkingSelector> {
     core_proxy.ModelThinkingSettings settings,
   ) {
     final colorScheme = Theme.of(context).colorScheme;
-    return Stack(
-      children: <Widget>[
-        Positioned.fill(
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onTap: _closeMenu,
+    // Anchor the panel to the label's own box: the follower sizes to the menu
+    // itself, so "above the chip" really is above the chip instead of sliding
+    // to the top of the screen the way a stretched child used to.
+    return SizedBox.expand(
+      child: Stack(
+        children: <Widget>[
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTap: _closeMenu,
+            ),
           ),
-        ),
-        CompositedTransformFollower(
-          link: _link,
-          showWhenUnlinked: false,
-          targetAnchor: Alignment.topLeft,
-          followerAnchor: Alignment.bottomLeft,
-          offset: const Offset(0, -6),
-          child: Align(
-            alignment: Alignment.topLeft,
+          CompositedTransformFollower(
+            link: _link,
+            showWhenUnlinked: false,
+            targetAnchor: Alignment.topLeft,
+            followerAnchor: Alignment.bottomLeft,
+            offset: const Offset(0, -8),
             child: Material(
               color: Colors.transparent,
               child: Container(
+                width: 112,
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   color: colorScheme.surfaceContainerHigh,
@@ -249,8 +235,8 @@ class _AgentThinkingSelectorState extends State<AgentThinkingSelector> {
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
