@@ -50,7 +50,10 @@ class _AgentThinkingSelectorState extends State<AgentThinkingSelector> {
 
   @override
   void dispose() {
-    _closeMenu();
+    // Tear the overlay down directly: `mounted` is still true while dispose
+    // runs, so routing through _closeMenu() would setState a dying element.
+    _menu?.remove();
+    _menu = null;
     super.dispose();
   }
 
