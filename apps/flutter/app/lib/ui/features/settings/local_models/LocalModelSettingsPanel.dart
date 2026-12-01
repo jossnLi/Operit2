@@ -781,6 +781,14 @@ class _LocalModelSettingsPanelState extends State<LocalModelSettingsPanel>
             color: failed ? colors.error : null,
             onTap: localOperationActive ? null : () => _install(manifest),
           ),
+          const SizedBox(width: 12),
+          // A failed download is dead weight until it is thrown away; stopping
+          // it is not enough, so the row offers removal next to retry.
+          _ModelInlineAction(
+            label: l10n.delete,
+            color: tertiary,
+            onTap: localOperationActive ? null : () => _deleteModel(manifest),
+          ),
         ],
       );
     } else if (!status.platformCompatible) {

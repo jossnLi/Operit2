@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 import '../../../core/bridge/ProxyCoreRuntimeBridge.dart';
 import '../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
@@ -30,6 +32,7 @@ abstract class OperitScreen {
     this.handlesBottomSafeArea = false,
     this.showTopBarNavigation = true,
     this.centerTopBarTitle = false,
+    this.rootNavigationIcon,
   });
 
   final String routeTypeName;
@@ -48,6 +51,9 @@ abstract class OperitScreen {
 
   /// Centers the bar title on the screen midline instead of beside the icon.
   final bool centerTopBarTitle;
+
+  /// Overrides the drawer icon a root page shows when it cannot go back.
+  final IconData? rootNavigationIcon;
 
   Map<String, Object?> routeArgs() {
     return const <String, Object?>{};
@@ -249,6 +255,9 @@ class SettingsScreenRoute extends OperitScreen {
         title: '设置',
         keepAlive: true,
         centerTopBarTitle: true,
+        // Settings is reached from the drawer, so its leading control reads as
+        // a step out rather than another way into the drawer.
+        rootNavigationIcon: OperitIcons.arrow_back_rounded,
       );
 
   final SettingsCategory? category;

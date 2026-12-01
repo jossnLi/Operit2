@@ -458,23 +458,24 @@ class _ModelAiGenerationSettingsPageState
                     ),
                   ),
                 ),
-                if (value != null) ...<Widget>[
-                  const SizedBox(width: 10),
-                  Flexible(
-                    child: Text(
-                      value,
-                      textAlign: TextAlign.right,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11.1,
-                        letterSpacing: 0.1,
-                        color: palette.textSecondary,
-                      ),
+                // A fixed value column keeps every binding's model name and
+                // chevron on the same vertical line, however long it is.
+                const SizedBox(width: 10),
+                SizedBox(
+                  width: 178,
+                  child: Text(
+                    value ?? '',
+                    textAlign: TextAlign.right,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.1,
+                      letterSpacing: 0.1,
+                      color: palette.textSecondary,
                     ),
                   ),
-                ],
-                const SizedBox(width: 4),
+                ),
+                const SizedBox(width: 6),
                 Icon(
                   expanded ? ModelAiIcons.expandLess : ModelAiIcons.expandMore,
                   size: 15,

@@ -293,7 +293,8 @@ class _AppContentState extends State<AppContent> {
                     : widget.useTabletLayout ||
                           !widget.currentScreen.showTopBarNavigation
                     ? null
-                    : OperitIcons.view_sidebar_outlined;
+                    : (widget.currentScreen.rootNavigationIcon ??
+                          OperitIcons.view_sidebar_outlined);
                 final shouldFlipNavigationIcon = false;
                 // A page that scrims a custom background also owns the chrome
                 // fill, so the title bar and the body read as one sheet.
