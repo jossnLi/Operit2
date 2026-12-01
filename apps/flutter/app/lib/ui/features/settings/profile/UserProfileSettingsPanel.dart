@@ -613,7 +613,12 @@ class _ProfileRow extends StatelessWidget {
                   ),
                   if (value != null && value!.isNotEmpty) ...<Widget>[
                     const SizedBox(width: 10),
-                    Flexible(
+                    // Natural width, capped: the value keeps its own size and
+                    // the row stays flush right. A Flexible here used to split
+                    // the free space with the title and left the trailing
+                    // cluster floating in the middle of the card.
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 168),
                       child: Text(
                         value!,
                         maxLines: 1,
@@ -624,7 +629,7 @@ class _ProfileRow extends StatelessWidget {
                     ),
                   ],
                   if (action != null) ...<Widget>[
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 8),
                     action!,
                   ],
                   if (showChevron) ...<Widget>[
