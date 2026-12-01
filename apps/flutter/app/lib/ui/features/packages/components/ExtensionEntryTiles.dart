@@ -67,7 +67,7 @@ class ExtensionEntrySummary extends StatelessWidget {
     super.key,
     required this.controller,
     required this.entry,
-    this.avatarSize = 40,
+    this.avatarSize = 22,
     this.showKind = true,
     this.showScope = true,
     this.showEnabledState = true,
@@ -162,11 +162,14 @@ class ExtensionEntrySummary extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleSmall?.copyWith(
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w600,
+                    letterSpacing: 0,
+                    height: 1.2,
                     color: colorScheme.onSurface,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 3),
                 Text.rich(
                   TextSpan(
                     children: <InlineSpan>[
@@ -183,6 +186,8 @@ class ExtensionEntrySummary extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 11,
+                    height: 1.25,
                     color: colorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -255,7 +260,7 @@ class ExtensionEnableSwitch extends StatelessWidget {
         controller.pendingEnabled(key) ??
         ExtensionCatalogController.isEnabled(entry);
     final toggle = Transform.scale(
-      scale: 0.82,
+      scale: 0.77,
       child: Switch(
         value: enabled,
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -336,24 +341,27 @@ class ExtensionListRow extends StatelessWidget {
           entry: entry,
           pointer: details.globalPosition,
         ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-          child: Row(
-            children: <Widget>[
-              Expanded(
-                child: ExtensionEntrySummary(
-                  controller: controller,
-                  entry: entry,
-                  showKind: showKind,
-                  showScope: showScope,
-                  showEnabledState: showEnabledState,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: ExtensionEntrySummary(
+                    controller: controller,
+                    entry: entry,
+                    showKind: showKind,
+                    showScope: showScope,
+                    showEnabledState: showEnabledState,
+                  ),
                 ),
-              ),
-              if (trailing != null) ...<Widget>[
-                const SizedBox(width: 10),
-                trailing,
+                if (trailing != null) ...<Widget>[
+                  const SizedBox(width: 10),
+                  trailing,
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

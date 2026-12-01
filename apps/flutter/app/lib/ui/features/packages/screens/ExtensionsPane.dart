@@ -34,14 +34,12 @@ class _Group {
   const _Group({
     required this.id,
     required this.title,
-    required this.icon,
     required this.entries,
     this.subtitle,
   });
 
   final String id;
   final String title;
-  final IconData icon;
   final String? subtitle;
   final List<core_proxy.ExtensionCatalogEntry> entries;
 }
@@ -101,7 +99,6 @@ class _ExtensionsPaneState extends State<ExtensionsPane> {
           _Group(
             id: kind.id,
             title: kind.label,
-            icon: kind.icon,
             subtitle: kind == StoreKind.mcp
                 ? _mcpSummary(where((entry) => entry.kind == 'mcp'))
                 : null,
@@ -112,21 +109,18 @@ class _ExtensionsPaneState extends State<ExtensionsPane> {
         _Group(
           id: 'space',
           title: storeScopeLabel('space'),
-          icon: storeScopeIcon('space'),
           subtitle: '同步到设备空间的所有设备，那里的对话都能用',
           entries: where((entry) => entry.scope == 'space'),
         ),
         _Group(
           id: 'device',
           title: storeScopeLabel('device'),
-          icon: storeScopeIcon('device'),
           subtitle: '只在这台设备上，只有在这里运行的对话能用',
           entries: where((entry) => entry.scope == 'device'),
         ),
         _Group(
           id: 'localOnly',
           title: storeScopeLabel('localOnly'),
-          icon: storeScopeIcon('localOnly'),
           subtitle: '本地命令型 MCP，只能在这台设备上运行',
           entries: where((entry) => entry.scope == 'localOnly'),
         ),
@@ -135,13 +129,11 @@ class _ExtensionsPaneState extends State<ExtensionsPane> {
         _Group(
           id: 'problem',
           title: '需要处理',
-          icon: OperitIcons.error_outline_rounded,
           entries: where(ExtensionCatalogController.hasProblem),
         ),
         _Group(
           id: 'enabled',
           title: '已启用',
-          icon: OperitIcons.toggle_on_outlined,
           entries: where(
             (entry) =>
                 !ExtensionCatalogController.hasProblem(entry) &&
@@ -151,7 +143,6 @@ class _ExtensionsPaneState extends State<ExtensionsPane> {
         _Group(
           id: 'disabled',
           title: '已停用',
-          icon: OperitIcons.toggle_off_outlined,
           entries: where(
             (entry) =>
                 !ExtensionCatalogController.hasProblem(entry) &&
@@ -288,17 +279,14 @@ class _ExtensionsPaneState extends State<ExtensionsPane> {
                       segments: const <ButtonSegment<ExtensionGrouping>>[
                         ButtonSegment<ExtensionGrouping>(
                           value: ExtensionGrouping.kind,
-                          icon: Icon(OperitIcons.category_outlined, size: 16),
                           label: Text('按类型'),
                         ),
                         ButtonSegment<ExtensionGrouping>(
                           value: ExtensionGrouping.location,
-                          icon: Icon(OperitIcons.hub_outlined, size: 16),
                           label: Text('按位置'),
                         ),
                         ButtonSegment<ExtensionGrouping>(
                           value: ExtensionGrouping.status,
-                          icon: Icon(OperitIcons.toggle_on_outlined, size: 16),
                           label: Text('按状态'),
                         ),
                       ],
@@ -322,7 +310,6 @@ class _ExtensionsPaneState extends State<ExtensionsPane> {
                     padding: padding.copyWith(top: 22),
                     sliver: SliverToBoxAdapter(
                       child: StoreSectionHeader(
-                        icon: group.icon,
                         title: group.title,
                         count: group.entries.length,
                         subtitle: group.subtitle,
@@ -397,26 +384,19 @@ class _ExtensionsPaneState extends State<ExtensionsPane> {
     );
   }
 
-  /// A settings-style card around a lazily built list.
+  /// Plain rows under a section heading: a hairline between, no card frame.
   Widget _groupedSliver(EdgeInsets padding, List<Widget> rows) {
     final colorScheme = Theme.of(context).colorScheme;
     return SliverPadding(
       padding: padding,
-      sliver: DecoratedSliver(
-        decoration: BoxDecoration(
-          color: storeCardColor(colorScheme),
-          borderRadius: storeCardRadius,
-          border: Border.all(color: storeCardBorderColor(colorScheme)),
-        ),
-        sliver: SliverList.separated(
-          itemCount: rows.length,
-          itemBuilder: (context, index) =>
-              Material(type: MaterialType.transparency, child: rows[index]),
-          separatorBuilder: (context, index) => Divider(
+      sliver: SliverList.separated(
+        itemCount: rows.length,
+        itemBuilder: (context, index) =>
+            Material(type: MaterialType.transparency, child: rows[index]),
+        separatorBuilder: (context, index) => Padding(
+          padding: const EdgeInsets.only(left: 34),
+          child: Container(
             height: 1,
-            thickness: 1,
-            indent: 66,
-            endIndent: 14,
             color: colorScheme.outlineVariant.withValues(alpha: 0.4),
           ),
         ),
@@ -517,7 +497,7 @@ class _ExtensionsPaneState extends State<ExtensionsPane> {
   }
 }
 
-/// Counts and the update check on one line.
+/// Counts and the update check on one quiet line.
 class _SummaryBar extends StatelessWidget {
   const _SummaryBar({
     required this.total,
@@ -540,58 +520,50 @@ class _SummaryBar extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final lastCheck = this.lastCheck;
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 12,
-      runSpacing: 8,
+    final note = lastCheck == null
+        ? null
+        : updates > 0
+        ? '$updates 个可更新'
+        : '已是最新';
+    return Row(
       children: <Widget>[
-        Text.rich(
-          TextSpan(
-            children: <InlineSpan>[
-              TextSpan(
-                text: '$total',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: colorScheme.onSurface,
-                ),
-              ),
-              const TextSpan(text: ' 个扩展 · '),
-              TextSpan(
-                text: '$enabled',
-                style: TextStyle(
-                  color: colorScheme.primary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const TextSpan(text: ' 个已启用'),
-            ],
-          ),
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: colorScheme.onSurfaceVariant,
-          ),
-        ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            if (lastCheck != null && !checking)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Text(
-                  updates > 0 ? '发现 $updates 个更新' : '未发现可用更新',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              children: <InlineSpan>[
+                TextSpan(
+                  text: '已安装 $total',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: colorScheme.onSurface,
                   ),
                 ),
-              ),
-            StoreGetButton(
-              label: '检查更新',
-              icon: OperitIcons.refresh_rounded,
-              busy: checking,
-              onPressed: onCheck,
+                TextSpan(text: ' · $enabled 个已启用'),
+                if (note != null) TextSpan(text: ' · $note'),
+              ],
             ),
-          ],
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontSize: 12,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
         ),
+        if (checking)
+          const Padding(
+            padding: EdgeInsets.only(right: 4),
+            child: SizedBox.square(
+              dimension: 14,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          )
+        else
+          TextButton(
+            onPressed: onCheck,
+            style: SettingsControlStyles.sectionTextButton(),
+            child: const Text('检查更新'),
+          ),
       ],
     );
   }
@@ -620,63 +592,103 @@ class _AttentionBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final count = problems.length + updates.length + diagnostics.length;
+    final colorScheme = theme.colorScheme;
     final updating = updates.any(
       (entry) => controller.isBusy(ExtensionCatalogController.entryKey(entry)),
     );
+    Widget hairline() => Padding(
+      padding: const EdgeInsets.only(left: 34),
+      child: Container(
+        height: 1,
+        color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+      ),
+    );
+    final attentionRows = <Widget>[
+      for (final entry in problems)
+        ExtensionListRow(
+          controller: controller,
+          entry: entry,
+          trailing: Icon(
+            OperitIcons.chevron_right_rounded,
+            color: colorScheme.onSurfaceVariant,
+          ),
+        ),
+      if (diagnostics.isNotEmpty)
+        StoreListRow(
+          leading: StoreRowGlyph(
+            icon: OperitIcons.report_gmailerrorred_rounded,
+            color: colorScheme.tertiary,
+          ),
+          title: '${diagnostics.length} 条加载诊断',
+          subtitle: '查看加载错误和重复安装警告',
+          trailing: const Icon(OperitIcons.chevron_right_rounded),
+          onTap: onShowDiagnostics,
+        ),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        StoreSectionHeader(
-          icon: OperitIcons.notifications_active_outlined,
-          title: '需要处理',
-          count: count,
-          trailing: updates.length > 1
-              ? TextButton.icon(
-                  onPressed: updating ? null : onUpdateAll,
-                  style: SettingsControlStyles.sectionTextButton(),
-                  icon: const Icon(OperitIcons.system_update_alt_rounded, size: 18),
-                  label: const Text('全部更新'),
-                )
-              : null,
-        ),
-        StoreGroupedList(
-          children: <Widget>[
-            for (final entry in problems)
-              ExtensionListRow(
-                controller: controller,
-                entry: entry,
-                trailing: Icon(
-                  OperitIcons.chevron_right_rounded,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            for (final entry in updates)
-              ExtensionListRow(
-                controller: controller,
-                entry: entry,
-                trailing: StoreGetButton(
-                  label: '更新',
-                  prominent: true,
-                  busy: controller.isBusy(
-                    ExtensionCatalogController.entryKey(entry),
-                  ),
-                  onPressed: () => run(() => controller.update(entry)),
-                ),
-              ),
-            if (diagnostics.isNotEmpty)
-              StoreListRow(
-                leading: StoreRowGlyph(
-                  icon: OperitIcons.report_gmailerrorred_rounded,
-                  color: theme.colorScheme.tertiary,
-                ),
-                title: '${diagnostics.length} 条加载诊断',
-                subtitle: '查看加载错误和重复安装警告',
-                trailing: const Icon(OperitIcons.chevron_right_rounded),
-                onTap: onShowDiagnostics,
-              ),
+        if (attentionRows.isNotEmpty) ...<Widget>[
+          StoreSectionHeader(
+            title: '需要处理',
+            count: attentionRows.length,
+          ),
+          for (var index = 0; index < attentionRows.length; index += 1) ...<Widget>[
+            if (index > 0) hairline(),
+            attentionRows[index],
           ],
-        ),
+        ],
+        if (updates.isNotEmpty) ...<Widget>[
+          if (attentionRows.isNotEmpty) const SizedBox(height: 22),
+          StoreSectionHeader(
+            title: '待更新',
+            count: updates.length,
+            trailing: updates.length > 1
+                ? TextButton(
+                    onPressed: updating ? null : onUpdateAll,
+                    style: SettingsControlStyles.sectionTextButton(),
+                    child: const Text('全部更新'),
+                  )
+                : null,
+          ),
+          for (var index = 0; index < updates.length; index += 1) ...<Widget>[
+            if (index > 0) hairline(),
+            Builder(
+              builder: (context) {
+                final entry = updates[index];
+                final busy = controller.isBusy(
+                  ExtensionCatalogController.entryKey(entry),
+                );
+                return ExtensionListRow(
+                  controller: controller,
+                  entry: entry,
+                  trailing: OutlinedButton(
+                    onPressed: busy ? null : () => run(() => controller.update(entry)),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 32),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      visualDensity: VisualDensity.compact,
+                      side: BorderSide(
+                        color: colorScheme.outlineVariant.withValues(alpha: 0.9),
+                      ),
+                      foregroundColor: colorScheme.onSurface,
+                      textStyle: theme.textTheme.labelMedium?.copyWith(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    child: busy
+                        ? const SizedBox.square(
+                            dimension: 12,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('更新'),
+                  ),
+                );
+              },
+            ),
+          ],
+        ],
       ],
     );
   }

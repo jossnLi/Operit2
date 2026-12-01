@@ -292,61 +292,70 @@ class StoreAppRow extends StatelessWidget {
       type: MaterialType.transparency,
       child: InkWell(
         onTap: onTap,
-        borderRadius: storeCardRadius,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-          child: Row(
-            children: <Widget>[
-              if (rank != null) ...<Widget>[
-                SizedBox(
-                  width: 24,
-                  child: Text(
-                    '$rank',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: rank <= 3
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.onSurfaceVariant,
+        borderRadius: BorderRadius.circular(10),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
+            child: Row(
+              children: <Widget>[
+                if (rank != null) ...<Widget>[
+                  SizedBox(
+                    width: 22,
+                    child: Text(
+                      '$rank',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: rank <= 3
+                            ? theme.colorScheme.onSurface
+                            : theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 6),
-              ],
-              icon,
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
+                  const SizedBox(width: 6),
+                ],
+                icon,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontSize: 13.5,
+                          height: 1.2,
+                          letterSpacing: 0,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                      const SizedBox(height: 3),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 11,
+                          height: 1.25,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
-                    if (footer != null) ...<Widget>[
-                      const SizedBox(height: 4),
-                      footer,
+                      if (footer != null) ...<Widget>[
+                        const SizedBox(height: 4),
+                        footer,
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              action,
-            ],
+                const SizedBox(width: 12),
+                action,
+              ],
+            ),
           ),
         ),
       ),
@@ -378,8 +387,8 @@ class StoreMarketRow extends StatelessWidget {
       subtitle: <String>[
         kind.label,
         if (publisher.isNotEmpty) publisher,
+        '${storeCompactCount(marketEntryDownloads(entry))} 次安装',
       ].join(' · '),
-      footer: _MarketStats(entry: entry),
       action: StoreMarketGetButton(entry: entry, installState: installState),
       onTap: () => openMarketEntryDetail(entry),
     );

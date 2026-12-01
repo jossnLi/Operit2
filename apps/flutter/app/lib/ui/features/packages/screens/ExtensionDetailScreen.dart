@@ -16,6 +16,7 @@ import '../components/DeviceSpaceVisuals.dart';
 import '../components/ExtensionAvatar.dart';
 import '../components/ExtensionMotion.dart';
 import '../components/ExtensionTopBar.dart';
+import '../components/PackageActionBar.dart';
 import '../components/StoreDetailKit.dart';
 import '../components/StoreVisuals.dart';
 import '../components/ToolPkgDependencyTree.dart';
@@ -368,25 +369,6 @@ class _ExtensionDetailScreenState extends State<ExtensionDetailScreen>
         subtitle: subtitle,
         badges: _entryBadges(entry, hasUpdate),
         actions: <Widget>[
-          if (hasUpdate)
-            StoreGetButton(
-              label: '更新',
-              icon: OperitIcons.arrow_circle_up_rounded,
-              prominent: true,
-              large: true,
-              busy: busy,
-              onPressed: () => _run(() => _controller.update(entry)),
-            )
-          else if (toolPkg != null && standaloneRouteId != null)
-            StoreGetButton(
-              label: '打开',
-              icon: OperitIcons.open_in_new_rounded,
-              prominent: true,
-              large: true,
-              onPressed: enabled
-                  ? () => _openUi(toolPkg.runtime, standaloneRouteId)
-                  : null,
-            ),
           _EnableToggle(
             label: _toggleLabel(entry, toggleValue),
             value: toggleValue,
@@ -406,6 +388,16 @@ class _ExtensionDetailScreenState extends State<ExtensionDetailScreen>
                   Flexible(child: Text('启用状态在设备空间的所有设备间同步')),
                 ],
               )
+            : null,
+      ),
+      bottomBar: _installedActionBar(
+        entry,
+        busy: busy,
+        enabled: enabled,
+        hasUpdate: hasUpdate,
+        openRouteId: toolPkg != null ? standaloneRouteId : null,
+        onOpen: toolPkg != null && standaloneRouteId != null
+            ? () => _openUi(toolPkg.runtime, standaloneRouteId)
             : null,
       ),
       children: <Widget>[
@@ -439,6 +431,64 @@ class _ExtensionDetailScreenState extends State<ExtensionDetailScreen>
         StoreDetailSection(title: '管理', child: _manageCard(entry, busy)),
       ],
     );
+  }
+
+  /// The one decision of the page, kept out of the scroll body: a long detail
+  /// list would otherwise push uninstall past several screens of content.
+  Widget _installedActionBar(
+    core_proxy.ExtensionCatalogEntry entry, {
+    required bool busy,
+    required bool enabled,
+    required bool hasUpdate,
+    required String? openRouteId,
+    required VoidCallback? onOpen,
+  }) {
+    final removable = entry.source != 'builtin' || entry.isCustomized;
+    final primary = hasUpdate
+        ? PackageActionButton(
+            label: '更新',
+            tone: PackageActionTone.primary,
+            busy: busy,
+            onPressed: () => _run(() => _controller.update(entry)),
+          )
+        : openRouteId != null
+        ? PackageActionButton(
+            label: '打开',
+            tone: PackageActionTone.primary,
+            onPressed: enabled ? onOpen : null,
+          )
+        : null;
+    return PackageActionBar(
+      secondary: PackageActionButton(
+        label: removable ? '停用并卸载' : '停用',
+        tone: PackageActionTone.danger,
+        onPressed: busy
+            ? null
+            : removable
+            ? () => _confirmRemove(entry)
+            : () => _run(() => _controller.setEnabled(entry, false)),
+      ),
+      primary: primary,
+    );
+  }
+
+  Future<void> _confirmRemove(core_proxy.ExtensionCatalogEntry entry) async {
+    final customized = entry.isCustomized;
+    final name = '「${entry.displayName}」';
+    final confirmed = await confirmPackageAction(
+      context,
+      title: customized ? '卸载自定义版本' : '移除扩展',
+      message: customized
+          ? '卸载$name的自定义版本，恢复使用内置版本。数据和配置会保留。'
+          : entry.scope == 'space'
+          ? '$name会从设备空间的所有设备上移除，连同它的文件和配置。此操作不可撤销。'
+          : '删除$name和它的文件，移除后需要重新安装才能使用。此操作不可撤销。',
+      confirmLabel: customized ? '卸载' : '移除',
+    );
+    if (!confirmed || !mounted) {
+      return;
+    }
+    await _remove(entry);
   }
 
   String _toggleLabel(core_proxy.ExtensionCatalogEntry entry, bool enabled) {

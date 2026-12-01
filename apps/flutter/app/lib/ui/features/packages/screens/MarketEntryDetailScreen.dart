@@ -12,6 +12,7 @@ import '../components/ExtensionAvatar.dart';
 import '../components/ExtensionMotion.dart';
 import '../components/ExtensionNavigation.dart';
 import '../components/ExtensionTopBar.dart';
+import '../components/PackageActionBar.dart';
 import '../components/StoreDetailKit.dart';
 import '../components/StoreVisuals.dart';
 import '../market/ArtifactMarketSupport.dart';
@@ -511,34 +512,28 @@ class _MarketEntryDetailScreenState extends State<MarketEntryDetailScreen> {
               foreground: colorScheme.onPrimaryContainer,
             ),
         ],
-        actions: <Widget>[
-          StoreGetButton(
-            label: localState.actionLabel(entry),
-            icon: localState.actionIcon,
-            prominent: true,
-            large: true,
-            busy: _installing,
-            done: installed,
-            onPressed: installed ? null : () => _install(entry),
-          ),
-          if (_hasVersionChoice(entry))
-            OutlinedButton.icon(
-              onPressed: _installing ? null : () => _installOtherVersion(entry),
-              icon: const Icon(OperitIcons.history_rounded, size: 18),
-              label: const Text('其他版本'),
-            ),
-          if (_canPublishVersion(entry))
-            OutlinedButton.icon(
-              onPressed: _openingPublish ? null : () => _publishVersion(entry),
-              icon: _openingPublish
-                  ? const SizedBox.square(
-                      dimension: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(OperitIcons.publish_rounded, size: 18),
-              label: const Text('发布新版本'),
-            ),
-        ],
+      ),
+      bottomBar: PackageActionBar(
+        secondary: _hasVersionChoice(entry)
+            ? PackageActionButton(
+                label: '其他版本',
+                tone: PackageActionTone.neutral,
+                onPressed: _installing ? null : () => _installOtherVersion(entry),
+              )
+            : _canPublishVersion(entry)
+            ? PackageActionButton(
+                label: '发布新版本',
+                tone: PackageActionTone.neutral,
+                busy: _openingPublish,
+                onPressed: () => _publishVersion(entry),
+              )
+            : null,
+        primary: PackageActionButton(
+          label: installed ? '已安装' : localState.actionLabel(entry),
+          tone: PackageActionTone.primary,
+          busy: _installing,
+          onPressed: installed ? null : () => _install(entry),
+        ),
       ),
       children: <Widget>[
         StoreStatsStrip(

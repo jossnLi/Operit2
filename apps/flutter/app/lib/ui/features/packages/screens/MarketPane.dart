@@ -39,9 +39,6 @@ class MarketPane extends StatefulWidget {
 }
 
 class _MarketPaneState extends State<MarketPane> {
-  static const double _rowHeight = 80;
-  static const double _cardHeight = 224;
-
   late final MarketInstallStateStore _installState;
   late final GitHubAccountState _account = GitHubAccountState.of(_clients);
   StoreKind? _kind;
@@ -286,9 +283,6 @@ class _MarketPaneState extends State<MarketPane> {
                     children: <Widget>[
                       StoreFilterChip(
                         label: searching ? '全部' : '推荐',
-                        icon: searching
-                            ? OperitIcons.apps_rounded
-                            : OperitIcons.local_fire_department_outlined,
                         selected: kind == null,
                         onSelected: () => setState(() => _kind = null),
                       ),
@@ -296,7 +290,6 @@ class _MarketPaneState extends State<MarketPane> {
                         const SizedBox(width: 8),
                         StoreFilterChip(
                           label: option.label,
-                          icon: option.icon,
                           selected: identical(kind, option),
                           onSelected: () => setState(() => _kind = option),
                         ),
@@ -341,19 +334,17 @@ class _MarketPaneState extends State<MarketPane> {
             width,
             gutter: width < 600 ? 16 : 24,
           );
-          final contentWidth = width - padding.horizontal;
           return CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: <Widget>[
               if (_recommendations.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: _FeaturedCarousel(
-                    entries: _recommendations,
-                    itemBuilder: (context, entry) => StoreFeaturedBanner(
-                      entry: entry,
-                      installState: _installState,
-                    ),
-                  ),
+                _section(
+                  padding: padding,
+                  title: '为你推荐',
+                  child: _rowList(<Widget>[
+                    for (final entry in _recommendations.take(4))
+                      _marketRow(entry),
+                  ]),
                 ),
               if (_official.isNotEmpty)
                 _section(
@@ -361,11 +352,10 @@ class _MarketPaneState extends State<MarketPane> {
                   title: '官方扩展',
                   subtitle: '随 Operit2 一起提供，不联网也能安装',
                   onSeeAll: openOfficialExtensions,
-                  child: _rowShelf<core_proxy.ExtensionCatalogCandidate>(
-                    items: _official,
-                    contentWidth: contentWidth,
-                    rowBuilder: (candidate, index) => _candidateRow(candidate),
-                  ),
+                  child: _rowList(<Widget>[
+                    for (final candidate in _official.take(4))
+                      _candidateRow(candidate),
+                  ]),
                 ),
               if (_homeLoading)
                 SliverPadding(
@@ -395,7 +385,9 @@ class _MarketPaneState extends State<MarketPane> {
                     title: '最近更新',
                     subtitle: '社区刚刚发布或更新的扩展',
                     onSeeAll: () => openMarketBrowse(heading: '最近更新'),
-                    child: _cardShelf(_recent),
+                    child: _rowList(<Widget>[
+                      for (final entry in _recent.take(4)) _marketRow(entry),
+                    ]),
                   ),
                 if (_popular.isNotEmpty)
                   _section(
@@ -405,15 +397,10 @@ class _MarketPaneState extends State<MarketPane> {
                       heading: '下载排行',
                       sort: MarketSortOption.downloads,
                     ),
-                    child: _rowShelf<core_proxy.MarketEntrySummary>(
-                      items: _popular,
-                      contentWidth: contentWidth,
-                      rowBuilder: (entry, index) => StoreMarketRow(
-                        entry: entry,
-                        installState: _installState,
-                        rank: index + 1,
-                      ),
-                    ),
+                    child: _rowList(<Widget>[
+                      for (var index = 0; index < _popular.take(4).length; index += 1)
+                        _marketRow(_popular[index], rank: index + 1),
+                    ]),
                   ),
                 if (_loved.isNotEmpty)
                   _section(
@@ -424,7 +411,9 @@ class _MarketPaneState extends State<MarketPane> {
                       heading: '大家都喜欢',
                       sort: MarketSortOption.likes,
                     ),
-                    child: _cardShelf(_loved),
+                    child: _rowList(<Widget>[
+                      for (final entry in _loved.take(4)) _marketRow(entry),
+                    ]),
                   ),
                 if (_categories.isNotEmpty)
                   _section(
@@ -479,44 +468,32 @@ class _MarketPaneState extends State<MarketPane> {
     );
   }
 
-  Widget _cardShelf(List<core_proxy.MarketEntrySummary> entries) {
-    return StoreShelf(
-      itemCount: entries.length,
-      itemWidth: 228,
-      height: _cardHeight * storeTextScale(context) + 16,
-      itemBuilder: (context, index) =>
-          StoreMarketCard(entry: entries[index], installState: _installState),
+
+  /// Flat rows under a heading, a hairline between; no cards, no paging.
+  Widget _rowList(List<Widget> rows) {
+    final color = Theme.of(
+      context,
+    ).colorScheme.outlineVariant.withValues(alpha: 0.4);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (var index = 0; index < rows.length; index += 1) ...<Widget>[
+          if (index > 0)
+            Padding(
+              padding: const EdgeInsets.only(left: 34),
+              child: Container(height: 1, color: color),
+            ),
+          rows[index],
+        ],
+      ],
     );
   }
 
-  /// Shelf of three-row columns that page sideways.
-  Widget _rowShelf<T>({
-    required List<T> items,
-    required double contentWidth,
-    required Widget Function(T item, int index) rowBuilder,
-  }) {
-    const rows = 3;
-    final columns = (items.length + rows - 1) ~/ rows;
-    final columnWidth = contentWidth < 720 ? contentWidth * 0.88 : 380.0;
-    final rowHeight = _rowHeight * storeTextScale(context);
-    return StoreShelf(
-      itemCount: columns,
-      itemWidth: columnWidth,
-      height: rows * rowHeight + 16,
-      itemBuilder: (context, column) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          for (var row = 0; row < rows; row += 1)
-            if (column * rows + row < items.length)
-              SizedBox(
-                height: rowHeight,
-                child: rowBuilder(
-                  items[column * rows + row],
-                  column * rows + row,
-                ),
-              ),
-        ],
-      ),
+  Widget _marketRow(core_proxy.MarketEntrySummary entry, {int? rank}) {
+    return StoreMarketRow(
+      entry: entry,
+      installState: _installState,
+      rank: rank,
     );
   }
 

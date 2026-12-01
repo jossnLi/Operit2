@@ -226,17 +226,6 @@ class _PackageManagerScreenState extends State<PackageManagerScreen>
   Widget build(BuildContext context) {
     final motion = ExtensionMotion.of(context);
     return ExtensionTopBar(
-      // Keep the shared 52px top bar; the tab/search row is designed to fit it.
-      toolbarHeight: 52,
-      title: (context) => _TopBarTitle(
-        tab: _tab,
-        searchOpen: _searchOpen,
-        controller: _controller,
-        searchController: _searchController,
-        searchFocus: _searchFocus,
-        onSelect: _selectTab,
-        onSearchChanged: _onSearchChanged,
-      ),
       actions: (context) {
         return <Widget>[
           ValueListenableBuilder<bool>(
@@ -253,11 +242,11 @@ class _PackageManagerScreenState extends State<PackageManagerScreen>
             tooltip: '添加扩展',
             onPressed: _showAddSheet,
             icon: OperitIcons.add_rounded,
-            emphasized: true,
           ),
           PopupMenuButton<_MoreAction>(
             tooltip: '更多',
-            icon: const Icon(OperitIcons.more_horiz_rounded),
+            splashRadius: 18,
+            icon: const Icon(OperitIcons.more_horiz_rounded, size: 20),
             onSelected: _onMoreSelected,
             itemBuilder: (context) => <PopupMenuEntry<_MoreAction>>[
               const PopupMenuItem<_MoreAction>(
@@ -287,47 +276,64 @@ class _PackageManagerScreenState extends State<PackageManagerScreen>
       },
       child: Material(
         type: MaterialType.transparency,
-        child: DropTarget(
-          onDragEntered: (_) => setState(() => _dragging = true),
-          onDragExited: (_) => setState(() => _dragging = false),
-          onDragDone: (details) {
-            setState(() => _dragging = false);
-            unawaited(
-              _importDropped(
-                details.files.map((file) => file.path).toList(growable: false),
-              ),
-            );
-          },
-          child: Stack(
-            children: <Widget>[
-              AnimatedLazyIndexedStack(
-                index: _tab.value.index,
-                itemCount: PackageTab.values.length,
-                duration: const Duration(milliseconds: 240),
-                itemBuilder: (context, index) =>
-                    switch (PackageTab.values[index]) {
-                      PackageTab.extensions => ExtensionsPane(
-                        controller: _controller,
-                        query: _query,
-                        onAdd: _showAddSheet,
+        child: Column(
+          children: <Widget>[
+            _PageHeader(
+              tab: _tab,
+              searchOpen: _searchOpen,
+              controller: _controller,
+              searchController: _searchController,
+              searchFocus: _searchFocus,
+              onSelect: _selectTab,
+              onSearchChanged: _onSearchChanged,
+            ),
+            Expanded(
+              child: DropTarget(
+                onDragEntered: (_) => setState(() => _dragging = true),
+                onDragExited: (_) => setState(() => _dragging = false),
+                onDragDone: (details) {
+                  setState(() => _dragging = false);
+                  unawaited(
+                    _importDropped(
+                      details.files
+                          .map((file) => file.path)
+                          .toList(growable: false),
+                    ),
+                  );
+                },
+                child: Stack(
+                  children: <Widget>[
+                    AnimatedLazyIndexedStack(
+                      index: _tab.value.index,
+                      itemCount: PackageTab.values.length,
+                      duration: const Duration(milliseconds: 240),
+                      itemBuilder: (context, index) =>
+                          switch (PackageTab.values[index]) {
+                            PackageTab.extensions => ExtensionsPane(
+                              controller: _controller,
+                              query: _query,
+                              onAdd: _showAddSheet,
+                            ),
+                            PackageTab.market => MarketPane(
+                              controller: _controller,
+                              query: _query,
+                            ),
+                          },
+                    ),
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: AnimatedOpacity(
+                          opacity: _dragging ? 1 : 0,
+                          duration: motion.fast,
+                          child: const _DropOverlay(),
+                        ),
                       ),
-                      PackageTab.market => MarketPane(
-                        controller: _controller,
-                        query: _query,
-                      ),
-                    },
-              ),
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: AnimatedOpacity(
-                    opacity: _dragging ? 1 : 0,
-                    duration: motion.fast,
-                    child: const _DropOverlay(),
-                  ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -502,8 +508,8 @@ class _PackageManagerScreenState extends State<PackageManagerScreen>
 }
 
 /// Section switcher, or the search field while searching; built in the shell.
-class _TopBarTitle extends StatelessWidget {
-  const _TopBarTitle({
+class _PageHeader extends StatelessWidget {
+  const _PageHeader({
     required this.tab,
     required this.searchOpen,
     required this.controller,
@@ -523,287 +529,198 @@ class _TopBarTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final motion = ExtensionMotion.of(context);
     return ListenableBuilder(
       listenable: Listenable.merge(<Listenable>[tab, searchOpen, controller]),
       builder: (context, child) {
-        final Widget content;
-        if (searchOpen.value) {
-          content = _SearchField(
-            key: const ValueKey<String>('search'),
-            controller: searchController,
-            focusNode: searchFocus,
-            hintText: switch (tab.value) {
-              PackageTab.extensions => '搜索已安装的扩展',
-              PackageTab.market => '搜索市场和官方扩展',
-            },
-            onChanged: onSearchChanged,
-          );
-        } else {
-          final snapshot = controller.snapshot;
-          final attention = snapshot == null
-              ? 0
-              : snapshot.installed
-                        .where(ExtensionCatalogController.hasProblem)
-                        .length +
-                    controller.updatableEntries().length +
-                    snapshot.diagnostics.length;
-          content = LayoutBuilder(
-            key: const ValueKey<String>('tabs'),
-            builder: (context, constraints) {
-              // Phones drop icons and counts; a huge font scale shrinks to fit.
-              final compact = constraints.maxWidth < 300;
-              return Align(
-                alignment: Alignment.centerLeft,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: _PackageTabSwitcher(
-                    segmentWidth: compact ? 54 : 88,
-                    selectedIndex: tab.value.index,
-                    onSelected: (index) => onSelect(PackageTab.values[index]),
-                    labels: <Widget>[
-                      _TabLabel(
-                        icon: OperitIcons.extension_outlined,
-                        label: '扩展',
-                        compact: compact,
-                        count: snapshot?.installed.length,
-                        alert: attention > 0,
-                      ),
-                      _TabLabel(
-                        icon: OperitIcons.storefront_outlined,
-                        label: '市场',
-                        compact: compact,
-                      ),
-                    ],
+        final snapshot = controller.snapshot;
+        final attention = snapshot == null
+            ? 0
+            : snapshot.installed
+                      .where(ExtensionCatalogController.hasProblem)
+                      .length +
+                  controller.updatableEntries().length +
+                  snapshot.diagnostics.length;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  _UnderlineTab(
+                    label: '扩展',
+                    count: snapshot?.installed.length,
+                    alert: attention > 0,
+                    selected: tab.value == PackageTab.extensions,
+                    onTap: () => onSelect(PackageTab.extensions),
                   ),
-                ),
-              );
-            },
-          );
-        }
-        return AnimatedSwitcher(
-          duration: motion.standard,
-          switchInCurve: ExtensionMotion.enter,
-          switchOutCurve: ExtensionMotion.exit,
-          transitionBuilder: (child, animation) => SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, 0.25),
-              end: Offset.zero,
-            ).animate(animation),
-            child: FadeTransition(opacity: animation, child: child),
+                  const SizedBox(width: 20),
+                  _UnderlineTab(
+                    label: '市场',
+                    selected: tab.value == PackageTab.market,
+                    onTap: () => onSelect(PackageTab.market),
+                  ),
+                ],
+              ),
+              AnimatedSize(
+                duration: motion.standard,
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: searchOpen.value
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 10, bottom: 6),
+                        child: _SearchField(
+                          key: const ValueKey<String>('search'),
+                          controller: searchController,
+                          focusNode: searchFocus,
+                          hintText: switch (tab.value) {
+                            PackageTab.extensions => '搜索已安装的扩展',
+                            PackageTab.market => '搜索市场和官方扩展',
+                          },
+                          onChanged: onSearchChanged,
+                        ),
+                      )
+                    : Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: theme.colorScheme.outlineVariant.withValues(
+                          alpha: 0.35,
+                        ),
+                      ),
+              ),
+            ],
           ),
-          child: content,
         );
       },
     );
   }
 }
 
-/// Tab label with a count that pops when it grows and an alert dot.
-class _TabLabel extends StatelessWidget {
-  const _TabLabel({
-    required this.icon,
+/// Text tab with a hairline underline; the section swap is the only emphasis.
+class _UnderlineTab extends StatelessWidget {
+  const _UnderlineTab({
     required this.label,
-    required this.compact,
+    required this.selected,
+    required this.onTap,
     this.count,
     this.alert = false,
   });
 
-  final IconData icon;
   final String label;
-  final bool compact;
+  final bool selected;
+  final VoidCallback onTap;
   final int? count;
   final bool alert;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final motion = ExtensionMotion.of(context);
-    final count = compact ? null : this.count;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        if (!compact) ...<Widget>[Icon(icon), const SizedBox(width: 5)],
-        Text(label),
-        if (count != null) ...<Widget>[
-          const SizedBox(width: 4),
-          TweenAnimationBuilder<double>(
-            key: ValueKey<int>(count),
-            tween: Tween<double>(begin: 1.35, end: 1),
-            duration: motion.emphasized,
-            curve: ExtensionMotion.spring,
-            builder: (context, scale, child) =>
-                Transform.scale(scale: scale, child: child),
-            child: Text(
-              '$count',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ],
-        if (alert) ...<Widget>[
-          const SizedBox(width: 4),
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(
-              color: colorScheme.error,
-              shape: BoxShape.circle,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Compact package-section switcher designed for the page's shared top bar.
-///
-/// These choices replace the whole package workspace, so the active state uses
-/// a quiet filled tab instead of an accent-colored filter control.
-class _PackageTabSwitcher extends StatelessWidget {
-  const _PackageTabSwitcher({
-    required this.labels,
-    required this.selectedIndex,
-    required this.onSelected,
-    required this.segmentWidth,
-  });
-
-  final List<Widget> labels;
-  final int selectedIndex;
-  final ValueChanged<int> onSelected;
-  final double segmentWidth;
-
-  @override
-  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final motion = ExtensionMotion.of(context);
-    return Container(
-      height: 36,
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHigh.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: colors.outlineVariant.withValues(alpha: 0.28),
-          width: 0.8,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          for (var index = 0; index < labels.length; index++)
-            SizedBox(
-              width: segmentWidth,
-              child: Semantics(
-                selected: index == selectedIndex,
-                button: true,
-                child: Material(
-                  color: Colors.transparent,
-                  borderRadius: BorderRadius.circular(9),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(9),
-                    onTap: () => onSelected(index),
-                    child: AnimatedContainer(
-                      duration: motion.standard,
-                      curve: Curves.easeOutCubic,
-                      decoration: BoxDecoration(
-                        color: index == selectedIndex
-                            ? colors.surface
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(9),
-                        boxShadow: index == selectedIndex
-                            ? <BoxShadow>[
-                                BoxShadow(
-                                  color: colors.shadow.withValues(alpha: 0.08),
-                                  blurRadius: 3,
-                                  offset: const Offset(0, 1),
-                                ),
-                              ]
-                            : null,
-                      ),
-                      alignment: Alignment.center,
-                      child: DefaultTextStyle.merge(
-                        style: TextStyle(
-                          color: index == selectedIndex
-                              ? colors.onSurface
-                              : colors.onSurfaceVariant,
-                          fontWeight: index == selectedIndex
-                              ? FontWeight.w600
-                              : FontWeight.w500,
-                        ),
-                        child: IconTheme.merge(
-                          data: IconThemeData(
-                            color: index == selectedIndex
-                                ? colors.onSurface
-                                : colors.onSurfaceVariant,
-                            size: 16,
-                          ),
-                          child: labels[index],
-                        ),
+    final count = this.count;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      label,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontSize: 14.5,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                        color: selected
+                            ? colors.onSurface
+                            : colors.onSurfaceVariant,
                       ),
                     ),
-                  ),
+                    if (count != null) ...<Widget>[
+                      const SizedBox(width: 5),
+                      Text(
+                        '$count',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          fontSize: 11,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                    if (alert) ...<Widget>[
+                      const SizedBox(width: 4),
+                      Container(
+                        width: 5,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: colors.error,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-            ),
-        ],
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
+                height: 2,
+                width: selected ? 18 : 0,
+                decoration: BoxDecoration(
+                  color: colors.onSurface,
+                  borderRadius: BorderRadius.circular(1),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-/// A circular tonal action that keeps the shared top bar visually even.
+
+/// Bare top-bar icon: the tooltip carries the meaning, no tonal square.
 class _TopBarIconAction extends StatelessWidget {
   const _TopBarIconAction({
     required this.tooltip,
     required this.icon,
     required this.onPressed,
-    this.emphasized = false,
   });
 
   final String tooltip;
   final IconData icon;
   final VoidCallback? onPressed;
-  final bool emphasized;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    // One geometry for every header action: square tonal keys of the same
-    // size as the search field keep the row visually even.
-    final background = emphasized
-        ? colors.primary.withValues(alpha: 0.14)
-        : colors.surfaceContainerHigh.withValues(alpha: 0.50);
-    final foreground = emphasized ? colors.primary : colors.onSurfaceVariant;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 2),
       child: Tooltip(
         message: tooltip,
-        child: Material(
-          color: background,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(
-              color: emphasized
-                  ? colors.primary.withValues(alpha: 0.28)
-                  : colors.outlineVariant.withValues(alpha: 0.22),
-              width: 0.8,
-            ),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onPressed,
-            borderRadius: BorderRadius.circular(12),
-            child: SizedBox(
-              width: 36,
-              height: 36,
-              child: Center(child: Icon(icon, size: 19, color: foreground)),
+        child: InkResponse(
+          onTap: onPressed,
+          radius: 20,
+          child: SizedBox(
+            width: 36,
+            height: 36,
+            child: Center(
+              child: Icon(
+                icon,
+                size: 20,
+                color: colors.onSurface.withValues(alpha: 0.82),
+              ),
             ),
           ),
         ),
@@ -838,11 +755,7 @@ class _SearchField extends StatelessWidget {
       padding: const EdgeInsetsDirectional.only(start: 12, end: 6),
       decoration: BoxDecoration(
         color: surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.22),
-          width: 0.8,
-        ),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
         children: [

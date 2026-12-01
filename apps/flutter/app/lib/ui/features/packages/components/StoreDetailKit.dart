@@ -18,14 +18,20 @@ class StoreDetailScaffold extends StatelessWidget {
     super.key,
     required this.header,
     required this.children,
+    this.bottomBar,
   });
 
   final Widget header;
   final List<Widget> children;
 
+  /// Pinned under the scroll body, e.g. the install or uninstall decision, so a
+  /// long detail page never buries the only action it has.
+  final Widget? bottomBar;
+
   @override
   Widget build(BuildContext context) {
-    return Material(
+    final bottomBar = this.bottomBar;
+    final scroll = Material(
       type: MaterialType.transparency,
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -46,7 +52,7 @@ class StoreDetailScaffold extends StatelessWidget {
                   constraints.maxWidth,
                   maxWidth: storeDetailMaxWidth,
                   gutter: gutter,
-                  bottom: 48,
+                  bottom: bottomBar == null ? 48 : 24,
                 ),
                 sliver: SliverList.list(children: children),
               ),
@@ -54,6 +60,12 @@ class StoreDetailScaffold extends StatelessWidget {
           );
         },
       ),
+    );
+    if (bottomBar == null) {
+      return scroll;
+    }
+    return Column(
+      children: <Widget>[Expanded(child: scroll), bottomBar],
     );
   }
 }

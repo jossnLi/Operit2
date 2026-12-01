@@ -311,10 +311,10 @@ class StoreGetButton extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final motion = ExtensionMotion.of(context);
     final (background, foreground) = done
-        ? (colorScheme.surfaceContainerHighest, colorScheme.onSurfaceVariant)
+        ? (Colors.transparent, colorScheme.onSurfaceVariant)
         : prominent
         ? (colorScheme.primary, colorScheme.onPrimary)
-        : (colorScheme.secondaryContainer, colorScheme.onSecondaryContainer);
+        : (colorScheme.surfaceContainerHigh.withValues(alpha: 0.6), colorScheme.onSurface);
     final glyphSize = large ? 18.0 : 16.0;
     final Widget content;
     if (busy) {
@@ -324,14 +324,9 @@ class StoreGetButton extends StatelessWidget {
         child: CircularProgressIndicator(strokeWidth: 2, color: foreground),
       );
     } else if (done) {
-      content = Row(
+      content = Text(
         key: ValueKey<String>('done:$doneLabel'),
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(OperitIcons.check_rounded, size: glyphSize, color: foreground),
-          const SizedBox(width: 6),
-          Text(doneLabel),
-        ],
+        doneLabel,
       );
     } else {
       content = Row(
@@ -350,8 +345,8 @@ class StoreGetButton extends StatelessWidget {
     return AnimatedContainer(
       duration: motion.standard,
       curve: ExtensionMotion.enter,
-      height: large ? 38 : 32,
-      constraints: BoxConstraints(minWidth: large ? 104 : 68),
+      height: large ? 38 : 30,
+      constraints: BoxConstraints(minWidth: large ? 104 : 64),
       decoration: ShapeDecoration(
         color: onPressed == null && !busy && !done
             ? background.withValues(alpha: 0.5)
