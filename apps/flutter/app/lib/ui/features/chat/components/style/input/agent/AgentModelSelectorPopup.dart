@@ -287,8 +287,13 @@ class AgentModelSheet extends StatefulWidget {
 }
 
 class _AgentModelSheetState extends State<AgentModelSheet> {
-  Future<_AgentModelSelectorData>? _future;
   final TextEditingController _search = TextEditingController();
+  _AgentModelSelectorData? _data;
+  Object? _error;
+
+  /// The chat model's thinking as last set here, shown over the loaded data.
+  core_proxy.ModelThinkingSettings? _thinking;
+
   double _dragOffset = 0;
 
   GeneratedCoreProxyClients get _clients => widget.viewModel.clients;
@@ -296,13 +301,35 @@ class _AgentModelSheetState extends State<AgentModelSheet> {
   @override
   void initState() {
     super.initState();
-    _future = _loadAgentModelSelectorData(_clients, widget.currentChatId);
+    _load();
   }
 
   @override
   void dispose() {
     _search.dispose();
     super.dispose();
+  }
+
+  /// Loads the providers, bindings and thinking target the sheet renders.
+  Future<void> _load() async {
+    try {
+      final data = await _loadAgentModelSelectorData(
+        _clients,
+        widget.currentChatId,
+      );
+      if (!mounted) return;
+      setState(() {
+        _data = data;
+        _error = null;
+        _thinking = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _data = null;
+        _error = error;
+      });
+    }
   }
 
   Future<void> _select(
@@ -320,9 +347,7 @@ class _AgentModelSheetState extends State<AgentModelSheet> {
     ).loadModelSelection(chatId: widget.currentChatId);
     if (!mounted) return;
     if (!selection.canSelectGlobal) {
-      setState(() {
-        _future = _loadAgentModelSelectorData(_clients, widget.currentChatId);
-      });
+      await _load();
       return;
     }
     await _clients.preferencesFunctionalConfigManager.setModelForFunction(
@@ -337,6 +362,26 @@ class _AgentModelSheetState extends State<AgentModelSheet> {
       providerName: provider.name,
     );
     widget.onDismiss();
+  }
+
+  /// Sets the chat model's thinking level from the sheet's segmented control.
+  Future<void> _setThinking(core_proxy.ThinkingLevel level) async {
+    final data = _data;
+    if (data == null) return;
+    final settings = await _setChatThinkingLevel(
+      context,
+      _clients,
+      data,
+      level,
+      widget.currentChatId,
+    );
+    if (!mounted) return;
+    if (settings == null) {
+      await _load();
+      return;
+    }
+    setState(() => _thinking = settings);
+    widget.onThinkingChanged?.call(settings);
   }
 
   void _openSettings() {
@@ -354,7 +399,7 @@ class _AgentModelSheetState extends State<AgentModelSheet> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final radius = const BorderRadius.vertical(top: Radius.circular(20));
+    final data = _data;
     return GestureDetector(
       onVerticalDragUpdate: (details) {
         final next = _dragOffset + details.delta.dy;
@@ -374,14 +419,9 @@ class _AgentModelSheetState extends State<AgentModelSheet> {
           child: Container(
             decoration: BoxDecoration(
               color: colorScheme.surface,
-              borderRadius: radius,
-              boxShadow: const <BoxShadow>[
-                BoxShadow(
-                  color: Color(0x1A000000),
-                  blurRadius: 28,
-                  offset: Offset(0, -6),
-                ),
-              ],
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(22),
+              ),
             ),
             clipBehavior: Clip.antiAlias,
             child: SafeArea(
@@ -391,44 +431,55 @@ class _AgentModelSheetState extends State<AgentModelSheet> {
                 children: <Widget>[
                   const SizedBox(height: 8),
                   Container(
-                    width: 40,
+                    width: 34,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: colorScheme.onSurface.withValues(alpha: 0.18),
+                      color: colorScheme.onSurface.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(999),
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  _AgentModelSheetHeader(onClose: widget.onDismiss),
                   _AgentModelSearchField(controller: _search),
-                  Flexible(
-                    child: FutureBuilder<_AgentModelSelectorData>(
-                      future: _future,
-                      builder: (context, snapshot) {
-                        final data = snapshot.data;
-                        if (snapshot.hasError) {
-                          return const Padding(
-                            padding: EdgeInsets.fromLTRB(16, 16, 16, 24),
-                            child: Text('模型配置不可用，请检查当前会话的模型绑定。'),
-                          );
-                        }
-                        if (data == null) {
-                          return const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 48),
-                            child: Center(child: CircularProgressIndicator()),
-                          );
-                        }
-                        return ValueListenableBuilder<TextEditingValue>(
-                          valueListenable: _search,
-                          builder: (context, value, _) => _AgentModelSheetBody(
-                            data: data,
-                            query: value.text.trim(),
-                            onSelect: _select,
-                            onManage: _openSettings,
-                          ),
-                        );
-                      },
+                  if (_error != null)
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 8, 16, 28),
+                      child: Text('模型配置不可用，请检查当前会话的模型绑定。'),
+                    )
+                  else if (data == null)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 48),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else ...<Widget>[
+                    if (data.selection.canSelectGlobal &&
+                        data.selection.singleBinding != null) ...<Widget>[
+                      const _AgentModelSheetLabel(text: '当前'),
+                      _AgentCurrentModelRow(
+                        binding: data.selection.singleBinding,
+                        providers: data.providers,
+                      ),
+                      _AgentModelThinkingRow(
+                        settings: _thinking ?? data.thinkingSettings,
+                        onChanged: _setThinking,
+                      ),
+                    ] else
+                      _BoundModelSelection(
+                        selection: data.selection,
+                        providers: data.providers,
+                      ),
+                    const _AgentModelSheetDivider(),
+                    const _AgentModelSheetLabel(text: '全部模型'),
+                    Flexible(
+                      child: ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: _search,
+                        builder: (context, value, _) => _AgentModelSheetBody(
+                          data: data,
+                          query: value.text.trim(),
+                          onSelect: _select,
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                   _AgentModelSheetFooter(onTap: _openSettings),
                 ],
               ),
@@ -440,65 +491,46 @@ class _AgentModelSheetState extends State<AgentModelSheet> {
   }
 }
 
-/// Search field: 14px rounded fill, one hairline, 16px glyph.
-class _AgentModelSearchField extends StatefulWidget {
-  const _AgentModelSearchField({required this.controller});
+/// Sheet header: the title the sheet is here for, and one way out.
+class _AgentModelSheetHeader extends StatelessWidget {
+  const _AgentModelSheetHeader({required this.onClose});
 
-  final TextEditingController controller;
+  final VoidCallback onClose;
 
-  @override
-  State<_AgentModelSearchField> createState() => _AgentModelSearchFieldState();
-}
-
-class _AgentModelSearchFieldState extends State<_AgentModelSearchField> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-      child: Container(
-        height: 40,
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.4),
-          ),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 11),
+      padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+      child: SizedBox(
+        height: 46,
         child: Row(
           children: <Widget>[
-            Icon(
-              OperitIcons.search_rounded,
-              size: 16,
-              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.75),
-            ),
-            const SizedBox(width: 8),
             Expanded(
-              child: TextField(
-                controller: widget.controller,
-                cursorColor: colorScheme.onSurface,
+              child: Text(
+                '选择模型',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 13.5,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.1,
                   color: colorScheme.onSurface,
-                  height: 1.2,
                 ),
-                decoration: operitBorderlessInput(
-                  InputDecoration(
-                    isDense: true,
-                    // The theme fills every field; the surrounding container is
-                    // already the field surface, so a second fill reads as a
-                    // nested box inside the search row.
-                    filled: false,
-                    contentPadding: EdgeInsets.zero,
-                    hintText: '搜索模型',
-                    hintStyle: TextStyle(
-                      fontSize: 13.5,
-                      color: colorScheme.onSurfaceVariant.withValues(
-                        alpha: 0.7,
-                      ),
-                    ),
-                  ),
+              ),
+            ),
+            SizedBox(
+              width: 34,
+              height: 34,
+              child: IconButton(
+                onPressed: onClose,
+                padding: EdgeInsets.zero,
+                splashRadius: 16,
+                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                icon: Icon(
+                  OperitIcons.close_rounded,
+                  size: 18,
+                  color: colorScheme.onSurfaceVariant,
                 ),
               ),
             ),
@@ -509,13 +541,290 @@ class _AgentModelSearchFieldState extends State<_AgentModelSearchField> {
   }
 }
 
+/// Search field: a 34px filled capsule, no outline, clear affordance on entry.
+class _AgentModelSearchField extends StatelessWidget {
+  const _AgentModelSearchField({required this.controller});
+
+  final TextEditingController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Container(
+        height: 34,
+        decoration: BoxDecoration(
+          color: _sheetFill(colorScheme),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: Row(
+          children: <Widget>[
+            Icon(
+              OperitIcons.search_rounded,
+              size: 15,
+              color: _sheetSecondary(colorScheme),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: controller,
+                cursorColor: colorScheme.onSurface,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  color: colorScheme.onSurface,
+                  height: 1.2,
+                ),
+                decoration: operitBorderlessInput(
+                  InputDecoration(
+                    isDense: true,
+                    // The container is already the field surface, so a second
+                    // fill would read as a box inside a box.
+                    filled: false,
+                    contentPadding: EdgeInsets.zero,
+                    hintText: '搜索模型',
+                    hintStyle: TextStyle(
+                      fontSize: 13.5,
+                      color: _sheetSecondary(colorScheme),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: controller,
+              builder: (context, value, _) => value.text.isEmpty
+                  ? const SizedBox.shrink()
+                  : GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => controller.clear(),
+                      child: Icon(
+                        OperitIcons.cancel_outlined,
+                        size: 14,
+                        color: _sheetSecondary(colorScheme),
+                      ),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Small gray section label that separates the pinned block from the list.
+class _AgentModelSheetLabel extends StatelessWidget {
+  const _AgentModelSheetLabel({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.2,
+          color: _sheetSecondary(Theme.of(context).colorScheme),
+        ),
+      ),
+    );
+  }
+}
+
+/// The model in use, above its thinking control.
+class _AgentCurrentModelRow extends StatelessWidget {
+  const _AgentCurrentModelRow({required this.binding, required this.providers});
+
+  final core_proxy.FunctionModelBinding? binding;
+  final List<core_proxy.ProviderProfile> providers;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final binding = this.binding;
+    final modelId = binding?.modelId;
+    if (binding == null || modelId == null) return const SizedBox.shrink();
+    core_proxy.ProviderProfile? provider;
+    for (final item in providers) {
+      if (item.id == binding.providerId) {
+        provider = item;
+        break;
+      }
+    }
+    return SizedBox(
+      height: 44,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          children: <Widget>[
+            _AgentModelMark(
+              providerTypeId: provider?.providerTypeId ?? '',
+              label: modelId,
+              size: 20,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                modelId,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w500,
+                  color: colorScheme.onSurface,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Segmented thinking control: one 24px pill per level the model offers.
+class _AgentModelThinkingRow extends StatelessWidget {
+  const _AgentModelThinkingRow({
+    required this.settings,
+    required this.onChanged,
+  });
+
+  final core_proxy.ModelThinkingSettings? settings;
+  final ValueChanged<core_proxy.ThinkingLevel> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = this.settings;
+    if (settings == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+    final levels = settings.levels;
+    Widget? trailing;
+    if (levels.isEmpty) {
+      if (thinkingAlwaysOn(settings.spec)) {
+        trailing = Text(
+          l10n.thinkingAlwaysOn,
+          style: TextStyle(fontSize: 11.5, color: _sheetSecondary(colorScheme)),
+        );
+      }
+    } else if (levels.length == 1) {
+      trailing = Text(
+        thinkingLevelName(levels.single.level),
+        style: TextStyle(fontSize: 11.5, color: _sheetSecondary(colorScheme)),
+      );
+    } else {
+      trailing = _AgentThinkingSegments(
+        levels: levels,
+        current: settings.current,
+        onChanged: onChanged,
+      );
+    }
+    if (trailing == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
+      child: Row(
+        children: <Widget>[
+          Text(
+            l10n.thinkingLevelLabel,
+            style: TextStyle(
+              fontSize: 11.5,
+              color: _sheetSecondary(colorScheme),
+            ),
+          ),
+          const SizedBox(width: 8),
+          trailing,
+        ],
+      ),
+    );
+  }
+}
+
+class _AgentThinkingSegments extends StatelessWidget {
+  const _AgentThinkingSegments({
+    required this.levels,
+    required this.current,
+    required this.onChanged,
+  });
+
+  final List<core_proxy.ThinkingLevelOption> levels;
+  final core_proxy.ThinkingLevel? current;
+  final ValueChanged<core_proxy.ThinkingLevel> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: _sheetFill(colorScheme),
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          for (final option in levels)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: option.level == current
+                  ? null
+                  : () => onChanged(option.level),
+              child: Container(
+                height: 24,
+                constraints: const BoxConstraints(minWidth: 32),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: option.level == current
+                      ? colorScheme.onSurface
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: Text(
+                  thinkingLevelName(option.level),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1,
+                    fontWeight: option.level == current
+                        ? FontWeight.w600
+                        : FontWeight.w400,
+                    color: option.level == current
+                        ? colorScheme.surface
+                        : _sheetSecondary(colorScheme),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AgentModelSheetDivider extends StatelessWidget {
+  const _AgentModelSheetDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      height: 1,
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+    );
+  }
+}
+
 /// Provider headers over flat model rows, filtered by the search query.
-class _AgentModelSheetBody extends StatelessWidget {
+class _AgentModelSheetBody extends StatefulWidget {
   const _AgentModelSheetBody({
     required this.data,
     required this.query,
     required this.onSelect,
-    required this.onManage,
   });
 
   final _AgentModelSelectorData data;
@@ -527,14 +836,51 @@ class _AgentModelSheetBody extends StatelessWidget {
   )
   onSelect;
 
-  final VoidCallback onManage;
+  @override
+  State<_AgentModelSheetBody> createState() => _AgentModelSheetBodyState();
+}
+
+class _AgentModelSheetBodyState extends State<_AgentModelSheetBody> {
+  final ScrollController _scroll = ScrollController();
+
+  /// Fades the last rows only once the list actually has more to show.
+  bool _overflowing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncOverflow());
+  }
+
+  @override
+  void didUpdateWidget(covariant _AgentModelSheetBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.query != widget.query || oldWidget.data != widget.data) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _syncOverflow());
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _syncOverflow() {
+    if (!mounted || !_scroll.hasClients) return;
+    final overflowing = _scroll.position.maxScrollExtent > 1;
+    if (overflowing != _overflowing) {
+      setState(() => _overflowing = overflowing);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final lower = query.toLowerCase();
-    final groups = <Widget>[];
-    for (final provider in data.providers) {
+    final lower = widget.query.toLowerCase();
+    final binding = widget.data.selection.singleBinding;
+    final children = <Widget>[];
+    for (final provider in widget.data.providers) {
       final models = lower.isEmpty
           ? provider.models
           : provider.models
@@ -545,82 +891,106 @@ class _AgentModelSheetBody extends StatelessWidget {
                 )
                 .toList();
       if (models.isEmpty) continue;
-      groups.add(
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 8, 12, 0),
-          child: Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  provider.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.75),
-                  ),
-                ),
-              ),
-              SizedBox(
-                width: 28,
-                height: 28,
-                child: IconButton(
-                  onPressed: onManage,
-                  padding: EdgeInsets.zero,
-                  splashRadius: 14,
-                  tooltip: '管理这个供应商',
-                  icon: Icon(
-                    OperitIcons.settings_outlined,
-                    size: 16,
-                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.9),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+      children.add(
+        _AgentModelGroupHeader(provider: provider, count: models.length),
       );
       for (final model in models) {
-        groups.add(
+        children.add(
           _AgentModelRow(
             provider: provider,
             model: model,
             selected:
-                provider.id == data.currentBinding.providerId &&
-                model.id == data.currentBinding.modelId,
-            onTap: () => onSelect(provider, model),
+                binding != null &&
+                provider.id == binding.providerId &&
+                model.id == binding.modelId,
+            onTap: () => widget.onSelect(provider, model),
           ),
         );
       }
     }
-    if (groups.isEmpty) {
+    if (children.isEmpty) {
       return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 28, 16, 28),
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
         child: Text(
           '没有匹配的模型',
-          style: TextStyle(
-            fontSize: 13,
-            color: colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
-          ),
+          style: TextStyle(fontSize: 13, color: _sheetSecondary(colorScheme)),
         ),
       );
     }
-    return ListView(
+    final list = ListView(
+      controller: _scroll,
+      shrinkWrap: true,
       padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-      children: <Widget>[
-        if (!data.selection.canSelectGlobal)
-          _BoundModelSelection(
-            selection: data.selection,
-            providers: data.providers,
-          ),
-        ...groups,
-      ],
+      children: children,
+    );
+    if (!_overflowing) return list;
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (bounds) => const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: <Color>[
+          Color(0xFFFFFFFF),
+          Color(0xFFFFFFFF),
+          Color(0x00FFFFFF),
+        ],
+        stops: <double>[0, 0.88, 1],
+      ).createShader(bounds),
+      child: list,
     );
   }
 }
 
-/// One 14px row: disc, model name, and a check on the active model.
+/// One provider header: 14px brand mark, name, and how many models it holds.
+class _AgentModelGroupHeader extends StatelessWidget {
+  const _AgentModelGroupHeader({required this.provider, required this.count});
+
+  final core_proxy.ProviderProfile provider;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: 30,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Row(
+          children: <Widget>[
+            _AgentModelMark(
+              providerTypeId: provider.providerTypeId,
+              label: provider.name,
+              size: 14,
+            ),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Text(
+                provider.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.2,
+                  color: _sheetSecondary(colorScheme),
+                ),
+              ),
+            ),
+            Text(
+              '$count',
+              style: TextStyle(
+                fontSize: 11.5,
+                color: colorScheme.onSurface.withValues(alpha: 0.35),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One 44px model row: a square brand mark, the model id, nothing else.
 class _AgentModelRow extends StatelessWidget {
   const _AgentModelRow({
     required this.provider,
@@ -638,77 +1008,94 @@ class _AgentModelRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Material(
         color: selected
-            ? colorScheme.onSurface.withValues(alpha: 0.055)
+            ? colorScheme.onSurface.withValues(alpha: 0.045)
             : Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           splashFactory: NoSplash.splashFactory,
-          highlightColor: colorScheme.onSurface.withValues(alpha: 0.05),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
-            child: Row(
-              children: <Widget>[
-                Container(
-                  width: 22,
-                  height: 22,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: colorScheme.surfaceContainerHighest.withValues(
-                      alpha: 0.6,
+          highlightColor: colorScheme.onSurface.withValues(alpha: 0.04),
+          child: SizedBox(
+            height: 44,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                children: <Widget>[
+                  _AgentModelMark(
+                    providerTypeId: provider.providerTypeId,
+                    label: model.id,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      model.id,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        color: colorScheme.onSurface,
+                      ),
                     ),
                   ),
-                  alignment: Alignment.center,
-                  child: providerLogoAssets.containsKey(provider.providerTypeId)
-                      ? ProviderLogo(
-                          providerTypeId: provider.providerTypeId,
-                          fallbackName: model.id,
-                          size: 22,
-                          contentScale: 0.62,
-                          showBackdrop: false,
-                        )
-                      : Text(
-                          _modelMonogram(model.id),
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontSize: _modelMonogram(model.id).length > 1
-                                ? 8.6
-                                : 10,
-                            fontWeight: FontWeight.w600,
-                            height: 1,
-                            letterSpacing: 0.2,
-                            color: colorScheme.onSurface,
-                          ),
-                        ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    model.id,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                      color: colorScheme.onSurface,
-                    ),
-                  ),
-                ),
-                if (selected)
-                  Icon(
-                    // A boxed check reads as "this one is picked" far faster
-                    // than a bare stroke glyph at 16px.
-                    OperitIcons.check_box_rounded,
-                    size: 17,
-                    color: colorScheme.onSurface,
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Official brand mark when one exists, otherwise the model monogram.
+class _AgentModelMark extends StatelessWidget {
+  const _AgentModelMark({
+    required this.providerTypeId,
+    required this.label,
+    required this.size,
+  });
+
+  final String providerTypeId;
+  final String label;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    if (providerLogoAssets.containsKey(providerTypeId)) {
+      return ProviderLogo(
+        providerTypeId: providerTypeId,
+        fallbackName: label,
+        size: size,
+        cornerRadius: size * 0.3,
+        showBackdrop: false,
+        preserveBrandColor: true,
+      );
+    }
+    final monogram = _modelMonogram(label);
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: _sheetFill(colorScheme),
+        borderRadius: BorderRadius.circular(size * 0.3),
+      ),
+      child: Text(
+        monogram,
+        maxLines: 1,
+        style: TextStyle(
+          fontSize: monogram.length > 1 ? size * 0.42 : size * 0.48,
+          fontWeight: FontWeight.w600,
+          height: 1,
+          letterSpacing: 0.2,
+          color: _sheetSecondary(colorScheme),
         ),
       ),
     );
@@ -732,21 +1119,36 @@ class _AgentModelSheetFooter extends StatelessWidget {
           ),
         ),
       ),
-      child: TextButton(
-        onPressed: onTap,
-        style: TextButton.styleFrom(
-          minimumSize: const Size.fromHeight(52),
-          foregroundColor: colorScheme.onSurfaceVariant,
-          shape: const RoundedRectangleBorder(),
-        ),
-        child: const Text(
-          '管理模型配置',
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 52,
+            child: Center(
+              child: Text(
+                '管理模型配置',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 }
+
+/// Shared fill used by the search field and the segmented control.
+Color _sheetFill(ColorScheme colorScheme) =>
+    colorScheme.onSurface.withValues(alpha: 0.06);
+
+/// Secondary ink for labels, counts and unselected segment text.
+Color _sheetSecondary(ColorScheme colorScheme) =>
+    colorScheme.onSurfaceVariant.withValues(alpha: 0.85);
 
 class AgentModelMenuSection extends StatefulWidget {
   const AgentModelMenuSection({
@@ -1401,6 +1803,7 @@ class _AgentThinkingSliderRowState extends State<AgentThinkingSliderRow>
 }
 
 /// Displays all actual sender models and explains where fixed selections are edited.
+/// Read-only notice for a conversation whose models are pinned by a role card.
 class _BoundModelSelection extends StatelessWidget {
   /// Creates a read-only model projection for a bound conversation.
   const _BoundModelSelection({
@@ -1411,38 +1814,97 @@ class _BoundModelSelection extends StatelessWidget {
   final ChatModelSelection selection;
   final List<core_proxy.ProviderProfile> providers;
 
-  /// Shows provider-scoped bindings without offering an ineffective global switch.
+  /// Shows provider-scoped bindings without offering an ineffective global
+  /// switch.
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(12),
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 2, 16, 12),
+      padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text('当前会话模型', style: TextStyle(fontWeight: FontWeight.w600)),
-          for (final participant in selection.participants) ...[
-            const SizedBox(height: 8),
-            Text(
-              '${participant.name} · ${participant.followsGlobal ? '跟随全局' : '固定模型'}',
+        children: <Widget>[
+          Text(
+            '当前会话包含固定模型',
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: colorScheme.onSurface,
             ),
-            Text(participant.binding.modelId),
+          ),
+          for (final participant in selection.participants) ...<Widget>[
+            const SizedBox(height: 8),
+            Row(
+              children: <Widget>[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _sheetFill(colorScheme),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: Text(
+                    participant.name,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: _sheetSecondary(colorScheme),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    participant.binding.modelId,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 3),
             Text(
-              providers
-                      .where(
-                        (provider) =>
-                            provider.id == participant.binding.providerId,
-                      )
-                      .singleOrNull
-                      ?.name ??
-                  participant.binding.providerId,
+              '${_participantProviderName(participant)} · '
+              '${participant.followsGlobal ? '跟随全局' : '固定模型'}',
+              style: TextStyle(
+                fontSize: 11.5,
+                color: _sheetSecondary(colorScheme),
+              ),
             ),
           ],
           const SizedBox(height: 8),
-          const Text('当前会话包含固定模型。请在角色卡设置中修改绑定，或改为“跟随全局模型”。'),
+          Text(
+            '请在角色卡设置里修改绑定，或改为「跟随全局模型」。',
+            style: TextStyle(
+              fontSize: 11.5,
+              height: 1.5,
+              color: _sheetSecondary(colorScheme),
+            ),
+          ),
         ],
       ),
     );
+  }
+
+  /// Names the participant's provider, falling back to its id.
+  String _participantProviderName(ChatParticipantModel participant) {
+    for (final provider in providers) {
+      if (provider.id == participant.binding.providerId) return provider.name;
+    }
+    return participant.binding.providerId;
   }
 }
 
