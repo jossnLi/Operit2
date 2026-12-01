@@ -143,9 +143,7 @@ class _ThemeCreationDialogState extends State<ThemeCreationDialog> {
               label: l10n.settingsAppearanceThemeConfigName,
               child: TextFormField(
                 autofocus: false,
-                decoration: operitSettingsFieldDecoration(
-                  hint: l10n.settingsAppearanceThemeConfigName,
-                ),
+                decoration: operitSettingsFieldDecoration(),
                 onSaved: (value) => _name = value!.trim(),
                 validator: (value) => value == null || value.trim().isEmpty
                     ? l10n.settingsAppearanceThemeConfigNameRequired
@@ -235,15 +233,11 @@ class _ThemeCreationDialogState extends State<ThemeCreationDialog> {
     required Key key,
     required ScrollController controller,
     required Widget child,
-  }) => Scrollbar(
+  }) => SingleChildScrollView(
+    key: key,
     controller: controller,
-    thumbVisibility: true,
-    child: SingleChildScrollView(
-      key: key,
-      controller: controller,
-      primary: false,
-      child: child,
-    ),
+    primary: false,
+    child: child,
   );
 
   Widget _sources(BuildContext context) {

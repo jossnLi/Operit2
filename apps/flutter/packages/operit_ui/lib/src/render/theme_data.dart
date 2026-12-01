@@ -308,8 +308,10 @@ InputDecorationTheme _inputDecorationTheme(
   );
 
   return InputDecorationTheme(
-    filled: true,
-    fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.34),
+    // Fields are framed by their own outline only. A tonal fill inside that
+    // outline turned every shell into two nested rectangles and made the field
+    // read as a different surface from the page around it.
+    filled: false,
     isDense: true,
     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
     border: baseBorder,

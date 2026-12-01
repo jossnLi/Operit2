@@ -21,6 +21,12 @@ InputDecoration operitBorderlessInput(InputDecoration decoration) {
     focusedBorder: InputBorder.none,
     errorBorder: InputBorder.none,
     focusedErrorBorder: InputBorder.none,
+    // The app theme fills every field with `surfaceContainerHighest` at 34%.
+    // Inside a shell that already paints its own frame that fill turns into a
+    // second, slightly lighter box a few pixels inside the real one, so the
+    // value reads as a separate rectangle. The shell owns the surface here.
+    filled: false,
+    fillColor: Colors.transparent,
   );
 }
 
