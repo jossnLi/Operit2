@@ -28,7 +28,6 @@ import '../../chat/components/style/bubble/AiTypingIndicator.dart';
 import '../../chat/components/style/bubble/BubbleSurface.dart';
 import '../../../common/components/OperitDialog.dart';
 import '../../../common/layout/ApplicationZoom.dart';
-import '../../../theme/OperitGlassSurface.dart';
 import '../../../theme/OperitTheme.dart';
 import '../../../theme/OperitThemeAssets.dart';
 import '../../../theme/ThemeVideoAssetLoader.dart';
@@ -73,58 +72,16 @@ class AppearanceSettingsPanel extends StatelessWidget {
                 onPressed: () => Navigator.of(context).pop(),
               ),
               title: Text(
-                name,
+                AppLocalizations.of(context)!.settingsAppearanceEditorTitle,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                   letterSpacing: -0.3,
                 ),
               ),
-              centerTitle: false,
-              actions: <Widget>[
-                IconButton(
-                  tooltip: '实时预览',
-                  icon: const Icon(OperitIcons.preview_outlined, size: 20),
-                  onPressed: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (context) => const _StandaloneAppearancePreviewScreen(),
-                    ),
-                  ),
-                ),
-              ],
+              centerTitle: true,
             ),
             body: const ThemeGlassSurfaceGroup(child: _AppearanceThemeEditor()),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _StandaloneAppearancePreviewScreen extends StatelessWidget {
-  const _StandaloneAppearancePreviewScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(OperitIcons.chevron_left_rounded, size: 22),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Text(
-          l10n.settingsAppearanceLivePreviewTitle,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.3,
-          ),
-        ),
-        centerTitle: false,
-      ),
-      body: const SafeArea(
-        child: Padding(
-          padding: EdgeInsets.all(16),
-          child: ChatAppearancePreview(showInputPreview: true),
         ),
       ),
     );
@@ -138,54 +95,106 @@ class _AppearanceThemeEditor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
     return DefaultTabController(
       length: _appearanceSettingsTabs.length,
-      child: Column(
-        children: <Widget>[
-          const _AppearanceHeaderBar(),
-          Expanded(
-            child: TabBarView(
-              children: <Widget>[
-                for (final tab in _appearanceSettingsTabs)
-                  _RetainedAppearanceTab(
-                    key: ValueKey(tab),
-                    builder: (context) {
-                      final controller = OperitTheme.of(context);
-                      final snapshot = controller.themePreferenceSnapshot;
-                      return switch (tab) {
-                        _AppearanceSettingsTab.theme => _buildThemeTab(
-                          context,
-                          l10n,
-                          controller,
-                          snapshot,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // The live chat preview owns the top of the screen; the settings
+          // themselves rise from the bottom as one quiet sheet.
+          final sheetHeight = (constraints.maxHeight * 0.54).clamp(
+            360.0,
+            constraints.maxHeight - 120,
+          );
+          return Stack(
+            children: <Widget>[
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                bottom: sheetHeight - 22,
+                child: const _AppearancePreviewStage(),
+              ),
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: Container(
+                  height: sheetHeight,
+                  decoration: BoxDecoration(
+                    color: colorScheme.surface,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(26),
+                    ),
+                    border: Border(
+                      top: BorderSide(
+                        color: colorScheme.outlineVariant.withValues(
+                          alpha: 0.32,
                         ),
-                        _AppearanceSettingsTab.background =>
-                          _buildBackgroundTab(
-                            context,
-                            l10n,
-                            controller,
-                            snapshot,
-                          ),
-                        _AppearanceSettingsTab.bubbles => _buildBubblesTab(
-                          context,
-                          l10n,
-                          controller,
-                          snapshot,
-                        ),
-                        _AppearanceSettingsTab.interaction =>
-                          _buildInteractionTab(
-                            context,
-                            l10n,
-                            controller,
-                            snapshot,
-                          ),
-                      };
-                    },
+                      ),
+                    ),
+                    boxShadow: <BoxShadow>[
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.42),
+                        blurRadius: 44,
+                        offset: const Offset(0, -18),
+                      ),
+                    ],
                   ),
-              ],
-            ),
-          ),
-        ],
+                  child: Column(
+                    children: <Widget>[
+                      const _AppearanceSheetGrabber(),
+                      const _AppearanceHeaderBar(),
+                      Expanded(
+                        child: TabBarView(
+                          children: <Widget>[
+                            for (final tab in _appearanceSettingsTabs)
+                              _RetainedAppearanceTab(
+                                key: ValueKey(tab),
+                                builder: (context) {
+                                  final controller = OperitTheme.of(context);
+                                  final snapshot =
+                                      controller.themePreferenceSnapshot;
+                                  return switch (tab) {
+                                    _AppearanceSettingsTab.theme =>
+                                      _buildThemeTab(
+                                        context,
+                                        l10n,
+                                        controller,
+                                        snapshot,
+                                      ),
+                                    _AppearanceSettingsTab.background =>
+                                      _buildBackgroundTab(
+                                        context,
+                                        l10n,
+                                        controller,
+                                        snapshot,
+                                      ),
+                                    _AppearanceSettingsTab.bubbles =>
+                                      _buildBubblesTab(
+                                        context,
+                                        l10n,
+                                        controller,
+                                        snapshot,
+                                      ),
+                                    _AppearanceSettingsTab.interaction =>
+                                      _buildInteractionTab(
+                                        context,
+                                        l10n,
+                                        controller,
+                                        snapshot,
+                                      ),
+                                  };
+                                },
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -198,200 +207,214 @@ class _AppearanceThemeEditor extends StatelessWidget {
   ) {
     final applicationZoom = ApplicationZoomScope.of(context);
     final colorScheme = Theme.of(context).colorScheme;
+    final zoomIndex = ApplicationZoom.levels.indexOf(applicationZoom.zoom);
     final hasCustomFont =
         snapshot.fontType == UserPreferencesManager.FONT_TYPE_FILE &&
         snapshot.customFontPath != null &&
         snapshot.customFontPath!.isNotEmpty;
-    return _ResponsivePreviewSplitTabView(
-      storageId: 'theme',
-      previewCard: _ChatAppearanceLivePreviewCard(
-        snapshot: snapshot,
-        showInputPreview: true,
-      ),
+    final fontScalePercent = (snapshot.fontScale * 100).round();
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 6, 18, 30),
       children: <Widget>[
-        _SectionCard(
-          title: l10n.settingsAppearanceThemeSection,
-          icon: OperitIcons.palette_outlined,
-          children: <Widget>[
-            _AppearanceFieldBlock(
-              label: l10n.settingsAppearanceThemeMode,
-              child: _ThemeModeSelector(
-                value: themeController.themeMode,
-                onChanged: (themeMode) {
-                  unawaited(themeController.setThemeMode(themeMode));
-                },
+        _QuietRow(
+          title: l10n.settingsAppearanceThemeMode,
+          trailing: _QuietSegments<ThemeMode>(
+            value: themeController.themeMode,
+            segments: <_QuietSegment<ThemeMode>>[
+              _QuietSegment<ThemeMode>(
+                value: ThemeMode.system,
+                label: l10n.settingsAppearanceThemeSystem,
               ),
-            ),
-            const _SectionDivider(),
-            _AppearanceFieldBlock(
-              label: l10n.settingsAppearanceMessageSurface,
-              child: _MessageSurfaceSelector(
-                value: _surfaceFromSnapshot(snapshot),
-                onChanged: (value) {
-                  unawaited(_applyMessageSurface(themeController, value));
-                },
+              _QuietSegment<ThemeMode>(
+                value: ThemeMode.light,
+                label: l10n.settingsAppearanceThemeLight,
               ),
-            ),
-          ],
+              _QuietSegment<ThemeMode>(
+                value: ThemeMode.dark,
+                label: l10n.settingsAppearanceThemeDark,
+              ),
+            ],
+            onChanged: (themeMode) {
+              unawaited(themeController.setThemeMode(themeMode));
+            },
+          ),
         ),
-        _SectionCard(
-          title: l10n.settingsAppearanceColorSection,
-          icon: OperitIcons.color_lens_outlined,
-          children: <Widget>[
-            _BodyText(l10n.settingsAppearanceColorDescription),
-            const SizedBox(height: 4),
-            _ThemeColorPresetSelector(
-              selectedId: _selectedColorPresetId(snapshot),
-              snapshot: snapshot,
-              onChanged: (preset) {
-                unawaited(
-                  themeController.saveThemeSettings(
-                    useCustomColors: preset.useCustomColors,
-                    customPrimaryColor: preset.primaryColor,
-                    customSecondaryColor: preset.secondaryColor,
-                  ),
-                );
-              },
-              onCustomTap: () {
-                unawaited(
-                  _showThemeColorDialog(context, themeController, snapshot),
-                );
-              },
-            ),
-          ],
-        ),
-        _SectionCard(
-          title: l10n.settingsAppearanceTextSection,
-          icon: OperitIcons.text_fields_outlined,
-          children: <Widget>[
-            _AppearanceFieldBlock(
-              label: l10n.settingsAppearanceFontFamily,
-              child: _FontFamilySelector(
-                value: _fontFamilyPresetFromSnapshot(snapshot),
-                hasSelection:
-                    snapshot.fontType ==
-                    UserPreferencesManager.FONT_TYPE_SYSTEM,
-                onChanged: (value) {
-                  unawaited(
-                    themeController.saveThemeSettings(
-                      fontType: UserPreferencesManager.FONT_TYPE_SYSTEM,
-                      systemFontName: _systemFontNameFromPreset(value),
-                      useCustomFont: false,
-                      customFontPath: '',
-                    ),
-                  );
-                },
+        _QuietRow(
+          title: l10n.settingsAppearanceMessageSurface,
+          trailing: _QuietSegments<_MessageSurface>(
+            value: _surfaceFromSnapshot(snapshot),
+            segments: <_QuietSegment<_MessageSurface>>[
+              _QuietSegment<_MessageSurface>(
+                value: _MessageSurface.normal,
+                label: l10n.settingsAppearanceMessageSurfaceNormal,
               ),
-            ),
-            const _SectionDivider(),
-            SettingsAssetTile(
-              icon: OperitIcons.phone_iphone_rounded,
-              title: l10n.settingsAppearanceDeviceFonts,
-              subtitle:
-                  snapshot.fontType == UserPreferencesManager.FONT_TYPE_DEVICE
-                  ? (snapshot.systemFontName ??
-                        l10n.settingsAppearanceChooseDeviceFont)
-                  : l10n.settingsAppearanceChooseDeviceFont,
-              actions: [
-                FilledButton.tonalIcon(
-                  style: SettingsControlStyles.sectionTextButton(),
-                  icon: const Icon(OperitIcons.text_fields_outlined, size: 16),
-                  label: Text(l10n.settingsAppearanceChooseDeviceFont),
-                  onPressed: () => _pickDeviceFont(
-                    context,
-                    themeController,
-                    snapshot.systemFontName,
-                  ),
+              _QuietSegment<_MessageSurface>(
+                value: _MessageSurface.transparent,
+                label: l10n.settingsAppearanceMessageSurfaceTransparent,
+              ),
+            ],
+            onChanged: (value) {
+              unawaited(_applyMessageSurface(themeController, value));
+            },
+          ),
+        ),
+        _QuietSectionHeading(label: l10n.settingsAppearanceColorSection),
+        Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 14),
+          child: _ThemeColorPresetSelector(
+            selectedId: _selectedColorPresetId(snapshot),
+            snapshot: snapshot,
+            onChanged: (preset) {
+              unawaited(
+                themeController.saveThemeSettings(
+                  useCustomColors: preset.useCustomColors,
+                  customPrimaryColor: preset.primaryColor,
+                  customSecondaryColor: preset.secondaryColor,
                 ),
-              ],
-            ),
-            const _SectionDivider(),
-            SettingsAssetTile(
-              icon: OperitIcons.font_download_outlined,
-              title: l10n.settingsAppearanceCustomFont,
-              subtitle: _customFontLabel(
-                l10n,
-                hasCustomFont ? snapshot.customFontPath : null,
+              );
+            },
+            onCustomTap: () {
+              unawaited(
+                _showThemeColorDialog(context, themeController, snapshot),
+              );
+            },
+          ),
+        ),
+        _QuietSectionHeading(label: l10n.settingsAppearanceTextSection),
+        _QuietRow(
+          title: l10n.settingsAppearanceFontFamily,
+          trailing: _QuietSegments<_FontFamilyPreset>(
+            value: _fontFamilyPresetFromSnapshot(snapshot),
+            hasSelection:
+                snapshot.fontType == UserPreferencesManager.FONT_TYPE_SYSTEM,
+            segments: <_QuietSegment<_FontFamilyPreset>>[
+              _QuietSegment<_FontFamilyPreset>(
+                value: _FontFamilyPreset.defaultFont,
+                label: l10n.settingsAppearanceFontDefault,
               ),
-              actions: <Widget>[
-                FilledButton.tonalIcon(
-                  style: SettingsControlStyles.sectionTextButton(),
+              _QuietSegment<_FontFamilyPreset>(
+                value: _FontFamilyPreset.serif,
+                label: l10n.settingsAppearanceFontSerif,
+              ),
+              _QuietSegment<_FontFamilyPreset>(
+                value: _FontFamilyPreset.monospace,
+                label: l10n.settingsAppearanceFontMonospace,
+              ),
+            ],
+            onChanged: (value) {
+              unawaited(
+                themeController.saveThemeSettings(
+                  fontType: UserPreferencesManager.FONT_TYPE_SYSTEM,
+                  systemFontName: _systemFontNameFromPreset(value),
+                  useCustomFont: false,
+                  customFontPath: '',
+                ),
+              );
+            },
+          ),
+        ),
+        _QuietRow(
+          title: l10n.settingsAppearanceDeviceFonts,
+          value:
+              snapshot.fontType == UserPreferencesManager.FONT_TYPE_DEVICE
+              ? (snapshot.systemFontName ??
+                    l10n.settingsAppearanceChooseDeviceFont)
+              : null,
+          onTap: () => _pickDeviceFont(
+            context,
+            themeController,
+            snapshot.systemFontName,
+          ),
+        ),
+        _QuietRow(
+          title: l10n.settingsAppearanceCustomFont,
+          value: _customFontLabel(
+            l10n,
+            hasCustomFont ? snapshot.customFontPath : null,
+          ),
+          onTap: () {
+            unawaited(_pickCustomFont(context, themeController));
+          },
+          trailingAction: hasCustomFont
+              ? IconButton(
+                  tooltip: l10n.settingsAppearanceClearCustomFont,
+                  icon: const Icon(OperitIcons.close_rounded, size: 16),
+                  color: colorScheme.onSurfaceVariant,
+                  visualDensity: VisualDensity.compact,
                   onPressed: () {
-                    unawaited(_pickCustomFont(context, themeController));
+                    unawaited(
+                      themeController.saveThemeSettings(
+                        useCustomFont: false,
+                        fontType: UserPreferencesManager.FONT_TYPE_SYSTEM,
+                        systemFontName:
+                            UserPreferencesManager.SYSTEM_FONT_DEFAULT,
+                        customFontPath: '',
+                      ),
+                    );
                   },
-                  icon: const Icon(OperitIcons.folder_open_outlined, size: 16),
-                  label: Text(l10n.settingsAppearanceChooseCustomFont),
-                ),
-                if (hasCustomFont)
-                  SettingsEntityIconButton(
-                    tooltip: l10n.settingsAppearanceClearCustomFont,
-                    icon: OperitIcons.close_rounded,
-                    onPressed: () {
-                      unawaited(
-                        themeController.saveThemeSettings(
-                          useCustomFont: false,
-                          fontType: UserPreferencesManager.FONT_TYPE_SYSTEM,
-                          systemFontName:
-                              UserPreferencesManager.SYSTEM_FONT_DEFAULT,
-                          customFontPath: '',
-                        ),
-                      );
-                    },
+                )
+              : null,
+        ),
+        _QuietRow(
+          title: l10n.settingsAppearanceInterfaceScale,
+          trailing: _QuietStepper(
+            valueText: '${(applicationZoom.zoom * 100).round()}%',
+            onDecrease: zoomIndex <= 0
+                ? null
+                : () => applicationZoom.onZoomChanged(
+                    ApplicationZoom.levels[zoomIndex - 1],
                   ),
-              ],
-            ),
-            const _SectionDivider(),
-            SettingsSliderRow(
-              icon: OperitIcons.zoom_in_outlined,
-              label: l10n.settingsAppearanceInterfaceScale,
-              value: ApplicationZoom.levels
-                  .indexOf(applicationZoom.zoom)
-                  .toDouble(),
-              min: 0,
-              max: (ApplicationZoom.levels.length - 1).toDouble(),
-              divisions: ApplicationZoom.levels.length - 1,
-              valueText: '${(applicationZoom.zoom * 100).round()}%',
-              onChanged: (value) {
-                applicationZoom.onZoomChanged(
-                  ApplicationZoom.levels[value.round()],
-                );
-              },
-            ),
-            const _SectionDivider(),
-            SettingsSliderRow(
-              icon: OperitIcons.format_size_outlined,
-              label: l10n.settingsAppearanceFontScale,
-              value: snapshot.fontScale.clamp(0.85, 1.3),
-              min: 0.85,
-              max: 1.3,
-              divisions: 45,
-              valueText: '${(snapshot.fontScale * 100).round()}%',
-              onChanged: (value) {
-                themeController.previewThemeSettings(fontScale: value);
-              },
-              onChangeEnd: (value) {
-                unawaited(themeController.saveThemeSettings(fontScale: value));
-              },
-            ),
-          ],
+            onIncrease: zoomIndex < 0 || zoomIndex >= ApplicationZoom.levels.length - 1
+                ? null
+                : () => applicationZoom.onZoomChanged(
+                    ApplicationZoom.levels[zoomIndex + 1],
+                  ),
+          ),
+        ),
+        _QuietRow(
+          title: l10n.settingsAppearanceFontScale,
+          showDivider: false,
+          trailing: _QuietStepper(
+            valueText: '$fontScalePercent%',
+            onDecrease: snapshot.fontScale <= 0.851
+                ? null
+                : () => unawaited(
+                    themeController.saveThemeSettings(
+                      fontScale: (snapshot.fontScale - 0.05).clamp(0.85, 1.3),
+                    ),
+                  ),
+            onIncrease: snapshot.fontScale >= 1.299
+                ? null
+                : () => unawaited(
+                    themeController.saveThemeSettings(
+                      fontScale: (snapshot.fontScale + 0.05).clamp(0.85, 1.3),
+                    ),
+                  ),
+          ),
         ),
         Padding(
-          padding: const EdgeInsets.only(top: 2, bottom: 8),
+          padding: const EdgeInsets.only(top: 22, bottom: 4),
           child: Center(
-            child: OutlinedButton.icon(
-              style: SettingsControlStyles.sectionTextButton().copyWith(
-                foregroundColor: WidgetStatePropertyAll<Color>(
-                  colorScheme.error,
+            child: TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: colorScheme.error.withValues(alpha: 0.85),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
                 ),
-                side: WidgetStatePropertyAll<BorderSide>(
-                  BorderSide(color: colorScheme.error.withValues(alpha: 0.35)),
-                ),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               onPressed: () {
                 unawaited(themeController.resetThemeSettings());
               },
-              icon: const Icon(OperitIcons.restart_alt_rounded, size: 16),
-              label: Text(l10n.settingsAppearanceResetTheme),
+              child: Text(
+                l10n.settingsAppearanceResetTheme,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontSize: 12.5,
+                  color: colorScheme.error.withValues(alpha: 0.85),
+                ),
+              ),
             ),
           ),
         ),
@@ -410,6 +433,25 @@ class _AppearanceThemeEditor extends StatelessWidget {
         snapshot.backgroundImageUri!.isNotEmpty;
     final isVideo =
         snapshot.backgroundMediaType == UserPreferencesManager.MEDIA_TYPE_VIDEO;
+    final mediaLabel = _backgroundImageLabel(
+      l10n,
+      snapshot.backgroundImageUri,
+    );
+
+    void setOpacity(double value) {
+      final clamped = value.clamp(0.1, 0.8);
+      themeController.previewThemeSettings(backgroundImageOpacity: clamped);
+      unawaited(
+        themeController.saveThemeSettings(backgroundImageOpacity: clamped),
+      );
+    }
+
+    void setBlurRadius(double value) {
+      final clamped = value.clamp(0.0, 40.0);
+      themeController.previewThemeSettings(backgroundBlurRadius: clamped);
+      unawaited(themeController.saveThemeSettings(backgroundBlurRadius: clamped));
+    }
+
     return _ResponsivePreviewSplitTabView(
       storageId: 'background',
       previewCard: _ChatAppearanceLivePreviewCard(
@@ -419,155 +461,127 @@ class _AppearanceThemeEditor extends StatelessWidget {
       children: <Widget>[
         _SectionCard(
           title: l10n.settingsAppearanceBackgroundSection,
-          icon: OperitIcons.wallpaper_outlined,
           children: <Widget>[
-            _BodyText(l10n.settingsAppearanceBackgroundDescription),
-            const SizedBox(height: 2),
-            SettingsSwitchRow(
-              icon: OperitIcons.visibility_outlined,
+            _QuietRow(
               title: l10n.settingsAppearanceBackgroundEnabled,
-              value: snapshot.useBackgroundImage,
-              onChanged: (value) {
-                unawaited(
-                  themeController.saveThemeSettings(useBackgroundImage: value),
-                );
+              trailing: _QuietToggle(
+                value: snapshot.useBackgroundImage,
+                onChanged: (value) {
+                  unawaited(
+                    themeController.saveThemeSettings(useBackgroundImage: value),
+                  );
+                },
+              ),
+              showDivider: false,
+            ),
+          ],
+        ),
+        _SectionCard(
+          title: l10n.settingsAppearanceBackgroundImage,
+          children: <Widget>[
+            _QuietRow(
+              title: l10n.settingsAppearanceBackgroundChooseImage,
+              value: isVideo ? null : mediaLabel,
+              onTap: () {
+                unawaited(_pickBackgroundImage(context, themeController));
               },
             ),
-            const _SectionDivider(),
-            SettingsAssetTile(
-              icon: isVideo
-                  ? OperitIcons.movie_creation_outlined
-                  : OperitIcons.image_outlined,
-              title: l10n.settingsAppearanceBackgroundImage,
-              subtitle: _backgroundImageLabel(
-                l10n,
-                snapshot.backgroundImageUri,
-              ),
-              actions: <Widget>[
-                FilledButton.tonalIcon(
-                  style: SettingsControlStyles.sectionTextButton(),
-                  onPressed: () {
-                    unawaited(_pickBackgroundImage(context, themeController));
-                  },
-                  icon: const Icon(OperitIcons.image_outlined, size: 16),
-                  label: Text(l10n.settingsAppearanceBackgroundChooseImage),
-                ),
-                FilledButton.tonalIcon(
-                  style: SettingsControlStyles.sectionTextButton(),
-                  onPressed: () {
-                    unawaited(_pickBackgroundVideo(context, themeController));
-                  },
-                  icon: const Icon(OperitIcons.movie_creation_outlined, size: 16),
-                  label: Text(l10n.settingsAppearanceBackgroundChooseVideo),
-                ),
-                if (hasBackgroundMedia && snapshot.useBackgroundImage)
-                  SettingsEntityIconButton(
-                    tooltip: l10n.settingsAppearanceBackgroundDisable,
-                    icon: OperitIcons.hide_image_outlined,
-                    onPressed: () {
-                      unawaited(
-                        themeController.saveThemeSettings(
-                          useBackgroundImage: false,
-                        ),
-                      );
-                    },
-                  ),
-              ],
+            _QuietRow(
+              title: l10n.settingsAppearanceBackgroundChooseVideo,
+              value: isVideo ? mediaLabel : null,
+              onTap: () {
+                unawaited(_pickBackgroundVideo(context, themeController));
+              },
+              showDivider: hasBackgroundMedia && snapshot.useBackgroundImage,
             ),
+            if (hasBackgroundMedia && snapshot.useBackgroundImage)
+              _QuietRow(
+                title: l10n.settingsAppearanceBackgroundDisable,
+                onTap: () {
+                  unawaited(
+                    themeController.saveThemeSettings(useBackgroundImage: false),
+                  );
+                },
+                showDivider: false,
+              ),
           ],
         ),
         if (isVideo)
           _SectionCard(
             title: l10n.settingsAppearanceBackgroundVideoSection,
-            icon: OperitIcons.smart_display_outlined,
             children: <Widget>[
-              SettingsSwitchRow(
-                icon: OperitIcons.volume_off_outlined,
+              _QuietRow(
                 title: l10n.settingsAppearanceBackgroundVideoMuted,
-                value: snapshot.videoBackgroundMuted,
-                onChanged: (value) {
-                  unawaited(
-                    themeController.saveThemeSettings(
-                      videoBackgroundMuted: value,
-                    ),
-                  );
-                },
+                trailing: _QuietToggle(
+                  value: snapshot.videoBackgroundMuted,
+                  onChanged: (value) {
+                    unawaited(
+                      themeController.saveThemeSettings(
+                        videoBackgroundMuted: value,
+                      ),
+                    );
+                  },
+                ),
               ),
-              const _SectionDivider(),
-              SettingsSwitchRow(
-                icon: OperitIcons.repeat_outlined,
+              _QuietRow(
                 title: l10n.settingsAppearanceBackgroundVideoLoop,
-                value: snapshot.videoBackgroundLoop,
-                onChanged: (value) {
-                  unawaited(
-                    themeController.saveThemeSettings(
-                      videoBackgroundLoop: value,
-                    ),
-                  );
-                },
+                trailing: _QuietToggle(
+                  value: snapshot.videoBackgroundLoop,
+                  onChanged: (value) {
+                    unawaited(
+                      themeController.saveThemeSettings(
+                        videoBackgroundLoop: value,
+                      ),
+                    );
+                  },
+                ),
+                showDivider: false,
               ),
             ],
           ),
         _SectionCard(
           title: l10n.settingsAppearanceBackgroundEffectsSection,
-          icon: OperitIcons.auto_fix_high_outlined,
           children: <Widget>[
-            SettingsSliderRow(
-              icon: OperitIcons.opacity_outlined,
-              label: l10n.settingsAppearanceBackgroundOpacity,
-              value: snapshot.backgroundImageOpacity.clamp(0.1, 0.8),
-              min: 0.1,
-              max: 0.8,
-              divisions: 70,
-              valueText: '${(snapshot.backgroundImageOpacity * 100).round()}%',
-              onChanged: (value) {
-                themeController.previewThemeSettings(
-                  backgroundImageOpacity: value,
-                );
-              },
-              onChangeEnd: (value) {
-                unawaited(
-                  themeController.saveThemeSettings(
-                    backgroundImageOpacity: value,
-                  ),
-                );
-              },
+            _QuietRow(
+              title: l10n.settingsAppearanceBackgroundOpacity,
+              trailing: _QuietStepper(
+                valueText:
+                    '${(snapshot.backgroundImageOpacity * 100).round()}%',
+                onDecrease: snapshot.backgroundImageOpacity <= 0.1
+                    ? null
+                    : () => setOpacity(snapshot.backgroundImageOpacity - 0.05),
+                onIncrease: snapshot.backgroundImageOpacity >= 0.8
+                    ? null
+                    : () => setOpacity(snapshot.backgroundImageOpacity + 0.05),
+              ),
+              showDivider: snapshot.useBackgroundBlur,
             ),
-            const _SectionDivider(),
-            SettingsSwitchRow(
-              icon: OperitIcons.blur_on_outlined,
+            _QuietRow(
               title: l10n.settingsAppearanceBackgroundBlur,
-              value: snapshot.useBackgroundBlur,
-              onChanged: (value) {
-                unawaited(
-                  themeController.saveThemeSettings(useBackgroundBlur: value),
-                );
-              },
-            ),
-            if (snapshot.useBackgroundBlur) ...<Widget>[
-              const _SectionDivider(),
-              SettingsSliderRow(
-                icon: OperitIcons.tune_outlined,
-                label: l10n.settingsAppearanceBackgroundBlurRadius,
-                value: snapshot.backgroundBlurRadius.clamp(0, 40),
-                min: 0,
-                max: 40,
-                divisions: 40,
-                valueText: '${snapshot.backgroundBlurRadius.round()} px',
+              trailing: _QuietToggle(
+                value: snapshot.useBackgroundBlur,
                 onChanged: (value) {
-                  themeController.previewThemeSettings(
-                    backgroundBlurRadius: value,
-                  );
-                },
-                onChangeEnd: (value) {
                   unawaited(
-                    themeController.saveThemeSettings(
-                      backgroundBlurRadius: value,
-                    ),
+                    themeController.saveThemeSettings(useBackgroundBlur: value),
                   );
                 },
               ),
-            ],
+              showDivider: snapshot.useBackgroundBlur,
+            ),
+            if (snapshot.useBackgroundBlur)
+              _QuietRow(
+                title: l10n.settingsAppearanceBackgroundBlurRadius,
+                trailing: _QuietStepper(
+                  valueText: '${snapshot.backgroundBlurRadius.round()} px',
+                  onDecrease: snapshot.backgroundBlurRadius <= 0
+                      ? null
+                      : () => setBlurRadius(snapshot.backgroundBlurRadius - 4),
+                  onIncrease: snapshot.backgroundBlurRadius >= 40
+                      ? null
+                      : () => setBlurRadius(snapshot.backgroundBlurRadius + 4),
+                ),
+                showDivider: false,
+              ),
           ],
         ),
       ],
@@ -588,6 +602,26 @@ class _AppearanceThemeEditor extends StatelessWidget {
         snapshot.bubbleAiUseImage &&
         snapshot.bubbleAiImageUri != null &&
         snapshot.bubbleAiImageUri!.isNotEmpty;
+    final roundedActive =
+        snapshot.bubbleUserRoundedCornersEnabled &&
+        snapshot.bubbleAiRoundedCornersEnabled;
+
+    Widget styleSegments(String value, ValueChanged<String> onChanged) {
+      return _QuietSegments<String>(
+        value: value,
+        segments: <_QuietSegment<String>>[
+          _QuietSegment<String>(
+            value: UserPreferencesManager.CHAT_STYLE_CURSOR,
+            label: l10n.settingsAppearanceMessageStyleClean,
+          ),
+          _QuietSegment<String>(
+            value: UserPreferencesManager.CHAT_STYLE_BUBBLE,
+            label: l10n.settingsAppearanceMessageStyleCard,
+          ),
+        ],
+        onChanged: onChanged,
+      );
+    }
 
     return _ResponsivePreviewSplitTabView(
       storageId: 'bubbles',
@@ -598,36 +632,35 @@ class _AppearanceThemeEditor extends StatelessWidget {
       children: <Widget>[
         _SectionCard(
           title: l10n.settingsAppearanceBubbleStyleSection,
-          icon: OperitIcons.dashboard_customize_outlined,
           children: <Widget>[
-            _AppearanceFieldBlock(
-              label: l10n.settingsAppearanceUserMessageStyle,
-              child: _MessageStyleSelector(
-                value: snapshot.userChatStyle,
-                onChanged: (value) {
-                  unawaited(
-                    themeController.saveThemeSettings(userChatStyle: value),
-                  );
-                },
-              ),
+            _QuietRow(
+              title: l10n.settingsAppearanceUserMessageStyle,
+              trailing: styleSegments(snapshot.userChatStyle, (value) {
+                unawaited(
+                  themeController.saveThemeSettings(userChatStyle: value),
+                );
+              }),
             ),
-            const _SectionDivider(),
-            _AppearanceFieldBlock(
-              label: l10n.settingsAppearanceAiMessageStyle,
-              child: _MessageStyleSelector(
-                value: snapshot.aiChatStyle,
-                onChanged: (value) {
-                  unawaited(
-                    themeController.saveThemeSettings(aiChatStyle: value),
-                  );
-                },
-              ),
+            _QuietRow(
+              title: l10n.settingsAppearanceAiMessageStyle,
+              trailing: styleSegments(snapshot.aiChatStyle, (value) {
+                unawaited(themeController.saveThemeSettings(aiChatStyle: value));
+              }),
             ),
-            const _SectionDivider(),
-            _AppearanceFieldBlock(
-              label: l10n.settingsAppearanceMessageDensity,
-              child: _MessageDensitySelector(
+            _QuietRow(
+              title: l10n.settingsAppearanceMessageDensity,
+              trailing: _QuietSegments<_MessageDensity>(
                 value: _densityFromSnapshot(snapshot),
+                segments: <_QuietSegment<_MessageDensity>>[
+                  _QuietSegment<_MessageDensity>(
+                    value: _MessageDensity.comfortable,
+                    label: l10n.settingsAppearanceMessageDensityComfortable,
+                  ),
+                  _QuietSegment<_MessageDensity>(
+                    value: _MessageDensity.compact,
+                    label: l10n.settingsAppearanceMessageDensityCompact,
+                  ),
+                ],
                 onChanged: (value) {
                   final padding = value == _MessageDensity.compact ? 8.0 : 12.0;
                   unawaited(
@@ -641,292 +674,256 @@ class _AppearanceThemeEditor extends StatelessWidget {
                 },
               ),
             ),
-            const _SectionDivider(),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                SettingsToggleChip(
-                  icon: OperitIcons.open_in_full_rounded,
-                  label: l10n.settingsAppearanceWideLayout,
-                  selected: snapshot.bubbleWideLayoutEnabled,
-                  onSelected: (value) {
-                    unawaited(
-                      themeController.saveThemeSettings(
-                        bubbleWideLayoutEnabled: value,
-                      ),
-                    );
-                  },
-                ),
-                SettingsToggleChip(
-                  icon: OperitIcons.squircle_outlined,
-                  label: l10n.settingsAppearanceRoundedMessages,
-                  selected:
-                      snapshot.bubbleUserRoundedCornersEnabled &&
-                      snapshot.bubbleAiRoundedCornersEnabled,
-                  onSelected: (value) {
-                    unawaited(
-                      themeController.saveThemeSettings(
-                        bubbleUserRoundedCornersEnabled: value,
-                        bubbleAiRoundedCornersEnabled: value,
-                      ),
-                    );
-                  },
-                ),
-              ],
+            _QuietRow(
+              title: l10n.settingsAppearanceWideLayout,
+              trailing: _QuietToggle(
+                value: snapshot.bubbleWideLayoutEnabled,
+                onChanged: (value) {
+                  unawaited(
+                    themeController.saveThemeSettings(
+                      bubbleWideLayoutEnabled: value,
+                    ),
+                  );
+                },
+              ),
+            ),
+            _QuietRow(
+              title: l10n.settingsAppearanceRoundedMessages,
+              trailing: _QuietToggle(
+                value: roundedActive,
+                onChanged: (value) {
+                  unawaited(
+                    themeController.saveThemeSettings(
+                      bubbleUserRoundedCornersEnabled: value,
+                      bubbleAiRoundedCornersEnabled: value,
+                    ),
+                  );
+                },
+              ),
+              showDivider: false,
             ),
           ],
         ),
         _SectionCard(
           title: l10n.settingsAppearanceAvatarSection,
-          icon: OperitIcons.account_circle_outlined,
           children: <Widget>[
-            SettingsSwitchRow(
-              icon: OperitIcons.visibility_outlined,
+            _QuietRow(
               title: l10n.settingsAppearanceShowAvatars,
-              value: snapshot.bubbleShowAvatar,
-              onChanged: (value) {
-                unawaited(
-                  themeController.saveThemeSettings(bubbleShowAvatar: value),
-                );
-              },
-            ),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.topCenter,
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
-                child: snapshot.bubbleShowAvatar
-                    ? Column(
-                        key: const ValueKey<String>('avatar-shape'),
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          const _SectionDivider(),
-                          _AppearanceFieldBlock(
-                            label: l10n.settingsAppearanceAvatarShape,
-                            child: _AvatarShapeSelector(
-                              value: _avatarShapeFromSnapshot(
-                                snapshot.avatarShape,
-                              ),
-                              onChanged: (value) {
-                                unawaited(
-                                  themeController.saveThemeSettings(
-                                    avatarShape: _avatarShapeValue(value),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                        ],
-                      )
-                    : const SizedBox(
-                        key: ValueKey<String>('avatar-shape-hidden'),
-                      ),
+              trailing: _QuietToggle(
+                value: snapshot.bubbleShowAvatar,
+                onChanged: (value) {
+                  unawaited(
+                    themeController.saveThemeSettings(bubbleShowAvatar: value),
+                  );
+                },
               ),
+              showDivider: snapshot.bubbleShowAvatar,
             ),
+            if (snapshot.bubbleShowAvatar)
+              _QuietRow(
+                title: l10n.settingsAppearanceAvatarShape,
+                trailing: _QuietSegments<_AvatarShapePreset>(
+                  value: _avatarShapeFromSnapshot(snapshot.avatarShape),
+                  segments: <_QuietSegment<_AvatarShapePreset>>[
+                    _QuietSegment<_AvatarShapePreset>(
+                      value: _AvatarShapePreset.circle,
+                      label: l10n.settingsAppearanceAvatarShapeCircle,
+                    ),
+                    _QuietSegment<_AvatarShapePreset>(
+                      value: _AvatarShapePreset.square,
+                      label: l10n.settingsAppearanceAvatarShapeSquare,
+                    ),
+                  ],
+                  onChanged: (value) {
+                    unawaited(
+                      themeController.saveThemeSettings(
+                        avatarShape: _avatarShapeValue(value),
+                      ),
+                    );
+                  },
+                ),
+                showDivider: false,
+              ),
           ],
         ),
         _SectionCard(
           title: l10n.settingsAppearanceMessageColors,
-          icon: OperitIcons.palette_outlined,
           children: <Widget>[
-            _MessageColorPresetSelector(
-              value: _messageColorPresetFromSnapshot(snapshot),
-              onChanged: (value) {
-                unawaited(_applyMessageColorPreset(themeController, value));
-              },
-              onCustomTap: () {
-                unawaited(
-                  _showMessageColorDialog(context, themeController, snapshot),
-                );
-              },
+            _QuietRow(
+              title: l10n.settingsAppearanceMessageColors,
+              trailing: _MessageColorPresetSelector(
+                value: _messageColorPresetFromSnapshot(snapshot),
+                onChanged: (value) {
+                  unawaited(_applyMessageColorPreset(themeController, value));
+                },
+                onCustomTap: () {
+                  unawaited(
+                    _showMessageColorDialog(context, themeController, snapshot),
+                  );
+                },
+              ),
+              showDivider: false,
             ),
           ],
         ),
         _SectionCard(
           title: l10n.settingsAppearanceBubbleFontSection,
-          icon: OperitIcons.font_download_outlined,
           children: <Widget>[
-            SettingsAssetTile(
-              icon: OperitIcons.person_outline_rounded,
+            _QuietRow(
               title: l10n.settingsAppearanceUserBubbleFont,
-              subtitle: _bubbleFontLabel(l10n, snapshot, isUser: true),
-              actions: <Widget>[
-                FilledButton.tonalIcon(
-                  style: SettingsControlStyles.sectionTextButton(),
-                  onPressed: () {
-                    unawaited(
-                      _showBubbleFontDialog(
-                        context,
-                        themeController,
-                        snapshot,
-                        isUser: true,
-                      ),
-                    );
-                  },
-                  icon: const Icon(OperitIcons.tune_outlined, size: 16),
-                  label: Text(l10n.settingsAppearanceAdjustUserBubbleFont),
-                ),
-              ],
+              value: _bubbleFontLabel(l10n, snapshot, isUser: true),
+              onTap: () {
+                unawaited(
+                  _showBubbleFontDialog(
+                    context,
+                    themeController,
+                    snapshot,
+                    isUser: true,
+                  ),
+                );
+              },
             ),
-            const _SectionDivider(),
-            SettingsAssetTile(
-              icon: OperitIcons.text_fields_outlined,
+            _QuietRow(
               title: l10n.settingsAppearanceAiBubbleFont,
-              subtitle: _bubbleFontLabel(l10n, snapshot, isUser: false),
-              actions: <Widget>[
-                FilledButton.tonalIcon(
-                  style: SettingsControlStyles.sectionTextButton(),
-                  onPressed: () {
-                    unawaited(
-                      _showBubbleFontDialog(
-                        context,
-                        themeController,
-                        snapshot,
-                        isUser: false,
-                      ),
-                    );
-                  },
-                  icon: const Icon(OperitIcons.tune_outlined, size: 16),
-                  label: Text(l10n.settingsAppearanceAdjustAiBubbleFont),
-                ),
-              ],
+              value: _bubbleFontLabel(l10n, snapshot, isUser: false),
+              onTap: () {
+                unawaited(
+                  _showBubbleFontDialog(
+                    context,
+                    themeController,
+                    snapshot,
+                    isUser: false,
+                  ),
+                );
+              },
+              showDivider: false,
             ),
           ],
         ),
         _SectionCard(
           title: l10n.settingsAppearanceBubbleImageSection,
-          icon: OperitIcons.layers_outlined,
           children: <Widget>[
-            SettingsAssetTile(
-              icon: OperitIcons.person_outline_rounded,
+            _QuietRow(
               title: l10n.settingsAppearanceUserBubbleImage,
-              subtitle: _fileNameOrNoneLabel(
+              value: _fileNameOrNoneLabel(
                 l10n,
                 snapshot.bubbleUserImageUri,
                 snapshot.bubbleUserUseImage,
               ),
-              actions: <Widget>[
-                FilledButton.tonalIcon(
-                  style: SettingsControlStyles.sectionTextButton(),
-                  onPressed: () {
-                    unawaited(
-                      _pickBubbleImage(context, themeController, isUser: true),
-                    );
-                  },
-                  icon: const Icon(OperitIcons.image_outlined, size: 16),
-                  label: Text(l10n.settingsAppearanceChooseUserBubbleImage),
-                ),
-                if (userImageActive) ...<Widget>[
-                  OutlinedButton.icon(
-                    style: SettingsControlStyles.sectionTextButton(),
-                    onPressed: () {
-                      unawaited(
-                        _showBubbleImageAdjustDialog(
-                          context,
-                          themeController,
-                          snapshot,
-                          isUser: true,
+              onTap: () {
+                unawaited(_pickBubbleImage(context, themeController, isUser: true));
+              },
+              trailingAction: userImageActive
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        _QuietIconButton(
+                          tooltip: l10n.settingsAppearanceBubbleImageAdjustUser,
+                          icon: OperitIcons.tune_outlined,
+                          onPressed: () {
+                            unawaited(
+                              _showBubbleImageAdjustDialog(
+                                context,
+                                themeController,
+                                snapshot,
+                                isUser: true,
+                              ),
+                            );
+                          },
                         ),
-                      );
-                    },
-                    icon: const Icon(OperitIcons.tune_outlined, size: 16),
-                    label: Text(l10n.settingsAppearanceBubbleImageAdjustUser),
-                  ),
-                  SettingsEntityIconButton(
-                    tooltip: l10n.settingsAppearanceClearUserBubbleImage,
-                    icon: OperitIcons.layers_clear_outlined,
-                    onPressed: () {
-                      unawaited(
-                        themeController.saveThemeSettings(
-                          bubbleUserUseImage: false,
-                          bubbleUserImageUri: '',
+                        _QuietIconButton(
+                          tooltip: l10n.settingsAppearanceClearUserBubbleImage,
+                          icon: OperitIcons.layers_clear_outlined,
+                          onPressed: () {
+                            unawaited(
+                              themeController.saveThemeSettings(
+                                bubbleUserUseImage: false,
+                                bubbleUserImageUri: '',
+                              ),
+                            );
+                          },
                         ),
-                      );
-                    },
-                  ),
-                ],
-              ],
-              bottom: userImageActive
-                  ? _BubbleImageRenderModeSelector(
-                      value: snapshot.bubbleUserImageRenderMode,
-                      onChanged: (value) {
-                        unawaited(
-                          themeController.saveThemeSettings(
-                            bubbleUserImageRenderMode: value,
-                          ),
-                        );
-                      },
+                      ],
                     )
                   : null,
             ),
-            const _SectionDivider(),
-            SettingsAssetTile(
-              icon: OperitIcons.image_outlined,
+            if (userImageActive)
+              _QuietRow(
+                title: l10n.settingsAppearanceBubbleImageRenderMode,
+                trailing: _bubbleImageRenderModeSegments(
+                  l10n,
+                  snapshot.bubbleUserImageRenderMode,
+                  (value) {
+                    unawaited(
+                      themeController.saveThemeSettings(
+                        bubbleUserImageRenderMode: value,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            _QuietRow(
               title: l10n.settingsAppearanceAiBubbleImage,
-              subtitle: _fileNameOrNoneLabel(
+              value: _fileNameOrNoneLabel(
                 l10n,
                 snapshot.bubbleAiImageUri,
                 snapshot.bubbleAiUseImage,
               ),
-              actions: <Widget>[
-                FilledButton.tonalIcon(
-                  style: SettingsControlStyles.sectionTextButton(),
-                  onPressed: () {
-                    unawaited(
-                      _pickBubbleImage(context, themeController, isUser: false),
-                    );
-                  },
-                  icon: const Icon(OperitIcons.image_outlined, size: 16),
-                  label: Text(l10n.settingsAppearanceChooseAiBubbleImage),
-                ),
-                if (aiImageActive) ...<Widget>[
-                  OutlinedButton.icon(
-                    style: SettingsControlStyles.sectionTextButton(),
-                    onPressed: () {
-                      unawaited(
-                        _showBubbleImageAdjustDialog(
-                          context,
-                          themeController,
-                          snapshot,
-                          isUser: false,
+              onTap: () {
+                unawaited(
+                  _pickBubbleImage(context, themeController, isUser: false),
+                );
+              },
+              trailingAction: aiImageActive
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        _QuietIconButton(
+                          tooltip: l10n.settingsAppearanceBubbleImageAdjustAi,
+                          icon: OperitIcons.tune_outlined,
+                          onPressed: () {
+                            unawaited(
+                              _showBubbleImageAdjustDialog(
+                                context,
+                                themeController,
+                                snapshot,
+                                isUser: false,
+                              ),
+                            );
+                          },
                         ),
-                      );
-                    },
-                    icon: const Icon(OperitIcons.tune_outlined, size: 16),
-                    label: Text(l10n.settingsAppearanceBubbleImageAdjustAi),
-                  ),
-                  SettingsEntityIconButton(
-                    tooltip: l10n.settingsAppearanceClearAiBubbleImage,
-                    icon: OperitIcons.layers_clear_outlined,
-                    onPressed: () {
-                      unawaited(
-                        themeController.saveThemeSettings(
-                          bubbleAiUseImage: false,
-                          bubbleAiImageUri: '',
+                        _QuietIconButton(
+                          tooltip: l10n.settingsAppearanceClearAiBubbleImage,
+                          icon: OperitIcons.layers_clear_outlined,
+                          onPressed: () {
+                            unawaited(
+                              themeController.saveThemeSettings(
+                                bubbleAiUseImage: false,
+                                bubbleAiImageUri: '',
+                              ),
+                            );
+                          },
                         ),
-                      );
-                    },
-                  ),
-                ],
-              ],
-              bottom: aiImageActive
-                  ? _BubbleImageRenderModeSelector(
-                      value: snapshot.bubbleAiImageRenderMode,
-                      onChanged: (value) {
-                        unawaited(
-                          themeController.saveThemeSettings(
-                            bubbleAiImageRenderMode: value,
-                          ),
-                        );
-                      },
+                      ],
                     )
                   : null,
             ),
+            if (aiImageActive)
+              _QuietRow(
+                title: l10n.settingsAppearanceBubbleImageRenderMode,
+                trailing: _bubbleImageRenderModeSegments(
+                  l10n,
+                  snapshot.bubbleAiImageRenderMode,
+                  (value) {
+                    unawaited(
+                      themeController.saveThemeSettings(
+                        bubbleAiImageRenderMode: value,
+                      ),
+                    );
+                  },
+                ),
+                showDivider: false,
+              ),
           ],
         ),
       ],
@@ -939,6 +936,19 @@ class _AppearanceThemeEditor extends StatelessWidget {
     OperitThemeController themeController,
     ThemePreferenceSnapshot snapshot,
   ) {
+    Widget toggleRow({
+      required String title,
+      required bool value,
+      required ValueChanged<bool> onChanged,
+      bool showDivider = true,
+    }) {
+      return _QuietRow(
+        title: title,
+        trailing: _QuietToggle(value: value, onChanged: onChanged),
+        showDivider: showDivider,
+      );
+    }
+
     return _ResponsivePreviewSplitTabView(
       storageId: 'interaction',
       previewCard: _ChatAppearanceLivePreviewCard(
@@ -948,12 +958,21 @@ class _AppearanceThemeEditor extends StatelessWidget {
       children: <Widget>[
         _SectionCard(
           title: l10n.settingsAppearanceInputSection,
-          icon: OperitIcons.keyboard_outlined,
           children: <Widget>[
-            _AppearanceFieldBlock(
-              label: l10n.settingsAppearanceInputStyle,
-              child: _InputStyleSelector(
+            _QuietRow(
+              title: l10n.settingsAppearanceInputStyle,
+              trailing: _QuietSegments<String>(
                 value: _inputStyleValue(snapshot.inputStyle),
+                segments: <_QuietSegment<String>>[
+                  _QuietSegment<String>(
+                    value: UserPreferencesManager.INPUT_STYLE_CLASSIC,
+                    label: l10n.settingsAppearanceInputStyleClassic,
+                  ),
+                  _QuietSegment<String>(
+                    value: UserPreferencesManager.INPUT_STYLE_AGENT,
+                    label: l10n.settingsAppearanceInputStyleAgent,
+                  ),
+                ],
                 onChanged: (value) {
                   unawaited(
                     themeController.saveThemeSettings(inputStyle: value),
@@ -961,9 +980,7 @@ class _AppearanceThemeEditor extends StatelessWidget {
                 },
               ),
             ),
-            const _SectionDivider(),
-            SettingsSwitchRow(
-              icon: OperitIcons.vertical_align_bottom_outlined,
+            toggleRow(
               title: l10n.settingsAppearanceInputFloating,
               value: snapshot.chatInputFloating,
               onChanged: (value) {
@@ -971,69 +988,56 @@ class _AppearanceThemeEditor extends StatelessWidget {
                   themeController.saveThemeSettings(chatInputFloating: value),
                 );
               },
+              showDivider: false,
             ),
           ],
         ),
         _SectionCard(
           title: l10n.settingsAppearanceInteractionStatusSection,
-          icon: OperitIcons.psychology_outlined,
           children: <Widget>[
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                SettingsToggleChip(
-                  icon: OperitIcons.psychology_outlined,
-                  label: l10n.settingsAppearanceShowThinkingProcess,
-                  selected: snapshot.showThinkingProcess,
-                  onSelected: (value) {
-                    unawaited(
-                      themeController.saveThemeSettings(
-                        showThinkingProcess: value,
-                      ),
-                    );
-                  },
-                ),
-                SettingsToggleChip(
-                  icon: OperitIcons.hourglass_top_outlined,
-                  label: l10n.settingsAppearanceShowInputProcessingStatus,
-                  selected: snapshot.showInputProcessingStatus,
-                  onSelected: (value) {
-                    unawaited(
-                      themeController.saveThemeSettings(
-                        showInputProcessingStatus: value,
-                      ),
-                    );
-                  },
-                ),
-              ],
+            toggleRow(
+              title: l10n.settingsAppearanceShowThinkingProcess,
+              value: snapshot.showThinkingProcess,
+              onChanged: (value) {
+                unawaited(
+                  themeController.saveThemeSettings(showThinkingProcess: value),
+                );
+              },
+            ),
+            toggleRow(
+              title: l10n.settingsAppearanceShowInputProcessingStatus,
+              value: snapshot.showInputProcessingStatus,
+              onChanged: (value) {
+                unawaited(
+                  themeController.saveThemeSettings(
+                    showInputProcessingStatus: value,
+                  ),
+                );
+              },
+              showDivider: false,
             ),
           ],
         ),
         _SectionCard(
-          title: l10n.settingsAppearanceTypingIndicatorSection,
-          icon: OperitIcons.hourglass_top_outlined,
+          title: '',
           children: <Widget>[
-            Text(
-              l10n.settingsAppearanceTypingIndicatorDescription,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                height: 1.35,
+            _QuietRow(
+              title: l10n.settingsAppearanceTypingIndicatorSection,
+              value: _typingStyleName(
+                l10n,
+                AiTypingStyle.fromStorageName(snapshot.aiTypingStyle),
               ),
-            ),
-            const SizedBox(height: 10),
-            _TypingStyleGrid(
-              l10n: l10n,
-              value: AiTypingStyle.fromStorageName(snapshot.aiTypingStyle),
-              onChanged: (style) {
+              onTap: () {
                 unawaited(
-                  themeController.saveThemeSettings(aiTypingStyle: style.name),
+                  _showTypingStylePicker(
+                    context,
+                    themeController,
+                    AiTypingStyle.fromStorageName(snapshot.aiTypingStyle),
+                  ),
                 );
               },
             ),
-            const SizedBox(height: 4),
-            SettingsSwitchRow(
-              icon: OperitIcons.text_fields_outlined,
+            toggleRow(
               title: l10n.settingsAppearanceTypingShowLabel,
               value: snapshot.aiTypingShowText,
               onChanged: (value) {
@@ -1042,9 +1046,7 @@ class _AppearanceThemeEditor extends StatelessWidget {
                 );
               },
             ),
-            const _SectionDivider(),
-            SettingsSwitchRow(
-              icon: OperitIcons.offline_bolt_outlined,
+            toggleRow(
               title: l10n.settingsAppearanceTypingReduceMotion,
               value: snapshot.aiTypingRespectReduceMotion,
               onChanged: (value) {
@@ -1054,15 +1056,14 @@ class _AppearanceThemeEditor extends StatelessWidget {
                   ),
                 );
               },
+              showDivider: false,
             ),
           ],
         ),
         _SectionCard(
           title: l10n.settingsAppearanceMessageDisplaySection,
-          icon: OperitIcons.tune_outlined,
           children: <Widget>[
-            SettingsSwitchRow(
-              icon: OperitIcons.badge_outlined,
+            toggleRow(
               title: l10n.settingsAppearanceShowRoleName,
               value: snapshot.showRoleName,
               onChanged: (value) {
@@ -1071,9 +1072,7 @@ class _AppearanceThemeEditor extends StatelessWidget {
                 );
               },
             ),
-            const _SectionDivider(),
-            SettingsSwitchRow(
-              icon: OperitIcons.person_outline_rounded,
+            toggleRow(
               title: l10n.settingsAppearanceShowUserName,
               value: snapshot.showUserName,
               onChanged: (value) {
@@ -1082,9 +1081,7 @@ class _AppearanceThemeEditor extends StatelessWidget {
                 );
               },
             ),
-            const _SectionDivider(),
-            SettingsSwitchRow(
-              icon: OperitIcons.memory_outlined,
+            toggleRow(
               title: l10n.settingsAppearanceShowModelName,
               value: snapshot.showModelName,
               onChanged: (value) {
@@ -1093,9 +1090,7 @@ class _AppearanceThemeEditor extends StatelessWidget {
                 );
               },
             ),
-            const _SectionDivider(),
-            SettingsSwitchRow(
-              icon: OperitIcons.cloud_outlined,
+            toggleRow(
               title: l10n.settingsAppearanceShowModelProvider,
               value: snapshot.showModelProvider,
               onChanged: (value) {
@@ -1104,9 +1099,7 @@ class _AppearanceThemeEditor extends StatelessWidget {
                 );
               },
             ),
-            const _SectionDivider(),
-            SettingsSwitchRow(
-              icon: OperitIcons.data_usage_outlined,
+            toggleRow(
               title: l10n.settingsAppearanceShowMessageTokenStats,
               value: snapshot.showMessageTokenStats,
               onChanged: (value) {
@@ -1115,22 +1108,16 @@ class _AppearanceThemeEditor extends StatelessWidget {
                 );
               },
             ),
-            const _SectionDivider(),
-            SettingsSwitchRow(
-              icon: OperitIcons.timer_outlined,
+            toggleRow(
               title: l10n.settingsAppearanceShowMessageTimingStats,
               value: snapshot.showMessageTimingStats,
               onChanged: (value) {
                 unawaited(
-                  themeController.saveThemeSettings(
-                    showMessageTimingStats: value,
-                  ),
+                  themeController.saveThemeSettings(showMessageTimingStats: value),
                 );
               },
             ),
-            const _SectionDivider(),
-            SettingsSwitchRow(
-              icon: OperitIcons.schedule_outlined,
+            toggleRow(
               title: l10n.settingsAppearanceShowMessageTimestamp,
               value: snapshot.showMessageTimestamp,
               onChanged: (value) {
@@ -1138,6 +1125,7 @@ class _AppearanceThemeEditor extends StatelessWidget {
                   themeController.saveThemeSettings(showMessageTimestamp: value),
                 );
               },
+              showDivider: false,
             ),
           ],
         ),
@@ -1172,73 +1160,43 @@ class _RetainedAppearanceTabState extends State<_RetainedAppearanceTab>
   }
 }
 
+/// Draws the four appearance categories as quiet text tabs.
 class _AppearanceHeaderBar extends StatelessWidget {
   /// Creates the independent appearance-category header.
   const _AppearanceHeaderBar();
 
-  /// Builds the appearance tab rail, centered on wide layouts.
+  /// Builds the tab row that sits directly under the sheet grabber.
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
     final controller = DefaultTabController.of(context);
     final labels = <String>[
       for (final tab in _appearanceSettingsTabs)
         _appearanceSettingsTabLabel(l10n, tab),
     ];
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final centered = constraints.maxWidth >= 960;
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 9),
-              child: Align(
-                alignment: centered ? Alignment.center : Alignment.centerLeft,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: centered ? 560 : double.infinity,
-                    minWidth: centered ? 520 : 0,
-                  ),
-                  child: _AppearanceTabStrip(
-                    controller: controller,
-                    labels: labels,
-                  ),
-                ),
-              ),
-            ),
-            Divider(
-              height: 1,
-              thickness: 1,
-              color: colorScheme.outlineVariant.withValues(alpha: 0.2),
-            ),
-          ],
-        );
-      },
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 2, 18, 0),
+      child: _AppearanceTabStrip(controller: controller, labels: labels),
     );
   }
 }
 
-/// Draws the appearance categories as one track with a sliding indicator.
+/// Lays the categories out as text with one sliding underline.
 class _AppearanceTabStrip extends StatelessWidget {
   const _AppearanceTabStrip({required this.controller, required this.labels});
 
   final TabController controller;
   final List<String> labels;
 
-  static const double _height = 38;
-  static const double _inset = 3;
+  static const double _height = 40;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final segmentWidth =
-            (constraints.maxWidth - _inset * 2) / labels.length;
+        final segmentWidth = constraints.maxWidth / labels.length;
         return AnimatedBuilder(
           animation: controller,
           builder: (context, _) {
@@ -1246,58 +1204,36 @@ class _AppearanceTabStrip extends StatelessWidget {
                 controller.animation?.value ?? controller.index.toDouble();
             return SizedBox(
               height: _height,
-              child: DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: isDark
-                      ? colorScheme.surfaceContainerHighest.withValues(
-                          alpha: 0.34,
-                        )
-                      : colorScheme.onSurface.withValues(alpha: 0.045),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(999),
-                    side: BorderSide(
-                      color: colorScheme.outlineVariant.withValues(alpha: 0.28),
-                    ),
-                  ),
-                ),
-                child: Stack(
-                  children: <Widget>[
-                    AnimatedPositioned(
-                      duration: const Duration(milliseconds: 180),
-                      curve: Curves.easeOutCubic,
-                      left: _inset + position * segmentWidth,
-                      top: _inset,
-                      width: segmentWidth,
-                      height: _height - _inset * 2,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: colorScheme.primary.withValues(
-                            alpha: isDark ? 0.22 : 0.11,
-                          ),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: colorScheme.primary.withValues(
-                              alpha: isDark ? 0.6 : 0.4,
-                            ),
+              child: Stack(
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      for (var index = 0; index < labels.length; index++)
+                        Expanded(
+                          child: _AppearanceTabButton(
+                            label: labels[index],
+                            selected: controller.index == index,
+                            onTap: () => controller.animateTo(index),
+                            theme: theme,
                           ),
                         ),
+                    ],
+                  ),
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOutCubic,
+                    left: position * segmentWidth + segmentWidth / 2 - 7,
+                    bottom: 0,
+                    width: 14,
+                    height: 2,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colorScheme.onSurface.withValues(alpha: 0.72),
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                    Row(
-                      children: <Widget>[
-                        for (var index = 0; index < labels.length; index++)
-                          Expanded(
-                            child: _AppearanceTabButton(
-                              label: labels[index],
-                              selected: controller.index == index,
-                              onTap: () => controller.animateTo(index),
-                              theme: theme,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             );
           },
@@ -1343,10 +1279,11 @@ class _AppearanceTabButton extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontSize: 13,
+                  letterSpacing: -0.1,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   color: selected
-                      ? colorScheme.primary
-                      : colorScheme.onSurfaceVariant,
+                      ? colorScheme.onSurface
+                      : colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
                 ),
               ),
             ),
@@ -2936,22 +2873,23 @@ class _ThemeColorPresetSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(
-      spacing: 10,
-      runSpacing: 10,
+      spacing: 13,
+      runSpacing: 13,
       children: <Widget>[
         for (final preset in _themeColorPresets)
           _ColorPresetTile(
             selected: selectedId == preset.id,
-            label: Text(_themeColorPresetLabel(context, preset.id)),
+            label: _themeColorPresetLabel(context, preset.id),
             primaryColor: _themePresetPrimaryColor(context, preset),
             secondaryColor: _themePresetSecondaryColor(context, preset),
             onTap: () => onChanged(preset),
           ),
         _ColorPresetTile(
           selected: selectedId == 'custom',
-          label: Text(_themeColorPresetLabel(context, 'custom')),
+          label: _themeColorPresetLabel(context, 'custom'),
           primaryColor: _customPresetPrimaryPreviewColor,
           secondaryColor: _customPresetSecondaryPreviewColor,
+          isCustom: true,
           onTap: onCustomTap,
         ),
       ],
@@ -2976,6 +2914,7 @@ Color _themePresetSecondaryColor(
       : Color(preset.secondaryColor!);
 }
 
+/// One accent colour, drawn as a bare swatch with its name as a tooltip.
 class _ColorPresetTile extends StatelessWidget {
   const _ColorPresetTile({
     required this.selected,
@@ -2983,50 +2922,33 @@ class _ColorPresetTile extends StatelessWidget {
     required this.primaryColor,
     required this.secondaryColor,
     required this.onTap,
+    this.isCustom = false,
   });
 
   final bool selected;
-  final Widget label;
+  final String label;
   final Color primaryColor;
   final Color secondaryColor;
   final VoidCallback onTap;
+  final bool isCustom;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    return SizedBox(
-      width: 64,
+    return Tooltip(
+      message: label,
       child: Material(
         color: Colors.transparent,
+        borderRadius: BorderRadius.circular(999),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(999),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                _SplitColorCircle(
-                  selected: selected,
-                  primaryColor: primaryColor,
-                  secondaryColor: secondaryColor,
-                ),
-                const SizedBox(height: 7),
-                DefaultTextStyle.merge(
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.labelSmall?.copyWith(
-                    fontSize: 10.5,
-                    color: selected
-                        ? colorScheme.primary
-                        : colorScheme.onSurfaceVariant,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  ),
-                  child: label,
-                ),
-              ],
+            padding: const EdgeInsets.all(2),
+            child: _SplitColorCircle(
+              selected: selected,
+              primaryColor: primaryColor,
+              secondaryColor: secondaryColor,
+              isCustom: isCustom,
             ),
           ),
         ),
@@ -3040,90 +2962,69 @@ class _SplitColorCircle extends StatelessWidget {
     required this.selected,
     required this.primaryColor,
     required this.secondaryColor,
+    this.isCustom = false,
   });
 
   final bool selected;
   final Color primaryColor;
   final Color secondaryColor;
+  final bool isCustom;
+
+  static const double _size = 24;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final fillBrightness = ThemeData.estimateBrightnessForColor(primaryColor);
-    final checkColor = fillBrightness == Brightness.dark
-        ? Colors.white
-        : (isDark ? Colors.white : colorScheme.primary);
-    final checkHalo = checkColor == Colors.white
-        ? Colors.black.withValues(alpha: 0.32)
-        : Colors.white.withValues(alpha: 0.55);
-
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       curve: Curves.easeOutCubic,
-      width: 44,
-      height: 44,
+      width: _size + (selected ? 4 : 0),
+      height: _size + (selected ? 4 : 0),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          width: 1,
+          width: 1.5,
           color: selected
-              ? colorScheme.primary
-              : colorScheme.outlineVariant.withValues(
-                  alpha: isDark ? 0.42 : 0.55,
+              ? colorScheme.onSurface.withValues(alpha: 0.78)
+              : Colors.transparent,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(2),
+        child: ClipOval(
+          child: isCustom
+              ? DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+                    ),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      OperitIcons.add_rounded,
+                      size: 13,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                )
+              : DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: <Color>[
+                        primaryColor,
+                        primaryColor,
+                        secondaryColor,
+                        secondaryColor,
+                      ],
+                      stops: const <double>[0, 0.62, 0.62, 1],
+                    ),
+                  ),
+                  child: const SizedBox.expand(),
                 ),
         ),
-        boxShadow: selected
-            ? <BoxShadow>[
-                BoxShadow(
-                  color: colorScheme.primary.withValues(
-                    alpha: isDark ? 0.22 : 0.16,
-                  ),
-                  spreadRadius: 3,
-                ),
-              ]
-            : const <BoxShadow>[],
-      ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: <Widget>[
-          ClipOval(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: <Color>[
-                    primaryColor,
-                    primaryColor,
-                    secondaryColor,
-                    secondaryColor,
-                  ],
-                  stops: const <double>[0, 0.62, 0.62, 1],
-                ),
-              ),
-              child: const SizedBox.expand(),
-            ),
-          ),
-          if (selected)
-            Center(
-              child: Stack(
-                alignment: Alignment.center,
-                children: <Widget>[
-                  Icon(
-                    OperitIcons.check_rounded,
-                    size: 17,
-                    color: checkHalo,
-                  ),
-                  Icon(
-                    OperitIcons.check_rounded,
-                    size: 15,
-                    color: checkColor,
-                  ),
-                ],
-              ),
-            ),
-        ],
       ),
     );
   }
@@ -3144,35 +3045,6 @@ String _themeColorPresetLabel(BuildContext context, String id) {
 
 enum _AvatarShapePreset { circle, square }
 
-class _AvatarShapeSelector extends StatelessWidget {
-  const _AvatarShapeSelector({required this.value, required this.onChanged});
-
-  final _AvatarShapePreset value;
-  final ValueChanged<_AvatarShapePreset> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return SettingsSegmentedSelector<_AvatarShapePreset>(
-      value: value,
-      expand: true,
-      onChanged: onChanged,
-      segments: <ButtonSegment<_AvatarShapePreset>>[
-        ButtonSegment<_AvatarShapePreset>(
-          value: _AvatarShapePreset.circle,
-          icon: const Icon(OperitIcons.circle_outlined, size: 16),
-          label: Text(l10n.settingsAppearanceAvatarShapeCircle),
-        ),
-        ButtonSegment<_AvatarShapePreset>(
-          value: _AvatarShapePreset.square,
-          icon: const Icon(OperitIcons.crop_square_outlined, size: 16),
-          label: Text(l10n.settingsAppearanceAvatarShapeSquare),
-        ),
-      ],
-    );
-  }
-}
-
 _AvatarShapePreset _avatarShapeFromSnapshot(String avatarShape) {
   return avatarShape == UserPreferencesManager.AVATAR_SHAPE_SQUARE
       ? _AvatarShapePreset.square
@@ -3184,72 +3056,6 @@ String _avatarShapeValue(_AvatarShapePreset value) {
     _AvatarShapePreset.circle => UserPreferencesManager.AVATAR_SHAPE_CIRCLE,
     _AvatarShapePreset.square => UserPreferencesManager.AVATAR_SHAPE_SQUARE,
   };
-}
-
-String _avatarShapeLabel(AppLocalizations l10n, String avatarShape) {
-  return switch (_avatarShapeFromSnapshot(avatarShape)) {
-    _AvatarShapePreset.circle => l10n.settingsAppearanceAvatarShapeCircle,
-    _AvatarShapePreset.square => l10n.settingsAppearanceAvatarShapeSquare,
-  };
-}
-
-class _MessageStyleSelector extends StatelessWidget {
-  const _MessageStyleSelector({required this.value, required this.onChanged});
-
-  final String value;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return SettingsSegmentedSelector<String>(
-      value: value,
-      expand: true,
-      onChanged: onChanged,
-      segments: <ButtonSegment<String>>[
-        ButtonSegment<String>(
-          value: UserPreferencesManager.CHAT_STYLE_CURSOR,
-          icon: const Icon(OperitIcons.terminal_outlined, size: 16),
-          label: Text(l10n.settingsAppearanceMessageStyleClean),
-        ),
-        ButtonSegment<String>(
-          value: UserPreferencesManager.CHAT_STYLE_BUBBLE,
-          icon: const Icon(OperitIcons.chat_bubble_outline_rounded, size: 16),
-          label: Text(l10n.settingsAppearanceMessageStyleCard),
-        ),
-      ],
-    );
-  }
-}
-
-class _InputStyleSelector extends StatelessWidget {
-  const _InputStyleSelector({required this.value, required this.onChanged});
-
-  final String value;
-  final ValueChanged<String> onChanged;
-
-  /// Builds the segmented control for input style choices.
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return SettingsSegmentedSelector<String>(
-      value: value,
-      expand: true,
-      onChanged: onChanged,
-      segments: <ButtonSegment<String>>[
-        ButtonSegment<String>(
-          value: UserPreferencesManager.INPUT_STYLE_CLASSIC,
-          icon: const Icon(OperitIcons.chat_bubble_outline_rounded, size: 16),
-          label: Text(l10n.settingsAppearanceInputStyleClassic),
-        ),
-        ButtonSegment<String>(
-          value: UserPreferencesManager.INPUT_STYLE_AGENT,
-          icon: const Icon(OperitIcons.hub_outlined, size: 16),
-          label: Text(l10n.settingsAppearanceInputStyleAgent),
-        ),
-      ],
-    );
-  }
 }
 
 /// Validates and returns the stored input style value.
@@ -3328,33 +3134,32 @@ class _MessageColorPresetSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: <Widget>[
-          for (final preset in _messageColorPresetChoices)
-            Expanded(
-              child: _ColorPresetTile(
-                selected: value == preset,
-                label: Text(_messageColorPresetName(l10n, preset)),
-                primaryColor: _messagePresetPrimaryColor(context, preset),
-                secondaryColor: _messagePresetSecondaryColor(context, preset),
-                onTap: () => onChanged(preset),
-              ),
-            ),
-          Expanded(
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        for (final preset in _messageColorPresetChoices)
+          Padding(
+            padding: const EdgeInsets.only(left: 7),
             child: _ColorPresetTile(
-              selected: value == _MessageColorPreset.custom,
-              label: Text(
-                _messageColorPresetName(l10n, _MessageColorPreset.custom),
-              ),
-              primaryColor: _customPresetPrimaryPreviewColor,
-              secondaryColor: _customPresetSecondaryPreviewColor,
-              onTap: onCustomTap,
+              selected: value == preset,
+              label: _messageColorPresetName(l10n, preset),
+              primaryColor: _messagePresetPrimaryColor(context, preset),
+              secondaryColor: _messagePresetSecondaryColor(context, preset),
+              onTap: () => onChanged(preset),
             ),
           ),
-        ],
-      ),
+        Padding(
+          padding: const EdgeInsets.only(left: 7),
+          child: _ColorPresetTile(
+            selected: value == _MessageColorPreset.custom,
+            label: _messageColorPresetName(l10n, _MessageColorPreset.custom),
+            primaryColor: _customPresetPrimaryPreviewColor,
+            secondaryColor: _customPresetSecondaryPreviewColor,
+            isCustom: true,
+            onTap: onCustomTap,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -3994,16 +3799,6 @@ _MessageColorPreset _messageColorPresetFromSnapshot(
   return _MessageColorPreset.theme;
 }
 
-String _messageColorPresetLabel(
-  AppLocalizations l10n,
-  ThemePreferenceSnapshot snapshot,
-) {
-  return _messageColorPresetName(
-    l10n,
-    _messageColorPresetFromSnapshot(snapshot),
-  );
-}
-
 String _messageColorPresetName(
   AppLocalizations l10n,
   _MessageColorPreset preset,
@@ -4018,35 +3813,6 @@ String _messageColorPresetName(
 }
 
 enum _MessageSurface { normal, transparent }
-
-class _MessageSurfaceSelector extends StatelessWidget {
-  const _MessageSurfaceSelector({required this.value, required this.onChanged});
-
-  final _MessageSurface value;
-  final ValueChanged<_MessageSurface> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return SettingsSegmentedSelector<_MessageSurface>(
-      value: value,
-      expand: true,
-      onChanged: onChanged,
-      segments: <ButtonSegment<_MessageSurface>>[
-        ButtonSegment<_MessageSurface>(
-          value: _MessageSurface.normal,
-          icon: const Icon(OperitIcons.layers_outlined, size: 16),
-          label: Text(l10n.settingsAppearanceMessageSurfaceNormal),
-        ),
-        ButtonSegment<_MessageSurface>(
-          value: _MessageSurface.transparent,
-          icon: const Icon(OperitIcons.blur_on_outlined, size: 16),
-          label: Text(l10n.settingsAppearanceMessageSurfaceTransparent),
-        ),
-      ],
-    );
-  }
-}
 
 _MessageSurface _surfaceFromSnapshot(ThemePreferenceSnapshot snapshot) {
   return snapshot.transparentSurfaceEnabled
@@ -4064,49 +3830,10 @@ Future<void> _applyMessageSurface(
   );
 }
 
-class _BubbleImageRenderModeSelector extends StatelessWidget {
-  const _BubbleImageRenderModeSelector({
-    required this.value,
-    required this.onChanged,
-  });
-
-  final String value;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return SettingsSegmentedSelector<String>(
-      value: _bubbleImageRenderModeValue(value),
-      onChanged: onChanged,
-      segments: <ButtonSegment<String>>[
-        ButtonSegment<String>(
-          value:
-              UserPreferencesManager.BUBBLE_IMAGE_RENDER_MODE_TILED_NINE_SLICE,
-          icon: const Icon(OperitIcons.grid_view_outlined, size: 16),
-          label: Text(l10n.settingsAppearanceBubbleImageTiledNineSlice),
-        ),
-        ButtonSegment<String>(
-          value: UserPreferencesManager.BUBBLE_IMAGE_RENDER_MODE_NINE_PATCH,
-          icon: const Icon(OperitIcons.crop_free_outlined, size: 16),
-          label: Text(l10n.settingsAppearanceBubbleImageNinePatch),
-        ),
-      ],
-    );
-  }
-}
-
 String _bubbleImageRenderModeValue(String value) {
   return value == UserPreferencesManager.BUBBLE_IMAGE_RENDER_MODE_NINE_PATCH
       ? UserPreferencesManager.BUBBLE_IMAGE_RENDER_MODE_NINE_PATCH
       : UserPreferencesManager.BUBBLE_IMAGE_RENDER_MODE_TILED_NINE_SLICE;
-}
-
-String _bubbleImageRenderModeLabel(AppLocalizations l10n, String value) {
-  return _bubbleImageRenderModeValue(value) ==
-          UserPreferencesManager.BUBBLE_IMAGE_RENDER_MODE_NINE_PATCH
-      ? l10n.settingsAppearanceBubbleImageNinePatch
-      : l10n.settingsAppearanceBubbleImageTiledNineSlice;
 }
 
 enum _FontFamilyPreset { defaultFont, serif, monospace }
@@ -4171,35 +3898,6 @@ String _systemFontNameFromPreset(_FontFamilyPreset value) {
 
 enum _MessageDensity { comfortable, compact }
 
-class _MessageDensitySelector extends StatelessWidget {
-  const _MessageDensitySelector({required this.value, required this.onChanged});
-
-  final _MessageDensity value;
-  final ValueChanged<_MessageDensity> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return SettingsSegmentedSelector<_MessageDensity>(
-      value: value,
-      expand: true,
-      onChanged: onChanged,
-      segments: <ButtonSegment<_MessageDensity>>[
-        ButtonSegment<_MessageDensity>(
-          value: _MessageDensity.comfortable,
-          icon: const Icon(OperitIcons.density_comfortable_outlined, size: 16),
-          label: Text(l10n.settingsAppearanceMessageDensityComfortable),
-        ),
-        ButtonSegment<_MessageDensity>(
-          value: _MessageDensity.compact,
-          icon: const Icon(OperitIcons.density_small_outlined, size: 16),
-          label: Text(l10n.settingsAppearanceMessageDensityCompact),
-        ),
-      ],
-    );
-  }
-}
-
 _MessageDensity _densityFromSnapshot(ThemePreferenceSnapshot snapshot) {
   final average =
       (snapshot.bubbleUserContentPaddingLeft +
@@ -4208,259 +3906,6 @@ _MessageDensity _densityFromSnapshot(ThemePreferenceSnapshot snapshot) {
           snapshot.bubbleAiContentPaddingRight) /
       4;
   return average <= 10 ? _MessageDensity.compact : _MessageDensity.comfortable;
-}
-
-String _messageDensityLabel(AppLocalizations l10n, _MessageDensity value) {
-  return switch (value) {
-    _MessageDensity.comfortable =>
-      l10n.settingsAppearanceMessageDensityComfortable,
-    _MessageDensity.compact => l10n.settingsAppearanceMessageDensityCompact,
-  };
-}
-
-class _ThemeModeSelector extends StatelessWidget {
-  const _ThemeModeSelector({required this.value, required this.onChanged});
-
-  final ThemeMode value;
-  final ValueChanged<ThemeMode> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return SettingsSegmentedSelector<ThemeMode>(
-      value: value,
-      expand: true,
-      onChanged: onChanged,
-      segments: <ButtonSegment<ThemeMode>>[
-        ButtonSegment<ThemeMode>(
-          value: ThemeMode.system,
-          icon: const Icon(OperitIcons.brightness_auto_outlined, size: 16),
-          label: Text(l10n.settingsAppearanceThemeSystem),
-        ),
-        ButtonSegment<ThemeMode>(
-          value: ThemeMode.light,
-          icon: const Icon(OperitIcons.light_mode_outlined, size: 16),
-          label: Text(l10n.settingsAppearanceThemeLight),
-        ),
-        ButtonSegment<ThemeMode>(
-          value: ThemeMode.dark,
-          icon: const Icon(OperitIcons.dark_mode_outlined, size: 16),
-          label: Text(l10n.settingsAppearanceThemeDark),
-        ),
-      ],
-    );
-  }
-}
-
-/// Two-column picker for the reply-waiting indicator styles.
-class _TypingStyleGrid extends StatelessWidget {
-  const _TypingStyleGrid({
-    required this.l10n,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final AppLocalizations l10n;
-  final AiTypingStyle value;
-  final ValueChanged<AiTypingStyle> onChanged;
-
-  static const List<AiTypingStyle> _styles = <AiTypingStyle>[
-    AiTypingStyle.dots,
-    AiTypingStyle.sparkle,
-    AiTypingStyle.skeleton,
-    AiTypingStyle.textCursor,
-    AiTypingStyle.waveform,
-    AiTypingStyle.orbit,
-    AiTypingStyle.none,
-  ];
-
-  static const List<String> _badges = <String>['A', 'B', 'C', 'D', 'E', 'F', ''];
-
-  /// Names the style exactly as the appearance catalogue lists it.
-  String _nameFor(AiTypingStyle style) {
-    switch (style) {
-      case AiTypingStyle.dots:
-        return l10n.settingsAppearanceTypingStyleDots;
-      case AiTypingStyle.sparkle:
-        return l10n.settingsAppearanceTypingStyleSparkle;
-      case AiTypingStyle.skeleton:
-        return l10n.settingsAppearanceTypingStyleSkeleton;
-      case AiTypingStyle.textCursor:
-        return l10n.settingsAppearanceTypingStyleTextCursor;
-      case AiTypingStyle.waveform:
-        return l10n.settingsAppearanceTypingStyleWaveform;
-      case AiTypingStyle.orbit:
-        return l10n.settingsAppearanceTypingStyleOrbit;
-      case AiTypingStyle.none:
-        return l10n.settingsAppearanceTypingStyleOff;
-    }
-  }
-
-  /// Supplies the small caption that sits beside the live preview.
-  String _captionFor(AiTypingStyle style) {
-    if (style == AiTypingStyle.none) {
-      return l10n.settingsAppearanceTypingOffCaption;
-    }
-    return aiTypingLabelForStyle(style, l10n);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final double tileWidth = (constraints.maxWidth - 8) / 2;
-        return Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: <Widget>[
-            for (var index = 0; index < _styles.length; index++)
-              SizedBox(
-                width: tileWidth,
-                child: _TypingStyleTile(
-                  style: _styles[index],
-                  name: _nameFor(_styles[index]),
-                  caption: _captionFor(_styles[index]),
-                  badge: _badges[index],
-                  selected: _styles[index] == value,
-                  textColor: colorScheme.onSurface,
-                  onTap: () => onChanged(_styles[index]),
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-/// One selectable style: its name and letter, then a live preview with caption.
-class _TypingStyleTile extends StatelessWidget {
-  const _TypingStyleTile({
-    required this.style,
-    required this.name,
-    required this.caption,
-    required this.badge,
-    required this.selected,
-    required this.textColor,
-    required this.onTap,
-  });
-
-  final AiTypingStyle style;
-  final String name;
-  final String caption;
-  final String badge;
-  final bool selected;
-  final Color textColor;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final BorderRadius radius = BorderRadius.circular(13);
-    final Color markColor = selected
-        ? colorScheme.primary
-        : textColor.withValues(alpha: 0.72);
-    final bool captionInsideIndicator = style == AiTypingStyle.textCursor;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: radius,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.fromLTRB(10, 7, 8, 8),
-          decoration: BoxDecoration(
-            color: selected
-                ? colorScheme.primary.withValues(alpha: 0.12)
-                : colorScheme.surfaceContainerHighest.withValues(alpha: 0.24),
-            borderRadius: radius,
-            border: Border.all(
-              color: selected
-                  ? colorScheme.primary.withValues(alpha: 0.42)
-                  : colorScheme.outlineVariant.withValues(alpha: 0.22),
-              width: 0.9,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        height: 1.2,
-                        fontWeight:
-                            selected ? FontWeight.w600 : FontWeight.w500,
-                        color: selected
-                            ? colorScheme.primary
-                            : textColor.withValues(alpha: 0.86),
-                      ),
-                    ),
-                  ),
-                  if (badge.isNotEmpty)
-                    Text(
-                      badge,
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        height: 1.2,
-                        color: textColor.withValues(alpha: 0.34),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 7),
-              Row(
-                children: <Widget>[
-                  if (style == AiTypingStyle.none)
-                    Text(
-                      '—',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: textColor.withValues(alpha: 0.38),
-                      ),
-                    )
-                  else
-                    Flexible(
-                      child: AiTypingIndicator(
-                        style: style,
-                        color: markColor,
-                        label: captionInsideIndicator ? caption : null,
-                        showLabel: captionInsideIndicator,
-                        scale: 0.85,
-                      ),
-                    ),
-                  if (!captionInsideIndicator && caption.isNotEmpty) ...<Widget>[
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        caption,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          height: 1.2,
-                          color: textColor.withValues(
-                            alpha: selected ? 0.72 : 0.50,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _SectionCard extends StatelessWidget {
@@ -4476,38 +3921,33 @@ class _SectionCard extends StatelessWidget {
   final Widget? action;
   final List<Widget> children;
 
+  /// Renders the section as a quiet labelled group instead of a card: the
+  /// label stays, the surface does not.
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(16);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: OperitGlassSurface(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.36),
-        borderRadius: radius,
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.25),
-          width: 0.8,
-        ),
-        material: true,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Row(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (title.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(
                 children: <Widget>[
-                  if (icon != null) ...<Widget>[
-                    Icon(icon, size: 18, color: colorScheme.primary),
-                    const SizedBox(width: 8),
-                  ],
                   Expanded(
                     child: Text(
                       title,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.2,
+                      style: textTheme.labelSmall?.copyWith(
+                        fontSize: 11.5,
+                        letterSpacing: 0.4,
+                        fontWeight: FontWeight.w500,
+                        color: colorScheme.onSurfaceVariant.withValues(
+                          alpha: 0.85,
+                        ),
                       ),
                     ),
                   ),
@@ -4517,11 +3957,9 @@ class _SectionCard extends StatelessWidget {
                   ],
                 ],
               ),
-              const SizedBox(height: 10),
-              ...children,
-            ],
-          ),
-        ),
+            ),
+          ...children,
+        ],
       ),
     );
   }
@@ -4532,15 +3970,475 @@ class _SectionDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Divider(
-        height: 1,
-        thickness: 1,
-        color: Theme.of(
-          context,
-        ).colorScheme.outlineVariant.withValues(alpha: 0.22),
+    return Divider(
+      height: 1,
+      thickness: 1,
+      color: Theme.of(
+        context,
+      ).colorScheme.outlineVariant.withValues(alpha: 0.28),
+    );
+  }
+}
+
+/// One quiet settings row: label on the left, value or control on the right.
+class _QuietRow extends StatelessWidget {
+  const _QuietRow({
+    required this.title,
+    this.value,
+    this.trailing,
+    this.trailingAction,
+    this.onTap,
+    this.showDivider = true,
+  });
+
+  final String title;
+  final String? value;
+  final Widget? trailing;
+  final Widget? trailingAction;
+  final VoidCallback? onTap;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final row = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodyMedium?.copyWith(
+                fontSize: 14,
+                letterSpacing: -0.15,
+                color: colorScheme.onSurface,
+              ),
+            ),
+          ),
+          if (value != null && value!.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(left: 10),
+              child: Text(
+                value!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.bodySmall?.copyWith(
+                  fontSize: 12.5,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          if (trailing != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: trailing!,
+            ),
+          if (trailingAction != null) trailingAction!,
+          if (onTap != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 4),
+              child: Icon(
+                OperitIcons.chevron_right_rounded,
+                size: 16,
+                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.55),
+              ),
+            ),
+        ],
       ),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: row,
+            ),
+          ),
+        ),
+        if (showDivider) const _SectionDivider(),
+      ],
+    );
+  }
+}
+
+/// A small segmented control that keeps the row height and shows no icons.
+class _QuietSegment<T> {
+  const _QuietSegment({required this.value, required this.label});
+
+  final T value;
+  final String label;
+}
+
+class _QuietSegments<T> extends StatelessWidget {
+  const _QuietSegments({
+    required this.value,
+    required this.segments,
+    required this.onChanged,
+    this.hasSelection = true,
+  });
+
+  final T value;
+  final List<_QuietSegment<T>> segments;
+  final ValueChanged<T> onChanged;
+  final bool hasSelection;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          for (final segment in segments)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onChanged(segment.value),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                curve: Curves.easeOutCubic,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: hasSelection && segment.value == value
+                      ? colorScheme.onSurface.withValues(alpha: 0.10)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  segment.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall?.copyWith(
+                    fontSize: 11.5,
+                    letterSpacing: -0.1,
+                    fontWeight: hasSelection && segment.value == value
+                        ? FontWeight.w600
+                        : FontWeight.w500,
+                    color: hasSelection && segment.value == value
+                        ? colorScheme.onSurface
+                        : colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A two-button stepper that replaces a slider where values are discrete.
+class _QuietStepper extends StatelessWidget {
+  const _QuietStepper({
+    required this.valueText,
+    required this.onDecrease,
+    required this.onIncrease,
+  });
+
+  final String valueText;
+  final VoidCallback? onDecrease;
+  final VoidCallback? onIncrease;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          _stepButton(context, OperitIcons.remove_rounded, onDecrease),
+          SizedBox(
+            width: 42,
+            child: Text(
+              valueText,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: colorScheme.onSurface,
+                fontFeatures: const <FontFeature>[
+                  FontFeature.tabularFigures(),
+                ],
+              ),
+            ),
+          ),
+          _stepButton(context, OperitIcons.add_rounded, onIncrease),
+        ],
+      ),
+    );
+  }
+
+  Widget _stepButton(
+    BuildContext context,
+    IconData icon,
+    VoidCallback? onTap,
+  ) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox(
+        width: 24,
+        height: 24,
+        child: Icon(
+          icon,
+          size: 14,
+          color: onTap == null
+              ? colorScheme.onSurfaceVariant.withValues(alpha: 0.35)
+              : colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+/// A switch that fits the height of a quiet row.
+class _QuietToggle extends StatelessWidget {
+  const _QuietToggle({required this.value, required this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.scale(
+      scale: 0.82,
+      child: Switch(
+        value: value,
+        onChanged: onChanged,
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+    );
+  }
+}
+
+/// A 24dp icon hit area that stays inside a quiet row.
+class _QuietIconButton extends StatelessWidget {
+  const _QuietIconButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed,
+        child: SizedBox(
+          width: 28,
+          height: 28,
+          child: Icon(
+            icon,
+            size: 16,
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Two render modes for a bubble image, laid out as quiet segments.
+Widget _bubbleImageRenderModeSegments(
+  AppLocalizations l10n,
+  String value,
+  ValueChanged<String> onChanged,
+) {
+  return _QuietSegments<String>(
+    value: _bubbleImageRenderModeValue(value),
+    segments: <_QuietSegment<String>>[
+      _QuietSegment<String>(
+        value: UserPreferencesManager.BUBBLE_IMAGE_RENDER_MODE_TILED_NINE_SLICE,
+        label: l10n.settingsAppearanceBubbleImageTiledNineSlice,
+      ),
+      _QuietSegment<String>(
+        value: UserPreferencesManager.BUBBLE_IMAGE_RENDER_MODE_NINE_PATCH,
+        label: l10n.settingsAppearanceBubbleImageNinePatch,
+      ),
+    ],
+    onChanged: onChanged,
+  );
+}
+
+/// Names one reply-waiting indicator style.
+String _typingStyleName(AppLocalizations l10n, AiTypingStyle style) {
+  return switch (style) {
+    AiTypingStyle.dots => l10n.settingsAppearanceTypingStyleDots,
+    AiTypingStyle.sparkle => l10n.settingsAppearanceTypingStyleSparkle,
+    AiTypingStyle.skeleton => l10n.settingsAppearanceTypingStyleSkeleton,
+    AiTypingStyle.textCursor => l10n.settingsAppearanceTypingStyleTextCursor,
+    AiTypingStyle.waveform => l10n.settingsAppearanceTypingStyleWaveform,
+    AiTypingStyle.orbit => l10n.settingsAppearanceTypingStyleOrbit,
+    AiTypingStyle.none => l10n.settingsAppearanceTypingStyleOff,
+  };
+}
+
+/// Opens the quiet style picker for the reply-waiting indicator.
+Future<void> _showTypingStylePicker(
+  BuildContext context,
+  OperitThemeController themeController,
+  AiTypingStyle selected,
+) async {
+  final l10n = AppLocalizations.of(context)!;
+  await showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    builder: (sheetContext) {
+      final colorScheme = Theme.of(sheetContext).colorScheme;
+      final textTheme = Theme.of(sheetContext).textTheme;
+      return SafeArea(
+        top: false,
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+          decoration: BoxDecoration(
+            color: colorScheme.surface,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: colorScheme.outlineVariant.withValues(alpha: 0.3),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 4),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        l10n.settingsAppearanceTypingIndicatorSection,
+                        style: textTheme.titleSmall?.copyWith(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              for (var index = 0; index < AiTypingStyle.values.length; index++)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  child: _QuietRow(
+                    title: _typingStyleName(
+                      l10n,
+                      AiTypingStyle.values[index],
+                    ),
+                    trailing: AiTypingStyle.values[index] == selected
+                        ? Icon(
+                            OperitIcons.check_rounded,
+                            size: 16,
+                            color: colorScheme.onSurface,
+                          )
+                        : null,
+                    onTap: () {
+                      unawaited(
+                        themeController.saveThemeSettings(
+                          aiTypingStyle: AiTypingStyle.values[index].name,
+                        ),
+                      );
+                      Navigator.of(sheetContext).pop();
+                    },
+                    showDivider:
+                        index != AiTypingStyle.values.length - 1,
+                  ),
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// A small label that opens a group of quiet rows.
+class _QuietSectionHeading extends StatelessWidget {
+  const _QuietSectionHeading({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 18, bottom: 6),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          fontSize: 11.5,
+          letterSpacing: 0.4,
+          fontWeight: FontWeight.w500,
+          color: colorScheme.onSurfaceVariant.withValues(alpha: 0.85),
+        ),
+      ),
+    );
+  }
+}
+
+/// The grabber that marks the top edge of the settings sheet.
+class _AppearanceSheetGrabber extends StatelessWidget {
+  const _AppearanceSheetGrabber();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 7, bottom: 1),
+      child: Center(
+        child: Container(
+          width: 34,
+          height: 4,
+          decoration: BoxDecoration(
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurfaceVariant.withValues(alpha: 0.32),
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The live chat sample that fills the space above the sheet.
+class _AppearancePreviewStage extends StatelessWidget {
+  const _AppearancePreviewStage();
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+      child: const ChatAppearancePreview(showInputPreview: true),
     );
   }
 }
@@ -4591,173 +4489,6 @@ class _AppearanceFieldBlock extends StatelessWidget {
         const SizedBox(height: 8),
         child,
       ],
-    );
-  }
-}
-
-class _InfoLine extends StatelessWidget {
-  const _InfoLine({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: <Widget>[
-          Expanded(child: Text(label)),
-          const SizedBox(width: 12),
-          SettingsInfoBadge(label: value),
-        ],
-      ),
-    );
-  }
-}
-
-class _BodyText extends StatelessWidget {
-  const _BodyText(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Text(
-        text,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-      ),
-    );
-  }
-}
-
-class _SettingSwitch extends StatelessWidget {
-  const _SettingSwitch({
-    required this.title,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final String title;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return SettingsSwitchRow(
-      title: title,
-      value: value,
-      onChanged: onChanged,
-      dense: true,
-    );
-  }
-}
-
-class _PercentSlider extends StatelessWidget {
-  const _PercentSlider({
-    required this.label,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.onChanged,
-  });
-
-  final String label;
-  final double value;
-  final double min;
-  final double max;
-  final ValueChanged<double> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return SettingsSliderRow(
-      compact: true,
-      label: label,
-      value: value,
-      min: min,
-      max: max,
-      divisions: ((max - min) * 100).round().clamp(1, 100),
-      valueText: '${(value * 100).round()}%',
-      onChanged: onChanged,
-    );
-  }
-}
-
-class _ValueSlider extends StatelessWidget {
-  const _ValueSlider({
-    required this.label,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.divisions,
-    required this.onChanged,
-    this.valueText,
-  });
-
-  final String label;
-  final double value;
-  final double min;
-  final double max;
-  final int divisions;
-  final String? valueText;
-  final ValueChanged<double> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return SettingsSliderRow(
-      compact: true,
-      label: label,
-      value: value,
-      min: min,
-      max: max,
-      divisions: divisions,
-      valueText: valueText ?? value.toStringAsFixed(2),
-      onChanged: onChanged,
-    );
-  }
-}
-
-class _AvatarActionRow extends StatelessWidget {
-  const _AvatarActionRow({
-    required this.chooseLabel,
-    required this.clearLabel,
-    required this.clearEnabled,
-    required this.onChoose,
-    required this.onClear,
-  });
-
-  final String chooseLabel;
-  final String clearLabel;
-  final bool clearEnabled;
-  final VoidCallback onChoose;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Wrap(
-        spacing: 6,
-        runSpacing: 4,
-        children: <Widget>[
-          FilledButton.tonalIcon(
-            style: SettingsControlStyles.sectionTextButton(),
-            onPressed: onChoose,
-            icon: const Icon(OperitIcons.image_outlined, size: 16),
-            label: Text(chooseLabel),
-          ),
-          OutlinedButton.icon(
-            style: SettingsControlStyles.sectionTextButton(),
-            onPressed: clearEnabled ? onClear : null,
-            icon: const Icon(OperitIcons.layers_clear_outlined, size: 16),
-            label: Text(clearLabel),
-          ),
-        ],
-      ),
     );
   }
 }

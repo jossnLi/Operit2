@@ -4905,6 +4905,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppearanceThemeConfigName => 'Theme name';
 
   @override
+  String get settingsAppearanceEditorTitle => 'Appearance';
+
+  @override
   String get settingsAppearanceThemeConfigNameRequired => 'Enter a theme name';
 
   @override

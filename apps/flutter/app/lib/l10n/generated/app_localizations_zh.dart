@@ -4705,6 +4705,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsAppearanceThemeConfigName => '主题名称';
 
   @override
+  String get settingsAppearanceEditorTitle => '外观';
+
+  @override
   String get settingsAppearanceThemeConfigNameRequired => '请输入主题名称';
 
   @override

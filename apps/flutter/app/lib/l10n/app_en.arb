@@ -2550,6 +2550,7 @@
   "settingsAppearanceThemeConfigRename": "Rename theme configuration",
   "settingsAppearanceThemeConfigDelete": "Delete an inactive theme configuration",
   "settingsAppearanceThemeConfigName": "Theme name",
+  "settingsAppearanceEditorTitle": "Appearance",
   "settingsAppearanceThemeConfigNameRequired": "Enter a theme name",
   "settingsAppearanceThemeConfigCustomHint": "Create a theme to save your appearance. Tap a card to switch; choose Edit to customize.",
   "settingsAppearanceThemeConfigEditingHint": "Tap a card to switch themes. Mode shortcuts change only the current theme. Edits save automatically.",

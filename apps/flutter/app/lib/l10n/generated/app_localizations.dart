@@ -8694,6 +8694,12 @@ abstract class AppLocalizations {
   /// **'Theme name'**
   String get settingsAppearanceThemeConfigName;
 
+  /// No description provided for @settingsAppearanceEditorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsAppearanceEditorTitle;
+
   /// No description provided for @settingsAppearanceThemeConfigNameRequired.
   ///
   /// In en, this message translates to:
