@@ -352,6 +352,178 @@ class _VoiceDangerRow extends StatelessWidget {
   }
 }
 
+/// The fixed bar at the bottom of the voice editor.
+///
+/// The audition, the save and the destructive action used to be three blocks
+/// stacked at the end of the form, which read as leftover rows instead of an
+/// ending. They now share one pill so the page closes on a single line, and the
+/// delete button is dropped (with its reason shown above) when the voice is the
+/// live one, because a dead button explains less than a sentence.
+class _VoiceActionBar extends StatelessWidget {
+  const _VoiceActionBar({
+    required this.label,
+    required this.onSave,
+    this.onTest,
+    this.onDelete,
+    this.testing = false,
+    this.hint,
+  });
+
+  final String label;
+  final VoidCallback onSave;
+  final VoidCallback? onTest;
+  final VoidCallback? onDelete;
+  final bool testing;
+  final String? hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return SafeArea(
+      top: false,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(color: palette.border.withValues(alpha: 0.16)),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  if (hint != null) ...<Widget>[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 0, 6, 9),
+                      child: Text(
+                        hint!,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          height: 1.35,
+                          color: palette.textTertiary,
+                        ),
+                      ),
+                    ),
+                  ],
+                  Container(
+                    height: 54,
+                    padding: const EdgeInsets.fromLTRB(9, 0, 8, 0),
+                    decoration: BoxDecoration(
+                      color: OperitSurfaceScrim.panelTint(context),
+                      borderRadius: BorderRadius.circular(27),
+                      border: Border.all(
+                        color: OperitSurfaceScrim.panelBorder(context),
+                      ),
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        _circle(context, palette),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              color: palette.textTertiary,
+                            ),
+                          ),
+                        ),
+                        if (onDelete case final delete?) ...<Widget>[
+                          _button(
+                            label: '删除音色',
+                            onTap: delete,
+                            foreground: palette.danger,
+                            borderColor: palette.danger.withValues(alpha: 0.4),
+                            background: Colors.transparent,
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        _button(
+                          label: '保存',
+                          onTap: onSave,
+                          foreground: scheme.onPrimary,
+                          borderColor: Colors.transparent,
+                          background: palette.accent,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Round audition button that turns into the loading ring while playing.
+  Widget _circle(BuildContext context, ModelAiPalette palette) {
+    return InkResponse(
+      radius: 22,
+      onTap: onTest,
+      child: Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: palette.border.withValues(alpha: 0.2)),
+        ),
+        child: Center(
+          child: testing
+              ? const M3LoadingIndicator(size: 16)
+              : Icon(
+                  ModelAiIcons.runTest,
+                  size: 18,
+                  color: palette.textSecondary,
+                ),
+        ),
+      ),
+    );
+  }
+
+  /// One geometry for both bar buttons; only the fill separates them.
+  Widget _button({
+    required String label,
+    required VoidCallback onTap,
+    required Color foreground,
+    required Color borderColor,
+    required Color background,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(17),
+      onTap: onTap,
+      child: Container(
+        height: 34,
+        padding: const EdgeInsets.symmetric(horizontal: 15),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(17),
+          border: Border.all(color: borderColor),
+        ),
+        child: Text(
+          label,
+          maxLines: 1,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: foreground,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// One modal surface for the speech module.
 ///
 /// A stock alert dialog painted an opaque Material sheet over the wallpaper and

@@ -781,18 +781,18 @@ class _TtsVoiceConfigDialogState extends State<_TtsVoiceConfigDialog> {
           icon: const Icon(OperitIcons.chevron_left_rounded),
         ),
         title: const Text('编辑 TTS 音色'),
-        actions: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: TextButton(
-              onPressed: _submit,
-              child: const Text(
-                '保存',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ),
-          ),
-        ],
+      ),
+      // Every action of this page lives in the bar: the app bar keeps the back
+      // button only, so saving stays under the thumb on tall phones.
+      bottomNavigationBar: _VoiceActionBar(
+        label: '试听 · ${_ttsConfigModelVoiceText(widget.config)}',
+        testing: _testingPlayback,
+        onTest: _testingPlayback ? null : _runTest,
+        onSave: _submit,
+        onDelete: widget.deleteBlockedReason == null
+            ? () => Navigator.of(context).pop(const _TtsVoiceEditDeleted())
+            : null,
+        hint: widget.deleteBlockedReason,
       ),
       body: SafeArea(
         top: false,
@@ -844,45 +844,18 @@ class _TtsVoiceConfigDialogState extends State<_TtsVoiceConfigDialog> {
                       ),
                     ],
                   ),
-                  const _VoiceGroupLabel('操作'),
-                  _VoiceGroup(
-                    children: <Widget>[
-                      _VoiceRow(
-                        title: '试听这个音色',
-                        subtitle: '只播放一句示例语音',
-                        trailing: _testingPlayback
-                            ? const SizedBox.square(
-                                dimension: 18,
-                                child: Center(
-                                  child: M3LoadingIndicator(size: 18),
-                                ),
-                              )
-                            : null,
-                        onTap: _testingPlayback ? null : _runTest,
-                      ),
-                      if (!widget.isCurrent)
+                  // Audition, delete and save moved to the fixed bar; only the
+                  // switch that changes the app-wide voice stays in the form.
+                  if (!widget.isCurrent) ...<Widget>[
+                    const SizedBox(height: 14),
+                    _VoiceGroup(
+                      children: <Widget>[
                         _VoiceRow(
                           title: '设为当前音色',
                           subtitle: '替换全局正在使用的那一个',
                           onTap: _setCurrent,
                         ),
-                    ],
-                  ),
-                  if (widget.deleteBlockedReason case final reason?) ...<Widget>[
-                    const SizedBox(height: 14),
-                    Text(
-                      reason,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ] else ...<Widget>[
-                    const SizedBox(height: 16),
-                    _VoiceDangerRow(
-                      label: '删除音色',
-                      onTap: () => Navigator.of(
-                        context,
-                      ).pop(const _TtsVoiceEditDeleted()),
+                      ],
                     ),
                   ],
                 ],
