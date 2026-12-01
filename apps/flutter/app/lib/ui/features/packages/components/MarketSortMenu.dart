@@ -6,6 +6,7 @@ import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart';
 import '../market/ArtifactMarketSupport.dart';
 import '../market/MarketFilters.dart';
+import 'StoreVisuals.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 /// One entry point for sorting, publication period and category selection.
@@ -134,29 +135,25 @@ class _MarketFilterPanelState extends State<MarketFilterPanel> {
     final colors = theme.colorScheme;
     final categories = _categories;
     Widget section(String title, List<Widget> choices) => Padding(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w600,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontSize: 11,
+              height: 1.2,
+              color: colors.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 12),
-          Wrap(spacing: 8, runSpacing: 8, children: choices),
+          const SizedBox(height: 8),
+          Wrap(spacing: 6, runSpacing: 6, children: choices),
         ],
       ),
     );
     Widget choice(String label, bool selected, VoidCallback onTap) =>
-        ChoiceChip(
-          label: Text(label),
-          selected: selected,
-          onSelected: (_) => onTap(),
-          showCheckmark: false,
-          visualDensity: VisualDensity.standard,
-        );
+        StoreFilterChip(label: label, selected: selected, onSelected: onTap);
     return SafeArea(
       top: false,
       child: ConstrainedBox(
@@ -168,15 +165,16 @@ class _MarketFilterPanelState extends State<MarketFilterPanel> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 12, 16),
+              padding: const EdgeInsets.fromLTRB(20, 4, 8, 12),
               child: Row(
                 children: [
-                  Icon(OperitIcons.tune_rounded, color: colors.primary, size: 22),
-                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       '筛选市场',
-                      style: theme.textTheme.titleLarge?.copyWith(
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontSize: 15,
+                        height: 1.2,
+                        letterSpacing: 0,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -184,14 +182,14 @@ class _MarketFilterPanelState extends State<MarketFilterPanel> {
                   IconButton(
                     tooltip: '关闭',
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(OperitIcons.close_rounded),
+                    icon: const Icon(OperitIcons.close_rounded, size: 20),
                   ),
                 ],
               ),
             ),
             Flexible(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -212,36 +210,15 @@ class _MarketFilterPanelState extends State<MarketFilterPanel> {
                         ),
                     ]),
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 24),
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: colors.surfaceContainerHighest.withValues(
-                            alpha: .55,
-                          ),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              OperitIcons.info_outline_rounded,
-                              size: 16,
-                              color: colors.onSurfaceVariant,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                _draft.sort == MarketSortOption.updated
-                                    ? '按最近更新时间筛选内容。'
-                                    : '热门榜默认最近 30 天首次发布的内容，按累计${_draft.sort == MarketSortOption.likes ? '点赞' : '下载'}排序。更新不会重置发布时间。',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                  height: 1.5,
-                                ),
-                              ),
-                            ),
-                          ],
+                      padding: const EdgeInsets.only(bottom: 18),
+                      child: Text(
+                        _draft.sort == MarketSortOption.updated
+                            ? '按最近更新时间筛选内容。'
+                            : '热门榜默认最近 30 天首次发布的内容，按累计${_draft.sort == MarketSortOption.likes ? '点赞' : '下载'}排序。更新不会重置发布时间。',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 11,
+                          height: 1.4,
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -270,10 +247,9 @@ class _MarketFilterPanelState extends State<MarketFilterPanel> {
                               false))
                         choice(_draft.categoryId!, true, () {}),
                       if (_categoryError)
-                        TextButton.icon(
+                        TextButton(
                           onPressed: _loadCategories,
-                          icon: const Icon(OperitIcons.refresh_rounded, size: 18),
-                          label: const Text('分类加载失败，重试'),
+                          child: const Text('分类加载失败，重试'),
                         )
                       else if (categories == null)
                         const Padding(
@@ -289,9 +265,13 @@ class _MarketFilterPanelState extends State<MarketFilterPanel> {
                 ),
               ),
             ),
-            const Divider(height: 1),
+            Divider(
+              height: 1,
+              thickness: 0.5,
+              color: colors.outlineVariant.withValues(alpha: 0.5),
+            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
               child: Row(
                 children: [
                   TextButton(
@@ -302,12 +282,13 @@ class _MarketFilterPanelState extends State<MarketFilterPanel> {
                     ),
                     child: const Text('重置'),
                   ),
-                  const SizedBox(width: 20),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: FilledButton(
                       onPressed: () => Navigator.pop(context, _draft),
                       style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 48),
+                        minimumSize: const Size(0, 44),
+                        shape: const StadiumBorder(),
                       ),
                       child: const Text('应用筛选'),
                     ),
