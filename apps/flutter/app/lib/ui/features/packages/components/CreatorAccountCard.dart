@@ -97,16 +97,33 @@ class _Identity extends StatelessWidget {
         StoreAvatar(name: displayName, url: user.avatarUrl, radius: 11),
         const SizedBox(width: 12),
         Expanded(
-          child: Text(
-            '$displayName · @${user.login}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontSize: 13.5,
-              height: 1.2,
-              letterSpacing: 0,
-              fontWeight: FontWeight.w600,
-            ),
+          child: Row(
+            children: <Widget>[
+              Flexible(
+                child: Text(
+                  displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontSize: 13.5,
+                    height: 1.2,
+                    letterSpacing: 0,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '@${user.login}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontSize: 11,
+                  height: 1.2,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(width: 8),

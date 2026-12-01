@@ -9,7 +9,10 @@ import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../../../common/components/M3LoadingIndicator.dart';
 import '../../../theme/OperitFormStyles.dart';
+import '../../../theme/OperitInputDecoration.dart';
+import '../../../components/forms/OperitFieldRow.dart';
 import '../components/EmptyState.dart';
+import '../components/PackageActionBar.dart';
 import '../market/ArtifactMarketSupport.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
@@ -291,6 +294,16 @@ class _RepoMarketPublishScreenState extends State<RepoMarketPublishScreen> {
     final versionFieldsEnabled = !_publishing;
     return Scaffold(
       backgroundColor: Colors.transparent,
+      bottomNavigationBar: (_loading || _errorMessage != null)
+          ? null
+          : PackageActionBar(
+              primary: PackageActionButton(
+                label: _isContinuationMode ? '提交新版本' : '提交发布',
+                tone: PackageActionTone.primary,
+                busy: _publishing,
+                onPressed: _publishing ? null : _publish,
+              ),
+            ),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         title: Text(
@@ -317,236 +330,195 @@ class _RepoMarketPublishScreenState extends State<RepoMarketPublishScreen> {
             );
           }
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: <Widget>[
-              if (_isContinuationMode)
+              if (_isContinuationMode) ...<Widget>[
                 _PublishModeNotice(canEditEntry: _canEditEntry),
-              if (_isContinuationMode) const SizedBox(height: 16),
-              const _PublishSectionLabel('条目信息'),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _titleController,
-                enabled: entryFieldsEnabled,
-                decoration: const InputDecoration(
-                  labelText: '名称',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(12)),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _descriptionController,
-                enabled: entryFieldsEnabled,
-                minLines: 2,
-                maxLines: 4,
-                decoration: const InputDecoration(
-                  labelText: '简介',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(12)),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _detailController,
-                enabled: entryFieldsEnabled,
-                minLines: 5,
-                maxLines: 12,
-                decoration: const InputDecoration(
-                  labelText: '详情',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(12)),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              OperitFormStyles.dropdownButtonFormField<String>(
-                context,
-                initialValue: _categoryId,
-                style: OperitFormStyles.dropdownTextStyle(context),
-                decoration: const InputDecoration(
-                  labelText: '分类',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(12)),
-                  ),
-                ),
-                items: _categories
-                    .map(
-                      (category) => DropdownMenuItem<String>(
-                        value: category.id,
-                        child: Text(
-                          marketCategoryText(
-                            category,
-                            languageCode: Localizations.localeOf(
-                              context,
-                            ).languageCode,
-                          ).name,
-                        ),
-                      ),
-                    )
-                    .toList(growable: false),
-                onChanged: entryFieldsEnabled
-                    ? (value) => setState(() => _categoryId = value)
-                    : null,
-              ),
-              const SizedBox(height: 4),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: _allowPublicUpdates,
-                onChanged: entryFieldsEnabled
-                    ? (value) => setState(() => _allowPublicUpdates = value)
-                    : null,
-                title: const Text('允许所有人发布新版本'),
-                subtitle: const Text('开启后，登录用户可为该插件提交新版本。'),
-              ),
-              const SizedBox(height: 16),
-              const _PublishSectionLabel('版本来源'),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _sourceUrlController,
-                enabled: !_publishing && !_isContinuationMode,
-                decoration: const InputDecoration(
-                  labelText: 'GitHub 地址',
-                  hintText: 'https://github.com/owner/repo/tree/main/path',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(12)),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              OperitFormStyles.dropdownButtonFormField<String>(
-                context,
-                initialValue: _refType,
-                style: OperitFormStyles.dropdownTextStyle(context),
-                decoration: const InputDecoration(
-                  labelText: '引用类型',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(12)),
-                  ),
-                ),
-                items: const <DropdownMenuItem<String>>[
-                  DropdownMenuItem(value: 'branch', child: Text('branch')),
-                  DropdownMenuItem(value: 'tag', child: Text('tag')),
-                ],
-                onChanged: versionFieldsEnabled
-                    ? (value) {
-                        if (value != null) {
-                          setState(() => _refType = value);
-                        }
-                      }
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _refNameController,
-                enabled: versionFieldsEnabled,
-                decoration: const InputDecoration(
-                  labelText: '引用名称',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(12)),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _installConfigController,
-                enabled: versionFieldsEnabled,
-                minLines: 5,
-                maxLines: 12,
-                decoration: const InputDecoration(
-                  labelText: '安装配置 JSON',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(12)),
-                  ),
-                ),
-              ),
-              if (!_isContinuationMode) ...<Widget>[
-                const SizedBox(height: 16),
-                const _PublishSectionLabel('版本信息'),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _versionController,
-                  enabled: versionFieldsEnabled,
-                  decoration: InputDecoration(
-                    labelText: '版本号',
-                    border: const OutlineInputBorder(
-                      borderRadius: BorderRadius.all(Radius.circular(12)),
-                    ),
-                  ),
-                ),
                 const SizedBox(height: 12),
-                TextField(
-                  controller: _formatVerController,
-                  enabled: versionFieldsEnabled,
-                  decoration: const InputDecoration(
-                    labelText: '格式版本',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.all(Radius.circular(12)),
-                    ),
-                  ),
-                ),
-              ] else ...<Widget>[
-                const SizedBox(height: 16),
-                const _PublishSectionLabel('版本信息'),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _versionController,
-                  enabled: versionFieldsEnabled,
-                  decoration: InputDecoration(
-                    labelText: '新版本号',
-                    border: const OutlineInputBorder(
-                      borderRadius: BorderRadius.all(Radius.circular(12)),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _formatVerController,
-                  enabled: versionFieldsEnabled,
-                  decoration: const InputDecoration(
-                    labelText: '格式版本',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.all(Radius.circular(12)),
-                    ),
-                  ),
-                ),
               ],
+              const _PublishSectionLabel('条目信息'),
+              const SizedBox(height: 4),
+              OperitFieldRow(
+                label: '名称',
+                child: TextField(
+                  controller: _titleController,
+                  enabled: entryFieldsEnabled,
+                  decoration: operitSettingsFieldDecoration(),
+                ),
+              ),
+              OperitFieldRow(
+                label: '简介',
+                multiLine: true,
+                child: TextField(
+                  controller: _descriptionController,
+                  enabled: entryFieldsEnabled,
+                  minLines: 2,
+                  maxLines: 4,
+                  decoration: operitSettingsFieldDecoration(),
+                ),
+              ),
+              OperitFieldRow(
+                label: '详情',
+                multiLine: true,
+                child: TextField(
+                  controller: _detailController,
+                  enabled: entryFieldsEnabled,
+                  minLines: 5,
+                  maxLines: 12,
+                  decoration: operitSettingsFieldDecoration(),
+                ),
+              ),
+              OperitFieldRow(
+                label: '分类',
+                child: OperitFormStyles.dropdownButtonFormField<String>(
+                  context,
+                  initialValue: _categoryId,
+                  style: OperitFormStyles.dropdownTextStyle(context),
+                  decoration: operitSettingsFieldDecoration(),
+                  items: _categories
+                      .map(
+                        (category) => DropdownMenuItem<String>(
+                          value: category.id,
+                          child: Text(
+                            marketCategoryText(
+                              category,
+                              languageCode: Localizations.localeOf(
+                                context,
+                              ).languageCode,
+                            ).name,
+                          ),
+                        ),
+                      )
+                      .toList(growable: false),
+                  onChanged: entryFieldsEnabled
+                      ? (value) => setState(() => _categoryId = value)
+                      : null,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            '允许所有人发布新版本',
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  fontSize: 13.5,
+                                  height: 1.2,
+                                  letterSpacing: 0,
+                                ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '开启后，登录用户可为该插件提交新版本。',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  fontSize: 11,
+                                  height: 1.25,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Switch(
+                      value: _allowPublicUpdates,
+                      onChanged: entryFieldsEnabled
+                          ? (value) =>
+                                setState(() => _allowPublicUpdates = value)
+                          : null,
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: 12),
-              TextField(
-                controller: _changelogController,
-                enabled: versionFieldsEnabled,
-                minLines: 2,
-                maxLines: 5,
-                decoration: const InputDecoration(
-                  labelText: '更新说明（可选）',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(12)),
+              const _PublishSectionLabel('版本来源'),
+              const SizedBox(height: 4),
+              OperitFieldRow(
+                label: 'GitHub',
+                child: TextField(
+                  controller: _sourceUrlController,
+                  enabled: !_publishing && !_isContinuationMode,
+                  decoration: operitSettingsFieldDecoration(
+                    hint: 'https://github.com/owner/repo/tree/main/path',
                   ),
                 ),
               ),
-              const SizedBox(height: 18),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  shape: const StadiumBorder(),
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 14,
-                    horizontal: 20,
-                  ),
+              OperitFieldRow(
+                label: '引用类型',
+                child: OperitFormStyles.dropdownButtonFormField<String>(
+                  context,
+                  initialValue: _refType,
+                  style: OperitFormStyles.dropdownTextStyle(context),
+                  decoration: operitSettingsFieldDecoration(),
+                  items: const <DropdownMenuItem<String>>[
+                    DropdownMenuItem(value: 'branch', child: Text('branch')),
+                    DropdownMenuItem(value: 'tag', child: Text('tag')),
+                  ],
+                  onChanged: versionFieldsEnabled
+                      ? (value) {
+                          if (value != null) {
+                            setState(() => _refType = value);
+                          }
+                        }
+                      : null,
                 ),
-                onPressed: _publishing ? null : _publish,
-                icon: _publishing
-                    ? const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(OperitIcons.cloud_upload_outlined),
-                label: Text(
-                  _publishing
-                      ? '提交中'
-                      : _isContinuationMode
-                      ? '提交新版本'
-                      : '提交发布',
+              ),
+              OperitFieldRow(
+                label: '引用名称',
+                child: TextField(
+                  controller: _refNameController,
+                  enabled: versionFieldsEnabled,
+                  decoration: operitSettingsFieldDecoration(),
+                ),
+              ),
+              OperitFieldRow(
+                label: '安装配置',
+                multiLine: true,
+                helperText: 'JSON',
+                child: TextField(
+                  controller: _installConfigController,
+                  enabled: versionFieldsEnabled,
+                  minLines: 5,
+                  maxLines: 12,
+                  decoration: operitSettingsFieldDecoration(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              const _PublishSectionLabel('版本信息'),
+              const SizedBox(height: 4),
+              OperitFieldRow(
+                label: _isContinuationMode ? '新版本号' : '版本号',
+                child: TextField(
+                  controller: _versionController,
+                  enabled: versionFieldsEnabled,
+                  decoration: operitSettingsFieldDecoration(),
+                ),
+              ),
+              OperitFieldRow(
+                label: '格式版本',
+                child: TextField(
+                  controller: _formatVerController,
+                  enabled: versionFieldsEnabled,
+                  decoration: operitSettingsFieldDecoration(),
+                ),
+              ),
+              OperitFieldRow(
+                label: '更新说明',
+                multiLine: true,
+                helperText: '可选',
+                child: TextField(
+                  controller: _changelogController,
+                  enabled: versionFieldsEnabled,
+                  minLines: 2,
+                  maxLines: 5,
+                  decoration: operitSettingsFieldDecoration(),
                 ),
               ),
             ],
@@ -565,43 +537,35 @@ class _PublishModeNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return Card(
-      margin: EdgeInsets.zero,
-      color: colorScheme.surfaceContainerHigh.withValues(alpha: 0.5),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.35),
-          width: 0.8,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Icon(
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(
               canEditEntry
                   ? OperitIcons.admin_panel_settings_outlined
                   : OperitIcons.group_add_outlined,
-              size: 18,
-              color: colorScheme.primary,
+              size: 16,
+              color: colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                canEditEntry
-                    ? '你是最初发布者，本次提交可同时更新名称、简介、详情、分类和公开协作开关。'
-                    : '你将作为贡献者提交版本内容，不能修改该条目的简介、详情、分类或协作开关。',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  height: 1.4,
-                ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              canEditEntry
+                  ? '你是最初发布者，本次提交可同时更新名称、简介、详情、分类和公开协作开关。'
+                  : '你将作为贡献者提交版本内容，不能修改该条目的简介、详情、分类或协作开关。',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                fontSize: 11,
+                height: 1.4,
+                color: colorScheme.onSurfaceVariant,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -616,11 +580,16 @@ class _PublishSectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Text(
-      text,
-      style: theme.textTheme.titleSmall?.copyWith(
-        fontWeight: FontWeight.w600,
-        color: theme.colorScheme.onSurface,
+    return Padding(
+      padding: const EdgeInsets.only(top: 14, bottom: 6),
+      child: Text(
+        text,
+        style: theme.textTheme.bodySmall?.copyWith(
+          fontSize: 11,
+          height: 1.2,
+          fontWeight: FontWeight.w600,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
       ),
     );
   }

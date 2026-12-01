@@ -12,6 +12,7 @@ import 'package:operit2/core/link/CoreLinkProtocol.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import 'package:operit2/data/preferences/UserPreferencesManager.dart';
+import 'package:operit2/ui/components/forms/OperitFieldRow.dart';
 import 'package:operit2/ui/features/packages/screens/ArtifactPublishScreen.dart';
 import 'package:operit2/ui/theme/OperitTheme.dart';
 
@@ -336,8 +337,11 @@ class _FailureCase {
   final int downloadCount;
 }
 
-Finder _field(String label) => find.byWidgetPredicate(
-      (widget) => widget is TextField && widget.decoration?.labelText == label,
+Finder _field(String label) => find.descendant(
+      of: find.byWidgetPredicate(
+        (widget) => widget is OperitFieldRow && widget.label == label,
+      ),
+      matching: find.byType(TextField),
     );
 
 Future<void> _mount(
@@ -381,10 +385,10 @@ Future<void> _selectRelease(
   WidgetTester tester,
   _PublishFixture fixture,
 ) async {
-  await tester.tap(find.text('引用 GitHub Release 资产'));
+  await tester.tap(find.text('引用 GitHub Release'));
   await _settle(tester);
   await tester.enterText(
-    _field('GitHub 仓库链接'),
+    _field('仓库链接'),
     'https://github.com/publisher/fixture-project',
   );
   await _activateHttpButton(tester, fixture, _buttonWithText('读取 Release'));
@@ -418,9 +422,14 @@ Future<void> _activateHttpButton(
   Finder finder,
 ) async {
   await tester.ensureVisible(finder);
-  final button = tester.widget<ButtonStyleButton>(finder);
-  expect(button.onPressed, isNotNull);
-  http.runWithClient(button.onPressed!, () => fixture.client);
+  final button = tester.widget(finder);
+  final void Function()? onPressed = switch (button) {
+    ButtonStyleButton button => button.onPressed,
+    InkWell button => button.onTap,
+    _ => null,
+  };
+  expect(onPressed, isNotNull);
+  http.runWithClient(onPressed!, () => fixture.client);
   await _settle(tester);
 }
 
@@ -429,12 +438,16 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 /// Matches the rendered button regardless of the `.icon` implementation type.
-Finder _buttonWithText(String label) => find.ancestor(
+/// The pages also host the shared capsule action bar, whose capsules are
+/// [InkWell]s rather than [ButtonStyleButton]s.
+Finder _buttonWithText(String label) => find
+    .ancestor(
       of: find.text(label),
       matching: find.byWidgetPredicate(
-        (widget) => widget is ButtonStyleButton,
+        (widget) => widget is ButtonStyleButton || widget is InkWell,
       ),
-    );
+    )
+    .first;
 
 void _expectOriginalRead(_PublishFixture fixture) {
   expect(fixture.binaryReads, hasLength(1));
