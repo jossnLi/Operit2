@@ -21,6 +21,7 @@ import '../../../../viewmodel/ChatViewModel.dart';
 import '../../../ChatLayoutMetrics.dart';
 import '../common/ChatAttachmentImagePreview.dart';
 import '../common/ChatAttachmentMenuPopup.dart';
+import '../common/ChatAttachmentSheet.dart';
 import '../common/ChatComposerSendActionMenu.dart';
 import '../common/ChatComposerSlotHost.dart';
 import '../common/ChatInputEnterShortcuts.dart';
@@ -131,7 +132,7 @@ class _AgentChatInputSectionState extends State<AgentChatInputSection>
   OverlayEntry? _modelPopupEntry;
   OverlayEntry? _inputMenuPopupEntry;
   int _inputMenuContextGeneration = 0;
-  OverlayEntry? _attachmentPopupEntry;
+  bool _attachmentSheetOpen = false;
   final GlobalKey _modelPopupWidgetKey = GlobalKey();
   StreamSubscription<
     Map<core_proxy.FunctionType, core_proxy.FunctionModelBinding>
@@ -199,7 +200,6 @@ class _AgentChatInputSectionState extends State<AgentChatInputSection>
   void _markOpenPopupsForBuild() {
     _modelPopupEntry?.markNeedsBuild();
     _inputMenuPopupEntry?.markNeedsBuild();
-    _attachmentPopupEntry?.markNeedsBuild();
   }
 
   /// Toggles the input height while preserving the active draft and focus.
@@ -233,13 +233,38 @@ class _AgentChatInputSectionState extends State<AgentChatInputSection>
     }
   }
 
-  void _openAttachmentPopup() {
-    if (_attachmentPopupEntry == null) {
-      _dismissModelSettingsPopup();
-      _dismissInputMenuPopup();
-      _showAttachmentPopup();
-    } else {
-      _dismissAttachmentPopup();
+  Future<void> _openAttachmentPopup() async {
+    if (_attachmentSheetOpen) {
+      return;
+    }
+    _dismissModelSettingsPopup();
+    _dismissInputMenuPopup();
+    setState(() {
+      _attachmentSheetOpen = true;
+    });
+    try {
+      await ChatAttachmentSheet.show(
+        context,
+        onAttachImage: _runAttachmentAction(widget.onAttachImage),
+        onTakePhoto: _runAttachmentAction(widget.onTakePhoto),
+        onAttachFile: _runAttachmentAction(widget.onAttachFile),
+        onAttachScreenContent: _runAttachmentAction(
+          widget.onAttachScreenContent,
+        ),
+        onAttachNotifications: _runAttachmentAction(
+          widget.onAttachNotifications,
+        ),
+        onAttachLocation: _runAttachmentAction(widget.onAttachLocation),
+        onAttachPackage: _showAttachmentPackageSelector,
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _attachmentSheetOpen = false;
+        });
+      } else {
+        _attachmentSheetOpen = false;
+      }
     }
   }
 
@@ -254,9 +279,7 @@ class _AgentChatInputSectionState extends State<AgentChatInputSection>
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: _dismissModelSettingsPopup,
-                child: ColoredBox(
-                  color: Colors.black.withValues(alpha: 0.28),
-                ),
+                child: ColoredBox(color: Colors.black.withValues(alpha: 0.28)),
               ),
             ),
             Positioned(
@@ -335,63 +358,6 @@ class _AgentChatInputSectionState extends State<AgentChatInputSection>
       },
     );
     overlay.insert(_inputMenuPopupEntry!);
-  }
-
-  void _showAttachmentPopup() {
-    final overlay = Overlay.of(context);
-    _attachmentPopupEntry = OverlayEntry(
-      builder: (context) {
-        final placement = _popupPlacement(
-          context,
-          targetKey: _attachmentPopupTargetKey,
-          alignEnd: true,
-          maxWidth: 200,
-        );
-        return Stack(
-          children: <Widget>[
-            Positioned.fill(
-              child: Listener(
-                behavior: HitTestBehavior.opaque,
-                onPointerDown: (_) => _dismissAttachmentPopup(),
-                child: const SizedBox.expand(),
-              ),
-            ),
-            Positioned(
-              left: placement.left,
-              bottom: placement.bottom,
-              width: placement.width,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {},
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: placement.maxHeight),
-                  child: ChatAttachmentMenuPopup(
-                    clients: widget.viewModel.clients,
-                    chatId: widget.currentChatId,
-                    onDismiss: _dismissAttachmentPopup,
-                    onAttachmentResult: widget.onPluginAttachment,
-                    onAttachImage: _runAttachmentAction(widget.onAttachImage),
-                    onTakePhoto: _runAttachmentAction(widget.onTakePhoto),
-                    onAttachFile: _runAttachmentAction(widget.onAttachFile),
-                    onAttachScreenContent: _runAttachmentAction(
-                      widget.onAttachScreenContent,
-                    ),
-                    onAttachNotifications: _runAttachmentAction(
-                      widget.onAttachNotifications,
-                    ),
-                    onAttachLocation: _runAttachmentAction(
-                      widget.onAttachLocation,
-                    ),
-                    onAttachPackage: _showAttachmentPackageSelector,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-    overlay.insert(_attachmentPopupEntry!);
   }
 
   void _setDraggingFiles(bool dragging) {
@@ -571,8 +537,11 @@ class _AgentChatInputSectionState extends State<AgentChatInputSection>
   }
 
   void _dismissAttachmentPopup() {
-    _attachmentPopupEntry?.remove();
-    _attachmentPopupEntry = null;
+    if (!_attachmentSheetOpen) {
+      return;
+    }
+    _attachmentSheetOpen = false;
+    Navigator.of(context).maybePop();
   }
 
   /// Releases listeners, viewport observation, and open popup entries.
@@ -690,6 +659,7 @@ class _AgentChatInputSectionState extends State<AgentChatInputSection>
                     draggingFiles: _draggingFiles,
                     onDraggingFilesChanged: _setDraggingFiles,
                     onAttach: _openAttachmentPopup,
+                    attachmentOpen: _attachmentSheetOpen,
                     onSettings: _openInputMenuPopup,
                     onModelSelector: _toggleSettingsPopup,
                   ),
@@ -711,6 +681,8 @@ class _ModelSelectorIdentity extends StatelessWidget {
     required this.fallbackName,
     required this.chevronColor,
     required this.expanded,
+    this.secondary,
+    this.secondaryStyle,
   });
   final String label;
 
@@ -719,18 +691,29 @@ class _ModelSelectorIdentity extends StatelessWidget {
   final String fallbackName;
   final Color chevronColor;
   final bool expanded;
+
+  /// Provider name shown after the model name, mirroring Cherry's
+  /// `modelName | providerName` trigger.
+  final String? secondary;
+  final TextStyle? secondaryStyle;
   @override
   Widget build(BuildContext context) => ThemeComposerModelIdentity(
     label: label,
     style: style,
+    secondary: secondary,
+    secondaryStyle: secondaryStyle,
     chevronColor: chevronColor,
+    chevronSize: 12,
     expanded: expanded,
+    logoSize: 18,
     logoBuilder: providerTypeId.isNotEmpty || label.isNotEmpty
         ? (size) => ProviderLogo(
             providerTypeId: providerTypeId,
             fallbackName: fallbackName,
             size: size,
+            cornerRadius: 6.5,
             showBackdrop: false,
+            preserveBrandColor: true,
           )
         : null,
   );
@@ -775,6 +758,7 @@ class _InputBody extends StatelessWidget {
     required this.draggingFiles,
     required this.onDraggingFilesChanged,
     required this.onAttach,
+    required this.attachmentOpen,
     required this.onSettings,
     required this.onModelSelector,
   });
@@ -817,6 +801,9 @@ class _InputBody extends StatelessWidget {
   final bool draggingFiles;
   final ValueChanged<bool> onDraggingFilesChanged;
   final VoidCallback? onAttach;
+
+  /// Whether the attachment sheet is on screen; turns the plus into a close.
+  final bool attachmentOpen;
   final VoidCallback? onSettings;
   final VoidCallback? onModelSelector;
 
@@ -836,15 +823,30 @@ class _InputBody extends StatelessWidget {
     final modelLabelStyle =
         theme.textTheme.bodyMedium?.copyWith(
           color: palette.ink,
-          fontSize: 12.5,
+          fontSize: 12,
           fontWeight: FontWeight.w500,
           height: 1,
           leadingDistribution: TextLeadingDistribution.even,
         ) ??
         TextStyle(
           color: palette.ink,
-          fontSize: 12.5,
+          fontSize: 12,
           fontWeight: FontWeight.w500,
+          height: 1,
+          leadingDistribution: TextLeadingDistribution.even,
+        );
+    final modelProviderStyle =
+        theme.textTheme.bodyMedium?.copyWith(
+          color: colorScheme.onSurfaceVariant,
+          fontSize: 11.5,
+          fontWeight: FontWeight.w400,
+          height: 1,
+          leadingDistribution: TextLeadingDistribution.even,
+        ) ??
+        TextStyle(
+          color: colorScheme.onSurfaceVariant,
+          fontSize: 11.5,
+          fontWeight: FontWeight.w400,
           height: 1,
           leadingDistribution: TextLeadingDistribution.even,
         );
@@ -885,18 +887,25 @@ class _InputBody extends StatelessWidget {
       modelSelector: CompositedTransformTarget(
         key: modelSelectorKey,
         link: modelSelectorLink,
-        child: ThemeComposerModelSelector(
-          expanded: modelSelectorOpen,
-          onTap: onModelSelector,
-          identity: _ModelSelectorIdentity(
-            label: modelLabel,
-            style: modelLabelStyle,
-            providerTypeId: modelProviderTypeId,
-            fallbackName: modelProviderName.isNotEmpty
-                ? modelProviderName
-                : modelLabel,
-            chevronColor: colorScheme.onSurfaceVariant,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 236),
+          child: ThemeComposerModelSelector(
             expanded: modelSelectorOpen,
+            onTap: onModelSelector,
+            height: 30,
+            padding: const EdgeInsetsDirectional.fromSTEB(3, 0, 5, 0),
+            identity: _ModelSelectorIdentity(
+              label: modelLabel,
+              style: modelLabelStyle,
+              secondary: modelProviderName.isNotEmpty
+                  ? modelProviderName
+                  : null,
+              secondaryStyle: modelProviderStyle,
+              providerTypeId: modelProviderTypeId,
+              fallbackName: modelLabel,
+              chevronColor: colorScheme.onSurfaceVariant,
+              expanded: modelSelectorOpen,
+            ),
           ),
         ),
       ),
@@ -904,10 +913,12 @@ class _InputBody extends StatelessWidget {
       speech: canSendMessage && !processing && !isSpeechRecording
           ? _IconTapTarget(
               icon: OperitIcons.mic_none_rounded,
-              color: palette.ink2,
+              color: colorScheme.onSurfaceVariant,
               onTap: onSpeechInput,
               size: 21,
               targetSize: 34,
+              plateColor: colorScheme.surfaceContainerHighest,
+              plateSize: 30,
               tooltip: '语音输入',
             )
           : null,
@@ -919,8 +930,10 @@ class _InputBody extends StatelessWidget {
           child: GestureDetector(
             onLongPress: onSettings,
             child: _IconTapTarget(
-              icon: OperitIcons.attach_file_rounded,
-              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.9),
+              icon: OperitIcons.add_rounded,
+              color: attachmentOpen
+                  ? colorScheme.onSurface
+                  : colorScheme.onSurfaceVariant.withValues(alpha: 0.9),
               onTap: onAttach,
               imageAsset: OperitTheme.of(
                 context,
@@ -928,8 +941,9 @@ class _InputBody extends StatelessWidget {
               imageSize: OperitTheme.of(
                 context,
               ).themePreferenceSnapshot.inputAttachmentAssetSize,
-              size: 20,
-              targetSize: 32,
+              size: 21,
+              targetSize: 34,
+              rotation: attachmentOpen ? 45 : 0,
               tooltip: l10n.addAttachment,
             ),
           ),
@@ -1596,7 +1610,11 @@ class _AttachmentImageRemoveButton extends StatelessWidget {
           child: const SizedBox(
             width: 18,
             height: 18,
-            child: Icon(OperitIcons.close_rounded, size: 10, color: Colors.white),
+            child: Icon(
+              OperitIcons.close_rounded,
+              size: 10,
+              color: Colors.white,
+            ),
           ),
         ),
       ),
@@ -1640,6 +1658,9 @@ class _IconTapTarget extends StatelessWidget {
     this.imageSize,
     this.size = 20,
     this.targetSize = 36,
+    this.rotation = 0,
+    this.plateColor,
+    this.plateSize,
   });
 
   final IconData icon;
@@ -1651,17 +1672,31 @@ class _IconTapTarget extends StatelessWidget {
   final double size;
   final double targetSize;
 
+  /// Degrees to rotate the glyph; the composer plus turns into a close mark.
+  final double rotation;
+
+  /// Optional round plate behind the glyph, e.g. the dictation button.
+  final Color? plateColor;
+  final double? plateSize;
+
   @override
   Widget build(BuildContext context) {
-    return ThemeComposerIconTarget(
-      icon: icon,
-      color: color,
-      onTap: onTap,
-      tooltip: tooltip,
-      imageAsset: imageAsset,
-      imageSize: imageSize,
-      size: size,
-      targetSize: targetSize,
+    return AnimatedRotation(
+      turns: rotation / 360,
+      duration: const Duration(milliseconds: 160),
+      curve: Curves.easeOut,
+      child: ThemeComposerIconTarget(
+        icon: icon,
+        color: color,
+        onTap: onTap,
+        tooltip: tooltip,
+        imageAsset: imageAsset,
+        imageSize: imageSize,
+        size: size,
+        targetSize: targetSize,
+        plateColor: plateColor,
+        plateSize: plateSize,
+      ),
     );
   }
 }

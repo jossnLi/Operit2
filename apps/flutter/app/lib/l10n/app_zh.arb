@@ -2897,5 +2897,7 @@
   "terminalInstallCancelled": "已取消安装",
   "terminalInstallFailed": "安装失败",
   "terminalProfileWslDistribution": "WSL 发行版（可选）",
-  "terminalProfileWslHelp": "使用 WSL 时选择 Bash，填写 wsl.exe 的绝对路径及 wsl --list --quiet 列出的发行版名称，例如 Ubuntu-24.04。使用本机 Bash 时留空。"
+  "terminalProfileWslHelp": "使用 WSL 时选择 Bash，填写 wsl.exe 的绝对路径及 wsl --list --quiet 列出的发行版名称，例如 Ubuntu-24.04。使用本机 Bash 时留空。",
+  "addContent": "添加内容",
+  "attachmentSkillPackage": "技能包"
 }

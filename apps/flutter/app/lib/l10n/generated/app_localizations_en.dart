@@ -3683,7 +3683,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppearanceTypingOffCaption => 'Keep the bubble empty';
 
   @override
-  String get settingsAppearanceTypingReduceMotion => 'Turn static when motion is reduced';
+  String get settingsAppearanceTypingReduceMotion =>
+      'Turn static when motion is reduced';
 
   @override
   String get settingsDataLogsSection => 'Diagnostic logs';
@@ -5655,4 +5656,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get terminalProfileWslHelp =>
       'For WSL, select Bash, enter the absolute path to wsl.exe and a distribution name from wsl --list --quiet, such as Ubuntu-24.04. Leave this field blank for a native Bash executable.';
+
+  @override
+  String get addContent => 'Add content';
+
+  @override
+  String get attachmentSkillPackage => 'Skill package';
 }

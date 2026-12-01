@@ -3540,7 +3540,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get settingsAppearanceTypingReduceMotion => '减少动态效果时降级为静态';
 
-
   @override
   String get settingsDataLogsSection => '诊断日志';
 
@@ -5412,4 +5411,10 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get terminalProfileWslHelp =>
       '使用 WSL 时选择 Bash，填写 wsl.exe 的绝对路径及 wsl --list --quiet 列出的发行版名称，例如 Ubuntu-24.04。使用本机 Bash 时留空。';
+
+  @override
+  String get addContent => '添加内容';
+
+  @override
+  String get attachmentSkillPackage => '技能包';
 }

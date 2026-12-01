@@ -126,10 +126,7 @@ class _ComposerFrameState extends State<_ComposerFrame> {
         curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
           color: _focused && !palette.isDark
-              ? Color.alphaBlend(
-                  palette.accent.withValues(alpha: 0.03),
-                  fill,
-                )
+              ? Color.alphaBlend(palette.accent.withValues(alpha: 0.03), fill)
               : fill,
           borderRadius: widget.borderRadius,
         ),
@@ -137,18 +134,13 @@ class _ComposerFrameState extends State<_ComposerFrame> {
       );
     }
     if (widget.quiet) {
+      // Hairline only: the composer sits flat on the page, so a drop shadow
+      // would double the edge and read as a floating card.
       return DecoratedBox(
         decoration: BoxDecoration(
           color: fill,
           borderRadius: widget.borderRadius,
           border: Border.all(color: palette.line.withValues(alpha: 0.85)),
-          boxShadow: <BoxShadow>[
-            BoxShadow(
-              color: palette.shadow.withValues(alpha: palette.isDark ? 0.3 : 0.5),
-              blurRadius: 6,
-              offset: const Offset(0, 1),
-            ),
-          ],
         ),
         child: ClipPath(
           clipper: ShapeBorderClipper(shape: widget.shape),
@@ -231,7 +223,7 @@ class ThemeComposerCard extends StatelessWidget {
       case ThemePreferenceDefaults.INPUT_STYLE_AGENT:
         final radius = !roundedCorners
             ? BorderRadius.zero
-            : const BorderRadius.all(Radius.circular(26));
+            : const BorderRadius.all(Radius.circular(22));
         final shape = RoundedRectangleBorder(borderRadius: radius);
         final flatFill =
             backgroundColor ??
@@ -329,4 +321,3 @@ double resolveThemeInputActionAssetSize(
   if (isSend) return snapshot.inputSendAssetSize;
   return snapshot.inputMicAssetSize;
 }
-

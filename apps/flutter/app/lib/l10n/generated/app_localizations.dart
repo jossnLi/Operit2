@@ -6576,8 +6576,7 @@ abstract class AppLocalizations {
   /// **'Reply waiting indicator'**
   String get settingsAppearanceTypingIndicatorSection;
 
-  /// No description provided for
-  /// @settingsAppearanceTypingIndicatorDescription.
+  /// No description provided for @settingsAppearanceTypingIndicatorDescription.
   ///
   /// In en, this message translates to:
   /// **'What the reply bubble shows before the first token arrives. Applies immediately and also updates replies that are already waiting. Turns static when the system reduces motion.'**
@@ -9942,6 +9941,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'For WSL, select Bash, enter the absolute path to wsl.exe and a distribution name from wsl --list --quiet, such as Ubuntu-24.04. Leave this field blank for a native Bash executable.'**
   String get terminalProfileWslHelp;
+
+  /// No description provided for @addContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Add content'**
+  String get addContent;
+
+  /// No description provided for @attachmentSkillPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Skill package'**
+  String get attachmentSkillPackage;
 }
 
 class _AppLocalizationsDelegate

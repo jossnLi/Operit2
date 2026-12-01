@@ -3003,5 +3003,7 @@
   "terminalInstallCancelled": "Installation cancelled",
   "terminalInstallFailed": "Installation failed",
   "terminalProfileWslDistribution": "WSL distribution (optional)",
-  "terminalProfileWslHelp": "For WSL, select Bash, enter the absolute path to wsl.exe and a distribution name from wsl --list --quiet, such as Ubuntu-24.04. Leave this field blank for a native Bash executable."
+  "terminalProfileWslHelp": "For WSL, select Bash, enter the absolute path to wsl.exe and a distribution name from wsl --list --quiet, such as Ubuntu-24.04. Leave this field blank for a native Bash executable.",
+  "addContent": "Add content",
+  "attachmentSkillPackage": "Skill package"
 }

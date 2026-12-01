@@ -49,6 +49,29 @@ const Set<String> _coloredLogoProviderTypeIds = <String>{
   'INFINIAI',
 };
 
+/// Official multi-color marks, used where a surface shows the real brand.
+///
+/// The dense settings lists keep the mono glyphs above; surfaces that opt into
+/// `preserveBrandColor` (the composer trigger) get the genuine artwork instead
+/// of a flat tint, so Gemini keeps its gradient and Claude its own orange.
+const Map<String, String> providerLogoColorAssets = <String, String>{
+  'ANTHROPIC': 'assets/model_logos/ANTHROPIC_COLOR.svg',
+  'ANTHROPIC_CLAUDE': 'assets/model_logos/ANTHROPIC_COLOR.svg',
+  'ANTHROPIC_GENERIC': 'assets/model_logos/ANTHROPIC_COLOR.svg',
+  'DEEPSEEK': 'assets/model_logos/DEEPSEEK_COLOR.svg',
+  'GEMINI_GENERIC': 'assets/model_logos/GEMINI_COLOR.svg',
+  'GOOGLE': 'assets/model_logos/GEMINI_COLOR.svg',
+  'OPENAI': 'assets/model_logos/OPENAI_COLOR.svg',
+  'OPENAI_CODEX': 'assets/model_logos/OPENAI_COLOR.svg',
+  'OPENAI_GENERIC': 'assets/model_logos/OPENAI_COLOR.svg',
+  'OPENAI_LOCAL': 'assets/model_logos/OPENAI_COLOR.svg',
+  'OPENAI_RESPONSES': 'assets/model_logos/OPENAI_COLOR.svg',
+  'OPENAI_RESPONSES_GENERIC': 'assets/model_logos/OPENAI_COLOR.svg',
+};
+
+/// OpenAI's mark is a single dark path, so the dark theme needs its own asset.
+const String _openAIColorDarkAsset = 'assets/model_logos/OPENAI_COLOR_DARK.svg';
+
 /// Official primary colors for monochrome provider marks.
 ///
 /// The bundled SVGs are single-path files without fills. Model and AI surfaces
@@ -96,6 +119,7 @@ class ProviderLogo extends StatelessWidget {
     this.contentScale = 0.62,
     this.showBackdrop = true,
     this.preserveBrandColor = false,
+    this.cornerRadius,
   });
 
   final String providerTypeId;
@@ -103,6 +127,13 @@ class ProviderLogo extends StatelessWidget {
   final double size;
   final double contentScale;
   final bool showBackdrop;
+
+  /// Rounded square backdrop instead of the legacy circle.
+  ///
+  /// The composer's model trigger uses the reference client's square mark, so
+  /// callers there pass a radius; lists that still want the round plate leave
+  /// it null and keep the historical circle.
+  final double? cornerRadius;
 
   /// Uses the official brand tint when one is declared.
   ///
@@ -115,10 +146,21 @@ class ProviderLogo extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final asset = providerLogoAssets[providerTypeId];
     final glyphSize = showBackdrop ? size * contentScale : size;
-    final brandColor = preserveBrandColor
+    final colorAsset = preserveBrandColor
+        ? _resolvedColorAsset(context, providerTypeId)
+        : null;
+    final brandColor = preserveBrandColor && colorAsset == null
         ? _resolvedBrandColor(context, providerTypeId)
         : null;
-    final child = asset == null
+    final child = colorAsset != null
+        ? SvgPicture.asset(
+            colorAsset,
+            width: glyphSize,
+            height: glyphSize,
+            fit: BoxFit.contain,
+            alignment: Alignment.center,
+          )
+        : asset == null
         ? _ProviderLogoInitial(name: fallbackName, size: glyphSize)
         : _ProviderLogoAsset(
             asset: asset,
@@ -133,11 +175,13 @@ class ProviderLogo extends StatelessWidget {
         child: Center(child: child),
       );
     }
+    final radius = cornerRadius;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
+        shape: radius == null ? BoxShape.circle : BoxShape.rectangle,
+        borderRadius: radius == null ? null : BorderRadius.circular(radius),
         color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.7),
         border: Border.all(
           color: colorScheme.outlineVariant.withValues(alpha: 0.42),
@@ -222,6 +266,22 @@ class _ProviderLogoAsset extends StatelessWidget {
         ? image
         : ColorFiltered(colorFilter: monochromeTint, child: image);
   }
+}
+
+/// Picks the official multi-color mark for a provider, if one is bundled.
+///
+/// OpenAI's mark is a single near-black path, so the dark theme swaps in a
+/// light-ink variant instead of letting it vanish on the dark surface.
+String? _resolvedColorAsset(BuildContext context, String providerTypeId) {
+  final asset = providerLogoColorAssets[providerTypeId];
+  if (asset == null) {
+    return null;
+  }
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  if (dark && providerTypeId.startsWith('OPENAI')) {
+    return _openAIColorDarkAsset;
+  }
+  return asset;
 }
 
 /// Keeps dark brand marks readable in the dark theme without tinting them white

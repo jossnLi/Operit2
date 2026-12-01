@@ -4,6 +4,7 @@ import '../assets/theme_asset_resolver.dart';
 import 'operit_design.dart';
 
 import '../icons/operit_icons.dart';
+
 class ThemeComposerHorizontalVisibility extends StatelessWidget {
   const ThemeComposerHorizontalVisibility({
     super.key,
@@ -126,7 +127,9 @@ class ThemeClassicComposerTextEditor extends StatelessWidget {
           top: 2,
           end: 0,
           child: ThemeComposerIconTarget(
-            icon: inputExpanded ? OperitIcons.fullscreen_exit_rounded : OperitIcons.fullscreen_rounded,
+            icon: inputExpanded
+                ? OperitIcons.fullscreen_exit_rounded
+                : OperitIcons.fullscreen_rounded,
             color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
             onTap: onToggleExpansion,
             size: 16,
@@ -204,6 +207,10 @@ class ThemeComposerModelIdentity extends StatelessWidget {
     required this.chevronColor,
     required this.expanded,
     this.logoBuilder,
+    this.logoSize,
+    this.secondary,
+    this.secondaryStyle,
+    this.chevronSize,
     this.badge,
     this.badgeColor,
     this.avatarBuilder,
@@ -213,6 +220,17 @@ class ThemeComposerModelIdentity extends StatelessWidget {
   final Color chevronColor;
   final bool expanded;
   final Widget Function(double size)? logoBuilder;
+
+  /// Overrides the logo's box size; defaults to the font's cap height so the
+  /// mark optically matches the label in dense lists.
+  final double? logoSize;
+
+  /// Provider name rendered after a separator dot, e.g. `gpt-5.6-luna · OpenAI`.
+  final String? secondary;
+  final TextStyle? secondaryStyle;
+
+  /// Chevron size; defaults to the cap height.
+  final double? chevronSize;
 
   /// Renders the model as a standalone mark instead of a word plus chevron.
   ///
@@ -233,11 +251,7 @@ class ThemeComposerModelIdentity extends StatelessWidget {
       return Semantics(
         button: true,
         label: label,
-        child: Center(
-          widthFactor: 1,
-          heightFactor: 1,
-          child: avatar(28),
-        ),
+        child: Center(widthFactor: 1, heightFactor: 1, child: avatar(28)),
       );
     }
     TextPainter probe(String glyph) => TextPainter(
@@ -254,7 +268,6 @@ class ThemeComposerModelIdentity extends StatelessWidget {
     final xProbe = probe('x');
     final capProbe = probe('H');
     late final double lineHeight;
-    late final double xCenter;
     late final double markSize;
     try {
       final xBoxes = xProbe.getBoxesForSelection(
@@ -270,11 +283,10 @@ class ThemeComposerModelIdentity extends StatelessWidget {
           capBoxes.isEmpty) {
         throw StateError('Composer font has no measurable H/x glyph metrics');
       }
-      xCenter = (xBoxes.first.top + xBoxes.first.bottom) / 2;
       markSize = (capBoxes.first.bottom - capBoxes.first.top)
           .clamp(1.0, lineHeight)
           .toDouble();
-      if (!xCenter.isFinite || !markSize.isFinite) {
+      if (!markSize.isFinite) {
         throw StateError('Composer font metrics are not finite');
       }
     } finally {
@@ -282,18 +294,6 @@ class ThemeComposerModelIdentity extends StatelessWidget {
       xProbe.dispose();
       capProbe.dispose();
     }
-    final extra = lineHeight - markSize;
-    final markAlignment = extra.abs() < 0.001
-        ? Alignment.center
-        : Alignment(0, 2 * (xCenter - markSize / 2) / extra - 1);
-    Widget mark(Widget child) => SizedBox(
-      width: markSize,
-      height: lineHeight,
-      child: Align(
-        alignment: markAlignment,
-        child: SizedBox(width: markSize, height: markSize, child: child),
-      ),
-    );
     final badgeText = badge;
     final badgeStyle = style.copyWith(
       color: badgeColor,
@@ -309,39 +309,86 @@ class ThemeComposerModelIdentity extends StatelessWidget {
       badgeWidth = badgeProbe.width + 5;
       badgeProbe.dispose();
     }
+    final logo = logoBuilder;
+    final logoDim = logoSize ?? markSize;
+    final chevronDim = chevronSize ?? markSize;
+    final secondaryText = secondary;
+    final secondaryStyleResolved =
+        secondaryStyle ??
+        style.copyWith(color: style.color?.withValues(alpha: 0.55));
     return LayoutBuilder(
       builder: (context, constraints) {
-        final reserved =
-            (logoBuilder != null ? markSize + 4 : 0) +
-            4 +
-            markSize +
-            badgeWidth;
         if (!constraints.maxWidth.isFinite) {
           throw StateError('Composer model selector requires bounded width');
         }
-        final textMax = (constraints.maxWidth - reserved)
-            .clamp(24.0, 220.0)
-            .toDouble();
+        final logoWidth = logo != null ? logoDim + 6 : 0.0;
+        final chevronWidth = chevronDim + 4;
+        final textMax =
+            (constraints.maxWidth - logoWidth - chevronWidth - 4 - badgeWidth)
+                .clamp(24.0, 240.0)
+                .toDouble();
+        final labelText = Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: style,
+          strutStyle: StrutStyle.fromTextStyle(
+            style,
+            forceStrutHeight: true,
+            height: 1,
+          ),
+        );
         return Row(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: <Widget>[
-            if (logoBuilder != null) ...<Widget>[
-              ExcludeSemantics(child: mark(logoBuilder!(markSize))),
-              const SizedBox(width: 4),
-            ],
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: textMax),
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: style,
-                strutStyle: StrutStyle.fromTextStyle(
-                  style,
-                  forceStrutHeight: true,
-                  height: 1,
+            if (logo != null) ...<Widget>[
+              ExcludeSemantics(
+                child: SizedBox(
+                  width: logoDim,
+                  height: logoDim,
+                  child: logo(logoDim),
                 ),
+              ),
+              const SizedBox(width: 6),
+            ],
+            Flexible(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: textMax),
+                child: secondaryText == null
+                    ? labelText
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          // The model is the primary fact: it gives up width
+                          // before the provider does.
+                          Flexible(flex: 3, child: labelText),
+                          const SizedBox(width: 5),
+                          Container(
+                            width: 3,
+                            height: 3,
+                            decoration: BoxDecoration(
+                              color: chevronColor.withValues(alpha: 0.45),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            flex: 2,
+                            child: Text(
+                              secondaryText,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: secondaryStyleResolved,
+                              strutStyle: StrutStyle.fromTextStyle(
+                                secondaryStyleResolved,
+                                forceStrutHeight: true,
+                                height: 1,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
               ),
             ),
             if (badgeText != null) ...<Widget>[
@@ -358,14 +405,16 @@ class ThemeComposerModelIdentity extends StatelessWidget {
               ),
             ],
             const SizedBox(width: 4),
-            mark(
-              AnimatedRotation(
+            SizedBox(
+              width: chevronDim,
+              height: chevronDim,
+              child: AnimatedRotation(
                 turns: expanded ? 0.5 : 0,
-                duration: const Duration(milliseconds: 220),
+                duration: const Duration(milliseconds: 160),
                 curve: Curves.easeOutCubic,
                 child: Icon(
                   OperitIcons.keyboard_arrow_down_rounded,
-                  size: markSize,
+                  size: chevronDim,
                   color: chevronColor,
                 ),
               ),
@@ -406,14 +455,23 @@ class ThemeComposerModelSelector extends StatelessWidget {
     required this.identity,
     required this.expanded,
     required this.onTap,
+    this.height,
+    this.padding = const EdgeInsets.all(2),
   });
   final Widget identity;
   final bool expanded;
   final VoidCallback? onTap;
+
+  /// Fixed chip height; `null` keeps the legacy bare-mark shell.
+  final double? height;
+  final EdgeInsetsGeometry padding;
   @override
   Widget build(BuildContext context) {
     final palette = OperitPalette.of(context);
-    final radius = BorderRadius.circular(OperitRadii.pill);
+    final chipHeight = height;
+    final radius = BorderRadius.circular(
+      chipHeight == null ? OperitRadii.pill : chipHeight / 2,
+    );
     // A bare 28px mark with a 32px hit target: no chip, no outline, no
     // chevron. Pressed state only dims the plate.
     return Material(
@@ -435,9 +493,12 @@ class ThemeComposerModelSelector extends StatelessWidget {
         }),
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+          constraints: BoxConstraints(
+            minWidth: 32,
+            minHeight: chipHeight ?? 32,
+          ),
           child: Padding(
-            padding: const EdgeInsets.all(2),
+            padding: chipHeight == null ? const EdgeInsets.all(2) : padding,
             child: Center(widthFactor: 1, heightFactor: 1, child: identity),
           ),
         ),
@@ -481,20 +542,24 @@ class ThemeAgentComposerBody extends StatelessWidget {
       Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          Flexible(
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: modelSelector,
+          // Attachment leads, the model trails: the bar reads
+          // "add → choose model → speak → send" left to right.
+          attachment,
+          Expanded(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                Flexible(child: modelSelector),
+                if (speech != null) ...<Widget>[
+                  const SizedBox(width: 6),
+                  speech!,
+                ],
+                const SizedBox(width: 6),
+                action,
+              ],
             ),
           ),
-          const SizedBox(width: 2),
-          attachment,
-          if (speech != null) ...<Widget>[
-            const SizedBox(width: 2),
-            speech!,
-          ],
-          const SizedBox(width: 6),
-          action,
         ],
       ),
     ],
@@ -606,6 +671,8 @@ class ThemeComposerIconTarget extends StatelessWidget {
     this.imageSize,
     this.size = 20,
     this.targetSize = 36,
+    this.plateColor,
+    this.plateSize,
   });
 
   final IconData icon;
@@ -617,6 +684,10 @@ class ThemeComposerIconTarget extends StatelessWidget {
   final double size;
   final double targetSize;
 
+  /// Optional round plate behind the glyph, e.g. the dictation button.
+  final Color? plateColor;
+  final double? plateSize;
+
   @override
   Widget build(BuildContext context) {
     final hasImage = imageAsset != null && imageAsset!.isNotEmpty;
@@ -625,7 +696,21 @@ class ThemeComposerIconTarget extends StatelessWidget {
         ? visualSize
         : targetSize;
     final palette = OperitPalette.of(context);
-    final radius = BorderRadius.circular(10);
+    final plate = plateColor;
+    final radius = BorderRadius.circular(
+      plate == null ? 10 : effectiveTargetSize / 2,
+    );
+    final glyph = hasImage
+        ? SizedBox(
+            width: visualSize,
+            height: visualSize,
+            child: ResolvedThemeImage(
+              resolver: ThemeAssetScope.of(context),
+              reference: imageAsset!,
+              fit: BoxFit.contain,
+            ),
+          )
+        : Icon(icon, size: size, color: color);
     return Tooltip(
       message: tooltip,
       waitDuration: const Duration(milliseconds: 600),
@@ -650,17 +735,18 @@ class ThemeComposerIconTarget extends StatelessWidget {
             width: effectiveTargetSize,
             height: effectiveTargetSize,
             child: Center(
-              child: hasImage
-                  ? SizedBox(
-                      width: visualSize,
-                      height: visualSize,
-                      child: ResolvedThemeImage(
-                        resolver: ThemeAssetScope.of(context),
-                        reference: imageAsset!,
-                        fit: BoxFit.contain,
+              child: plate == null
+                  ? glyph
+                  : Container(
+                      width: plateSize ?? effectiveTargetSize - 4,
+                      height: plateSize ?? effectiveTargetSize - 4,
+                      decoration: BoxDecoration(
+                        color: plate,
+                        shape: BoxShape.circle,
                       ),
-                    )
-                  : Icon(icon, size: size, color: color),
+                      alignment: Alignment.center,
+                      child: glyph,
+                    ),
             ),
           ),
         ),
@@ -767,4 +853,3 @@ class ThemeComposerActionButton extends StatelessWidget {
     return tooltip.isEmpty ? button : Tooltip(message: tooltip, child: button);
   }
 }
-
