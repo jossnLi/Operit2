@@ -205,9 +205,12 @@ class ModelAiBottomBar extends StatelessWidget {
               children: <Widget>[
                 if (hint != null) ...<Widget>[
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(2, 0, 2, 9),
+                    padding: const EdgeInsets.fromLTRB(6, 0, 6, 9),
                     child: Text(
                       hint!,
+                      // Notes sit under a full-width bar, so they read as a
+                      // caption for the whole row instead of one side of it.
+                      textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: palette.textTertiary,
                         height: 1.35,

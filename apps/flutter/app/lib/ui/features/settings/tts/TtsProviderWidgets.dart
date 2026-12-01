@@ -409,9 +409,13 @@ class _VoiceActionBar extends StatelessWidget {
                 children: <Widget>[
                   if (hint != null) ...<Widget>[
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(6, 0, 6, 9),
+                      padding: const EdgeInsets.fromLTRB(10, 0, 10, 9),
                       child: Text(
                         hint!,
+                        // The bar is a single centred column, so a left-aligned
+                        // note under the pill would look like it belongs to the
+                        // button on that side.
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 11.5,
                           height: 1.35,
