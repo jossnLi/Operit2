@@ -12,14 +12,12 @@ import '../../../../core/runtime/RuntimeBootstrapManager.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../theme/OperitGlassSurface.dart';
 import '../../../theme/OperitTheme.dart';
+import '../../../theme/OperitSurfaceScrim.dart';
 import '../../../theme/OperitThemeAssets.dart';
 import '../../packages/screens/GitHubOAuthLoginDialog.dart';
 import 'UserProfileSummaryTile.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
-const double _profileOverviewAvatarSize = 56;
-const double _profileTileAvatarSize = 36;
-const double _githubAvatarRadius = 18;
 
 class UserProfileSettingsPanel extends StatefulWidget {
   const UserProfileSettingsPanel({super.key, this.onProfileChanged});
@@ -66,197 +64,163 @@ class _UserProfileSettingsPanelState extends State<UserProfileSettingsPanel> {
     final avatarUri = OperitTheme.of(
       context,
     ).themePreferenceSnapshot.customUserAvatarUri;
-    final textTheme = Theme.of(context).textTheme;
+    final hasAvatar = avatarUri != null && avatarUri.trim().isNotEmpty;
+    final identities = manager.identities;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 18),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: <Widget>[
-        _ProfileOverview(
+        _ProfileHero(
           avatarUri: avatarUri,
           name: runtimeIdentityDisplayName(activeIdentity, l10n),
-          githubStatus: _githubStatus(l10n),
+          meta: _profileMeta(l10n),
+          editLabel: l10n.settingsUserProfileEditName,
+          onEdit: () => _renameIdentity(activeIdentity),
         ),
-        const SizedBox(height: 10),
-        _ProfileSection(
-          title: l10n.settingsUserProfileOverview,
+        const SizedBox(height: 14),
+        _ProfileGroup(
+          label: l10n.settingsUserProfileOverview,
           children: <Widget>[
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              visualDensity: VisualDensity.compact,
-              minLeadingWidth: _profileTileAvatarSize,
-              horizontalTitleGap: 10,
-              leading: UserProfileAvatar(
-                storagePath: avatarUri,
-                size: _profileTileAvatarSize,
-              ),
-              title: Text(l10n.settingsUserProfileAvatar),
-              subtitle: Text(
-                avatarUri == null || avatarUri.trim().isEmpty
-                    ? l10n.settingsAppearanceAvatarDefault
-                    : l10n.settingsAppearanceAvatarCustom,
-              ),
+            _ProfileRow(
+              title: l10n.settingsUserProfileAvatar,
+              value: hasAvatar
+                  ? l10n.settingsAppearanceAvatarCustom
+                  : l10n.settingsAppearanceAvatarDefault,
+              action: hasAvatar
+                  ? _ProfileTextAction(
+                      label: l10n.settingsUserProfileClearAvatar,
+                      onTap: _clearAvatar,
+                    )
+                  : null,
+              showChevron: true,
+              onTap: _chooseAvatar,
             ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                FilledButton.tonalIcon(
-                  onPressed: _chooseAvatar,
-                  style: _profileActionButtonStyle(),
-                  icon: const Icon(OperitIcons.image_outlined, size: 18),
-                  label: Text(l10n.settingsUserProfileChooseAvatar),
-                ),
-                OutlinedButton.icon(
-                  onPressed: avatarUri == null || avatarUri.trim().isEmpty
-                      ? null
-                      : _clearAvatar,
-                  style: _profileActionButtonStyle(),
-                  icon: const Icon(OperitIcons.person_off_outlined, size: 18),
-                  label: Text(l10n.settingsUserProfileClearAvatar),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              visualDensity: VisualDensity.compact,
-              minLeadingWidth: _profileTileAvatarSize,
-              horizontalTitleGap: 10,
-              leading: const Icon(OperitIcons.badge_outlined, size: 22),
-              title: Text(l10n.settingsUserProfileName),
-              subtitle: Text(runtimeIdentityDisplayName(activeIdentity, l10n)),
-              trailing: IconButton(
-                tooltip: l10n.settingsUserProfileEditName,
-                onPressed: () => _renameIdentity(activeIdentity),
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints.tightFor(
-                  width: 32,
-                  height: 32,
-                ),
-                padding: EdgeInsets.zero,
-                iconSize: 20,
-                icon: const Icon(OperitIcons.edit_outlined),
-              ),
+            _ProfileRow(
+              title: l10n.settingsUserProfileName,
+              value: runtimeIdentityDisplayName(activeIdentity, l10n),
+              showChevron: true,
+              onTap: () => _renameIdentity(activeIdentity),
+              last: true,
             ),
           ],
         ),
-        _ProfileSection(
-          title: l10n.settingsUserProfileIdentities,
+        const SizedBox(height: 16),
+        _ProfileGroup(
+          label: l10n.settingsUserProfileIdentities,
           children: <Widget>[
-            for (final identity in manager.identities)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                visualDensity: VisualDensity.compact,
-                minLeadingWidth: _profileTileAvatarSize,
-                horizontalTitleGap: 10,
-                selected: identity.id == activeIdentity.id,
-                leading: Icon(
-                  identity.id == activeIdentity.id
-                      ? OperitIcons.check_box_rounded
-                      : OperitIcons.check_box_outline_blank_rounded,
-                  size: 22,
-                ),
-                title: Text(
-                  runtimeIdentityDisplayName(identity, l10n),
-                  style: textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                subtitle: identity.id == activeIdentity.id
-                    ? Text(l10n.runtimeIdentityCurrent)
-                    : null,
-                onTap: identity.id == activeIdentity.id
-                    ? null
-                    : () => _switchIdentity(identity),
-                trailing: IconButton(
-                  tooltip: l10n.runtimeIdentityRename,
-                  onPressed: () => _renameIdentity(identity),
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints.tightFor(
-                    width: 32,
-                    height: 32,
-                  ),
-                  padding: EdgeInsets.zero,
-                  iconSize: 20,
-                  icon: const Icon(OperitIcons.edit_outlined),
-                ),
+            for (var index = 0; index < identities.length; index++)
+              _identityRow(
+                l10n: l10n,
+                identity: identities[index],
+                activeIdentityId: activeIdentity.id,
               ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: FilledButton.tonalIcon(
-                onPressed: _createIdentity,
-                style: _profileActionButtonStyle(),
-                icon: const Icon(OperitIcons.person_add_alt_1_outlined, size: 18),
-                label: Text(l10n.runtimeIdentityCreate),
+            _ProfileRow(
+              title: l10n.runtimeIdentityCreate,
+              leading: const SizedBox(
+                width: 17,
+                height: 17,
+                child: Icon(OperitIcons.add_rounded, size: 16),
               ),
+              onTap: _createIdentity,
+              last: true,
             ),
           ],
         ),
-        _ProfileSection(
-          title: l10n.settingsUserProfileGitHub,
-          children: <Widget>[
-            if (_loadingGitHub)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 10),
-                child: LinearProgressIndicator(),
-              )
-            else if (_githubError != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    SelectableText(
-                      l10n.settingsUserProfileGitHubStatusError(
-                        _githubError.toString(),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    OutlinedButton.icon(
-                      onPressed: _logoutGitHub,
-                      style: _profileActionButtonStyle(),
-                      icon: const Icon(OperitIcons.logout_rounded, size: 18),
-                      label: Text(l10n.settingsUserProfileLogout),
-                    ),
-                  ],
-                ),
-              )
-            else
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                visualDensity: VisualDensity.compact,
-                minLeadingWidth: _profileTileAvatarSize,
-                horizontalTitleGap: 10,
-                leading: _GitHubAvatar(user: _githubUser),
-                title: Text(
-                  _loggedIn
-                      ? _githubDisplayName(_githubUser!)
-                      : l10n.settingsUserProfileNotLoggedIn,
-                ),
-                subtitle: _loggedIn
-                    ? Text('@${_githubUser!.login}')
-                    : Text(l10n.settingsUserProfileGitHubDescription),
-                trailing: _loggedIn
-                    ? OutlinedButton.icon(
-                        onPressed: _logoutGitHub,
-                        style: _profileActionButtonStyle(),
-                        icon: const Icon(OperitIcons.logout_rounded, size: 18),
-                        label: Text(l10n.settingsUserProfileLogout),
-                      )
-                    : FilledButton.tonalIcon(
-                        onPressed: _loginGitHub,
-                        style: _profileActionButtonStyle(),
-                        icon: const Icon(OperitIcons.login_rounded, size: 18),
-                        label: Text(l10n.settingsUserProfileLogin),
-                      ),
-              ),
-          ],
+        const SizedBox(height: 16),
+        _ProfileGroup(
+          label: l10n.settingsUserProfileGitHub,
+          children: <Widget>[_buildGitHubRow(l10n)],
         ),
       ],
     );
+  }
+
+  /// Builds one selectable runtime identity row.
+  Widget _identityRow({
+    required AppLocalizations l10n,
+    required RuntimeIdentity identity,
+    required String activeIdentityId,
+  }) {
+    final current = identity.id == activeIdentityId;
+    return _ProfileRow(
+      title: runtimeIdentityDisplayName(identity, l10n),
+      leading: _IdentityTick(current: current),
+      value: current ? l10n.runtimeIdentityCurrent : null,
+      action: current
+          ? null
+          : IconButton(
+              tooltip: l10n.runtimeIdentityRename,
+              onPressed: () => _renameIdentity(identity),
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints.tightFor(width: 30, height: 30),
+              padding: EdgeInsets.zero,
+              iconSize: 18,
+              icon: const Icon(OperitIcons.edit_outlined),
+            ),
+      showChevron: !current,
+      onTap: current ? null : () => _switchIdentity(identity),
+    );
+  }
+
+  /// Builds the GitHub account row for the loading, failed, and idle states.
+  Widget _buildGitHubRow(AppLocalizations l10n) {
+    if (_loadingGitHub) {
+      return _ProfileRow(
+        title: l10n.settingsUserProfileGitHub,
+        value: l10n.settingsUserProfileGitHubLoading,
+        last: true,
+      );
+    }
+    final error = _githubError;
+    if (error != null) {
+      return _ProfileRow(
+        title: l10n.settingsUserProfileGitHub,
+        subtitle: l10n.settingsUserProfileGitHubStatusError(error.toString()),
+        action: _ProfileTextAction(
+          label: l10n.settingsUserProfileLogin,
+          onTap: _loadGitHubState,
+        ),
+        last: true,
+      );
+    }
+    return _ProfileRow(
+      title: _loggedIn
+          ? _githubDisplayName(_githubUser!)
+          : l10n.settingsUserProfileNotLoggedIn,
+      subtitle: _loggedIn
+          ? '@${_githubUser!.login}'
+          : l10n.settingsUserProfileGitHubDescription,
+      leading: _GitHubMark(
+        avatarUrl: _loggedIn ? _githubUser!.avatarUrl : null,
+        active: _loggedIn,
+      ),
+      action: _ProfilePillButton(
+        label: _loggedIn
+            ? l10n.settingsUserProfileLogout
+            : l10n.settingsUserProfileLogin,
+        filled: !_loggedIn,
+        onTap: _loggedIn ? _logoutGitHub : _loginGitHub,
+      ),
+      last: true,
+    );
+  }
+
+  /// Summarises the active identity and GitHub state under the name.
+  String _profileMeta(AppLocalizations l10n) {
+    final identity = runtimeIdentityDisplayName(
+      RuntimeBootstrapManager.instance.activeIdentity,
+      l10n,
+    );
+    final String github;
+    if (_loadingGitHub) {
+      github = l10n.settingsUserProfileGitHubLoading;
+    } else if (_githubError != null) {
+      github = l10n.settingsUserProfileNotLoggedIn;
+    } else if (_loggedIn) {
+      github = l10n.settingsUserProfileGitHubAccount(_githubUser!.login);
+    } else {
+      github = l10n.settingsUserProfileNotLoggedIn;
+    }
+    return '$identity · $github';
   }
 
   /// Rebuilds the identity list after bootstrap metadata changes.
@@ -448,21 +412,6 @@ class _UserProfileSettingsPanelState extends State<UserProfileSettingsPanel> {
     }
   }
 
-  /// Formats the current GitHub status for the profile overview.
-  String _githubStatus(AppLocalizations l10n) {
-    if (_loadingGitHub) {
-      return l10n.settingsUserProfileGitHubLoading;
-    }
-    final error = _githubError;
-    if (error != null) {
-      return l10n.settingsUserProfileGitHubStatusError(error.toString());
-    }
-    if (!_loggedIn) {
-      return l10n.settingsUserProfileNotLoggedIn;
-    }
-    return l10n.settingsUserProfileGitHubAccount(_githubUser!.login);
-  }
-
   /// Logs one profile action failure and exposes its actual message to the user.
   void _showError(Object error, StackTrace stackTrace) {
     debugPrint('User profile action failed: $error\n$stackTrace');
@@ -479,115 +428,225 @@ class _UserProfileSettingsPanelState extends State<UserProfileSettingsPanel> {
 }
 
 /// Builds the compact action button style used by profile settings rows.
-ButtonStyle _profileActionButtonStyle() {
-  return ButtonStyle(
-    visualDensity: VisualDensity.compact,
-    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    minimumSize: const WidgetStatePropertyAll<Size>(Size(0, 32)),
-    padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
-      EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-    ),
-  );
-}
-
-class _ProfileOverview extends StatelessWidget {
-  const _ProfileOverview({
+class _ProfileHero extends StatelessWidget {
+  const _ProfileHero({
     required this.avatarUri,
     required this.name,
-    required this.githubStatus,
+    required this.meta,
+    required this.editLabel,
+    required this.onEdit,
   });
 
   final String? avatarUri;
   final String name;
-  final String githubStatus;
+  final String meta;
+  final String editLabel;
+  final VoidCallback onEdit;
 
-  /// Builds the first-viewport profile identity summary.
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final backgroundColor = Color.alphaBlend(
-      colorScheme.primary.withValues(alpha: 0.08),
-      colorScheme.surfaceContainerHighest,
-    ).withValues(alpha: 0.42);
-    return OperitGlassSurface(
-      color: backgroundColor,
-      layer: OperitGlassSurfaceLayer.card,
-      borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: colorScheme.primary.withValues(alpha: 0.24)),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: <Widget>[
-            UserProfileAvatar(
-              storagePath: avatarUri,
-              size: _profileOverviewAvatarSize,
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: colorScheme.onSurface,
-                      fontWeight: FontWeight.w800,
-                    ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 10, 2, 2),
+      child: Row(
+        children: <Widget>[
+          UserProfileAvatar(storagePath: avatarUri, size: 64),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.2,
+                    color: colorScheme.onSurface,
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    githubStatus,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  meta,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.86),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          TextButton(
+            onPressed: onEdit,
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              minimumSize: const Size(0, 30),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              foregroundColor: colorScheme.onSurfaceVariant,
+            ),
+            child: Text(editLabel, style: const TextStyle(fontSize: 12.5)),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _ProfileSection extends StatelessWidget {
-  const _ProfileSection({required this.title, required this.children});
+/// One labelled block of rows on the quiet frosted surface.
+class _ProfileGroup extends StatelessWidget {
+  const _ProfileGroup({required this.label, required this.children});
 
-  final String title;
+  final String label;
   final List<Widget> children;
 
-  /// Builds one un-nested profile settings section.
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: OperitGlassSurface(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.32),
-        layer: OperitGlassSurfaceLayer.card,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.18),
+    final overWallpaper = OperitSurfaceScrim.isActive(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.2,
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.66),
+            ),
+          ),
         ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                title,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w800),
+        OperitGlassSurface(
+          color: overWallpaper
+              ? colorScheme.surface.withValues(alpha: 0.66)
+              : colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: OperitSurfaceScrim.panelBorder(context)),
+          layer: OperitGlassSurfaceLayer.card,
+          clip: true,
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(mainAxisSize: MainAxisSize.min, children: children),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A 45dp settings row: label, quiet value, and one trailing affordance.
+class _ProfileRow extends StatelessWidget {
+  const _ProfileRow({
+    required this.title,
+    this.value,
+    this.subtitle,
+    this.leading,
+    this.action,
+    this.onTap,
+    this.showChevron = false,
+    this.last = false,
+  });
+
+  final String title;
+  final String? value;
+  final String? subtitle;
+  final Widget? leading;
+  final Widget? action;
+  final VoidCallback? onTap;
+  final bool showChevron;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final secondary = colorScheme.onSurfaceVariant.withValues(alpha: 0.62);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: last
+            ? null
+            : Border(
+                bottom: BorderSide(
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.35),
+                ),
               ),
-              const SizedBox(height: 4),
-              ...children,
-            ],
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: subtitle == null ? 45 : 56,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                children: <Widget>[
+                  if (leading != null) ...<Widget>[
+                    leading!,
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                        if (subtitle != null) ...<Widget>[
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 11.5, color: secondary),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (value != null && value!.isNotEmpty) ...<Widget>[
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        value!,
+                        maxLines: 1,
+                        textAlign: TextAlign.right,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12.5, color: secondary),
+                      ),
+                    ),
+                  ],
+                  if (action != null) ...<Widget>[
+                    const SizedBox(width: 6),
+                    action!,
+                  ],
+                  if (showChevron) ...<Widget>[
+                    const SizedBox(width: 4),
+                    Icon(
+                      OperitIcons.chevron_right_rounded,
+                      size: 16,
+                      color: colorScheme.onSurfaceVariant.withValues(
+                        alpha: 0.45,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -595,30 +654,169 @@ class _ProfileSection extends StatelessWidget {
   }
 }
 
-class _GitHubAvatar extends StatelessWidget {
-  const _GitHubAvatar({required this.user});
+/// The filled dot that marks the active runtime identity.
+class _IdentityTick extends StatelessWidget {
+  const _IdentityTick({required this.current});
 
-  final core_proxy.CoreDataPreferencesGitHubAuthPreferencesGitHubUser? user;
+  final bool current;
 
-  /// Builds the saved GitHub avatar or an explicit logged-out placeholder.
   @override
   Widget build(BuildContext context) {
-    final currentUser = user;
-    if (currentUser == null) {
-      final colorScheme = Theme.of(context).colorScheme;
-      return CircleAvatar(
-        radius: _githubAvatarRadius,
-        backgroundColor: colorScheme.secondaryContainer.withValues(alpha: 0.72),
-        child: Icon(
-          OperitIcons.code_outlined,
-          size: 20,
-          color: colorScheme.onSecondaryContainer,
+    final colorScheme = Theme.of(context).colorScheme;
+    final border = current
+        ? colorScheme.onSurface
+        : colorScheme.outlineVariant.withValues(alpha: 0.9);
+    return Container(
+      width: 17,
+      height: 17,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: current ? colorScheme.onSurface : Colors.transparent,
+        border: Border.all(color: border, width: 1.3),
+      ),
+      child: current
+          ? Center(
+              child: Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: colorScheme.surface,
+                ),
+              ),
+            )
+          : null,
+    );
+  }
+}
+
+/// The GitHub mark for the account row, falling back to a quiet GH tile.
+class _GitHubMark extends StatelessWidget {
+  const _GitHubMark({this.avatarUrl, this.active = false});
+
+  final String? avatarUrl;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = avatarUrl;
+    if (active && url != null && url.isNotEmpty) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(9),
+        child: Image.network(
+          url,
+          width: 30,
+          height: 30,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) => _tile(context),
         ),
       );
     }
-    return CircleAvatar(
-      radius: _githubAvatarRadius,
-      backgroundImage: NetworkImage(currentUser.avatarUrl),
+    return _tile(context);
+  }
+
+  Widget _tile(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      width: 30,
+      height: 30,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: active
+            ? colorScheme.onSurface
+            : colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Text(
+        'GH',
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.2,
+          color: active
+              ? colorScheme.surface
+              : colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+        ),
+      ),
+    );
+  }
+}
+
+/// The compact pill used for log in and log out.
+class _ProfilePillButton extends StatelessWidget {
+  const _ProfilePillButton({
+    required this.label,
+    required this.onTap,
+    this.filled = false,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(9),
+        onTap: onTap,
+        child: Container(
+          height: 28,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: filled ? colorScheme.onSurface : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
+            border: filled
+                ? null
+                : Border.all(
+                    color: colorScheme.outlineVariant.withValues(alpha: 0.9),
+                  ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: filled ? FontWeight.w600 : FontWeight.w500,
+              color: filled
+                  ? colorScheme.surface
+                  : colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A bare text affordance used inside a row, such as clearing the avatar.
+class _ProfileTextAction extends StatelessWidget {
+  const _ProfileTextAction({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.5,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
