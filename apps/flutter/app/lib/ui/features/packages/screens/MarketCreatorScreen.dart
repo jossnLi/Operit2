@@ -533,19 +533,35 @@ class _MarketCreatorScreenState extends State<MarketCreatorScreen> {
         .where((entry) => entry.relation != 'owner')
         .toList(growable: false);
 
-    Widget card(core_proxy.MarketPublisherEntrySummary entry) => Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: CreatorEntryCard(
-        key: ValueKey<String>('entry:${entry.id}'),
-        entry: entry,
-        busy: _busyEntryId == entry.id,
-        onOpen: () => openExtensionScreen(
-          MarketEntryDetailScreenRoute(entryId: entry.id),
-        ),
-        onPublishVersion: () => _publishVersion(entry),
-        onSubmitRevision: () => _submitRevision(entry),
-        onWithdraw: () => _withdraw(entry),
+    Widget card(core_proxy.MarketPublisherEntrySummary entry) => CreatorEntryCard(
+      key: ValueKey<String>('entry:${entry.id}'),
+      entry: entry,
+      busy: _busyEntryId == entry.id,
+      onOpen: () => openExtensionScreen(
+        MarketEntryDetailScreenRoute(entryId: entry.id),
       ),
+      onPublishVersion: () => _publishVersion(entry),
+      onSubmitRevision: () => _submitRevision(entry),
+      onWithdraw: () => _withdraw(entry),
+    );
+    Widget rows(List<core_proxy.MarketPublisherEntrySummary> entries) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (var index = 0; index < entries.length; index += 1) ...<Widget>[
+          if (index > 0)
+            Padding(
+              padding: const EdgeInsets.only(left: 34),
+              child: Divider(
+                height: 1,
+                thickness: 0.5,
+                color: Theme.of(
+                  context,
+                ).colorScheme.outlineVariant.withValues(alpha: 0.5),
+              ),
+            ),
+          card(entries[index]),
+        ],
+      ],
     );
 
     return Column(
@@ -620,11 +636,11 @@ class _MarketCreatorScreenState extends State<MarketCreatorScreen> {
             ),
           if (owned.isNotEmpty) ...<Widget>[
             if (shared.isNotEmpty) const _GroupCaption(text: '我拥有的'),
-            for (final entry in owned) card(entry),
+            rows(owned),
           ],
           if (shared.isNotEmpty) ...<Widget>[
             const _GroupCaption(text: '我参与提交的'),
-            for (final entry in shared) card(entry),
+            rows(shared),
           ],
         ],
       ],
@@ -665,13 +681,26 @@ class _MarketCreatorScreenState extends State<MarketCreatorScreen> {
             message: '评论、回复和审核结果会显示在这里。',
           )
         else if (_notifications.isNotEmpty) ...<Widget>[
-          StoreGroupedList(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              for (final notice in shown)
+              for (var index = 0; index < shown.length; index += 1) ...<Widget>[
+                if (index > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 34),
+                    child: Divider(
+                      height: 1,
+                      thickness: 0.5,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.outlineVariant.withValues(alpha: 0.5),
+                    ),
+                  ),
                 _NoticeRow(
-                  key: ValueKey<String>('notice:${notice.id}'),
-                  notice: notice,
+                  key: ValueKey<String>('notice:${shown[index].id}'),
+                  notice: shown[index],
                 ),
+              ],
             ],
           ),
           if (_notifications.length > _collapsedNoticeCount)
@@ -732,91 +761,64 @@ class _PublishOptions extends StatelessWidget {
       (StoreKind.mcp, '发布 MCP', '提交 GitHub 仓库形式的 MCP 服务', onMcp),
       (StoreKind.a2a, '发布 A2A', '提交 Agent 接入配置和能力说明', onA2a),
     ];
-    // The glyph, the title line and the arrow share one center line, so the
-    // doors line up whatever the length of their descriptions.
-    final tiles = <Widget>[
-      for (final (kind, title, subtitle, onTap) in options)
-        _lockedHint(
-          child: StorePressable(
-            onTap: onTap,
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                StoreRowGlyph(
-                  icon: kind.icon,
-                  color: locked ? colorScheme.outline : colorScheme.primary,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 6),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (final (index, (_, title, subtitle, onTap)) in options.indexed) ...<Widget>[
+          if (index > 0)
+            Padding(
+              padding: const EdgeInsets.only(left: 34),
+              child: Divider(
+                height: 1,
+                thickness: 0.5,
+                color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+              ),
+            ),
+          _lockedHint(
+            child: StorePressable(
+              onTap: onTap,
+              padding: const EdgeInsets.fromLTRB(2, 10, 2, 10),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Text(
                           title,
-                          style: theme.textTheme.titleSmall?.copyWith(
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontSize: 13.5,
+                            height: 1.2,
+                            letterSpacing: 0,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 3),
                         Text(
                           subtitle,
                           style: theme.textTheme.bodySmall?.copyWith(
+                            fontSize: 11,
+                            height: 1.25,
                             color: colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Padding(
-                  padding: const EdgeInsets.only(top: 7),
-                  child: Icon(
+                  const SizedBox(width: 8),
+                  Icon(
                     locked
                         ? OperitIcons.lock_outline_rounded
-                        : OperitIcons.arrow_forward_rounded,
+                        : OperitIcons.chevron_right_rounded,
                     size: 18,
                     color: colorScheme.onSurfaceVariant,
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-    ];
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth >= 720) {
-          // One row of equally tall cards, whichever description wraps.
-          return IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                for (
-                  var index = 0;
-                  index < tiles.length;
-                  index += 1
-                ) ...<Widget>[
-                  if (index > 0) const SizedBox(width: 10),
-                  Expanded(child: tiles[index]),
-                ],
-              ],
-            ),
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            for (var index = 0; index < tiles.length; index += 1) ...<Widget>[
-              if (index > 0) const SizedBox(height: 10),
-              tiles[index],
-            ],
-          ],
-        );
-      },
+        ],
+      ],
     );
   }
 }
@@ -830,12 +832,13 @@ class _GroupCaption extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+      padding: const EdgeInsets.fromLTRB(2, 12, 2, 6),
       child: Text(
         text,
-        style: theme.textTheme.labelLarge?.copyWith(
-          color: theme.colorScheme.primary,
-          fontWeight: FontWeight.w700,
+        style: theme.textTheme.bodySmall?.copyWith(
+          fontSize: 11,
+          height: 1.2,
+          color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
     );
@@ -854,40 +857,45 @@ class _EmptyCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final message = this.message;
-    return StoreGroupedList(
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-          child: Row(
-            children: <Widget>[
-              Icon(icon, size: 28, color: colorScheme.onSurfaceVariant),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      title,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (message != null) ...<Widget>[
-                      const SizedBox(height: 2),
-                      Text(
-                        message,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 12, 2, 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(icon, size: 16, color: colorScheme.onSurfaceVariant),
           ),
-        ),
-      ],
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  title,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontSize: 13.5,
+                    height: 1.2,
+                    letterSpacing: 0,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (message != null) ...<Widget>[
+                  const SizedBox(height: 3),
+                  Text(
+                    message,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 11,
+                      height: 1.3,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -927,12 +935,10 @@ class _NoticeRow extends StatelessWidget {
             )
           : null,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        padding: const EdgeInsets.fromLTRB(2, 10, 2, 10),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            StoreRowGlyph(icon: tone.icon, color: tone.color),
-            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -942,7 +948,9 @@ class _NoticeRow extends StatelessWidget {
                       Expanded(
                         child: Text(
                           tone.label,
-                          style: theme.textTheme.labelMedium?.copyWith(
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontSize: 11,
+                            height: 1.2,
                             color: tone.color,
                             fontWeight: FontWeight.w600,
                           ),
@@ -950,28 +958,35 @@ class _NoticeRow extends StatelessWidget {
                       ),
                       Text(
                         _relativeTime(notice.createdAt),
-                        style: theme.textTheme.labelSmall?.copyWith(
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 11,
+                          height: 1.2,
                           color: colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   Text(
                     title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: 13.5,
+                      height: 1.25,
+                      letterSpacing: 0,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   if (body.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Text(
                       body,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 11,
+                        height: 1.3,
                         color: colorScheme.onSurfaceVariant,
                       ),
                     ),
@@ -982,7 +997,7 @@ class _NoticeRow extends StatelessWidget {
             if (_opensEntry) ...<Widget>[
               const SizedBox(width: 8),
               Padding(
-                padding: const EdgeInsets.only(top: 2),
+                padding: const EdgeInsets.only(top: 14),
                 child: Icon(
                   OperitIcons.chevron_right_rounded,
                   size: 18,

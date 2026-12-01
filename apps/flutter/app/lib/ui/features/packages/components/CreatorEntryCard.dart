@@ -324,59 +324,53 @@ class _CreatorEntryCardState extends State<CreatorEntryCard> {
     final shownReasons = _expanded ? reasons : reasons.take(2).toList();
 
     Widget actions(VoidCallback? requestWithdraw) => Padding(
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+      padding: const EdgeInsets.fromLTRB(2, 6, 2, 10),
       child: Row(
         children: <Widget>[
           if (hasDetails)
-            TextButton.icon(
+            TextButton(
               onPressed: () => setState(() => _expanded = !_expanded),
               style: SettingsControlStyles.sectionTextButton(),
-              icon: Icon(
-                _expanded
-                    ? OperitIcons.expand_less_rounded
-                    : OperitIcons.expand_more_rounded,
-                size: 18,
-              ),
-              label: Text(_expanded ? '收起' : '审核详情'),
+              child: Text(_expanded ? '收起' : '审核详情'),
             ),
           Expanded(
             child: Align(
               alignment: Alignment.centerRight,
               child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: 4,
+                runSpacing: 4,
                 alignment: WrapAlignment.end,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
                   if (requestWithdraw != null)
-                    TextButton.icon(
+                    TextButton(
                       onPressed: busy ? null : requestWithdraw,
                       style: SettingsControlStyles.sectionTextButton().copyWith(
                         foregroundColor: WidgetStatePropertyAll<Color>(
                           colorScheme.error,
                         ),
                       ),
-                      icon: const Icon(OperitIcons.delete_outline_rounded, size: 18),
-                      label: const Text('移除'),
+                      child: const Text('移除'),
                     ),
                   if (access.canPublishVersion)
-                    OutlinedButton.icon(
+                    OutlinedButton(
                       onPressed: busy ? null : widget.onPublishVersion,
                       style: OutlinedButton.styleFrom(
                         visualDensity: VisualDensity.compact,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        minimumSize: const Size(0, 36),
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        minimumSize: const Size(0, 30),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
                       ),
-                      icon: const Icon(OperitIcons.new_releases_outlined, size: 18),
-                      label: const Text('发布新版本'),
+                      child: const Text('发布新版本'),
                     ),
                   if (access.canSubmitRevision)
-                    FilledButton.icon(
+                    FilledButton(
                       onPressed: busy ? null : widget.onSubmitRevision,
                       style: SettingsControlStyles.sectionFilledButton(),
-                      icon: const Icon(OperitIcons.edit_note_rounded, size: 18),
-                      label: const Text('修改后提交新版本'),
+                      child: const Text('修改后提交新版本'),
                     ),
                 ],
               ),
@@ -397,15 +391,15 @@ class _CreatorEntryCardState extends State<CreatorEntryCard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+            padding: const EdgeInsets.fromLTRB(2, 10, 2, 0),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
                 ExtensionAvatar(
                   seed: '${kind.id}:${entry.id}',
                   label: entry.title,
                   kind: kind,
-                  size: 44,
+                  size: 22,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -414,16 +408,21 @@ class _CreatorEntryCardState extends State<CreatorEntryCard> {
                     children: <Widget>[
                       Text(
                         entry.title,
-                        maxLines: 2,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontSize: 13.5,
+                          height: 1.2,
+                          letterSpacing: 0,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 3),
                       Text(
                         '${kind.label} · 更新于 ${formatMarketDate(entry.updatedAt)}',
                         style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 11,
+                          height: 1.25,
                           color: colorScheme.onSurfaceVariant,
                         ),
                       ),
@@ -436,7 +435,7 @@ class _CreatorEntryCardState extends State<CreatorEntryCard> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+            padding: const EdgeInsets.fromLTRB(34, 10, 2, 0),
             child: CreatorReviewFlow(
               state: access.state,
               pendingListing: access.pendingListing,
@@ -448,31 +447,24 @@ class _CreatorEntryCardState extends State<CreatorEntryCard> {
             alignment: Alignment.topCenter,
             child: Padding(
               padding: EdgeInsets.fromLTRB(
-                14,
+                34,
                 shownReasons.isEmpty && reviewDetail.isEmpty && !_expanded
                     ? 0
-                    : 10,
-                14,
+                    : 8,
+                2,
                 0,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   if (shownReasons.isNotEmpty)
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: <Widget>[
-                        for (final reason in shownReasons)
-                          StoreBadge(
-                            label: reason,
-                            icon: OperitIcons.error_outline_rounded,
-                            color: colorScheme.errorContainer.withValues(
-                              alpha: 0.5,
-                            ),
-                            foreground: colorScheme.onErrorContainer,
-                          ),
-                      ],
+                    Text(
+                      shownReasons.join(' · '),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 11,
+                        height: 1.3,
+                        color: colorScheme.error,
+                      ),
                     ),
                   if (reviewDetail.isNotEmpty) ...<Widget>[
                     SizedBox(height: shownReasons.isEmpty ? 0 : 8),
@@ -551,47 +543,25 @@ class _StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final state = access.state;
-    final (background, foreground) = switch (state) {
-      CreatorReviewState.pending => (
-        colorScheme.tertiaryContainer,
-        colorScheme.onTertiaryContainer,
-      ),
-      CreatorReviewState.approved => (
-        colorScheme.primaryContainer,
-        colorScheme.onPrimaryContainer,
-      ),
-      CreatorReviewState.changesRequested => (
-        colorScheme.secondaryContainer,
-        colorScheme.onSecondaryContainer,
-      ),
-      CreatorReviewState.rejected => (
-        colorScheme.errorContainer,
-        colorScheme.onErrorContainer,
-      ),
-      CreatorReviewState.withdrawn => (
-        colorScheme.surfaceContainerHighest,
-        colorScheme.onSurfaceVariant,
-      ),
+    final label = switch (state) {
+      CreatorReviewState.pending => '待审核',
+      CreatorReviewState.approved when access.pendingListing => '待上架',
+      CreatorReviewState.approved => '已发布',
+      CreatorReviewState.changesRequested => '已打回',
+      CreatorReviewState.rejected => '已拒绝',
+      CreatorReviewState.withdrawn => '已移除',
     };
-    final (label, icon) = switch (state) {
-      CreatorReviewState.pending => ('待审核', OperitIcons.schedule_rounded),
-      CreatorReviewState.approved when access.pendingListing => (
-        '待上架',
-        OperitIcons.hourglass_top_rounded,
+    return Text(
+      label,
+      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+        fontSize: 11,
+        height: 1.2,
+        fontWeight: FontWeight.w600,
+        color: state == CreatorReviewState.approved &&
+                !access.pendingListing
+            ? colorScheme.onSurface
+            : state.color(colorScheme).withValues(alpha: 0.9),
       ),
-      CreatorReviewState.approved => ('已发布', OperitIcons.check_circle_outline_rounded),
-      CreatorReviewState.changesRequested => ('已打回', OperitIcons.edit_note_rounded),
-      CreatorReviewState.rejected => ('已拒绝', OperitIcons.block_rounded),
-      CreatorReviewState.withdrawn => (
-        '已移除',
-        OperitIcons.remove_circle_outline_rounded,
-      ),
-    };
-    return StoreBadge(
-      label: label,
-      icon: icon,
-      color: background,
-      foreground: foreground,
     );
   }
 }
