@@ -67,6 +67,7 @@ Future<T?> showOperitDialog<T>({
   required WidgetBuilder builder,
   bool barrierDismissible = true,
   bool useRootNavigator = true,
+  bool useSafeArea = true,
   RouteSettings? routeSettings,
 }) {
   return showGeneralDialog<T>(
@@ -77,7 +78,11 @@ Future<T?> showOperitDialog<T>({
     useRootNavigator: useRootNavigator,
     routeSettings: routeSettings,
     transitionDuration: const Duration(milliseconds: 160),
-    pageBuilder: (context, _, _) => SafeArea(child: builder(context)),
+    pageBuilder: (context, _, _) {
+      final content = builder(context);
+      // Full-bleed editors own their own Scaffold and manage their own insets.
+      return useSafeArea ? SafeArea(child: content) : content;
+    },
     transitionBuilder: (context, animation, _, child) {
       final curved = CurvedAnimation(
         parent: animation,
