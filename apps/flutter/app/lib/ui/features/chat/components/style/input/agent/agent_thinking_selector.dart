@@ -7,7 +7,6 @@ import '../../../../../../../core/proxy/generated/CoreProxyModels.g.dart'
     as core_proxy;
 import '../../../../../../../l10n/generated/app_localizations.dart';
 import '../../../../../../common/ThinkingLevelText.dart';
-import '../../../../../../common/contributions/ToolPkgChatUiCatalog.dart';
 
 /// The chat model's thinking level, one tap away from the composer.
 ///
@@ -17,11 +16,13 @@ class AgentThinkingSelector extends StatefulWidget {
   const AgentThinkingSelector({
     super.key,
     required this.clients,
-    required this.chatId,
+    required this.binding,
   });
 
   final GeneratedCoreProxyClients clients;
-  final String? chatId;
+
+  /// The chat's single model, resolved once by the composer itself.
+  final core_proxy.FunctionModelBinding? binding;
 
   @override
   State<AgentThinkingSelector> createState() => _AgentThinkingSelectorState();
@@ -42,8 +43,9 @@ class _AgentThinkingSelectorState extends State<AgentThinkingSelector> {
   @override
   void didUpdateWidget(AgentThinkingSelector oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.chatId != widget.chatId ||
-        oldWidget.clients != widget.clients) {
+    if (oldWidget.clients != widget.clients ||
+        oldWidget.binding?.providerId != widget.binding?.providerId ||
+        oldWidget.binding?.modelId != widget.binding?.modelId) {
       _reload();
     }
   }
@@ -58,21 +60,22 @@ class _AgentThinkingSelectorState extends State<AgentThinkingSelector> {
   }
 
   Future<void> _reload() async {
-    final chatId = widget.chatId;
-    if (chatId == null) {
+    final binding = widget.binding;
+    if (binding == null) {
+      if (_settings != null) {
+        setState(() => _settings = null);
+      }
       return;
     }
     try {
-      final binding = await _currentBinding(chatId);
-      if (binding == null) {
-        return;
-      }
       final settings = await widget.clients.preferencesModelConfigManager
           .getThinkingSettingsForModel(
             providerId: binding.providerId,
             modelId: binding.modelId,
           );
-      if (!mounted || widget.chatId != chatId) {
+      if (!mounted ||
+          widget.binding?.providerId != binding.providerId ||
+          widget.binding?.modelId != binding.modelId) {
         return;
       }
       setState(() => _settings = settings);
@@ -83,28 +86,15 @@ class _AgentThinkingSelectorState extends State<AgentThinkingSelector> {
     }
   }
 
-  Future<core_proxy.FunctionModelBinding?> _currentBinding(
-    String chatId,
-  ) async {
-    final selection = await ToolPkgChatUiCatalog(
-      clients: widget.clients,
-    ).loadModelSelection(chatId: chatId);
-    return selection.singleBinding;
-  }
-
   Future<void> _pick(core_proxy.ThinkingLevel level) async {
     _closeMenu();
-    final chatId = widget.chatId;
     final settings = _settings;
-    if (chatId == null || settings == null || _busy) {
+    final binding = widget.binding;
+    if (settings == null || binding == null || _busy) {
       return;
     }
     setState(() => _busy = true);
     try {
-      final binding = await _currentBinding(chatId);
-      if (binding == null) {
-        return;
-      }
       final updated = await widget.clients.preferencesModelConfigManager
           .setThinkingLevelForModel(
             providerId: binding.providerId,

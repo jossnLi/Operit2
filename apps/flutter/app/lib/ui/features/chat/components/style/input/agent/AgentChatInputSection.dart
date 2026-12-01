@@ -150,6 +150,7 @@ class _AgentChatInputSectionState extends State<AgentChatInputSection>
   bool _draggingFiles = false;
   bool _inputExpanded = false;
   String _modelLabel = '';
+  core_proxy.FunctionModelBinding? _chatBinding;
   String _modelProviderTypeId = '';
   String _modelProviderName = '';
 
@@ -436,6 +437,7 @@ class _AgentChatInputSectionState extends State<AgentChatInputSection>
       }
       setState(() {
         _modelLabel = selection.label;
+        _chatBinding = binding;
         _modelProviderTypeId = boundProvider?.providerTypeId ?? '';
         _modelProviderName = boundProvider?.name ?? '';
       });
@@ -443,6 +445,7 @@ class _AgentChatInputSectionState extends State<AgentChatInputSection>
       if (!mounted || generation != _modelLabelGeneration) return;
       setState(() {
         _modelLabel = '模型配置不可用';
+        _chatBinding = null;
         _modelProviderTypeId = '';
         _modelProviderName = '';
       });
@@ -633,6 +636,7 @@ class _AgentChatInputSectionState extends State<AgentChatInputSection>
                     focusNode: widget.focusNode,
                     inputState: widget.inputState,
                     modelLabel: _modelLabel,
+                    chatBinding: _chatBinding,
                     modelProviderTypeId: _modelProviderTypeId,
                     modelProviderName: _modelProviderName,
                     modelSelectorOpen: _modelPopupEntry != null,
@@ -734,6 +738,7 @@ class _InputBody extends StatelessWidget {
     required this.focusNode,
     required this.inputState,
     required this.modelLabel,
+    required this.chatBinding,
     required this.modelProviderTypeId,
     required this.modelProviderName,
     required this.modelSelectorOpen,
@@ -778,6 +783,7 @@ class _InputBody extends StatelessWidget {
   final FocusNode focusNode;
   final core_proxy.InputProcessingState inputState;
   final String modelLabel;
+  final core_proxy.FunctionModelBinding? chatBinding;
   final String modelProviderTypeId;
   final String modelProviderName;
 
@@ -897,7 +903,7 @@ class _InputBody extends StatelessWidget {
       modelSelector: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          AgentThinkingSelector(clients: clients, chatId: chatId),
+          AgentThinkingSelector(clients: clients, binding: chatBinding),
           CompositedTransformTarget(
             key: modelSelectorKey,
             link: modelSelectorLink,
