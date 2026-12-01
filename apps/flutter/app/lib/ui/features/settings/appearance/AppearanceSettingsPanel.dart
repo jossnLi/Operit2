@@ -2160,10 +2160,8 @@ Future<void> _showBubbleFontDialog(
                       ? systemFontName!
                       : l10n.settingsAppearanceChooseDeviceFont,
                   actions: [
-                    FilledButton.tonalIcon(
+                    TextButton(
                       style: SettingsControlStyles.sectionTextButton(),
-                      icon: const Icon(OperitIcons.text_fields_outlined, size: 16),
-                      label: Text(l10n.settingsAppearanceChooseDeviceFont),
                       onPressed: () async {
                         try {
                           final selected = await showDeviceFontPicker(
@@ -2187,6 +2185,7 @@ Future<void> _showBubbleFontDialog(
                           _showFontImportError(context, error);
                         }
                       },
+                      child: Text(l10n.settingsAppearanceChooseDeviceFont),
                     ),
                   ],
                 ),
@@ -2201,13 +2200,12 @@ Future<void> _showBubbleFontDialog(
                         : null,
                   ),
                   actions: <Widget>[
-                    FilledButton.tonalIcon(
+                    TextButton(
                       style: SettingsControlStyles.sectionTextButton(),
                       onPressed: () {
                         unawaited(pickFontFile());
                       },
-                      icon: const Icon(OperitIcons.file_upload_outlined, size: 16),
-                      label: Text(l10n.settingsAppearanceChooseCustomFont),
+                      child: Text(l10n.settingsAppearanceChooseCustomFont),
                     ),
                     if (fontType == UserPreferencesManager.FONT_TYPE_FILE &&
                         customFontPath != null &&

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core;
+import 'package:operit2/ui/components/forms/OperitFieldRow.dart';
 import 'package:operit2/ui/components/model_ai/ModelAiIcons.dart';
 import 'package:operit2/ui/components/model_ai/ModelAiSurfaces.dart';
 import 'package:operit2/ui/features/settings/components/ApiKeyTextField.dart';
@@ -929,6 +930,33 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
     );
   }
 
+  /// The shared settings field shell, tinted with this page's palette.
+  ///
+  /// The frame itself now lives in [OperitFieldRow]; only the colours are local
+  /// so the provider editor keeps its accent without a second implementation.
+  Widget _fieldRow({
+    required String label,
+    required Widget child,
+    required double labelWidth,
+    String? errorText,
+    String? helperText,
+    bool multiLine = false,
+  }) {
+    final palette = ModelAiPalette.of(context);
+    return OperitFieldRow(
+      label: label,
+      labelWidth: labelWidth,
+      errorText: errorText,
+      helperText: helperText,
+      multiLine: multiLine,
+      accentColor: palette.accent,
+      borderColor: palette.border.withValues(alpha: 0.5),
+      labelColor: palette.textTertiary,
+      errorColor: palette.danger,
+      child: child,
+    );
+  }
+
   Widget _inputRow(
     BuildContext context, {
     required String label,
@@ -951,9 +979,7 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
             ? ApiKeyTextField(
                 controller: controller!,
                 labelText: '',
-                decoration: operitBorderlessInput(
-                  InputDecoration.collapsed(hintText: hint ?? ''),
-                ),
+                decoration: operitSettingsFieldDecoration(hint: hint),
                 onFocusChange: (_) => field.didChange(controller.text),
               )
             : _InlineField(
@@ -965,7 +991,7 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
                 inputFormatters: inputFormatters,
                 onChanged: field.didChange,
               );
-        return _FieldShell(
+        return _fieldRow(
           label: label,
           labelWidth: _labelWidth,
           errorText: field.errorText,
@@ -987,7 +1013,7 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
       initialValue: controller.text,
       validator: (value) => validator?.call(controller.text),
       builder: (field) {
-        return _FieldShell(
+        return _fieldRow(
           label: label,
           labelWidth: _labelWidth,
           errorText: field.errorText,
@@ -1218,131 +1244,7 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
   }
 }
 
-/// Draws the frame shared by every single-line field: a filled block with the
-/// label pinned to a fixed column and the value on the same line.
-class _FieldShell extends StatefulWidget {
-  const _FieldShell({
-    required this.label,
-    required this.labelWidth,
-    required this.child,
-    this.errorText,
-    this.helperText,
-    this.multiLine = false,
-  });
-
-  final String label;
-  final double labelWidth;
-  final Widget child;
-  final String? errorText;
-  final String? helperText;
-  final bool multiLine;
-
-  @override
-  State<_FieldShell> createState() => _FieldShellState();
-}
-
-class _FieldShellState extends State<_FieldShell> {
-  bool _focused = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = ModelAiPalette.of(context);
-    final error = widget.errorText;
-    final borderColor = error != null
-        ? palette.danger
-        : _focused
-        ? palette.accent
-        : palette.border.withValues(alpha: 0.5);
-    final labelColor = error != null
-        ? palette.danger
-        : _focused
-        ? palette.text
-        : palette.textTertiary;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Focus(
-          onFocusChange: (focused) {
-            if (_focused != focused) {
-              setState(() => _focused = focused);
-            }
-          },
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
-            padding: EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: widget.multiLine ? 10 : 0,
-            ),
-            decoration: BoxDecoration(
-              color: palette.background,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: borderColor),
-            ),
-            child: widget.multiLine
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        widget.label,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: labelColor,
-                          fontSize: 10.5,
-                          height: 1.2,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      widget.child,
-                    ],
-                  )
-                : Row(
-                    children: <Widget>[
-                      SizedBox(
-                        width: widget.labelWidth,
-                        child: Text(
-                          widget.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: labelColor,
-                                fontSize: 11.6,
-                                height: 1.2,
-                              ),
-                        ),
-                      ),
-                      Expanded(child: widget.child),
-                    ],
-                  ),
-          ),
-        ),
-        if (error != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(2, 5, 2, 0),
-            child: Text(
-              error,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: palette.danger,
-                height: 1.4,
-              ),
-            ),
-          )
-        else if (widget.helperText != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(2, 5, 2, 0),
-            child: Text(
-              widget.helperText!,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: palette.textTertiary,
-                height: 1.4,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// Borderless input used inside [_FieldShell].
+/// Borderless input used inside [OperitFieldRow].
 class _InlineField extends StatelessWidget {
   const _InlineField({
     required this.controller,

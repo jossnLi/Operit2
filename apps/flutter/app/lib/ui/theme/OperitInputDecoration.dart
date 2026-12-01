@@ -23,3 +23,14 @@ InputDecoration operitBorderlessInput(InputDecoration decoration) {
     focusedErrorBorder: InputBorder.none,
   );
 }
+
+/// The only decoration settings fields should use when a shell owns the frame.
+///
+/// Floating labels, fills and the theme's accent focus ring are what made old
+/// pages look nothing like the rebuilt ones; this keeps the inner field purely
+/// textual so [OperitFieldRow] (or an equivalent shell) is the single source of
+/// every border state.
+InputDecoration operitSettingsFieldDecoration({String? hint}) {
+  return operitBorderlessInput(InputDecoration.collapsed(hintText: hint));
+}
+

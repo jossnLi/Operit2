@@ -4,6 +4,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core;
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../components/forms/OperitFieldRow.dart';
+import '../../../theme/OperitInputDecoration.dart';
 import '../components/ApiKeyTextField.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
@@ -82,26 +84,39 @@ class _ApiKeyPoolEditorState extends State<ApiKeyPoolEditor> {
               key: form,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  TextFormField(
-                    controller: name,
-                    decoration: InputDecoration(
-                      labelText: l10n.settingsModelApiKeyName,
+                  OperitFieldRow(
+                    label: l10n.settingsModelApiKeyName,
+                    child: TextFormField(
+                      controller: name,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                      decoration: operitSettingsFieldDecoration(
+                        hint: l10n.settingsModelApiKeyName,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
-                  ApiKeyTextField(
-                    key: const ValueKey('pool-key-input'),
-                    controller: keyText,
-                    labelText: l10n.settingsModelApiKey,
-                    minLines: entry == null ? 3 : 1,
-                    maxLines: entry == null ? 6 : 1,
+                  OperitFieldRow(
+                    label: l10n.settingsModelApiKey,
+                    multiLine: entry == null,
                     helperText: entry == null
                         ? l10n.settingsModelPoolPaste
                         : null,
-                    validator: (value) => value == null || value.trim().isEmpty
-                        ? l10n.settingsModelApiKey
-                        : null,
+                    child: ApiKeyTextField(
+                      key: const ValueKey('pool-key-input'),
+                      controller: keyText,
+                      labelText: '',
+                      minLines: entry == null ? 3 : 1,
+                      maxLines: entry == null ? 6 : 1,
+                      decoration: operitSettingsFieldDecoration(),
+                      validator: (value) => value == null || value.trim().isEmpty
+                          ? l10n.settingsModelApiKey
+                          : null,
+                    ),
                   ),
                 ],
               ),
