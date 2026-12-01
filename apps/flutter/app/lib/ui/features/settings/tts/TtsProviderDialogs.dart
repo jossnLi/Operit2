@@ -311,18 +311,22 @@ class _TtsProviderDialogState extends State<_TtsProviderDialog> {
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: TextFormField(
-        controller: controller,
-        decoration: InputDecoration(labelText: label),
-        minLines: minLines,
-        maxLines: minLines == 1 ? 1 : 8,
-        validator: (value) {
-          final text = value?.trim() ?? '';
-          if (requiredField && text.isEmpty) {
-            return '$label不能为空';
-          }
-          return null;
-        },
+      child: OperitFieldRow(
+        label: label,
+        multiLine: minLines > 1,
+        child: TextFormField(
+          controller: controller,
+          decoration: operitSettingsFieldDecoration(hint: label),
+          minLines: minLines,
+          maxLines: minLines == 1 ? 1 : 8,
+          validator: (value) {
+            final text = value?.trim() ?? '';
+            if (requiredField && text.isEmpty) {
+              return '$label不能为空';
+            }
+            return null;
+          },
+        ),
       ),
     );
   }
@@ -563,31 +567,35 @@ class _CustomTtsVoiceDialogState extends State<_CustomTtsVoiceDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            TextFormField(
-              controller: _modelController,
-              decoration: const InputDecoration(labelText: '模型'),
-              validator: (value) {
-                final text = value?.trim() ?? '';
-                if (widget.requireModel && text.isEmpty) {
-                  return '模型不能为空';
-                }
-                return null;
-              },
+            OperitFieldRow(
+              label: '模型',
+              child: TextFormField(
+                controller: _modelController,
+                decoration: operitSettingsFieldDecoration(hint: '模型'),
+                validator: (value) {
+                  final text = value?.trim() ?? '';
+                  if (widget.requireModel && text.isEmpty) {
+                    return '模型不能为空';
+                  }
+                  return null;
+                },
+              ),
             ),
             const SizedBox(height: 10),
-            TextFormField(
-              controller: _voiceController,
-              decoration: InputDecoration(
-                labelText: '音色',
-                errorText: _pairError,
+            OperitFieldRow(
+              label: '音色',
+              errorText: _pairError,
+              child: TextFormField(
+                controller: _voiceController,
+                decoration: operitSettingsFieldDecoration(hint: '音色'),
+                validator: (value) {
+                  final text = value?.trim() ?? '';
+                  if (widget.requireVoice && text.isEmpty) {
+                    return '音色不能为空';
+                  }
+                  return null;
+                },
               ),
-              validator: (value) {
-                final text = value?.trim() ?? '';
-                if (widget.requireVoice && text.isEmpty) {
-                  return '音色不能为空';
-                }
-                return null;
-              },
             ),
           ],
         ),
@@ -850,22 +858,25 @@ class _TtsVoiceConfigDialogState extends State<_TtsVoiceConfigDialog> {
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: TextFormField(
-        controller: controller,
-        decoration: InputDecoration(labelText: label),
-        validator: (value) {
-          final text = value?.trim() ?? '';
-          if (requiredField && text.isEmpty) {
-            return '$label不能为空';
-          }
-          if (numberField) {
-            final parsed = double.tryParse(text);
-            if (parsed == null || parsed <= 0) {
-              return '$label必须为正数';
+      child: OperitFieldRow(
+        label: label,
+        child: TextFormField(
+          controller: controller,
+          decoration: operitSettingsFieldDecoration(hint: label),
+          validator: (value) {
+            final text = value?.trim() ?? '';
+            if (requiredField && text.isEmpty) {
+              return '$label不能为空';
             }
-          }
-          return null;
-        },
+            if (numberField) {
+              final parsed = double.tryParse(text);
+              if (parsed == null || parsed <= 0) {
+                return '$label必须为正数';
+              }
+            }
+            return null;
+          },
+        ),
       ),
     );
   }
@@ -1230,25 +1241,29 @@ class _TtsConfigDialogState extends State<_TtsConfigDialog> {
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: TextFormField(
-        controller: controller,
-        decoration: InputDecoration(labelText: label),
-        minLines: minLines,
-        maxLines: minLines == 1 ? 1 : 8,
-        onChanged: onChanged,
-        validator: (value) {
-          final text = value?.trim() ?? '';
-          if (requiredField && text.isEmpty) {
-            return '$label不能为空';
-          }
-          if (numberField) {
-            final parsed = double.tryParse(text);
-            if (parsed == null || parsed <= 0) {
-              return '$label必须为正数';
+      child: OperitFieldRow(
+        label: label,
+        multiLine: minLines > 1,
+        child: TextFormField(
+          controller: controller,
+          decoration: operitSettingsFieldDecoration(hint: label),
+          minLines: minLines,
+          maxLines: minLines == 1 ? 1 : 8,
+          onChanged: onChanged,
+          validator: (value) {
+            final text = value?.trim() ?? '';
+            if (requiredField && text.isEmpty) {
+              return '$label不能为空';
             }
-          }
-          return null;
-        },
+            if (numberField) {
+              final parsed = double.tryParse(text);
+              if (parsed == null || parsed <= 0) {
+                return '$label必须为正数';
+              }
+            }
+            return null;
+          },
+        ),
       ),
     );
   }

@@ -14,7 +14,9 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../../../common/components/M3LoadingIndicator.dart';
 import '../../../common/components/PageActivityMixin.dart';
 import '../../../common/components/OperitDialog.dart';
+import '../../../components/forms/OperitFieldRow.dart';
 import '../../../theme/OperitGlassSurface.dart';
+import '../../../theme/OperitInputDecoration.dart';
 import '../../../theme/OperitSurfaceScrim.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
@@ -1461,37 +1463,36 @@ class _LocalModelHubDialogState extends State<_LocalModelHubDialog> {
             ),
           ),
           const SizedBox(height: 12),
-          DropdownButtonFormField<core_proxy.LocalModelSourceKind>(
-            initialValue: _selectedSource,
-            isExpanded: true,
-            decoration: InputDecoration(
-              labelText: l10n.localModelsDownloadSource,
-              isDense: true,
-              border: const OutlineInputBorder(),
+          OperitFieldRow(
+            label: l10n.localModelsDownloadSource,
+            child: DropdownButtonFormField<core_proxy.LocalModelSourceKind>(
+              initialValue: _selectedSource,
+              isExpanded: true,
+              decoration: operitSettingsFieldDecoration(),
+              items: [
+                for (final kind in [
+                  core_proxy.LocalModelSourceKind.huggingFace,
+                  core_proxy.LocalModelSourceKind.modelScope,
+                  core_proxy.LocalModelSourceKind.hfMirror,
+                ])
+                  DropdownMenuItem(
+                    value: kind,
+                    child: Text(_sourceKindTitle(l10n, kind)),
+                  ),
+              ],
+              onChanged: _isImporting
+                  ? null
+                  : (source) {
+                      if (source == null) return;
+                      setState(() {
+                        _selectedSource = source;
+                        _searchEpoch++;
+                        _isSearching = false;
+                        _searchResults = null;
+                        _searchError = null;
+                      });
+                    },
             ),
-            items: [
-              for (final kind in [
-                core_proxy.LocalModelSourceKind.huggingFace,
-                core_proxy.LocalModelSourceKind.modelScope,
-                core_proxy.LocalModelSourceKind.hfMirror,
-              ])
-                DropdownMenuItem(
-                  value: kind,
-                  child: Text(_sourceKindTitle(l10n, kind)),
-                ),
-            ],
-            onChanged: _isImporting
-                ? null
-                : (source) {
-                    if (source == null) return;
-                    setState(() {
-                      _selectedSource = source;
-                      _searchEpoch++;
-                      _isSearching = false;
-                      _searchResults = null;
-                      _searchError = null;
-                    });
-                  },
           ),
           const SizedBox(height: 12),
           if (_activeTab == 0) ...<Widget>[
@@ -1545,33 +1546,29 @@ class _LocalModelHubDialogState extends State<_LocalModelHubDialog> {
                               ?.copyWith(color: colors.onSurfaceVariant),
                         ),
                         const SizedBox(height: 12),
-                        TextField(
-                          controller: _directRepoController,
-                          decoration: InputDecoration(
-                            hintText:
-                                'owner/repo / https://modelscope.cn/models/...',
-                            isDense: true,
-                            prefixIcon: const Icon(
-                              OperitIcons.folder_outlined,
-                              size: 18,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
+                        OperitFieldRow(
+                          child: TextField(
+                            controller: _directRepoController,
+                            decoration: operitSettingsFieldDecoration(
+                              hint:
+                                  'owner/repo / https://modelscope.cn/models/...',
+                              suffixIcon: const Icon(
+                                OperitIcons.folder_outlined,
+                                size: 18,
+                              ),
                             ),
                           ),
                         ),
                         const SizedBox(height: 12),
-                        TextField(
-                          controller: _directRevController,
-                          decoration: InputDecoration(
-                            hintText: 'main / master',
-                            isDense: true,
-                            prefixIcon: const Icon(
-                              OperitIcons.commit_outlined,
-                              size: 18,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
+                        OperitFieldRow(
+                          child: TextField(
+                            controller: _directRevController,
+                            decoration: operitSettingsFieldDecoration(
+                              hint: 'main / master',
+                              suffixIcon: const Icon(
+                                OperitIcons.commit_outlined,
+                                size: 18,
+                              ),
                             ),
                           ),
                         ),
@@ -1955,46 +1952,55 @@ class _LocalChatInferenceDialogState extends State<_LocalChatInferenceDialog> {
             children: <Widget>[
               Text(l10n.localModelsCpuBackend),
               const SizedBox(height: 16),
-              TextField(
-                controller: _threads,
-                enabled: !_busy && !_loading,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: l10n.localModelsThreads,
-                  border: const OutlineInputBorder(),
+              OperitFieldRow(
+                label: l10n.localModelsThreads,
+                child: TextField(
+                  controller: _threads,
+                  enabled: !_busy && !_loading,
+                  keyboardType: TextInputType.number,
+                  decoration: operitSettingsFieldDecoration(
+                    hint: l10n.localModelsThreads,
+                  ),
                 ),
               ),
               if (!_isMnn) ...<Widget>[
                 const SizedBox(height: 12),
-                TextField(
-                  controller: _context,
-                  enabled: !_busy && !_loading,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: l10n.localModelsContextSize,
-                    border: const OutlineInputBorder(),
+                OperitFieldRow(
+                  label: l10n.localModelsContextSize,
+                  child: TextField(
+                    controller: _context,
+                    enabled: !_busy && !_loading,
+                    keyboardType: TextInputType.number,
+                    decoration: operitSettingsFieldDecoration(
+                      hint: l10n.localModelsContextSize,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
-                TextField(
-                  controller: _batch,
-                  enabled: !_busy && !_loading,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: l10n.localModelsBatchSize,
-                    border: const OutlineInputBorder(),
+                OperitFieldRow(
+                  label: l10n.localModelsBatchSize,
+                  child: TextField(
+                    controller: _batch,
+                    enabled: !_busy && !_loading,
+                    keyboardType: TextInputType.number,
+                    decoration: operitSettingsFieldDecoration(
+                      hint: l10n.localModelsBatchSize,
+                    ),
                   ),
                 ),
               ],
               const SizedBox(height: 16),
-              TextField(
-                controller: _prompt,
-                enabled: !_busy && !_loading,
-                minLines: 3,
-                maxLines: 6,
-                decoration: InputDecoration(
-                  labelText: l10n.localModelsPrompt,
-                  border: const OutlineInputBorder(),
+              OperitFieldRow(
+                label: l10n.localModelsPrompt,
+                multiLine: true,
+                child: TextField(
+                  controller: _prompt,
+                  enabled: !_busy && !_loading,
+                  minLines: 3,
+                  maxLines: 6,
+                  decoration: operitSettingsFieldDecoration(
+                    hint: l10n.localModelsPrompt,
+                  ),
                 ),
               ),
               if (_busy || _loading) ...<Widget>[

@@ -30,7 +30,18 @@ InputDecoration operitBorderlessInput(InputDecoration decoration) {
 /// pages look nothing like the rebuilt ones; this keeps the inner field purely
 /// textual so [OperitFieldRow] (or an equivalent shell) is the single source of
 /// every border state.
-InputDecoration operitSettingsFieldDecoration({String? hint}) {
-  return operitBorderlessInput(InputDecoration.collapsed(hintText: hint));
+InputDecoration operitSettingsFieldDecoration({
+  String? hint,
+  Widget? suffixIcon,
+}) {
+  return operitBorderlessInput(
+    InputDecoration(
+      hintText: hint,
+      isDense: true,
+      contentPadding: EdgeInsets.zero,
+      suffixIcon: suffixIcon,
+      suffixIconConstraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+    ),
+  );
 }
 

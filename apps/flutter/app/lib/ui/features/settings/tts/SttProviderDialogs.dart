@@ -419,9 +419,12 @@ class _SttConfigDialogState extends State<_SttConfigDialog> {
     if (_availableModels.isEmpty) {
       return const Padding(
         padding: EdgeInsets.only(bottom: 10),
-        child: InputDecorator(
-          decoration: InputDecoration(labelText: '模型'),
-          child: Text('没有已安装的 STT 本地模型'),
+        child: OperitFieldRow(
+          label: '模型',
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Text('没有已安装的 STT 本地模型'),
+          ),
         ),
       );
     }
@@ -433,30 +436,33 @@ class _SttConfigDialogState extends State<_SttConfigDialog> {
     }
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: OperitFormStyles.dropdownButtonFormField<String>(
-        context,
-        key: ValueKey<String?>(selectedModel),
-        initialValue: selectedModel,
-        isExpanded: true,
-        decoration: const InputDecoration(labelText: '模型'),
-        items: _availableModels
-            .map(
-              (model) => DropdownMenuItem<String>(
-                value: model.model,
-                child: Text(
-                  model.displayName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+      child: OperitFieldRow(
+        label: '模型',
+        child: OperitFormStyles.dropdownButtonFormField<String>(
+          context,
+          key: ValueKey<String?>(selectedModel),
+          initialValue: selectedModel,
+          isExpanded: true,
+          decoration: operitSettingsFieldDecoration(),
+          items: _availableModels
+              .map(
+                (model) => DropdownMenuItem<String>(
+                  value: model.model,
+                  child: Text(
+                    model.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ),
-            )
-            .toList(growable: false),
-        onChanged: (value) {
-          if (value != null) {
-            _modelController.text = value;
-          }
-        },
-        validator: (value) => value == null ? '请选择模型' : null,
+              )
+              .toList(growable: false),
+          onChanged: (value) {
+            if (value != null) {
+              _modelController.text = value;
+            }
+          },
+          validator: (value) => value == null ? '请选择模型' : null,
+        ),
       ),
     );
   }
@@ -473,22 +479,26 @@ class _SttConfigDialogState extends State<_SttConfigDialog> {
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: TextFormField(
-        controller: controller,
-        onChanged: onChanged,
-        decoration: InputDecoration(
-          labelText: label,
-          helperText: helperText,
-          suffixIcon: suffixIcon,
+      child: OperitFieldRow(
+        label: label,
+        multiLine: minLines > 1,
+        helperText: helperText,
+        child: TextFormField(
+          controller: controller,
+          onChanged: onChanged,
+          decoration: operitSettingsFieldDecoration(
+            hint: label,
+            suffixIcon: suffixIcon,
+          ),
+          minLines: minLines,
+          maxLines: minLines == 1 ? 1 : 8,
+          validator: (value) {
+            if (requiredField && (value?.trim().isEmpty ?? true)) {
+              return '$label不能为空';
+            }
+            return null;
+          },
         ),
-        minLines: minLines,
-        maxLines: minLines == 1 ? 1 : 8,
-        validator: (value) {
-          if (requiredField && (value?.trim().isEmpty ?? true)) {
-            return '$label不能为空';
-          }
-          return null;
-        },
       ),
     );
   }

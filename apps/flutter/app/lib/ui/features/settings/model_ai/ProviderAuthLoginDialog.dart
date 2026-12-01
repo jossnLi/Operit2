@@ -6,8 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core;
+import 'package:operit2/ui/components/forms/OperitFieldRow.dart';
 import 'package:operit2/ui/components/model_ai/ModelAiIcons.dart';
 import 'package:operit2/ui/features/settings/model/ProviderLogo.dart';
+import 'package:operit2/ui/theme/OperitInputDecoration.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'ProviderLoginCallback.dart';
@@ -734,61 +736,45 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
           ],
           if (_isManual && _manualStart != null && !_approved) ...<Widget>[
             const SizedBox(height: 14),
-            TextField(
-              controller: _manualController,
-              enabled: !_manualSubmitting,
-              minLines: 1,
-              maxLines: 3,
-              autocorrect: false,
-              enableSuggestions: false,
-              style: TextStyle(color: scheme.onSurface, fontSize: 14),
-              decoration: InputDecoration(
-                labelText: '授权码',
-                hintText: '粘贴 code#state 或 code',
-                filled: true,
-                fillColor: scheme.surface,
-                contentPadding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: scheme.outlineVariant.withValues(alpha: 0.7),
-                  ),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: scheme.outlineVariant.withValues(alpha: 0.7),
-                  ),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: scheme.primary, width: 1.4),
-                ),
-                suffixIcon: _manualSubmitting
-                    ? const Padding(
-                        padding: EdgeInsets.all(14),
-                        child: SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+            OperitFieldRow(
+              label: '授权码',
+              child: TextField(
+                controller: _manualController,
+                enabled: !_manualSubmitting,
+                minLines: 1,
+                maxLines: 3,
+                autocorrect: false,
+                enableSuggestions: false,
+                style: TextStyle(color: scheme.onSurface, fontSize: 13),
+                decoration: operitSettingsFieldDecoration(
+                  hint: '粘贴 code#state 或 code',
+                  suffixIcon: _manualSubmitting
+                      ? const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
+                      : IconButton(
+                          tooltip: '粘贴',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () async {
+                            final data = await Clipboard.getData('text/plain');
+                            if (data?.text != null) {
+                              _manualController.text = data!.text!;
+                            }
+                          },
+                          icon: Icon(
+                            ModelAiIcons.paste,
+                            size: 18,
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
-                      )
-                    : IconButton(
-                        tooltip: '粘贴',
-                        onPressed: () async {
-                          final data = await Clipboard.getData('text/plain');
-                          if (data?.text != null) {
-                            _manualController.text = data!.text!;
-                          }
-                        },
-                        icon: Icon(
-                          ModelAiIcons.paste,
-                          size: 18,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
+                ),
+                onSubmitted: (_) => _submitManualCode(),
               ),
-              onSubmitted: (_) => _submitManualCode(),
             ),
           ],
           if (_error != null) ...<Widget>[

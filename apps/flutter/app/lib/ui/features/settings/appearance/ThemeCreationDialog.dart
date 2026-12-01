@@ -8,6 +8,8 @@ import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core;
 import '../../../../data/preferences/UserPreferencesManager.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../common/components/OperitDialog.dart';
+import '../../../components/forms/OperitFieldRow.dart';
+import '../../../theme/OperitInputDecoration.dart';
 import '../../../theme/ThemeTemplateService.dart';
 import 'ThemeAppearancePreview.dart';
 
@@ -137,15 +139,18 @@ class _ThemeCreationDialogState extends State<ThemeCreationDialog> {
         builder: (context, constraints) {
           final name = Form(
             key: _form,
-            child: TextFormField(
-              autofocus: false,
-              decoration: InputDecoration(
-                labelText: l10n.settingsAppearanceThemeConfigName,
+            child: OperitFieldRow(
+              label: l10n.settingsAppearanceThemeConfigName,
+              child: TextFormField(
+                autofocus: false,
+                decoration: operitSettingsFieldDecoration(
+                  hint: l10n.settingsAppearanceThemeConfigName,
+                ),
+                onSaved: (value) => _name = value!.trim(),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? l10n.settingsAppearanceThemeConfigNameRequired
+                    : null,
               ),
-              onSaved: (value) => _name = value!.trim(),
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? l10n.settingsAppearanceThemeConfigNameRequired
-                  : null,
             ),
           );
           final wide = constraints.maxWidth >= 680;

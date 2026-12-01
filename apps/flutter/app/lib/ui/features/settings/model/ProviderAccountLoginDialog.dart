@@ -5,6 +5,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit2/ui/components/forms/OperitFieldRow.dart';
+import 'package:operit2/ui/theme/OperitInputDecoration.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Supported provider configuration for account-based login/authorization.
@@ -230,24 +232,30 @@ class _ProviderAccountLoginDialogState extends State<_ProviderAccountLoginDialog
               ),
               const SizedBox(height: 14),
             ],
-            TextFormField(
-              controller: _keyController,
-              decoration: InputDecoration(
-                labelText: '授权密钥 (API Key)',
-                hintText: '可在授权页面生成后填入或自动粘贴',
-                border: const OutlineInputBorder(),
-                suffixIcon: IconButton(
-                  tooltip: '读取剪贴板',
-                  icon: const Icon(Icons.content_paste_rounded),
-                  onPressed: () async {
-                    final data = await Clipboard.getData(Clipboard.kTextPlain);
-                    final text = data?.text?.trim();
-                    if (text != null && text.isNotEmpty && mounted) {
-                      setState(() {
-                        _keyController.text = text;
-                      });
-                    }
-                  },
+            OperitFieldRow(
+              label: '授权密钥',
+              multiLine: true,
+              helperText: '可在授权页面生成后填入或自动粘贴',
+              child: TextFormField(
+                controller: _keyController,
+                decoration: operitSettingsFieldDecoration(
+                  hint: 'API Key',
+                  suffixIcon: IconButton(
+                    tooltip: '读取剪贴板',
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.content_paste_rounded, size: 18),
+                    onPressed: () async {
+                      final data = await Clipboard.getData(
+                        Clipboard.kTextPlain,
+                      );
+                      final text = data?.text?.trim();
+                      if (text != null && text.isNotEmpty && mounted) {
+                        setState(() {
+                          _keyController.text = text;
+                        });
+                      }
+                    },
+                  ),
                 ),
               ),
             ),

@@ -15,6 +15,8 @@ import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core;
 import '../../../../data/preferences/UserPreferencesManager.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../common/components/OperitDialog.dart';
+import '../../../components/forms/OperitFieldRow.dart';
+import '../../../theme/OperitInputDecoration.dart';
 import '../../../theme/ThemeTemplateService.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
@@ -455,18 +457,21 @@ class _ThemeConfigurationControlState extends State<ThemeConfigurationControl> {
         ],
         child: Form(
           key: form,
-          child: TextFormField(
-            initialValue: initial,
-            onSaved: (value) {
-              selectedName = value!.trim();
-            },
-            autofocus: true,
-            decoration: InputDecoration(
-              labelText: l10n.settingsAppearanceThemeConfigName,
+          child: OperitFieldRow(
+            label: l10n.settingsAppearanceThemeConfigName,
+            child: TextFormField(
+              initialValue: initial,
+              onSaved: (value) {
+                selectedName = value!.trim();
+              },
+              autofocus: true,
+              decoration: operitSettingsFieldDecoration(
+                hint: l10n.settingsAppearanceThemeConfigName,
+              ),
+              validator: (value) => value == null || value.trim().isEmpty
+                  ? l10n.settingsAppearanceThemeConfigNameRequired
+                  : null,
             ),
-            validator: (value) => value == null || value.trim().isEmpty
-                ? l10n.settingsAppearanceThemeConfigNameRequired
-                : null,
           ),
         ),
       ),

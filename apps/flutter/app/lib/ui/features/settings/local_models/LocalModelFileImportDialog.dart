@@ -233,15 +233,15 @@ class _LocalModelFileImportDialogState
             _buildFileTile(context, locked: locked),
             if (hasFiles) ...[
               const SizedBox(height: 16),
-              TextField(
-                controller: _name,
-                enabled: !locked,
-                onChanged: (_) => setState(() {}),
-                textInputAction: TextInputAction.done,
-                decoration: InputDecoration(
-                  labelText: l10n.localModelsImportName,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+              OperitFieldRow(
+                label: l10n.localModelsImportName,
+                child: TextField(
+                  controller: _name,
+                  enabled: !locked,
+                  onChanged: (_) => setState(() {}),
+                  textInputAction: TextInputAction.done,
+                  decoration: operitSettingsFieldDecoration(
+                    hint: l10n.localModelsImportName,
                   ),
                 ),
               ),

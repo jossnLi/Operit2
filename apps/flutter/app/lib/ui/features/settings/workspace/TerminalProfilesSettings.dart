@@ -10,7 +10,9 @@ import '../../../../core/proxy/generated/CoreProxyModels.g.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../common/TerminalLabels.dart';
 import '../../../common/components/M3LoadingIndicator.dart';
+import '../../../components/forms/OperitFieldRow.dart';
 import '../../../theme/OperitGlassSurface.dart';
+import '../../../theme/OperitInputDecoration.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 import 'WorkspaceSettingsPanel.dart';
@@ -138,10 +140,15 @@ class _TerminalProfilesSettingsState extends State<TerminalProfilesSettings> {
               Text(distribution.notice),
             ],
             const SizedBox(height: 16),
-            TextFormField(
-              initialValue: distribution.name,
-              onChanged: (value) => instanceName = value,
-              decoration: InputDecoration(labelText: l10n.terminalProfileName),
+            OperitFieldRow(
+              label: l10n.terminalProfileName,
+              child: TextFormField(
+                initialValue: distribution.name,
+                onChanged: (value) => instanceName = value,
+                decoration: operitSettingsFieldDecoration(
+                  hint: l10n.terminalProfileName,
+                ),
+              ),
             ),
           ],
         ),
@@ -1051,17 +1058,19 @@ class _TerminalProfileEditorPageState extends State<_TerminalProfileEditorPage> 
                   child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    TextFormField(
-                      controller: _name,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(
-                        labelText: l10n.terminalProfileName,
-                        border: const OutlineInputBorder(),
+                    OperitFieldRow(
+                      label: l10n.terminalProfileName,
+                      child: TextFormField(
+                        controller: _name,
+                        textInputAction: TextInputAction.next,
+                        decoration: operitSettingsFieldDecoration(
+                          hint: l10n.terminalProfileName,
+                        ),
+                        validator: (value) =>
+                            value == null || value.trim().isEmpty
+                            ? l10n.terminalProfileNameRequired
+                            : null,
                       ),
-                      validator: (value) =>
-                          value == null || value.trim().isEmpty
-                          ? l10n.terminalProfileNameRequired
-                          : null,
                     ),
                     const SizedBox(height: 18),
                     _TerminalImplementationSelector(
@@ -1084,22 +1093,25 @@ class _TerminalProfileEditorPageState extends State<_TerminalProfileEditorPage> 
                     for (final field in _implementation.fields)
                       Padding(
                         padding: const EdgeInsets.only(top: 16),
-                        child: TextFormField(
-                          controller: _options[field],
-                          minLines: 1,
-                          maxLines: field == 'arguments' ? 4 : 2,
-                          decoration: InputDecoration(
-                            labelText: _label(l10n, field),
-                            border: const OutlineInputBorder(),
-                            helperText: switch (field) {
-                              'rootfs' => l10n.terminalProfileRootfsHelp,
-                              'arguments' => l10n.terminalProfileArgumentsHelp,
-                              'wslDistribution' => l10n.terminalProfileWslHelp,
-                              _ => null,
-                            },
-                            helperMaxLines: 5,
+                        child: OperitFieldRow(
+                          label: _label(l10n, field),
+                          multiLine: field == 'arguments',
+                          helperText: switch (field) {
+                            'rootfs' => l10n.terminalProfileRootfsHelp,
+                            'arguments' => l10n.terminalProfileArgumentsHelp,
+                            'wslDistribution' => l10n.terminalProfileWslHelp,
+                            _ => null,
+                          },
+                          child: TextFormField(
+                            controller: _options[field],
+                            minLines: 1,
+                            maxLines: field == 'arguments' ? 4 : 2,
+                            decoration: operitSettingsFieldDecoration(
+                              hint: _label(l10n, field),
+                            ),
+                            validator: (value) =>
+                                _validateOption(field, value),
                           ),
-                          validator: (value) => _validateOption(field, value),
                         ),
                       ),
                   ],

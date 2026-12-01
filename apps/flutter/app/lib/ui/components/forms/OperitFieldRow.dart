@@ -13,11 +13,15 @@ import 'package:flutter/material.dart';
 /// Fields that sit inside a surface already painting its own frame should not
 /// use this widget: pair `operitSettingsFieldDecoration` with their shell
 /// instead.
+///
+/// A field whose purpose is already carried by its placeholder — a repository
+/// URL, a revision — can omit [label]; the frame still draws, so it stays in the
+/// same visual family as its labelled neighbours.
 class OperitFieldRow extends StatefulWidget {
   const OperitFieldRow({
     super.key,
-    required this.label,
     required this.child,
+    this.label,
     this.labelWidth = 78,
     this.errorText,
     this.helperText,
@@ -29,7 +33,7 @@ class OperitFieldRow extends StatefulWidget {
     this.minHeight = 44,
   });
 
-  final String label;
+  final String? label;
   final Widget child;
 
   /// Fixed label column so every field on a page lines its values up.
@@ -84,12 +88,23 @@ class _OperitFieldRowState extends State<OperitFieldRow> {
       letterSpacing: 0.2,
     );
 
-    final fieldLabel = widget.multiLine
-        ? Text(widget.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: labelStyle)
+    final text = widget.label;
+    final noteIndent = widget.label == null || widget.multiLine
+        ? 2.0
+        : widget.labelWidth + 12;
+    final fieldLabel = text == null
+        ? null
+        : widget.multiLine
+        ? Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: labelStyle,
+          )
         : SizedBox(
             width: widget.labelWidth,
             child: Text(
-              widget.label,
+              text,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: labelStyle,
@@ -119,30 +134,28 @@ class _OperitFieldRowState extends State<OperitFieldRow> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      fieldLabel,
-                      const SizedBox(height: 6),
+                      if (fieldLabel != null) ...<Widget>[
+                        fieldLabel,
+                        const SizedBox(height: 6),
+                      ],
                       widget.child,
                     ],
                   )
                 : Row(
                     children: <Widget>[
-                      fieldLabel,
+                      if (fieldLabel != null) fieldLabel,
                       Expanded(child: widget.child),
                     ],
                   ),
           ),
         ),
         if (error != null)
-          _FieldNote(
-            text: error,
-            color: errorColor,
-            indent: widget.multiLine ? 2 : widget.labelWidth + 12,
-          )
+          _FieldNote(text: error, color: errorColor, indent: noteIndent)
         else if (widget.helperText != null)
           _FieldNote(
             text: widget.helperText!,
             color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
-            indent: widget.multiLine ? 2 : widget.labelWidth + 12,
+            indent: noteIndent,
           ),
       ],
     );

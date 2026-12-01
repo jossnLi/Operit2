@@ -11,7 +11,9 @@ import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../../../../core/runtime/RuntimeBootstrapManager.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../common/components/OperitDialog.dart';
+import '../../../components/forms/OperitFieldRow.dart';
 import '../../../theme/OperitGlassSurface.dart';
+import '../../../theme/OperitInputDecoration.dart';
 import '../../../theme/OperitTheme.dart';
 import '../../../theme/OperitSurfaceScrim.dart';
 import '../../../theme/OperitThemeAssets.dart';
@@ -893,13 +895,16 @@ class _IdentityNameDialogState extends State<_IdentityNameDialog> {
           child: Text(MaterialLocalizations.of(context).okButtonLabel),
         ),
       ],
-      child: TextField(
-        controller: _controller,
-        autofocus: true,
-        maxLength: 80,
-        textInputAction: TextInputAction.done,
-        decoration: InputDecoration(labelText: widget.label),
-        onSubmitted: (_) => _submit(),
+      child: OperitFieldRow(
+        label: widget.label,
+        child: TextField(
+          controller: _controller,
+          autofocus: true,
+          maxLength: 80,
+          textInputAction: TextInputAction.done,
+          decoration: operitSettingsFieldDecoration(hint: widget.label),
+          onSubmitted: (_) => _submit(),
+        ),
       ),
     );
   }
