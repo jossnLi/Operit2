@@ -39,31 +39,45 @@ extension _DesktopWorkspaceContent on _DrawerContentState {
         _searchController.text.trim().isNotEmpty || !_recentHistoryCollapsed;
     return Padding(
       key: const ValueKey('recent-history-section'),
-      padding: const EdgeInsetsDirectional.fromSTEB(14, 2, 12, 0),
-      child: InkWell(
-        key: const ValueKey('recent-history-header'),
-        borderRadius: BorderRadius.circular(8),
-        onTap: _toggleRecentHistory,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 6, 4),
-          child: Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  '最近会话',
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: appearance.titleColor,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
+      padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 8, 0),
+      child: SizedBox(
+        height: 28,
+        child: Material(
+          key: const ValueKey('recent-history-header'),
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(7),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(7),
+            onTap: _toggleRecentHistory,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(start: 8, end: 6),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    open
+                        ? OperitIcons.keyboard_arrow_down_rounded
+                        : OperitIcons.chevron_right_rounded,
+                    size: 13,
+                    color: appearance.itemColor.withValues(alpha: 0.52),
                   ),
-                ),
+                  const SizedBox(width: 3),
+                  Expanded(
+                    child: Text(
+                      '最近会话',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.2,
+                        letterSpacing: 0.2,
+                        fontWeight: FontWeight.w600,
+                        color: appearance.itemColor.withValues(alpha: 0.62),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              Icon(
-                open ? OperitIcons.expand_less_rounded : OperitIcons.expand_more_rounded,
-                size: 18,
-                color: appearance.itemColor.withValues(alpha: 0.7),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -81,45 +95,14 @@ extension _DesktopWorkspaceContent on _DrawerContentState {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         if (tabs != null) _sidebarHeader(tabs),
-        RepaintBoundary(
-          key: const ValueKey('workspace-create-toolbar'),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 12, 8),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: _WorkspaceCreateBar(
-                    onCreateConversation: () =>
-                        unawaited(_createConversation(inheritWorkspace: true)),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _ToolbarIconButton(
-                  icon: _searchExpanded
-                      ? OperitIcons.search_off_rounded
-                      : OperitIcons.search_rounded,
-                  tooltip: _searchExpanded ? '收起搜索' : '搜索对话',
-                  appearance: appearance,
-                  active: _searchExpanded,
-                  onClick: _toggleSearchExpanded,
-                ),
-              ],
-            ),
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 2, 16, 6),
+          child: ConversationSearchField(
+            controller: _searchController,
+            focusNode: _searchFocusNode,
+            appearance: appearance,
+            hintText: '搜索所有项目的对话',
           ),
-        ),
-        AnimatedSize(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
-          child: _searchExpanded
-              ? Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(14, 0, 12, 8),
-                  child: ConversationSearchField(
-                    controller: _searchController,
-                    appearance: appearance,
-                    hintText: '搜索所有项目的对话',
-                  ),
-                )
-              : const SizedBox.shrink(),
         ),
         if (error != null)
           SidebarStatusText(text: error, appearance: appearance),

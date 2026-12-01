@@ -12,6 +12,105 @@ class _SidebarRow {
 }
 
 extension _LazyWorkspaceContent on _DrawerContentState {
+  /// Renders the quiet 28dp section caption that opens the pinned block.
+  Widget _pinnedSectionLabel() => Padding(
+    padding: const EdgeInsetsDirectional.only(start: 8, end: 8, top: 4),
+    child: SizedBox(
+      height: 28,
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(start: 8),
+          child: Text(
+            '置顶',
+            style: TextStyle(
+              fontSize: 11.5,
+              height: 1.2,
+              letterSpacing: 0.2,
+              fontWeight: FontWeight.w600,
+              color: widget.appearance.itemColor.withValues(alpha: 0.62),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  /// Wraps one conversation row with the branch indent and its hairline rail.
+  Widget _indentedHistoryRow(
+    core_proxy.ChatHistoryListItem chat, {
+    required int depth,
+    required int childCount,
+    required bool childrenExpanded,
+  }) {
+    final row = _historyRow(
+      chat,
+      childCount: childCount,
+      childrenExpanded: childrenExpanded,
+    );
+    if (depth == 0) return row;
+    return Padding(
+      padding: EdgeInsetsDirectional.only(start: 20.0 + (depth - 1) * 14),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: BorderDirectional(
+            start: BorderSide(
+              color: widget.appearance.dividerColor.withValues(alpha: 0.9),
+              width: 1,
+            ),
+          ),
+        ),
+        child: row,
+      ),
+    );
+  }
+
+  /// Projects pinned conversations as their own top block, never repeated below.
+  Iterable<_SidebarRow> _pinnedHistoryRows(bool searching) sync* {
+    final query = _searchController.text.trim().toLowerCase();
+    final pinned = widget.histories.where((history) => history.pinned).toList()
+      ..sort((left, right) => left.displayOrder.compareTo(right.displayOrder));
+    final visible = searching
+        ? pinned.where((history) => _matchesHistory(history, query)).toList()
+        : pinned;
+    if (visible.isEmpty) return;
+    yield _SidebarRow('pinned:label', _pinnedSectionLabel);
+    final children = <String, List<core_proxy.ChatHistoryListItem>>{};
+    for (final history in widget.histories) {
+      final parent = history.parentChatId?.trim();
+      if (parent == null || parent.isEmpty) continue;
+      children
+          .putIfAbsent(parent, () => <core_proxy.ChatHistoryListItem>[])
+          .add(history);
+    }
+    final rows = <_SidebarRow>[];
+    void append(core_proxy.ChatHistoryListItem chat, int depth) {
+      final kids =
+          children[chat.id] ?? const <core_proxy.ChatHistoryListItem>[];
+      final open = searching || _expandedChatBranches.contains(chat.id);
+      rows.add(
+        _SidebarRow(
+          'pinned:${chat.id}',
+          () => _indentedHistoryRow(
+            chat,
+            depth: depth,
+            childCount: kids.length,
+            childrenExpanded: open,
+          ),
+        ),
+      );
+      if (!open) return;
+      for (final kid in kids) {
+        append(kid, depth + 1);
+      }
+    }
+
+    for (final chat in visible) {
+      append(chat, 0);
+    }
+    yield* rows;
+  }
+
   /// Shares one recycling sliver across projects, groups, branches, and recent chats.
   Widget _workspaceHistorySliver(
     List<_WorkspaceSection> sections,
@@ -20,6 +119,7 @@ extension _LazyWorkspaceContent on _DrawerContentState {
   }) {
     final rows = <_SidebarRow>[
       if (recent.isNotEmpty) ..._recentHistoryRows(recent, searching),
+      ..._pinnedHistoryRows(searching),
       for (var index = 0; index < sections.length; index++)
         ..._workspaceSectionRows(
           sections[index],
@@ -67,6 +167,7 @@ extension _LazyWorkspaceContent on _DrawerContentState {
           unbound: section.workspaceId == null,
           flat: widget.conversationsOnly,
           expanded: expanded,
+          count: section.histories.length,
           pinned: _pinnedDirectories.contains(
             SidebarDirectory.workspace(section.workspaceId),
           ),
@@ -148,6 +249,10 @@ extension _LazyWorkspaceContent on _DrawerContentState {
     bool searching,
   ) sync* {
     final tree = ChatHistoryTree(group.histories);
+    final unpinnedRoots = [
+      for (final root in tree.roots)
+        if (!root.pinned) root,
+    ];
     final retained = tree.matching(
       (chat) =>
           chat.pinned ||
@@ -155,10 +260,10 @@ extension _LazyWorkspaceContent on _DrawerContentState {
           widget.activeStreamingChatIds.contains(chat.id),
     );
     final preview = [
-      for (var index = 0; index < tree.roots.length; index++)
+      for (var index = 0; index < unpinnedRoots.length; index++)
         if (index < _DrawerContentState._previewLimit ||
-            retained.contains(tree.roots[index].id))
-          tree.roots[index],
+            retained.contains(unpinnedRoots[index].id))
+          unpinnedRoots[index],
     ];
     final expanded = _expandedWorkspaces.contains(group.key);
     final rows = <_SidebarRow>[];
@@ -170,15 +275,11 @@ extension _LazyWorkspaceContent on _DrawerContentState {
       rows.add(
         _SidebarRow(
           'chat:${chat.id}',
-          () => Padding(
-            padding: EdgeInsetsDirectional.only(
-              start: (widget.conversationsOnly ? 20.0 : 16.0) + depth * 16,
-            ),
-            child: _historyRow(
-              chat,
-              childCount: children.length,
-              childrenExpanded: open,
-            ),
+          () => _indentedHistoryRow(
+            chat,
+            depth: depth,
+            childCount: children.length,
+            childrenExpanded: open,
           ),
         ),
       );
@@ -189,10 +290,10 @@ extension _LazyWorkspaceContent on _DrawerContentState {
       }
     }
 
-    for (final chat in searching || expanded ? tree.roots : preview) {
+    for (final chat in searching || expanded ? unpinnedRoots : preview) {
       append(chat, 0);
     }
-    if (!searching && preview.length < tree.roots.length) {
+    if (!searching && preview.length < unpinnedRoots.length) {
       rows.add(
         _SidebarRow(
           'limit:${group.key}',
@@ -202,10 +303,12 @@ extension _LazyWorkspaceContent on _DrawerContentState {
             ),
             child: _HistoryLimitButton(
               key: ValueKey('history-limit:${group.key}'),
-              icon: expanded ? OperitIcons.expand_less_rounded : OperitIcons.expand_more_rounded,
+              icon: expanded
+                  ? OperitIcons.expand_less_rounded
+                  : OperitIcons.expand_more_rounded,
               label: expanded
                   ? '收起'
-                  : '展开更多 ${tree.roots.length - preview.length}',
+                  : '展开更多 ${unpinnedRoots.length - preview.length}',
               workspaceStyle: true,
               flat: widget.conversationsOnly,
               appearance: widget.appearance,
@@ -246,7 +349,7 @@ extension _LazyWorkspaceContent on _DrawerContentState {
             : histories.take(_DrawerContentState._previewLimit)) {
       yield _SidebarRow(
         'recent:${chat.id}',
-        () => _historyRow(chat, recent: true),
+        () => _historyRow(chat, recent: true, timeLabel: _timeLabelFor(chat)),
       );
     }
     if (!searching && histories.length > _DrawerContentState._previewLimit) {
@@ -254,7 +357,9 @@ extension _LazyWorkspaceContent on _DrawerContentState {
         'recent:limit',
         () => _HistoryLimitButton(
           key: const ValueKey('recent-history-limit'),
-          icon: expanded ? OperitIcons.expand_less_rounded : OperitIcons.expand_more_rounded,
+          icon: expanded
+              ? OperitIcons.expand_less_rounded
+              : OperitIcons.expand_more_rounded,
           label: expanded
               ? '收起'
               : '展开更多 ${histories.length - _DrawerContentState._previewLimit}',

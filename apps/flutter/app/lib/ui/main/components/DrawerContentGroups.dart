@@ -227,9 +227,7 @@ extension _NativeWorkspaceGroups on _DrawerContentState {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('删除分组'),
-        content: Text(
-          '将删除该分组下的 ${members.length} 个对话，删除后无法恢复。',
-        ),
+        content: Text('将删除该分组下的 ${members.length} 个对话，删除后无法恢复。'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -332,9 +330,6 @@ class _GroupSectionHeader extends StatefulWidget {
 }
 
 class _GroupSectionHeaderState extends State<_GroupSectionHeader> {
-  bool _hovered = false;
-  bool _menuOpen = false;
-
   void _select(_GroupQuickAction action) {
     switch (action) {
       case _GroupQuickAction.createChat:
@@ -353,149 +348,150 @@ class _GroupSectionHeaderState extends State<_GroupSectionHeader> {
   @override
   Widget build(BuildContext context) {
     final appearance = widget.appearance;
-    final platform = Theme.of(context).platform;
-    final touchPlatform =
-        platform == TargetPlatform.android || platform == TargetPlatform.iOS;
-    final showActions = _hovered || _menuOpen || touchPlatform;
     return DragTarget<core_proxy.ChatHistoryListItem>(
       onWillAcceptWithDetails: (details) => widget.canAcceptDrop(details.data),
       onAcceptWithDetails: (details) => widget.onMoveToGroup(details.data),
       builder: (context, candidateData, rejectedData) {
-        return MouseRegion(
-          onEnter: (_) => setState(() => _hovered = true),
-          onExit: (_) => setState(() => _hovered = false),
-          child: Padding(
-            padding: EdgeInsetsDirectional.only(
-              start: widget.compact ? 14 : 16,
-              end: 12,
-              top: widget.compact ? 0 : 2,
-              bottom: widget.compact ? 0 : (widget.expanded ? 2 : 0),
-            ),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                border: candidateData.isEmpty
-                    ? null
-                    : Border.all(
-                        color: appearance.statusAvailableColor.withValues(
-                          alpha: 0.55,
-                        ),
-                      ),
-              ),
-              child: Material(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(8),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: widget.onToggleExpanded,
-                  child: Padding(
-                    padding: EdgeInsetsDirectional.fromSTEB(
-                      8,
-                      widget.compact ? 2 : 4,
-                      6,
-                      widget.compact ? 2 : 4,
-                    ),
-                    child: Row(
-                      children: <Widget>[
-                        Icon(
-                          OperitIcons.folder_outlined,
-                          size: widget.compact ? 13 : 14,
-                          color: appearance.itemColor.withValues(
-                            alpha: widget.compact ? 0.7 : 0.76,
-                          ),
-                        ),
-                        SizedBox(width: widget.compact ? 7.5 : 7),
-                        Expanded(
-                          child: Text(
-                            widget.group.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: appearance.titleColor.withValues(
-                                    alpha: widget.compact ? 0.8 : 0.86,
-                                  ),
-                                  fontSize: widget.compact ? 11.5 : null,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                          ),
-                        ),
-                        if (widget.pinned) ...<Widget>[
-                          const SizedBox(width: 4),
-                          Icon(
-                            OperitIcons.push_pin_rounded,
-                            size: 12,
-                            color: appearance.itemColor.withValues(alpha: 0.65),
-                          ),
-                        ],
-                        const SizedBox(width: 2),
-                        AnimatedOpacity(
-                          duration: const Duration(milliseconds: 140),
-                          opacity: showActions ? 1 : 0,
-                          child: IgnorePointer(
-                            ignoring: !showActions,
-                            child: SidebarMoreMenuButton<_GroupQuickAction>(
-                              compact: true,
-                              tooltip: '分组操作',
-                              color: appearance.itemColor.withValues(
-                                alpha: 0.78,
+        return Padding(
+          padding: EdgeInsetsDirectional.only(
+            start: 8,
+            end: 8,
+            top: widget.compact ? 0 : 2,
+          ),
+          child: SizedBox(
+            height: 28,
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(7),
+                      border: candidateData.isEmpty
+                          ? null
+                          : Border.all(
+                              color: appearance.statusAvailableColor.withValues(
+                                alpha: 0.55,
                               ),
-                              onMenuOpenChanged: (open) {
-                                if (mounted) setState(() => _menuOpen = open);
-                              },
-                              onSelected: _select,
-                              actions: <SidebarMenuAction<_GroupQuickAction>>[
-                                SidebarMenuAction(
-                                  value: _GroupQuickAction.createChat,
-                                  icon: OperitIcons.edit_note_rounded,
-                                  label: '新建对话',
-                                  enabled: widget.canCreate,
+                            ),
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(7),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(7),
+                        onTap: widget.onToggleExpanded,
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.only(
+                            start: 8,
+                            end: 4,
+                          ),
+                          child: Row(
+                            children: <Widget>[
+                              Icon(
+                                widget.expanded
+                                    ? OperitIcons.keyboard_arrow_down_rounded
+                                    : OperitIcons.chevron_right_rounded,
+                                size: 13,
+                                color: appearance.itemColor.withValues(
+                                  alpha: 0.48,
                                 ),
-                                SidebarMenuAction(
-                                  value: _GroupQuickAction.createGroup,
-                                  icon: OperitIcons.create_new_folder_outlined,
-                                  label: '新建分组',
-                                  enabled: widget.canCreate,
+                              ),
+                              const SizedBox(width: 3),
+                              Expanded(
+                                child: Text(
+                                  widget.group.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    height: 1.2,
+                                    letterSpacing: 0.2,
+                                    fontWeight: FontWeight.w600,
+                                    color: appearance.itemColor.withValues(
+                                      alpha: 0.58,
+                                    ),
+                                  ),
                                 ),
-                                const SidebarMenuAction(
-                                  value: _GroupQuickAction.rename,
-                                  icon: OperitIcons.edit_outlined,
-                                  label: '重命名',
-                                ),
-                                SidebarMenuAction(
-                                  value: _GroupQuickAction.togglePinned,
-                                  icon: widget.pinned
-                                      ? OperitIcons.push_pin_outlined
-                                      : OperitIcons.push_pin_rounded,
-                                  label: widget.pinned ? '取消置顶' : '置顶',
-                                ),
-                                SidebarMenuAction(
-                                  value: _GroupQuickAction.dissolve,
-                                  icon: widget.group.name == null
-                                      ? OperitIcons.delete_outline_rounded
-                                      : OperitIcons.folder_off_outlined,
-                                  label: widget.group.name == null
-                                      ? '删除分组'
-                                      : '解散分组',
-                                  dividerBefore: true,
+                              ),
+                              if (widget.pinned) ...<Widget>[
+                                const SizedBox(width: 4),
+                                Icon(
+                                  OperitIcons.push_pin_rounded,
+                                  size: 11,
+                                  color: appearance.itemColor.withValues(
+                                    alpha: 0.55,
+                                  ),
                                 ),
                               ],
-                            ),
+                              if (widget
+                                  .group
+                                  .histories
+                                  .isNotEmpty) ...<Widget>[
+                                const SizedBox(width: 6),
+                                Text(
+                                  '${widget.group.histories.length}',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    height: 1.2,
+                                    letterSpacing: 0,
+                                    fontWeight: FontWeight.w400,
+                                    color: appearance.itemColor.withValues(
+                                      alpha: 0.38,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 2),
-                        Icon(
-                          widget.expanded
-                              ? OperitIcons.expand_less_rounded
-                              : OperitIcons.expand_more_rounded,
-                          size: 17,
-                          color: appearance.itemColor.withValues(alpha: 0.62),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ),
+                _HoverMenuReveal(
+                  appearance: appearance,
+                  child: SidebarMoreMenuButton<_GroupQuickAction>(
+                    compact: true,
+                    tooltip: '分组操作',
+                    color: appearance.itemColor.withValues(alpha: 0.78),
+                    onSelected: _select,
+                    actions: <SidebarMenuAction<_GroupQuickAction>>[
+                      SidebarMenuAction(
+                        value: _GroupQuickAction.createChat,
+                        icon: OperitIcons.edit_note_rounded,
+                        label: '新建对话',
+                        enabled: widget.canCreate,
+                      ),
+                      SidebarMenuAction(
+                        value: _GroupQuickAction.createGroup,
+                        icon: OperitIcons.create_new_folder_outlined,
+                        label: '新建分组',
+                        enabled: widget.canCreate,
+                      ),
+                      const SidebarMenuAction(
+                        value: _GroupQuickAction.rename,
+                        icon: OperitIcons.edit_outlined,
+                        label: '重命名',
+                      ),
+                      SidebarMenuAction(
+                        value: _GroupQuickAction.togglePinned,
+                        icon: widget.pinned
+                            ? OperitIcons.push_pin_outlined
+                            : OperitIcons.push_pin_rounded,
+                        label: widget.pinned ? '取消置顶' : '置顶',
+                      ),
+                      SidebarMenuAction(
+                        value: _GroupQuickAction.dissolve,
+                        icon: widget.group.name == null
+                            ? OperitIcons.delete_outline_rounded
+                            : OperitIcons.folder_off_outlined,
+                        label: widget.group.name == null ? '删除分组' : '解散分组',
+                        dividerBefore: true,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         );

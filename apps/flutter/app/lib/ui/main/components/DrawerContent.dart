@@ -88,6 +88,7 @@ class _DrawerContentState extends State<DrawerContent> {
   static final Set<String> _rememberedCollapsedWorkspaces = <String>{};
   final ScrollController _historyScrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
   final Set<String> _collapsedWorkspaces = Set<String>.of(
     _rememberedCollapsedWorkspaces,
   );
@@ -95,7 +96,6 @@ class _DrawerContentState extends State<DrawerContent> {
   final Set<String> _expandedChatBranches = <String>{};
   final Set<String> _collapsedGroups = <String>{};
   Set<SidebarDirectory> _pinnedDirectories = const <SidebarDirectory>{};
-  bool _searchExpanded = false;
   bool _recentHistoryCollapsed = false;
   bool _recentHistoryExpanded = false;
   String? _errorMessage;
@@ -203,6 +203,7 @@ class _DrawerContentState extends State<DrawerContent> {
     unawaited(_directoryPinsSubscription?.cancel());
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
+    _searchFocusNode.dispose();
     _historyScrollController.dispose();
     super.dispose();
   }
@@ -213,14 +214,6 @@ class _DrawerContentState extends State<DrawerContent> {
       _historyScrollController.jumpTo(0);
     }
     setState(() {});
-  }
-
-  /// Toggles only the native search control, not plugin registration parameters.
-  void _toggleSearchExpanded() {
-    if (widget.conversationsOnly && _searchExpanded) {
-      _searchController.clear();
-    }
-    setState(() => _searchExpanded = !_searchExpanded);
   }
 
   Future<void> _showBindWorkspaceDialog(
@@ -686,6 +679,26 @@ class _DrawerContentState extends State<DrawerContent> {
     return name;
   }
 
+  /// Formats the native update stamp as the short right-aligned row label.
+  String _timeLabelFor(core_proxy.ChatHistoryListItem history) {
+    final parsed = DateTime.tryParse(history.updatedAt.trim());
+    if (parsed == null) return '';
+    final local = parsed.toLocal();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(local.year, local.month, local.day);
+    final diff = today.difference(day).inDays;
+    String pad(int value) => value.toString().padLeft(2, '0');
+    if (diff <= 0) return '${pad(local.hour)}:${pad(local.minute)}';
+    if (diff == 1) return '昨天';
+    if (diff < 7) {
+      const weekdays = <String>['一', '二', '三', '四', '五', '六', '日'];
+      return '周${weekdays[local.weekday - 1]}';
+    }
+    if (diff < 14) return '上周';
+    return '${local.month}月${local.day}日';
+  }
+
   bool _matchesHistory(core_proxy.ChatHistoryListItem history, String query) =>
       query.isEmpty ||
       history.title.toLowerCase().contains(query) ||
@@ -896,6 +909,7 @@ class _DrawerContentState extends State<DrawerContent> {
     bool recent = false,
     int childCount = 0,
     bool childrenExpanded = false,
+    String? timeLabel,
   }) => ConversationDrawerItem(
     key: ValueKey('${recent ? 'recent' : 'workspace'}-chat:${history.id}'),
     history: history,
@@ -908,27 +922,38 @@ class _DrawerContentState extends State<DrawerContent> {
         ? null
         : Tooltip(
             message: childrenExpanded ? '收起子会话' : '展开子会话（$childCount）',
-            child: SizedBox(
-              width: 20,
-              height: 20,
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(5),
               child: InkWell(
                 key: ValueKey('chat-children:${history.id}'),
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(5),
                 onTap: () => setState(() {
                   if (!_expandedChatBranches.remove(history.id)) {
                     _expandedChatBranches.add(history.id);
                   }
                 }),
-                child: Icon(
-                  childrenExpanded
-                      ? OperitIcons.keyboard_arrow_up_rounded
-                      : OperitIcons.keyboard_arrow_down_rounded,
-                  size: 16,
-                  color: widget.appearance.itemColor.withValues(alpha: 0.78),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 1,
+                  ),
+                  child: Text(
+                    childrenExpanded ? '−$childCount' : '+$childCount',
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.3,
+                      letterSpacing: 0,
+                      color: widget.appearance.itemColor.withValues(
+                        alpha: 0.70,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
+    timeLabel: timeLabel ?? _timeLabelFor(history),
     workspaceStyle: true,
     onClick: () => unawaited(_switchConversation(history)),
     onSearchMessages: () => unawaited(_openMessageLookup(history)),
@@ -966,39 +991,62 @@ class _DrawerContentState extends State<DrawerContent> {
     final desktopHeader = useTabletLayoutForContext(context);
     final topPadding = MediaQuery.paddingOf(context).top;
     final header = Padding(
-      padding: EdgeInsets.only(top: desktopHeader ? topPadding : 26, right: 12),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: SidebarInfoCard(
-              brandName: 'Operit',
-              appearance: widget.appearance,
-              trailing: tabs,
-            ),
-          ),
-          if (onCollapse != null) ...<Widget>[
-            const SizedBox(width: 4),
-            IconButton(
-              tooltip: widget.conversationsOnly ? '收起会话列表' : '收起侧边栏',
-              onPressed: onCollapse,
-              icon: Icon(
-                OperitIcons.chevron_left_rounded,
-                size: 20,
-                color: widget.appearance.itemColor.withValues(alpha: 0.82),
+      padding: EdgeInsetsDirectional.only(
+        start: 16,
+        end: 10,
+        top: desktopHeader ? topPadding : topPadding + 6,
+      ),
+      child: SizedBox(
+        height: 54,
+        child: Row(
+          children: <Widget>[
+            Text(
+              '会话',
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 15,
+                height: 1.2,
+                letterSpacing: 0.1,
+                fontWeight: FontWeight.w600,
+                color: widget.appearance.titleColor,
               ),
-              visualDensity: VisualDensity.compact,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
             ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: tabs,
+                ),
+              ),
+            ),
+            _DrawerHeaderButton(
+              icon: OperitIcons.search_rounded,
+              tooltip: '搜索会话',
+              appearance: widget.appearance,
+              onClick: _searchFocusNode.requestFocus,
+            ),
+            _DrawerHeaderButton(
+              icon: OperitIcons.add_rounded,
+              tooltip: '新建对话',
+              appearance: widget.appearance,
+              onClick: () =>
+                  unawaited(_createConversation(inheritWorkspace: true)),
+            ),
+            if (onCollapse != null)
+              _DrawerHeaderButton(
+                icon: OperitIcons.chevron_left_rounded,
+                tooltip: widget.conversationsOnly ? '收起会话列表' : '收起侧边栏',
+                appearance: widget.appearance,
+                onClick: onCollapse,
+              ),
           ],
-        ],
+        ),
       ),
     );
     return desktopHeader
-        ? SizedBox(
-            height: topPadding + ThemeTopBarChrome.toolbarHeight,
-            child: header,
-          )
+        ? SizedBox(height: topPadding + 54, child: header)
         : header;
   }
 
@@ -1045,60 +1093,16 @@ class _DrawerContentState extends State<DrawerContent> {
           key: const PageStorageKey<String>('drawer-history-scroll'),
           primary: false,
           slivers: <Widget>[
-            if (tabs != null) ...<Widget>[
-              SliverToBoxAdapter(child: _sidebarHeader(tabs)),
-              const SliverToBoxAdapter(child: SizedBox(height: 12)),
-            ],
+            if (tabs != null) SliverToBoxAdapter(child: _sidebarHeader(tabs)),
             SliverToBoxAdapter(
-              child: RepaintBoundary(
-                key: const ValueKey('workspace-create-toolbar'),
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    start: 14,
-                    end: 12,
-                    bottom: 8,
-                  ),
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: _WorkspaceCreateBar(
-                          onCreateConversation: () => unawaited(
-                            _createConversation(inheritWorkspace: true),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      _ToolbarIconButton(
-                        icon: _searchExpanded
-                            ? OperitIcons.search_off_rounded
-                            : OperitIcons.search_rounded,
-                        tooltip: _searchExpanded ? '收起搜索' : '搜索对话',
-                        appearance: widget.appearance,
-                        active: _searchExpanded || searching,
-                        onClick: _toggleSearchExpanded,
-                      ),
-                    ],
-                  ),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 2, 16, 6),
+                child: ConversationSearchField(
+                  controller: _searchController,
+                  focusNode: _searchFocusNode,
+                  appearance: widget.appearance,
+                  hintText: '搜索会话',
                 ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: AnimatedSize(
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOutCubic,
-                child: _searchExpanded
-                    ? Padding(
-                        padding: const EdgeInsetsDirectional.only(
-                          start: 12,
-                          end: 12,
-                          bottom: 12,
-                        ),
-                        child: ConversationSearchField(
-                          controller: _searchController,
-                          appearance: widget.appearance,
-                        ),
-                      )
-                    : const SizedBox.shrink(),
               ),
             ),
             if (error != null)
@@ -1166,99 +1170,132 @@ class _DrawerContentState extends State<DrawerContent> {
           ),
         ),
         if (!widget.conversationsOnly)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: BottomSidebarAction(
-                    icon: OperitIcons.extension_outlined,
-                    label: '包管理',
-                    appearance: widget.appearance,
-                    selected:
-                        widget.selectedRouteId ==
-                        ScreenRouteRegistry.routeIdOf(
-                          ScreenRouteRegistry.packageManager,
-                        ),
-                    onClick: () => _openNavigation('main.package_manager'),
-                  ),
+          _DrawerFooter(
+            appearance: widget.appearance,
+            settingsSelected:
+                widget.selectedRouteId ==
+                ScreenRouteRegistry.routeIdOf(ScreenRouteRegistry.settings),
+            packagesSelected:
+                widget.selectedRouteId ==
+                ScreenRouteRegistry.routeIdOf(
+                  ScreenRouteRegistry.packageManager,
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: BottomSidebarAction(
-                    icon: OperitIcons.settings_outlined,
-                    label: '设置',
-                    appearance: widget.appearance,
-                    selected:
-                        widget.selectedRouteId ==
-                        ScreenRouteRegistry.routeIdOf(
-                          ScreenRouteRegistry.settings,
-                        ),
-                    onClick: () => _openNavigation('main.settings'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Builder(
-                  builder: (buttonContext) => _BottomThemeToggleButton(
-                    appearance: widget.appearance,
-                    darkThemeActive: theme.isDark(context),
-                    onToggle: () => theme.toggle(buttonContext),
-                  ),
-                ),
-              ],
-            ),
+            darkThemeActive: theme.isDark(context),
+            onOpenSettings: () => _openNavigation('main.settings'),
+            onOpenPackages: () => _openNavigation('main.package_manager'),
+            onToggleTheme: () => theme.toggle(context),
           ),
       ],
     );
   }
 }
 
-class _WorkspaceCreateBar extends StatelessWidget {
-  const _WorkspaceCreateBar({required this.onCreateConversation});
-  final VoidCallback? onCreateConversation;
+/// Quiet 34dp header action used by the drawer chrome.
+class _DrawerHeaderButton extends StatelessWidget {
+  const _DrawerHeaderButton({
+    required this.icon,
+    required this.tooltip,
+    required this.appearance,
+    required this.onClick,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final NavigationDrawerAppearance appearance;
+  final VoidCallback onClick;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final enabled = onCreateConversation != null;
-    final contentColor = enabled
-        ? scheme.onPrimaryContainer
-        : scheme.onSurface.withValues(alpha: 0.38);
-    return SizedBox(
-      height: 34,
-      child: Material(
-        color: enabled
-            ? scheme.primaryContainer
-            : scheme.onSurface.withValues(alpha: 0.08),
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: Row(
-          children: [
-            Expanded(
+    return Tooltip(
+      message: tooltip,
+      child: SizedBox(
+        width: 34,
+        height: 34,
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: onClick,
+            child: Center(
+              child: Icon(
+                icon,
+                size: 17,
+                color: appearance.itemColor.withValues(alpha: 0.78),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Single-row footer: the settings entry plus the secondary utility actions.
+class _DrawerFooter extends StatelessWidget {
+  const _DrawerFooter({
+    required this.appearance,
+    required this.settingsSelected,
+    required this.packagesSelected,
+    required this.darkThemeActive,
+    required this.onOpenSettings,
+    required this.onOpenPackages,
+    required this.onToggleTheme,
+  });
+
+  final NavigationDrawerAppearance appearance;
+  final bool settingsSelected;
+  final bool packagesSelected;
+  final bool darkThemeActive;
+  final VoidCallback onOpenSettings;
+  final VoidCallback onOpenPackages;
+  final VoidCallback onToggleTheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = appearance.itemColor.withValues(
+      alpha: settingsSelected ? 0.95 : 0.78,
+    );
+    return Container(
+      height: 52,
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(
+            color: appearance.dividerColor.withValues(alpha: 0.75),
+            width: 1,
+          ),
+        ),
+      ),
+      padding: const EdgeInsetsDirectional.only(start: 8, end: 6),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
               child: InkWell(
-                key: const ValueKey('workspace-create-chat'),
-                borderRadius: BorderRadius.circular(17),
-                hoverColor: contentColor.withValues(alpha: 0.08),
-                focusColor: contentColor.withValues(alpha: 0.10),
-                splashColor: contentColor.withValues(alpha: 0.10),
-                highlightColor: contentColor.withValues(alpha: 0.10),
-                onTap: onCreateConversation,
-                child: Center(
+                borderRadius: BorderRadius.circular(10),
+                onTap: onOpenSettings,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 8),
                   child: Row(
-                    mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      Icon(OperitIcons.edit_outlined, size: 17, color: contentColor),
-                      const SizedBox(width: 6),
-                      Flexible(
+                      Icon(
+                        OperitIcons.settings_outlined,
+                        size: 16,
+                        color: color,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
                         child: Text(
-                          '新建对话',
+                          '设置',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: contentColor,
-                            letterSpacing: -0.1,
+                            height: 1.2,
+                            fontWeight: FontWeight.w500,
+                            color: color,
                           ),
                         ),
                       ),
@@ -1267,7 +1304,66 @@ class _WorkspaceCreateBar extends StatelessWidget {
                 ),
               ),
             ),
-          ],
+          ),
+          _DrawerFooterIcon(
+            icon: OperitIcons.extension_outlined,
+            tooltip: '包管理',
+            appearance: appearance,
+            active: packagesSelected,
+            onClick: onOpenPackages,
+          ),
+          _DrawerFooterIcon(
+            icon: darkThemeActive
+                ? OperitIcons.light_mode_outlined
+                : OperitIcons.dark_mode_outlined,
+            tooltip: darkThemeActive ? '切换白天模式' : '切换黑夜模式',
+            appearance: appearance,
+            onClick: onToggleTheme,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DrawerFooterIcon extends StatelessWidget {
+  const _DrawerFooterIcon({
+    required this.icon,
+    required this.tooltip,
+    required this.appearance,
+    required this.onClick,
+    this.active = false,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final NavigationDrawerAppearance appearance;
+  final VoidCallback onClick;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: SizedBox(
+        width: 34,
+        height: 34,
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: onClick,
+            child: Center(
+              child: Icon(
+                icon,
+                size: 16,
+                color: appearance.itemColor.withValues(
+                  alpha: active ? 0.95 : 0.66,
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -1301,6 +1397,7 @@ class _WorkspaceHeader extends StatelessWidget {
     this.subtitle,
     this.unbound = false,
     this.flat = false,
+    this.count = 0,
     required this.pinned,
     required this.expanded,
     required this.appearance,
@@ -1316,6 +1413,7 @@ class _WorkspaceHeader extends StatelessWidget {
   final String? subtitle;
   final bool unbound;
   final bool flat;
+  final int count;
   final bool pinned;
   final bool expanded;
   final NavigationDrawerAppearance appearance;
@@ -1341,120 +1439,124 @@ class _WorkspaceHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsetsDirectional.only(
-      start: flat ? 14 : 18,
-      end: 12,
-      top: flat ? 0 : 8,
-      bottom: flat ? 0 : 4,
-    ),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(8),
-      onTap: onToggleExpanded,
-      child: Padding(
-        padding: EdgeInsetsDirectional.fromSTEB(
-          flat ? 8 : 2,
-          flat ? 4 : 3,
-          flat ? 6 : 4,
-          flat ? 4 : 3,
-        ),
-        child: Row(
-          children: <Widget>[
-            if (!unbound && !flat) ...<Widget>[
-              Icon(
-                OperitIcons.folder_outlined,
-                size: 15,
-                color: appearance.itemColor.withValues(alpha: 0.82),
-              ),
-              const SizedBox(width: 7),
-            ],
-            Expanded(
-              child: Tooltip(
-                message: subtitle?.trim().isNotEmpty == true
-                    ? subtitle!
-                    : label,
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: flat ? appearance.titleColor : appearance.itemColor,
-                    fontSize: flat ? 12.5 : null,
-                    fontWeight: FontWeight.w600,
+    padding: EdgeInsetsDirectional.only(start: 8, end: 8, top: flat ? 0 : 4),
+    child: SizedBox(
+      height: 28,
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(7),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(7),
+                onTap: onToggleExpanded,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 8, end: 4),
+                  child: Row(
+                    children: <Widget>[
+                      Icon(
+                        expanded
+                            ? OperitIcons.keyboard_arrow_down_rounded
+                            : OperitIcons.chevron_right_rounded,
+                        size: 13,
+                        color: appearance.itemColor.withValues(alpha: 0.52),
+                      ),
+                      const SizedBox(width: 3),
+                      Expanded(
+                        child: Tooltip(
+                          message: subtitle?.trim().isNotEmpty == true
+                              ? subtitle!
+                              : unbound
+                              ? '未关联项目的会话'
+                              : label,
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              height: 1.2,
+                              letterSpacing: 0.2,
+                              fontWeight: FontWeight.w600,
+                              color: appearance.itemColor.withValues(
+                                alpha: 0.62,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (pinned) ...<Widget>[
+                        const SizedBox(width: 4),
+                        Icon(
+                          OperitIcons.push_pin_rounded,
+                          size: 11,
+                          color: appearance.itemColor.withValues(alpha: 0.55),
+                        ),
+                      ],
+                      if (count > 0) ...<Widget>[
+                        const SizedBox(width: 6),
+                        Text(
+                          '$count',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            height: 1.2,
+                            letterSpacing: 0,
+                            fontWeight: FontWeight.w400,
+                            color: appearance.itemColor.withValues(alpha: 0.42),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),
             ),
-            if (pinned) ...<Widget>[
-              const SizedBox(width: 4),
-              Icon(
-                OperitIcons.push_pin_rounded,
-                size: 13,
-                color: appearance.itemColor.withValues(alpha: 0.65),
-              ),
-            ],
-            const SizedBox(width: 4),
-            _WorkspaceActionsMenu(
+          ),
+          _HoverMenuReveal(
+            appearance: appearance,
+            child: _WorkspaceActionsMenu(
               appearance: appearance,
               pinned: pinned,
               canCreate: canCreate,
               onSelected: _select,
               canDelete: onDelete != null,
             ),
-            const SizedBox(width: 4),
-            Icon(
-              expanded ? OperitIcons.expand_less_rounded : OperitIcons.expand_more_rounded,
-              size: 18,
-              color: appearance.itemColor.withValues(alpha: 0.70),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );
 }
 
-class _BottomThemeToggleButton extends StatelessWidget {
-  const _BottomThemeToggleButton({
-    required this.appearance,
-    required this.darkThemeActive,
-    required this.onToggle,
-  });
+/// Fades a section menu in on pointer hover while keeping it reachable on touch.
+class _HoverMenuReveal extends StatefulWidget {
+  const _HoverMenuReveal({required this.appearance, required this.child});
 
   final NavigationDrawerAppearance appearance;
-  final bool darkThemeActive;
-  final VoidCallback onToggle;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) => ThemeBottomThemeToggleButton(
-    appearance: appearance,
-    darkThemeActive: darkThemeActive,
-    onToggle: onToggle,
-  );
+  State<_HoverMenuReveal> createState() => _HoverMenuRevealState();
 }
 
-class _ToolbarIconButton extends StatelessWidget {
-  const _ToolbarIconButton({
-    required this.icon,
-    required this.tooltip,
-    required this.appearance,
-    required this.onClick,
-    this.active = false,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final NavigationDrawerAppearance appearance;
-  final VoidCallback onClick;
-  final bool active;
+class _HoverMenuRevealState extends State<_HoverMenuReveal> {
+  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
-    return ThemeDrawerToolbarIconButton(
-      icon: icon,
-      tooltip: tooltip,
-      appearance: appearance,
-      onClick: onClick,
-      active: active,
+    final platform = Theme.of(context).platform;
+    final touchPlatform =
+        platform == TargetPlatform.android || platform == TargetPlatform.iOS;
+    final show = _hovered || touchPlatform;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 140),
+        opacity: show ? 1 : 0,
+        child: IgnorePointer(ignoring: !show, child: widget.child),
+      ),
     );
   }
 }
@@ -1516,7 +1618,7 @@ class _HistoryLimitButton extends StatelessWidget {
     }
     return Padding(
       padding: EdgeInsetsDirectional.only(
-        start: workspaceStyle ? 22 : 56,
+        start: workspaceStyle ? 28 : 56,
         end: 12,
         top: 2,
       ),
@@ -1524,17 +1626,22 @@ class _HistoryLimitButton extends StatelessWidget {
         onPressed: onClick,
         icon: Icon(
           icon,
-          size: 18,
-          color: appearance.itemColor.withValues(alpha: 0.72),
+          size: 13,
+          color: appearance.itemColor.withValues(alpha: 0.50),
         ),
+        iconAlignment: IconAlignment.end,
         label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
         style: TextButton.styleFrom(
           padding: EdgeInsets.zero,
           alignment: Alignment.centerLeft,
-          foregroundColor: appearance.itemColor.withValues(alpha: 0.72),
-          textStyle: Theme.of(
-            context,
-          ).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600),
+          minimumSize: const Size(0, 26),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          foregroundColor: appearance.itemColor.withValues(alpha: 0.50),
+          textStyle: const TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w400,
+            letterSpacing: 0,
+          ),
         ),
       ),
     );
@@ -1578,7 +1685,9 @@ class _WorkspaceActionsMenu extends StatelessWidget {
           ),
           SidebarMenuAction(
             value: _WorkspaceQuickAction.togglePinned,
-            icon: pinned ? OperitIcons.push_pin_outlined : OperitIcons.push_pin_rounded,
+            icon: pinned
+                ? OperitIcons.push_pin_outlined
+                : OperitIcons.push_pin_rounded,
             label: pinned ? '取消置顶' : '置顶',
           ),
           if (canDelete)

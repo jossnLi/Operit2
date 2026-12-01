@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'drawer_chrome.dart';
 
 import '../icons/operit_icons.dart';
+
 /// The vertical guide used by nested conversation rows in the desktop drawer.
 ///
 /// This is intentionally a presentational primitive. Runtime code supplies the
@@ -180,7 +181,9 @@ class ThemeHistorySectionHeader extends StatelessWidget {
                 _ThemeHistoryCountBadge(count: count, appearance: appearance),
                 const SizedBox(width: 6),
                 Icon(
-                  expanded ? OperitIcons.expand_less_rounded : OperitIcons.expand_more_rounded,
+                  expanded
+                      ? OperitIcons.expand_less_rounded
+                      : OperitIcons.expand_more_rounded,
                   size: 18,
                   color: appearance.itemColor.withValues(alpha: 0.70),
                 ),
@@ -251,7 +254,9 @@ class ThemeHistorySectionHeader extends StatelessWidget {
               ),
             ),
             Icon(
-              expanded ? OperitIcons.keyboard_arrow_up_rounded : OperitIcons.keyboard_arrow_down_rounded,
+              expanded
+                  ? OperitIcons.keyboard_arrow_up_rounded
+                  : OperitIcons.keyboard_arrow_down_rounded,
               size: 23,
               color: appearance.itemColor.withValues(alpha: 0.78),
             ),
@@ -343,7 +348,9 @@ class ThemeHistoryGroupHeader extends StatelessWidget {
           const SizedBox(width: 2),
           Icon(
             expanded
-                ? (workspaceStyle ? OperitIcons.expand_less_rounded : OperitIcons.keyboard_arrow_up_rounded)
+                ? (workspaceStyle
+                      ? OperitIcons.expand_less_rounded
+                      : OperitIcons.keyboard_arrow_up_rounded)
                 : (workspaceStyle
                       ? OperitIcons.expand_more_rounded
                       : OperitIcons.keyboard_arrow_down_rounded),
@@ -404,6 +411,7 @@ class ThemeConversationRow extends StatelessWidget {
     required this.action,
     this.workspaceStyle = false,
     this.metadata,
+    this.timeLabel,
     this.pinned = false,
     this.locked = false,
     this.dragHovering = false,
@@ -422,6 +430,9 @@ class ThemeConversationRow extends StatelessWidget {
   final Widget action;
   final bool workspaceStyle;
   final Widget? metadata;
+
+  /// Optional right-aligned timestamp that trails the conversation title.
+  final String? timeLabel;
   final bool pinned;
   final bool locked;
   final bool dragHovering;
@@ -443,7 +454,7 @@ class ThemeConversationRow extends StatelessWidget {
         : active
         ? appearance.itemColor.withValues(alpha: 0.06)
         : Colors.transparent;
-    final rowHeight = workspaceStyle ? 30.0 : 34.0;
+    final rowHeight = workspaceStyle ? 44.0 : 34.0;
     final surface = SizedBox.expand(
       // Swipe wrappers may loosen constraints around their foreground.
       child: Material(
@@ -456,9 +467,9 @@ class ThemeConversationRow extends StatelessWidget {
           onSecondaryTap: onLongPress,
           child: Padding(
             padding: EdgeInsetsDirectional.fromSTEB(
-              workspaceStyle ? 4.0 : 6.0,
+              workspaceStyle ? 8.0 : 6.0,
               0,
-              workspaceStyle ? 4.0 : 5.0,
+              workspaceStyle ? 8.0 : 5.0,
               0,
             ),
             child: Row(
@@ -471,10 +482,14 @@ class ThemeConversationRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      fontSize: workspaceStyle ? 12.0 : 13.0,
+                      fontSize: workspaceStyle ? 13.5 : 13.0,
                       letterSpacing: -0.1,
                       color: titleColor,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                      fontWeight: selected
+                          ? FontWeight.w600
+                          : workspaceStyle
+                          ? FontWeight.w500
+                          : FontWeight.w400,
                     ),
                   ),
                 ),
@@ -498,6 +513,21 @@ class ThemeConversationRow extends StatelessWidget {
                     color: titleColor.withValues(alpha: 0.60),
                   ),
                 ],
+                if (timeLabel != null && timeLabel!.isNotEmpty) ...<Widget>[
+                  const SizedBox(width: 6),
+                  Text(
+                    timeLabel!,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.1,
+                      letterSpacing: 0,
+                      color: appearance.itemColor.withValues(
+                        alpha: active || selected ? 0.52 : 0.42,
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(width: 2),
                 AnimatedOpacity(
                   duration: const Duration(milliseconds: 140),
@@ -512,8 +542,8 @@ class ThemeConversationRow extends StatelessWidget {
     );
     return Padding(
       padding: EdgeInsetsDirectional.only(
-        start: nested ? (workspaceStyle ? 51 : 56) : 12,
-        end: 12,
+        start: nested ? (workspaceStyle ? 51 : 56) : (workspaceStyle ? 8 : 12),
+        end: workspaceStyle ? 8 : 12,
       ),
       child: SizedBox(
         height: rowHeight,

@@ -307,65 +307,115 @@ class SidebarInfoCard extends StatelessWidget {
   }
 }
 
-class ConversationSearchField extends StatelessWidget {
+class ConversationSearchField extends StatefulWidget {
   const ConversationSearchField({
     super.key,
     required this.controller,
     required this.appearance,
+    this.focusNode,
     this.hintText = '搜索对话',
   });
 
   final TextEditingController controller;
   final NavigationDrawerAppearance appearance;
+  final FocusNode? focusNode;
   final String hintText;
 
   @override
+  State<ConversationSearchField> createState() =>
+      _ConversationSearchFieldState();
+}
+
+class _ConversationSearchFieldState extends State<ConversationSearchField> {
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) {
-    final shape = BorderRadius.circular(20);
-    return TextField(
-      controller: controller,
-      minLines: 1,
-      maxLines: 1,
-      style: Theme.of(
-        context,
-      ).textTheme.bodyMedium?.copyWith(color: appearance.titleColor),
-      decoration: InputDecoration(
-        isDense: true,
-        hintText: hintText,
-        hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
-          color: appearance.itemColor.withValues(alpha: 0.62),
-        ),
-        prefixIcon: Icon(
-          OperitIcons.search_rounded,
-          size: 18,
-          color: appearance.itemColor.withValues(alpha: 0.72),
-        ),
-        filled: true,
-        fillColor: appearance.buttonContainerColor.withValues(alpha: 0.45),
-        border: OutlineInputBorder(
-          borderRadius: shape,
-          borderSide: BorderSide(
-            color: appearance.dividerColor.withValues(alpha: 0.28),
-            width: 0.8,
+    final scheme = Theme.of(context).colorScheme;
+    final appearance = widget.appearance;
+    final shape = BorderRadius.circular(10);
+    return SizedBox(
+      height: 34,
+      child: Material(
+        color: _focused
+            ? scheme.surface
+            : scheme.onSurface.withValues(alpha: 0.05),
+        borderRadius: shape,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: shape,
+            border: Border.all(
+              color: _focused
+                  ? scheme.outlineVariant.withValues(alpha: 0.9)
+                  : Colors.transparent,
+              width: 1,
+            ),
           ),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: shape,
-          borderSide: BorderSide(
-            color: appearance.dividerColor.withValues(alpha: 0.28),
-            width: 0.8,
+          child: ValueListenableBuilder<TextEditingValue>(
+            valueListenable: widget.controller,
+            builder: (context, value, _) {
+              final hasText = value.text.isNotEmpty;
+              return Row(
+                children: <Widget>[
+                  const SizedBox(width: 10),
+                  Icon(
+                    OperitIcons.search_rounded,
+                    size: 15,
+                    color: appearance.itemColor.withValues(alpha: 0.62),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Focus(
+                      onFocusChange: (focused) =>
+                          setState(() => _focused = focused),
+                      child: Center(
+                        child: TextField(
+                          controller: widget.controller,
+                          focusNode: widget.focusNode,
+                          cursorHeight: 15,
+                          cursorWidth: 1.2,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            height: 1.2,
+                            color: appearance.titleColor,
+                          ),
+                          decoration: InputDecoration(
+                            isCollapsed: true,
+                            border: InputBorder.none,
+                            hintText: widget.hintText,
+                            hintStyle: TextStyle(
+                              fontSize: 13.5,
+                              height: 1.2,
+                              color: appearance.itemColor.withValues(
+                                alpha: 0.62,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (hasText)
+                    IconButton(
+                      tooltip: '清除',
+                      onPressed: widget.controller.clear,
+                      padding: EdgeInsets.zero,
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints(
+                        minWidth: 28,
+                        minHeight: 28,
+                      ),
+                      icon: Icon(
+                        OperitIcons.close_rounded,
+                        size: 14,
+                        color: appearance.itemColor.withValues(alpha: 0.72),
+                      ),
+                    ),
+                  const SizedBox(width: 6),
+                ],
+              );
+            },
           ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: shape,
-          borderSide: BorderSide(
-            color: appearance.statusAvailableColor,
-            width: 0.8,
-          ),
-        ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 9,
         ),
       ),
     );
@@ -439,6 +489,7 @@ class ConversationDrawerItem extends StatefulWidget {
     this.onSearchMessages,
     this.onViewFavorites,
     this.childToggle,
+    this.timeLabel,
     this.nested = false,
     this.workspaceStyle = false,
   });
@@ -465,6 +516,9 @@ class ConversationDrawerItem extends StatefulWidget {
   final bool canDetach;
   final VoidCallback onDetach;
   final Widget? childToggle;
+
+  /// Short timestamp rendered at the trailing edge of the row.
+  final String? timeLabel;
   final bool nested;
   final bool workspaceStyle;
 
@@ -539,6 +593,7 @@ class _ConversationDrawerItemState extends State<ConversationDrawerItem>
             workspaceStyle: workspaceStyle,
             nested: widget.nested,
             metadata: widget.childToggle,
+            timeLabel: widget.timeLabel,
             pinned: history.pinned,
             locked: history.locked,
             dragHovering: candidateData.isNotEmpty,
@@ -955,7 +1010,9 @@ class _ConversationMoreMenuButton extends StatelessWidget {
         ),
         SidebarMenuAction(
           value: _ConversationQuickAction.toggleLocked,
-          icon: history.locked ? OperitIcons.lock_open_rounded : OperitIcons.lock_outline_rounded,
+          icon: history.locked
+              ? OperitIcons.lock_open_rounded
+              : OperitIcons.lock_outline_rounded,
           label: history.locked ? '解锁' : '锁定',
         ),
         const SidebarMenuAction(
