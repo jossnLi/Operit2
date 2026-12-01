@@ -22,6 +22,7 @@ import 'GitHubOAuthLoginDialog.dart';
 import 'RepoMarketPublishScreen.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 const String _logTag = 'MarketManage';
 
 /// Notifications listed before the rest fold behind "show all".
@@ -533,17 +534,18 @@ class _MarketCreatorScreenState extends State<MarketCreatorScreen> {
         .where((entry) => entry.relation != 'owner')
         .toList(growable: false);
 
-    Widget card(core_proxy.MarketPublisherEntrySummary entry) => CreatorEntryCard(
-      key: ValueKey<String>('entry:${entry.id}'),
-      entry: entry,
-      busy: _busyEntryId == entry.id,
-      onOpen: () => openExtensionScreen(
-        MarketEntryDetailScreenRoute(entryId: entry.id),
-      ),
-      onPublishVersion: () => _publishVersion(entry),
-      onSubmitRevision: () => _submitRevision(entry),
-      onWithdraw: () => _withdraw(entry),
-    );
+    Widget card(core_proxy.MarketPublisherEntrySummary entry) =>
+        CreatorEntryCard(
+          key: ValueKey<String>('entry:${entry.id}'),
+          entry: entry,
+          busy: _busyEntryId == entry.id,
+          onOpen: () => openExtensionScreen(
+            MarketEntryDetailScreenRoute(entryId: entry.id),
+          ),
+          onPublishVersion: () => _publishVersion(entry),
+          onSubmitRevision: () => _submitRevision(entry),
+          onWithdraw: () => _withdraw(entry),
+        );
     Widget rows(List<core_proxy.MarketPublisherEntrySummary> entries) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -764,20 +766,13 @@ class _PublishOptions extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        for (final (index, (_, title, subtitle, onTap)) in options.indexed) ...<Widget>[
-          if (index > 0)
-            Padding(
-              padding: const EdgeInsets.only(left: 34),
-              child: Divider(
-                height: 1,
-                thickness: 0.5,
-                color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-              ),
-            ),
+        for (final (index, (_, title, subtitle, onTap))
+            in options.indexed) ...<Widget>[
+          if (index > 0) const SizedBox(height: 8),
           _lockedHint(
             child: StorePressable(
               onTap: onTap,
-              padding: const EdgeInsets.fromLTRB(2, 10, 2, 10),
+              padding: const EdgeInsets.fromLTRB(16, 13, 12, 13),
               child: Row(
                 children: <Widget>[
                   Expanded(
@@ -793,19 +788,19 @@ class _PublishOptions extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 4),
                         Text(
                           subtitle,
                           style: theme.textTheme.bodySmall?.copyWith(
                             fontSize: 11,
-                            height: 1.25,
+                            height: 1.35,
                             color: colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 12),
                   Icon(
                     locked
                         ? OperitIcons.lock_outline_rounded
