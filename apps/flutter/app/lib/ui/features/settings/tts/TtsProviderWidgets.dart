@@ -387,100 +387,96 @@ class _VoiceActionBar extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return SafeArea(
       top: false,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: palette.border.withValues(alpha: 0.16)),
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          child: Align(
-            alignment: Alignment.topCenter,
-            // heightFactor keeps the bar as tall as the pill: a bare Align
-            // expands to the loose height the Scaffold offers its bottom bar,
-            // which left the form above it with no height at all.
-            heightFactor: 1,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  if (hint != null) ...<Widget>[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 0, 10, 9),
-                      child: Text(
-                        hint!,
-                        // The bar is a single centred column, so a left-aligned
-                        // note under the pill would look like it belongs to the
-                        // button on that side.
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          height: 1.35,
-                          color: palette.textTertiary,
-                        ),
+      // No separator line: the page and the bar share one surface, and the pill
+      // already draws its own border, so a rule across the width read as a
+      // second, competing edge.
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Align(
+          alignment: Alignment.topCenter,
+          // heightFactor keeps the bar as tall as the pill: a bare Align
+          // expands to the loose height the Scaffold offers its bottom bar,
+          // which left the form above it with no height at all.
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                if (hint != null) ...<Widget>[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 9),
+                    child: Text(
+                      hint!,
+                      // The bar is a single centred column, so a left-aligned
+                      // note under the pill would look like it belongs to the
+                      // button on that side.
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.35,
+                        color: palette.textTertiary,
                       ),
-                    ),
-                  ],
-                  Container(
-                    height: 54,
-                    padding: const EdgeInsets.fromLTRB(9, 0, 8, 0),
-                    decoration: BoxDecoration(
-                      color: OperitSurfaceScrim.panelTint(context),
-                      borderRadius: BorderRadius.circular(27),
-                      border: Border.all(
-                        color: OperitSurfaceScrim.panelBorder(context),
-                      ),
-                    ),
-                    child: Row(
-                      children: <Widget>[
-                        if (onTest != null) ...<Widget>[
-                          _circle(context, palette),
-                          const SizedBox(width: 10),
-                        ] else
-                          const SizedBox(width: 6),
-                        if (label case final text?)
-                          Expanded(
-                            child: Text(
-                              text,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                color: palette.textTertiary,
-                              ),
-                            ),
-                          )
-                        else
-                          const Spacer(),
-                        if (onDelete case final delete?) ...<Widget>[
-                          _button(
-                            label: deleteLabel,
-                            onTap: delete,
-                            foreground: palette.danger,
-                            borderColor: palette.danger.withValues(alpha: 0.4),
-                            background: Colors.transparent,
-                          ),
-                          const SizedBox(width: 8),
-                        ],
-                        _button(
-                          label: '保存',
-                          onTap: onSave,
-                          foreground: onSave == null
-                              ? scheme.onPrimary.withValues(alpha: 0.5)
-                              : scheme.onPrimary,
-                          borderColor: Colors.transparent,
-                          background: onSave == null
-                              ? palette.accent.withValues(alpha: 0.32)
-                              : palette.accent,
-                        ),
-                      ],
                     ),
                   ),
                 ],
-              ),
+                Container(
+                  height: 54,
+                  padding: const EdgeInsets.fromLTRB(9, 0, 8, 0),
+                  decoration: BoxDecoration(
+                    color: OperitSurfaceScrim.panelTint(context),
+                    borderRadius: BorderRadius.circular(27),
+                    border: Border.all(
+                      color: OperitSurfaceScrim.panelBorder(context),
+                    ),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      if (onTest != null) ...<Widget>[
+                        _circle(context, palette),
+                        const SizedBox(width: 10),
+                      ] else
+                        const SizedBox(width: 6),
+                      if (label case final text?)
+                        Expanded(
+                          child: Text(
+                            text,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              color: palette.textTertiary,
+                            ),
+                          ),
+                        )
+                      else
+                        const Spacer(),
+                      if (onDelete case final delete?) ...<Widget>[
+                        _button(
+                          label: deleteLabel,
+                          onTap: delete,
+                          foreground: palette.danger,
+                          borderColor: palette.danger.withValues(alpha: 0.4),
+                          background: Colors.transparent,
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      _button(
+                        label: '保存',
+                        onTap: onSave,
+                        foreground: onSave == null
+                            ? scheme.onPrimary.withValues(alpha: 0.5)
+                            : scheme.onPrimary,
+                        borderColor: Colors.transparent,
+                        background: onSave == null
+                            ? palette.accent.withValues(alpha: 0.32)
+                            : palette.accent,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -805,4 +801,3 @@ class _VoiceSectionError extends StatelessWidget {
     );
   }
 }
-
