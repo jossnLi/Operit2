@@ -1,8 +1,10 @@
 // ignore_for_file: file_names
 
 import 'package:flutter/material.dart';
+import '../../../theme/OperitTheme.dart';
 import '../../../theme/OperitThemeAssets.dart';
 
+import 'ChatAppearancePreview.dart';
 import 'ThemeAppearancePreview.dart';
 import 'ThemeCreationDialog.dart';
 import '../components/SettingsControlStyles.dart';
@@ -90,120 +92,67 @@ class _ThemeConfigurationControlState extends State<ThemeConfigurationControl> {
             child: LinearProgressIndicator(),
           );
         }
-        final theme = Theme.of(context);
         final activeConfig = state.configs
             .where((config) => config.id == state.activeThemeConfigId)
             .firstOrNull;
         final activeSnapshot = activeConfig == null
             ? null
             : ThemePreferenceSnapshot.fromJson(activeConfig.snapshot);
+        final others = <core.CoreDataPreferencesThemeConfigManagerThemeConfig>[
+          for (final config in state.configs)
+            if (config.id != state.activeThemeConfigId) config,
+        ];
         return CustomScrollView(
           key: const PageStorageKey('theme-library-scroll'),
           slivers: [
+            if (activeConfig != null && activeSnapshot != null)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                sliver: SliverToBoxAdapter(
+                  child: KeyedSubtree(
+                    key: ValueKey('theme-card:${activeConfig.id}'),
+                    child: _ActiveThemeStage(
+                      config: activeConfig,
+                      snapshot: activeSnapshot,
+                      assets: _assets,
+                      busy: _busy,
+                      modeLabel: _modeLabel(activeSnapshot.themeMode),
+                      onEdit: () => _edit(activeConfig, active: true),
+                      onPreview: () => _preview(activeConfig),
+                      onRename: () => _rename(activeConfig),
+                      onDuplicate: () =>
+                          _create(initialSource: 'config:${activeConfig.id}'),
+                      onPickMode: () => _pickMode(activeSnapshot),
+                    ),
+                  ),
+                ),
+              ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+              padding: const EdgeInsets.fromLTRB(0, 14, 0, 0),
               sliver: SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final createButton = FilledButton.icon(
-                          key: const ValueKey('theme-config-create'),
-                          onPressed: _busy ? null : _create,
-                          icon: const Icon(OperitIcons.add_rounded, size: 18),
-                          label: Text(l10n.settingsAppearanceThemeNew),
-                        );
-                        if (activeSnapshot == null) {
-                          return Align(
-                            alignment: AlignmentDirectional.centerEnd,
-                            child: createButton,
-                          );
-                        }
-                        // Theme modes and the create action share a single row.
-                        final dense =
-                            constraints.maxWidth < 560 ||
-                            MediaQuery.textScalerOf(context).scale(14) > 20;
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Expanded(
-                              child: Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: _ThemeModeQuickControls(
-                                  value: activeSnapshot.themeMode,
-                                  dense: dense,
-                                  onChanged: (mode) {
-                                    if (!_busy &&
-                                        mode != activeSnapshot.themeMode) {
-                                      _run(() async {
-                                        await _manager.patchAppearance(
-                                          initialSnapshot:
-                                              activeSnapshot.toJson(),
-                                          values: {'theme_mode': mode.name},
-                                          removeKeys: const [],
-                                        );
-                                        await widget.onAppearanceChanged?.call();
-                                      });
-                                    }
-                                  },
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            createButton,
-                          ],
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      l10n.settingsAppearanceThemeConfigEditingHint,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    if (_busy) ...[
-                      const SizedBox(height: 12),
-                      const LinearProgressIndicator(),
-                    ],
-                    if (_error != null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        _error!,
-                        style: TextStyle(color: theme.colorScheme.error),
-                      ),
-                    ],
-                  ],
+                child: _ThemeStrip(
+                  configs: others,
+                  assets: _assets,
+                  busy: _busy,
+                  onCreate: _create,
+                  onApply: (config) => _run(() => _manager.apply(id: config.id)),
+                  onLongPress: _showStripMenu,
                 ),
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate((context, index) {
-                  final config = state.configs[index];
-                  final active = config.id == state.activeThemeConfigId;
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _ThemeCard(
-                      key: ValueKey('theme-card:${config.id}'),
-                      config: config,
-                      assets: _assets,
-                      active: active,
-                      busy: _busy,
-                      onApply: () => _run(() async {
-                        await _manager.apply(id: config.id);
-                      }),
-                      onEdit: () => _edit(config, active: active),
-                      onPreview: () => _preview(config),
-                      onRename: () => _rename(config),
-                      onDuplicate: () =>
-                          _create(initialSource: 'config:${config.id}'),
-                      onDelete: active ? null : () => _delete(config),
-                    ),
-                  );
-                }, childCount: state.configs.length),
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+              sliver: SliverToBoxAdapter(
+                child: _ThemeActions(
+                  busy: _busy,
+                  error: _error,
+                  onEdit: activeConfig == null
+                      ? null
+                      : () => _edit(activeConfig, active: true),
+                  onPreview: activeConfig == null
+                      ? null
+                      : () => _preview(activeConfig),
+                ),
               ),
             ),
           ],
@@ -386,6 +335,95 @@ class _ThemeConfigurationControlState extends State<ThemeConfigurationControl> {
     });
   }
 
+  /// Names the stored mode without inventing a preference.
+  String _modeLabel(ThemeMode mode) {
+    final l10n = AppLocalizations.of(context)!;
+    return switch (mode) {
+      ThemeMode.light => l10n.settingsAppearanceThemeLight,
+      ThemeMode.dark => l10n.settingsAppearanceThemeDark,
+      ThemeMode.system => l10n.settingsAppearanceThemeSystem,
+    };
+  }
+
+  /// Changes the stored mode from inside the cover's quiet menu.
+  Future<void> _pickMode(ThemePreferenceSnapshot snapshot) async {
+    final l10n = AppLocalizations.of(context)!;
+    final mode = await showDialog<ThemeMode>(
+      context: context,
+      builder: (dialogContext) => OperitDialogScaffold(
+        title: l10n.settingsAppearanceThemeModeTitle,
+        expandContent: false,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.close),
+          ),
+        ],
+        child: _ThemeModeQuickControls(
+          value: snapshot.themeMode,
+          onChanged: (value) => Navigator.of(dialogContext).pop(value),
+        ),
+      ),
+    );
+    if (mode == null || mode == snapshot.themeMode || _busy) return;
+    await _run(() async {
+      await _manager.patchAppearance(
+        initialSnapshot: snapshot.toJson(),
+        values: {'theme_mode': mode.name},
+        removeKeys: const [],
+      );
+      await widget.onAppearanceChanged?.call();
+    });
+  }
+
+  /// Keeps the secondary actions reachable from a strip tile.
+  Future<void> _showStripMenu(
+    core.CoreDataPreferencesThemeConfigManagerThemeConfig config,
+    Offset globalPosition,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final overlay =
+        Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
+    final action = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(
+        globalPosition & Size.zero,
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        PopupMenuItem(
+          value: 'preview',
+          child: Text(l10n.settingsAppearanceLivePreviewTitle),
+        ),
+        PopupMenuItem(
+          value: 'rename',
+          child: Text(l10n.settingsAppearanceThemeConfigRename),
+        ),
+        PopupMenuItem(
+          value: 'duplicate',
+          child: Text(l10n.settingsAppearanceThemeDuplicate),
+        ),
+        PopupMenuItem(
+          value: 'delete',
+          child: Text(
+            l10n.delete,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ),
+      ],
+    );
+    switch (action) {
+      case 'preview':
+        await _preview(config);
+      case 'rename':
+        await _rename(config);
+      case 'duplicate':
+        await _create(initialSource: 'config:${config.id}');
+      case 'delete':
+        await _delete(config);
+    }
+  }
+
   /// Requires an explicit nonblank name before creating or renaming a saved theme.
   Future<String?> _readName(
     String title,
@@ -436,209 +474,484 @@ class _ThemeConfigurationControlState extends State<ThemeConfigurationControl> {
   }
 }
 
-/// Keeps selection and editing visible; occasional actions live in one menu.
-class _ThemeCard extends StatelessWidget {
-  const _ThemeCard({
-    super.key,
+/// Puts the live theme on stage as a real cover and keeps the quiet actions on it.
+class _ActiveThemeStage extends StatelessWidget {
+  const _ActiveThemeStage({
     required this.config,
+    required this.snapshot,
     required this.assets,
-    required this.active,
     required this.busy,
-    required this.onApply,
+    required this.modeLabel,
     required this.onEdit,
     required this.onPreview,
     required this.onRename,
     required this.onDuplicate,
-    required this.onDelete,
+    required this.onPickMode,
   });
 
   final core.CoreDataPreferencesThemeConfigManagerThemeConfig config;
+  final ThemePreferenceSnapshot snapshot;
   final ThemeAssetStore assets;
-  final bool active;
   final bool busy;
-  final VoidCallback onApply;
+  final String modeLabel;
   final VoidCallback onEdit;
   final VoidCallback onPreview;
   final VoidCallback onRename;
   final VoidCallback onDuplicate;
-  final VoidCallback? onDelete;
+  final VoidCallback onPickMode;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final snapshot = ThemePreferenceSnapshot.fromJson(config.snapshot);
-    final mode = switch (snapshot.themeMode) {
-      ThemeMode.light => l10n.settingsAppearanceThemeLight,
-      ThemeMode.dark => l10n.settingsAppearanceThemeDark,
-      ThemeMode.system => l10n.settingsAppearanceThemeSystem,
+    final scheme = Theme.of(context).colorScheme;
+    final darkCover = switch (snapshot.themeMode) {
+      ThemeMode.dark => true,
+      ThemeMode.light => false,
+      ThemeMode.system => Theme.of(context).brightness == Brightness.dark,
     };
-    return Semantics(
-      selected: active,
-      container: true,
-      child: Material(
-        color: scheme.surfaceContainerLow,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: active ? scheme.primary : scheme.outlineVariant,
-            width: active ? 2 : 1,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: ValueKey('theme-apply:${config.id}'),
-          onTap: busy || active ? null : onApply,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final compact = constraints.maxWidth < 520;
-              return Padding(
-                padding: const EdgeInsets.all(10),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: compact
-                          ? (constraints.maxWidth * .32).clamp(56.0, 112.0)
-                          : 196,
-                      height: compact ? 104 : 112,
-                      child: ThemeAppearancePreview(
-                        key: ValueKey('theme-thumbnail:${config.id}'),
-                        snapshot: snapshot,
-                        assets: assets,
+    final ink = darkCover ? Colors.white : const Color(0xFF17171C);
+    final veil = darkCover ? Colors.black : Colors.white;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height = (constraints.maxWidth * 0.95).clamp(230.0, 400.0);
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: SizedBox(
+            height: height,
+            width: double.infinity,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ExcludeSemantics(
+                  child: IgnorePointer(
+                    child: OperitThemePreview(
+                      snapshot: snapshot,
+                      assets: assets,
+                      child: OverflowBox(
+                        alignment: Alignment.bottomCenter,
+                        minHeight: 0,
+                        maxHeight: height + 320,
+                        child: const ChatAppearancePreview(
+                          showInputPreview: true,
+                        ),
                       ),
                     ),
-                    SizedBox(width: compact ? 12 : 20),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            config.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 5),
-                          Row(
-                            children: [
-                              if (active) ...[
-                                Icon(
-                                  OperitIcons.check_circle_outline_rounded,
-                                  size: 14,
-                                  color: scheme.primary,
-                                ),
-                                const SizedBox(width: 4),
-                              ],
-                              Flexible(
-                                child: Text(
-                                  active
-                                      ? l10n.settingsAppearanceThemeActive
-                                      : mode,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: active
-                                        ? scheme.primary
-                                        : scheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (compact)
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: TextButton(
-                                key: ValueKey('theme-edit:${config.id}'),
-                                style: TextButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 0,
-                                  ),
-                                  alignment: Alignment.centerLeft,
-                                  minimumSize: const Size(48, 36),
-                                ),
-                                onPressed: busy ? null : onEdit,
-                                child: Text(l10n.edit),
-                              ),
-                            ),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 150,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          veil.withValues(alpha: 0),
+                          veil.withValues(alpha: 0.82),
                         ],
                       ),
                     ),
-                    if (!compact) ...[
-                      IconButton(
-                        key: ValueKey('theme-preview:${config.id}'),
-                        tooltip: l10n.settingsAppearanceLivePreviewTitle,
-                        onPressed: busy ? null : onPreview,
-                        icon: const Icon(OperitIcons.open_in_full_rounded, size: 18),
+                  ),
+                ),
+                Positioned.fill(
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      key: ValueKey('theme-edit:${config.id}'),
+                      onTap: busy ? null : onEdit,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 18,
+                  right: 14,
+                  bottom: 14,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    config.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 17,
+                                      height: 1.15,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: -0.3,
+                                      color: ink,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: veil.withValues(alpha: 0.72),
+                                    borderRadius: BorderRadius.circular(9),
+                                  ),
+                                  child: Text(
+                                    l10n.settingsAppearanceThemeActive,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      height: 1.2,
+                                      fontWeight: FontWeight.w500,
+                                      color: ink,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              modeLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: ink.withValues(alpha: 0.66),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                       const SizedBox(width: 8),
-                      OutlinedButton.icon(
-                        key: ValueKey('theme-edit:${config.id}'),
-                        onPressed: busy ? null : onEdit,
-                        icon: const Icon(OperitIcons.edit_outlined, size: 16),
-                        label: Text(l10n.edit),
-                      ),
-                      const SizedBox(width: 4),
-                    ],
-                    PopupMenuButton<String>(
-                      key: ValueKey('theme-menu:${config.id}'),
-                      enabled: !busy,
-                      tooltip: l10n.settingsAppearanceThemeMore,
-                      icon: const Icon(OperitIcons.more_horiz_rounded, size: 20),
-                      itemBuilder: (_) => [
-                        PopupMenuItem(
-                          value: 'preview',
-                          child: Text(l10n.settingsAppearanceLivePreviewTitle),
-                        ),
-                        PopupMenuItem(
-                          value: 'rename',
-                          child: Text(l10n.settingsAppearanceThemeConfigRename),
-                        ),
-                        PopupMenuItem(
-                          value: 'duplicate',
-                          child: Text(l10n.settingsAppearanceThemeDuplicate),
-                        ),
-                        PopupMenuItem(
-                          value: 'delete',
-                          enabled: onDelete != null,
-                          child: Text(
-                            l10n.delete,
-                            style: TextStyle(
-                              color: onDelete == null
-                                  ? scheme.onSurface.withValues(alpha: 0.38)
-                                  : scheme.error,
+                      ClipOval(
+                        child: Material(
+                          color: scheme.surface.withValues(alpha: 0.62),
+                          child: PopupMenuButton<String>(
+                            key: ValueKey('theme-menu:${config.id}'),
+                            tooltip: l10n.settingsAppearanceThemeMore,
+                            enabled: !busy,
+                            icon: Icon(
+                              OperitIcons.more_horiz_rounded,
+                              size: 20,
+                              color: scheme.onSurface,
                             ),
+                            itemBuilder: (_) => [
+                              PopupMenuItem(
+                                key: ValueKey('theme-preview:${config.id}'),
+                                value: 'preview',
+                                child: Text(
+                                  l10n.settingsAppearanceLivePreviewTitle,
+                                ),
+                              ),
+                              PopupMenuItem(
+                                value: 'mode',
+                                child: Text(
+                                  l10n.settingsAppearanceThemeModeTitle,
+                                ),
+                              ),
+                              PopupMenuItem(
+                                value: 'rename',
+                                child: Text(
+                                  l10n.settingsAppearanceThemeConfigRename,
+                                ),
+                              ),
+                              PopupMenuItem(
+                                value: 'duplicate',
+                                child: Text(
+                                  l10n.settingsAppearanceThemeDuplicate,
+                                ),
+                              ),
+                            ],
+                            onSelected: (action) {
+                              switch (action) {
+                                case 'preview':
+                                  onPreview();
+                                case 'mode':
+                                  onPickMode();
+                                case 'rename':
+                                  onRename();
+                                case 'duplicate':
+                                  onDuplicate();
+                              }
+                            },
                           ),
                         ),
-                      ],
-                      onSelected: (action) {
-                        switch (action) {
-                          case 'preview':
-                            onPreview();
-                          case 'rename':
-                            onRename();
-                          case 'duplicate':
-                            onDuplicate();
-                          case 'delete':
-                            onDelete?.call();
-                        }
-                      },
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
-              );
-            },
+              ],
+            ),
           ),
-        ),
+        );
+      },
+    );
+  }
+}
+
+/// Lays the remaining themes on one quiet rail that ends with the new-theme tile.
+class _ThemeStrip extends StatelessWidget {
+  const _ThemeStrip({
+    required this.configs,
+    required this.assets,
+    required this.busy,
+    required this.onCreate,
+    required this.onApply,
+    required this.onLongPress,
+  });
+
+  final List<core.CoreDataPreferencesThemeConfigManagerThemeConfig> configs;
+  final ThemeAssetStore assets;
+  final bool busy;
+  final VoidCallback onCreate;
+  final ValueChanged<core.CoreDataPreferencesThemeConfigManagerThemeConfig>
+  onApply;
+  final void Function(
+    core.CoreDataPreferencesThemeConfigManagerThemeConfig,
+    Offset,
+  )
+  onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return SizedBox(
+      height: 118,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: configs.length + 1,
+        separatorBuilder: (context, index) => const SizedBox(width: 10),
+        itemBuilder: (context, index) {
+          if (index == configs.length) {
+            return _NewThemeTile(
+              busy: busy,
+              label: l10n.settingsAppearanceThemeNew,
+              onTap: onCreate,
+            );
+          }
+          final config = configs[index];
+          return KeyedSubtree(
+            key: ValueKey('theme-card:${config.id}'),
+            child: _ThemeStripTile(
+              config: config,
+              snapshot: ThemePreferenceSnapshot.fromJson(config.snapshot),
+              assets: assets,
+              busy: busy,
+              onApply: () => onApply(config),
+              onLongPress: (position) => onLongPress(config, position),
+            ),
+          );
+        },
       ),
     );
   }
 }
 
+/// Shows one inactive theme as a cover swatch that applies on tap.
+class _ThemeStripTile extends StatelessWidget {
+  const _ThemeStripTile({
+    required this.config,
+    required this.snapshot,
+    required this.assets,
+    required this.busy,
+    required this.onApply,
+    required this.onLongPress,
+  });
+
+  final core.CoreDataPreferencesThemeConfigManagerThemeConfig config;
+  final ThemePreferenceSnapshot snapshot;
+  final ThemeAssetStore assets;
+  final bool busy;
+  final VoidCallback onApply;
+  final ValueChanged<Offset> onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: 74,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            key: ValueKey('theme-apply:${config.id}'),
+            borderRadius: BorderRadius.circular(12),
+            onTap: busy ? null : onApply,
+            onLongPress: busy
+                ? null
+                : () {
+                    final box = context.findRenderObject() as RenderBox?;
+                    onLongPress(
+                      box == null
+                          ? Offset.zero
+                          : box.localToGlobal(box.size.center(Offset.zero)),
+                    );
+                  },
+            child: Container(
+              height: 88,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: scheme.outlineVariant.withValues(alpha: 0.5),
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: ThemeAppearancePreview(
+                key: ValueKey('theme-thumbnail:${config.id}'),
+                snapshot: snapshot,
+                assets: assets,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            config.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 10.5,
+              height: 1.2,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Closes the rail with the only additive action on the page.
+class _NewThemeTile extends StatelessWidget {
+  const _NewThemeTile({
+    required this.busy,
+    required this.label,
+    required this.onTap,
+  });
+
+  final bool busy;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: 74,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            key: const ValueKey('theme-config-create'),
+            borderRadius: BorderRadius.circular(12),
+            onTap: busy ? null : onTap,
+            child: Container(
+              height: 88,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: scheme.outlineVariant.withValues(alpha: 0.55),
+                ),
+              ),
+              child: Icon(
+                OperitIcons.add_rounded,
+                size: 18,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 10.5,
+              height: 1.2,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Keeps the two primary actions under the thumb and the failure beside them.
+class _ThemeActions extends StatelessWidget {
+  const _ThemeActions({
+    required this.busy,
+    required this.error,
+    this.onEdit,
+    this.onPreview,
+  });
+
+  final bool busy;
+  final String? error;
+  final VoidCallback? onEdit;
+  final VoidCallback? onPreview;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(22),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton(
+                key: const ValueKey('theme-edit-active'),
+                onPressed: busy ? null : onEdit,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(44),
+                  shape: shape,
+                ),
+                child: Text(l10n.edit),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton(
+                key: const ValueKey('theme-preview-active'),
+                onPressed: busy ? null : onPreview,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(44),
+                  shape: shape,
+                  side: BorderSide(
+                    color: scheme.outlineVariant.withValues(alpha: 0.9),
+                  ),
+                ),
+                child: Text(l10n.settingsAppearanceLivePreviewTitle),
+              ),
+            ),
+          ],
+        ),
+        if (busy) ...[
+          const SizedBox(height: 14),
+          const LinearProgressIndicator(),
+        ],
+        if (error != null) ...[
+          const SizedBox(height: 12),
+          Text(error!, style: TextStyle(color: scheme.error)),
+        ],
+      ],
+    );
+  }
+}
 /// Keeps every shortcut reachable when a sidebar, zoom or large text narrows the pane.
 class _ThemeModeQuickControls extends StatelessWidget {
   const _ThemeModeQuickControls({

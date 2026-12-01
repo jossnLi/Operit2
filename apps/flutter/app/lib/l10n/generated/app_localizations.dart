@@ -5718,6 +5718,12 @@ abstract class AppLocalizations {
   /// **'System'**
   String get settingsAppearanceThemeSystem;
 
+  /// No description provided for @settingsAppearanceThemeModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme mode'**
+  String get settingsAppearanceThemeModeTitle;
+
   /// No description provided for @settingsAppearanceThemeLight.
   ///
   /// In en, this message translates to:

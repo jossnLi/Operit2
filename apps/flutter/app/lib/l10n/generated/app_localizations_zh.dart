@@ -3055,6 +3055,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsAppearanceThemeSystem => '跟随系统';
 
   @override
+  String get settingsAppearanceThemeModeTitle => '明暗模式';
+
+  @override
   String get settingsAppearanceThemeLight => '浅色';
 
   @override

@@ -1593,6 +1593,7 @@
   "settingsAppearanceThemeSection": "Theme",
   "settingsAppearanceThemeMode": "Current mode",
   "settingsAppearanceThemeSystem": "System",
+  "settingsAppearanceThemeModeTitle": "Theme mode",
   "settingsAppearanceThemeLight": "Light",
   "settingsAppearanceThemeDark": "Dark",
   "settingsAppearanceInputSection": "Input",

@@ -3190,6 +3190,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppearanceThemeSystem => 'System';
 
   @override
+  String get settingsAppearanceThemeModeTitle => 'Theme mode';
+
+  @override
   String get settingsAppearanceThemeLight => 'Light';
 
   @override

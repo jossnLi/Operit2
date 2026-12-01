@@ -1487,6 +1487,7 @@
   "settingsAppearanceThemeSection": "主题",
   "settingsAppearanceThemeMode": "当前模式",
   "settingsAppearanceThemeSystem": "跟随系统",
+  "settingsAppearanceThemeModeTitle": "明暗模式",
   "settingsAppearanceThemeLight": "浅色",
   "settingsAppearanceThemeDark": "深色",
   "settingsAppearanceInputSection": "输入框",
