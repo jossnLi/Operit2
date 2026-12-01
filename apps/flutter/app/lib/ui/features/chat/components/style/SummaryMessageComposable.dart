@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../../l10n/generated/app_localizations.dart';
+import '../../../../common/components/OperitDialog.dart';
 import '../../../../common/interactions/MessagePressShield.dart';
 import '../../../../common/markdown/StreamMarkdownRenderer.dart';
 import '../../viewmodel/ChatViewModel.dart';
@@ -564,27 +565,25 @@ class _SummaryMessageComposableState extends State<SummaryMessageComposable>
     );
   }
 
-  void _showDeleteConfirmation(BuildContext context, AppLocalizations l10n) {
-    showDialog<void>(
+  Future<void> _showDeleteConfirmation(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) async {
+    final confirmed = await showOperitDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.confirmDeleteSummary),
-        content: Text(l10n.confirmDeleteSummaryMessage),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              widget.onDelete?.call();
-            },
-            child: Text(l10n.delete),
-          ),
-        ],
+      builder: (dialogContext) => OperitConfirmDialog(
+        title: l10n.confirmDeleteSummary,
+        message: l10n.confirmDeleteSummaryMessage,
+        confirmLabel: l10n.delete,
+        cancelLabel: l10n.cancel,
+        destructive: true,
+        confirmValue: true,
+        cancelValue: false,
       ),
     );
+    if (confirmed == true) {
+      widget.onDelete?.call();
+    }
   }
 }
 

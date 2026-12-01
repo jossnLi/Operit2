@@ -638,7 +638,7 @@ class ChatMessageContextMetadata extends StatelessWidget {
         : contexts
               .map((entry) => '${_contextLabel(entry)}\n${entry.content}')
               .join('\n\n');
-    showDialog<void>(
+    showOperitDialog<void>(
       context: context,
       builder: (dialogContext) => OperitDialogScaffold(
         title: '补充信息',
@@ -647,12 +647,9 @@ class ChatMessageContextMetadata extends StatelessWidget {
         expandContent: false,
         showCloseButton: true,
         actions: <Widget>[
-          TextButton.icon(
-            onPressed: () => Clipboard.setData(ClipboardData(text: content)),
-            icon: const Icon(OperitIcons.content_copy_outlined, size: 16),
-            label: Text(
-              MaterialLocalizations.of(dialogContext).copyButtonLabel,
-            ),
+          OperitDialogButton(
+            label: MaterialLocalizations.of(dialogContext).copyButtonLabel,
+            onTap: () => Clipboard.setData(ClipboardData(text: content)),
           ),
         ],
         child: SingleChildScrollView(

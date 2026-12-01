@@ -10,6 +10,7 @@ import '../../../../core/proxy/generated/CoreProxyModels.g.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../common/TerminalLabels.dart';
 import '../../../common/components/M3LoadingIndicator.dart';
+import '../../../common/components/OperitDialog.dart';
 import '../../../components/forms/OperitFieldRow.dart';
 import '../../../theme/OperitGlassSurface.dart';
 import '../../../theme/OperitInputDecoration.dart';
@@ -126,11 +127,23 @@ class _TerminalProfilesSettingsState extends State<TerminalProfilesSettings> {
   Future<void> _download(TerminalDistribution distribution) async {
     final l10n = AppLocalizations.of(context)!;
     var instanceName = distribution.name;
-    final name = await showDialog<String>(
+    final name = await showOperitDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.terminalDistributionDownload),
-        content: Column(
+      builder: (context) => OperitDialogScaffold(
+        title: l10n.terminalDistributionDownload,
+        showCloseButton: true,
+        actions: [
+          OperitDialogButton(
+            label: l10n.cancel,
+            onTap: () => Navigator.pop(context),
+          ),
+          OperitDialogButton(
+            label: l10n.terminalDistributionDownload,
+            primary: true,
+            onTap: () => Navigator.pop(context, instanceName.trim()),
+          ),
+        ],
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -152,16 +165,6 @@ class _TerminalProfilesSettingsState extends State<TerminalProfilesSettings> {
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, instanceName.trim()),
-            child: Text(l10n.terminalDistributionDownload),
-          ),
-        ],
       ),
     );
     if (!mounted || name == null) return;
@@ -254,21 +257,16 @@ class _TerminalProfilesSettingsState extends State<TerminalProfilesSettings> {
   /// Deletes a non-default profile after explaining that its running sessions stay open.
   Future<void> _delete(TerminalProfile profile) async {
     final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showOperitDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.terminalProfileDelete),
-        content: Text(l10n.terminalProfileDeleteDescription),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.delete),
-          ),
-        ],
+      builder: (context) => OperitConfirmDialog(
+        title: l10n.terminalProfileDelete,
+        message: l10n.terminalProfileDeleteDescription,
+        confirmLabel: l10n.delete,
+        cancelLabel: l10n.cancel,
+        destructive: true,
+        confirmValue: true,
+        cancelValue: false,
       ),
     );
     if (!mounted || confirmed != true) return;

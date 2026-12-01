@@ -8,6 +8,7 @@ import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../common/components/M3LoadingIndicator.dart';
+import '../../../common/components/OperitDialog.dart';
 import '../../../components/forms/OperitFieldRow.dart';
 import '../../../theme/OperitInputDecoration.dart';
 import '../../../theme/OperitSurfaceScrim.dart';
@@ -726,7 +727,7 @@ class _NumberInputDialog extends StatefulWidget {
     required String label,
     required int initialValue,
   }) {
-    return showDialog<int>(
+    return showOperitDialog<int>(
       context: context,
       builder: (context) => _NumberInputDialog(
         title: title,
@@ -755,9 +756,26 @@ class _NumberInputDialogState extends State<_NumberInputDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(widget.title),
-      content: Form(
+    return OperitDialogScaffold(
+      title: widget.title,
+      showCloseButton: true,
+      actions: <Widget>[
+        OperitDialogButton(
+          label: l10n.cancel,
+          onTap: () => Navigator.of(context).pop(),
+        ),
+        OperitDialogButton(
+          label: l10n.save,
+          primary: true,
+          onTap: () {
+            if (!_formKey.currentState!.validate()) {
+              return;
+            }
+            Navigator.of(context).pop(int.parse(_controller.text.trim()));
+          },
+        ),
+      ],
+      child: Form(
         key: _formKey,
         child: OperitFieldRow(
           label: widget.label,
@@ -779,21 +797,6 @@ class _NumberInputDialogState extends State<_NumberInputDialog> {
           ),
         ),
       ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(
-          onPressed: () {
-            if (!_formKey.currentState!.validate()) {
-              return;
-            }
-            Navigator.of(context).pop(int.parse(_controller.text.trim()));
-          },
-          child: Text(l10n.save),
-        ),
-      ],
     );
   }
 }

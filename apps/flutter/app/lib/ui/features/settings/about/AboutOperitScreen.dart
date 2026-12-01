@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../common/components/OperitDialog.dart';
 import '../../../common/OperitLogoMark.dart';
 import '../../../theme/OperitGlassSurface.dart';
 import '../../../../core/update/AppUpdateController.dart';
@@ -451,12 +452,21 @@ Future<void> _launchExternalUri(BuildContext context, Uri uri) async {
 
 /// Opens the bundled component license list.
 Future<void> _showOpenSourceLicenses(BuildContext context) {
-  return showDialog<void>(
+  return showOperitDialog<void>(
     context: context,
     builder: (dialogContext) {
-      return AlertDialog(
-        title: const Text('开源许可证'),
-        content: SizedBox(
+      return OperitDialogScaffold(
+        title: '开源许可证',
+        maxWidth: 560,
+        showCloseButton: true,
+        actions: <Widget>[
+          OperitDialogButton(
+            label: '关闭',
+            primary: true,
+            onTap: () => Navigator.of(dialogContext).pop(),
+          ),
+        ],
+        child: SizedBox(
           width: 520,
           child: ListView.separated(
             shrinkWrap: true,
@@ -479,12 +489,6 @@ Future<void> _showOpenSourceLicenses(BuildContext context) {
             },
           ),
         ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('关闭'),
-          ),
-        ],
       );
     },
   );

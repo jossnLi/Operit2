@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../common/components/OperitDialog.dart';
 import '../viewmodel/ChatViewModel.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
@@ -38,15 +39,28 @@ class WorkspaceChangeConfirmDialog extends StatelessWidget {
       WorkspaceChangeConfirmMode.editAndResend => '保存并重发',
     };
 
-    return AlertDialog(
-      title: Text(title),
-      content: ConstrainedBox(
-        // A tight width keeps AlertDialog's intrinsic sizing out of the lazy list.
-        constraints: const BoxConstraints(
-          minWidth: 520,
-          maxWidth: 520,
-          maxHeight: 420,
+    return OperitDialogScaffold(
+      title: title,
+      maxWidth: 560,
+      showCloseButton: true,
+      actions: <Widget>[
+        OperitDialogButton(
+          label: '取消',
+          onTap: () => Navigator.of(context).pop(),
         ),
+        OperitDialogButton(
+          label: confirmText,
+          primary: true,
+          onTap: () async {
+            await onConfirm();
+            if (context.mounted) {
+              Navigator.of(context).pop();
+            }
+          },
+        ),
+      ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 420),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,21 +106,6 @@ class WorkspaceChangeConfirmDialog extends StatelessWidget {
           ],
         ),
       ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
-        ),
-        FilledButton(
-          onPressed: () async {
-            await onConfirm();
-            if (context.mounted) {
-              Navigator.of(context).pop();
-            }
-          },
-          child: Text(confirmText),
-        ),
-      ],
     );
   }
 }

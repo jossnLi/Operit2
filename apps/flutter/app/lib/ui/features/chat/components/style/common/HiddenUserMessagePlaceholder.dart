@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:operit2/l10n/generated/app_localizations.dart';
 
+import '../../../../../common/components/OperitDialog.dart';
 import '../../../viewmodel/ChatViewModel.dart';
 
 /// Displays an automatic user turn without rendering its source or attachments.
@@ -65,17 +66,19 @@ class HiddenUserMessagePlaceholder extends StatelessWidget {
   /// Opens the complete stored source without interpreting embedded markup.
   Future<void> _showSource(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return showDialog<void>(
+    return showOperitDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.hiddenUserMessage),
-        content: SingleChildScrollView(child: Text(message.displayText)),
+      builder: (dialogContext) => OperitDialogScaffold(
+        title: l10n.hiddenUserMessage,
+        showCloseButton: true,
         actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.close),
+          OperitDialogButton(
+            label: l10n.close,
+            primary: true,
+            onTap: () => Navigator.of(dialogContext).pop(),
           ),
         ],
+        child: SingleChildScrollView(child: Text(message.displayText)),
       ),
     );
   }

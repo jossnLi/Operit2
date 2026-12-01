@@ -414,10 +414,8 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
     }
     switch (selection.builtInAction!) {
       case _MessageMenuAction.copy:
-        await showModalBottomSheet<void>(
+        await showOperitSheet<void>(
           context: context,
-          isScrollControlled: true,
-          useSafeArea: true,
           builder: (context) => MessageCopyPreviewSheet(
             markdownText: cleanMessageContent(widget.message.copySourceText),
             splitMarkdownContent: widget.splitMarkdownContent,

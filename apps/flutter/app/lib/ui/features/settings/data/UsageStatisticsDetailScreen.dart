@@ -9,6 +9,7 @@ import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../common/components/M3LoadingIndicator.dart';
+import '../../../common/components/OperitDialog.dart';
 import '../../../main/TopBarController.dart';
 import '../../../theme/OperitGlassSurface.dart';
 import 'UsageTimeline.dart';
@@ -138,21 +139,16 @@ class _UsageStatisticsDetailScreenState
   /// Confirms deletion of the saved usage records and reloads the report.
   Future<void> _resetStatistics() async {
     final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showOperitDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.settingsDataResetTokenStats),
-        content: Text(l10n.settingsUsageReportResetConfirmation),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.settingsDataResetTokenStats),
-          ),
-        ],
+      builder: (dialogContext) => OperitConfirmDialog(
+        title: l10n.settingsDataResetTokenStats,
+        message: l10n.settingsUsageReportResetConfirmation,
+        confirmLabel: l10n.settingsDataResetTokenStats,
+        cancelLabel: l10n.cancel,
+        destructive: true,
+        confirmValue: true,
+        cancelValue: false,
       ),
     );
     if (!mounted || confirmed != true) {
@@ -178,7 +174,7 @@ class _UsageStatisticsDetailScreenState
     final initialCustomRange = _customDateRange == null
         ? DateTimeRange(start: dataStart, end: dataEnd)
         : _customDateRange!;
-    final selection = await showDialog<_DateRangeSelection>(
+    final selection = await showOperitDialog<_DateRangeSelection>(
       context: context,
       builder: (context) => _DateRangePickerDialog(
         selectedRange: _selectedDateRange,
@@ -751,9 +747,22 @@ class _DateRangePickerDialogState extends State<_DateRangePickerDialog> {
     final l10n = AppLocalizations.of(context)!;
     final materialL10n = MaterialLocalizations.of(context);
     final colorScheme = Theme.of(context).colorScheme;
-    return AlertDialog(
-      title: Text(l10n.settingsDataDetailedStatsCustomRangePickerTitle),
-      content: ConstrainedBox(
+    return OperitDialogScaffold(
+      title: l10n.settingsDataDetailedStatsCustomRangePickerTitle,
+      maxWidth: 480,
+      showCloseButton: true,
+      actions: <Widget>[
+        OperitDialogButton(
+          label: l10n.cancel,
+          onTap: () => Navigator.of(context).pop(),
+        ),
+        OperitDialogButton(
+          label: l10n.save,
+          primary: true,
+          onTap: _submit,
+        ),
+      ],
+      child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -815,13 +824,6 @@ class _DateRangePickerDialogState extends State<_DateRangePickerDialog> {
           ],
         ),
       ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(onPressed: _submit, child: Text(l10n.save)),
-      ],
     );
   }
 }

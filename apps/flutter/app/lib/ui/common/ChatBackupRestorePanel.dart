@@ -33,7 +33,7 @@ class ChatBackupRestorePanel extends StatefulWidget {
 
   /// Opens the backup browser without listing files on the settings page.
   static Future<bool?> show(BuildContext context, ChatBackupService service) {
-    return showDialog<bool>(
+    return showOperitDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (context) => ChatBackupRestorePanel._dialog(service: service),
@@ -104,19 +104,20 @@ class _ChatBackupRestorePanelState extends State<ChatBackupRestorePanel> {
     _confirming = true;
     _setBusy(true);
     try {
-      final confirmed = await showDialog<bool>(
+      final confirmed = await showOperitDialog<bool>(
         context: context,
         builder: (context) => OperitDialogScaffold(
           title: l10n.chatRestoreConfirmTitle,
           maxWidth: 420,
           actions: <Widget>[
-            ChatActionText(
+            OperitDialogButton(
               label: l10n.cancel,
-              onPressed: () => Navigator.pop(context, false),
+              onTap: () => Navigator.pop(context, false),
             ),
-            ChatPrimaryPill(
+            OperitDialogButton(
               label: l10n.chatRestoreAction,
-              onPressed: () => Navigator.pop(context, true),
+              primary: true,
+              onTap: () => Navigator.pop(context, true),
             ),
           ],
           child: Text(

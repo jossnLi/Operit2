@@ -9,6 +9,7 @@ import 'package:operit_ui/operit_ui.dart';
 import '../../../../../../../core/proxy/generated/CoreProxyModels.g.dart'
     as core_proxy;
 import '../../../../../../../l10n/generated/app_localizations.dart';
+import '../../../../../../common/components/OperitDialog.dart';
 import '../../../../../../common/layout/OverlayGeometry.dart';
 import '../../../../../../theme/OperitTheme.dart';
 import '../../../../../packages/utils/PackageDisplayUtils.dart';
@@ -351,7 +352,7 @@ class _ClassicChatInputSectionState extends State<ClassicChatInputSection>
   /// Opens the package selector dialog for package attachments.
   Future<void> _showAttachmentPackageSelector() async {
     _dismissAttachmentPopup();
-    final packageName = await showDialog<String>(
+    final packageName = await showOperitDialog<String>(
       context: context,
       builder: (context) {
         return _ClassicAttachmentPackageSelectorDialog(
@@ -872,12 +873,17 @@ class _ClassicAttachmentPackageSelectorDialogState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
-    return AlertDialog(
-      title: Text(
-        l10n.attachmentPackageSelectTitle,
-        style: Theme.of(context).textTheme.titleMedium,
-      ),
-      content: SizedBox(
+    return OperitDialogScaffold(
+      title: l10n.attachmentPackageSelectTitle,
+      maxWidth: 480,
+      showCloseButton: true,
+      actions: <Widget>[
+        OperitDialogButton(
+          label: l10n.cancel,
+          onTap: () => Navigator.of(context).pop(),
+        ),
+      ],
+      child: SizedBox(
         width: 420,
         child: FutureBuilder<List<_ClassicAttachmentPackageOption>>(
           future: _future,
@@ -921,12 +927,6 @@ class _ClassicAttachmentPackageSelectorDialogState
           },
         ),
       ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
-        ),
-      ],
     );
   }
 }

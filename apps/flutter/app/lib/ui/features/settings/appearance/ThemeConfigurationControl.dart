@@ -234,7 +234,7 @@ class _ThemeConfigurationControlState extends State<ThemeConfigurationControl> {
   Future<void> _preview(
     core.CoreDataPreferencesThemeConfigManagerThemeConfig config,
   ) async {
-    final accepted = await showDialog<bool>(
+    final accepted = await showOperitDialog<bool>(
       context: context,
       builder: (context) => OperitDialogScaffold(
         title: config.name,
@@ -270,22 +270,21 @@ class _ThemeConfigurationControlState extends State<ThemeConfigurationControl> {
     core.CoreDataPreferencesThemeConfigManagerThemeConfig config,
   ) async {
     final l10n = AppLocalizations.of(context)!;
-    final accepted = await showDialog<bool>(
+    final accepted = await showOperitDialog<bool>(
       context: context,
       builder: (context) => OperitDialogScaffold(
         title: l10n.settingsAppearanceThemeDeleteTitle,
         expandContent: false,
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.cancel),
+          OperitDialogButton(
+            label: l10n.cancel,
+            onTap: () => Navigator.pop(context, false),
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(
-              l10n.delete,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
+          OperitDialogButton(
+            label: l10n.delete,
+            primary: true,
+            destructive: true,
+            onTap: () => Navigator.pop(context, true),
           ),
         ],
         child: Text(l10n.settingsAppearanceThemeDeleteConfirm(config.name)),
@@ -310,7 +309,7 @@ class _ThemeConfigurationControlState extends State<ThemeConfigurationControl> {
     if (!mounted || templates == null || configs == null || current == null) {
       return;
     }
-    final choice = await showDialog<ThemeCreationChoice>(
+    final choice = await showOperitDialog<ThemeCreationChoice>(
       context: context,
       builder: (_) => ThemeCreationDialog(
         configs: configs!,
@@ -380,15 +379,15 @@ class _ThemeConfigurationControlState extends State<ThemeConfigurationControl> {
   /// Changes the stored mode from inside the cover's quiet menu.
   Future<void> _pickMode(ThemePreferenceSnapshot snapshot) async {
     final l10n = AppLocalizations.of(context)!;
-    final mode = await showDialog<ThemeMode>(
+    final mode = await showOperitDialog<ThemeMode>(
       context: context,
       builder: (dialogContext) => OperitDialogScaffold(
         title: l10n.settingsAppearanceThemeModeTitle,
         expandContent: false,
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.close),
+          OperitDialogButton(
+            label: l10n.close,
+            onTap: () => Navigator.of(dialogContext).pop(),
           ),
         ],
         child: _ThemeModeQuickControls(
@@ -465,24 +464,25 @@ class _ThemeConfigurationControlState extends State<ThemeConfigurationControl> {
     final l10n = AppLocalizations.of(context)!;
     var selectedName = initial;
     final form = GlobalKey<FormState>();
-    return showDialog<String>(
+    return showOperitDialog<String>(
       context: context,
       builder: (dialogContext) => OperitDialogScaffold(
         title: title,
         expandContent: false,
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.cancel),
+          OperitDialogButton(
+            label: l10n.cancel,
+            onTap: () => Navigator.of(dialogContext).pop(),
           ),
-          FilledButton(
-            onPressed: () {
+          OperitDialogButton(
+            label: actionLabel,
+            primary: true,
+            onTap: () {
               if (form.currentState!.validate()) {
                 form.currentState!.save();
                 Navigator.of(dialogContext).pop(selectedName);
               }
             },
-            child: Text(actionLabel),
           ),
         ],
         child: Form(

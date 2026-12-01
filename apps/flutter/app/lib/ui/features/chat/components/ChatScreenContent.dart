@@ -10,6 +10,7 @@ import 'ChatToolPermissionPanel.dart';
 import '../../../../data/preferences/UserPreferencesManager.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../common/components/M3LoadingIndicator.dart';
+import '../../../common/components/OperitDialog.dart';
 import '../../../theme/OperitThemeAssets.dart';
 import '../../../common/interactions/DrawerGestureExclusion.dart';
 import '../../../theme/OperitTheme.dart';
@@ -641,24 +642,17 @@ class ChatScreenContent extends StatelessWidget {
 
   /// Confirms deletion of the selected messages.
   Future<void> _confirmDeleteSelected(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showOperitDialog<bool>(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('确认删除'),
-          content: Text('确定删除已选的 ${selectedMessageTimestamps.length} 条消息？'),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('取消'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('删除'),
-            ),
-          ],
-        );
-      },
+      builder: (dialogContext) => OperitConfirmDialog(
+        title: '确认删除',
+        message: '确定删除已选的 ${selectedMessageTimestamps.length} 条消息？',
+        confirmLabel: '删除',
+        cancelLabel: '取消',
+        destructive: true,
+        confirmValue: true,
+        cancelValue: false,
+      ),
     );
     if (confirmed == true) {
       await onDeleteSelectedMessages();
@@ -667,12 +661,14 @@ class ChatScreenContent extends StatelessWidget {
 
   /// Generates and previews a share image for the selected messages.
   Future<void> _generateShareImage(BuildContext context) async {
-    showDialog<void>(
+    showOperitDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (context) {
-        return const AlertDialog(
-          content: Row(
+        return const OperitDialogSurface(
+          maxWidth: 300,
+          padding: EdgeInsets.fromLTRB(22, 20, 22, 20),
+          child: Row(
             children: <Widget>[
               SizedBox(
                 width: 22,
@@ -697,7 +693,7 @@ class ChatScreenContent extends StatelessWidget {
         return;
       }
       Navigator.of(context).pop();
-      showDialog<void>(
+      showOperitDialog<void>(
         context: context,
         builder: (context) {
           return ChatShareImagePreviewDialog(

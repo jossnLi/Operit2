@@ -9,6 +9,7 @@ import '../../../common/markdown/MarkdownLatexBlock.dart';
 import '../../../common/markdown/MarkdownNodeGrouper.dart';
 import '../../../common/markdown/StreamMarkdownRendererState.dart';
 import '../../../common/components/ChatSurfaceKit.dart';
+import '../../../common/components/OperitDialog.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 import 'package:operit_ui/operit_ui.dart' show OperitPalette;
@@ -77,22 +78,15 @@ class _MessageCopyPreviewSheetState extends State<MessageCopyPreviewSheet> {
     final copyText = _format == MessageCopyFormat.markdownSource
         ? widget.markdownText
         : _plainText;
-    return SafeArea(
+    return OperitSheetSurface(
+      title: '复制消息',
+      maxWidth: 560,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Text(
-              '复制消息',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.1,
-              ),
-            ),
-            const SizedBox(height: 12),
             SegmentedButton<MessageCopyFormat>(
               showSelectedIcon: false,
               segments: const <ButtonSegment<MessageCopyFormat>>[

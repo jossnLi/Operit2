@@ -13,6 +13,7 @@ import '../../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../../core/proxy/generated/CoreProxyModels.g.dart'
     as core_proxy;
 import '../../../../../l10n/generated/app_localizations.dart';
+import '../../../../common/components/OperitDialog.dart';
 import '../../../../common/interactions/ChainedScrollController.dart';
 import '../../../../common/interactions/MessagePressShield.dart';
 import '../../../../common/markdown/StreamMarkdownRenderer.dart';
@@ -1401,23 +1402,26 @@ class _SearchSourceDetailDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final icon = source.url.isEmpty ? OperitIcons.search_rounded : OperitIcons.language_rounded;
-    return AlertDialog(
-      icon: source.faviconUrl.isNotEmpty
-          ? SizedBox.square(
-              dimension: 32,
-              child: _SearchFavicon(url: source.faviconUrl, size: 32),
-            )
-          : Icon(icon),
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text(
-            source.displayName,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+    return OperitDialogScaffold(
+      title: source.displayName,
+      maxWidth: 520,
+      showCloseButton: true,
+      actions: <Widget>[
+        if (source.url.isNotEmpty)
+          OperitDialogButton(
+            label: l10n.open,
+            onTap: () => unawaited(_openSearchSource(source.url)),
           ),
+        OperitDialogButton(
+          label: l10n.close,
+          primary: true,
+          onTap: onDismiss,
+        ),
+      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
           if (source.host.isNotEmpty)
             Text(
               source.host,
@@ -1427,12 +1431,6 @@ class _SearchSourceDetailDialog extends StatelessWidget {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-        ],
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
           if (source.title.isNotEmpty)
             SelectableText(source.title, style: theme.textTheme.bodyMedium),
           if (source.url.isNotEmpty) ...<Widget>[
@@ -1446,16 +1444,6 @@ class _SearchSourceDetailDialog extends StatelessWidget {
           ],
         ],
       ),
-      actions: <Widget>[
-        if (source.url.isNotEmpty)
-          TextButton(
-            onPressed: () {
-              unawaited(_openSearchSource(source.url));
-            },
-            child: Text(l10n.open),
-          ),
-        TextButton(onPressed: onDismiss, child: Text(l10n.close)),
-      ],
     );
   }
 }
@@ -1702,7 +1690,7 @@ Future<void> _openSearchSource(String url) async {
 
 /// Shows the detail dialog for a selected search source.
 void _showSearchSourceDetailDialog(BuildContext context, _SearchSource source) {
-  showDialog<void>(
+  showOperitDialog<void>(
     context: context,
     builder: (dialogContext) {
       return _SearchSourceDetailDialog(
@@ -1884,7 +1872,7 @@ class _WarningStatusRow extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: () {
-            showDialog<void>(
+            showOperitDialog<void>(
               context: context,
               builder: (dialogContext) {
                 return ContentDetailDialog(

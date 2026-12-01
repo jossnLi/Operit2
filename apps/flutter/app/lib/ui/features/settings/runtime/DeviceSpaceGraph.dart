@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as generated;
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../common/components/OperitDialog.dart';
 import '../../../common/device/DeviceSphere.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
@@ -454,23 +455,18 @@ class _DeviceSpaceGraphState extends State<DeviceSpaceGraph>
   Future<void> _disconnect(generated.RuntimeDeviceSpaceDevice device) async {
     if (_disconnecting || widget.busy) return;
     final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showOperitDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.settingsRuntimeDisconnectConnectionTitle),
-        content: Text(
-          l10n.settingsRuntimeDisconnectConnectionMessage(device.deviceName),
+      builder: (context) => OperitConfirmDialog(
+        title: l10n.settingsRuntimeDisconnectConnectionTitle,
+        message: l10n.settingsRuntimeDisconnectConnectionMessage(
+          device.deviceName,
         ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.settingsRuntimeDisconnectConnection),
-          ),
-        ],
+        confirmLabel: l10n.settingsRuntimeDisconnectConnection,
+        cancelLabel: MaterialLocalizations.of(context).cancelButtonLabel,
+        destructive: true,
+        confirmValue: true,
+        cancelValue: false,
       ),
     );
     if (confirmed != true || !mounted) return;
@@ -480,17 +476,19 @@ class _DeviceSpaceGraphState extends State<DeviceSpaceGraph>
       if (mounted) _closeDetails();
     } catch (error) {
       if (!mounted) return;
-      await showDialog<void>(
+      await showOperitDialog<void>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: Text(l10n.settingsRuntimeDisconnectConnectionFailed),
-          content: SelectableText(error.toString()),
+        builder: (dialogContext) => OperitDialogScaffold(
+          title: l10n.settingsRuntimeDisconnectConnectionFailed,
+          showCloseButton: true,
           actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(MaterialLocalizations.of(context).closeButtonLabel),
+            OperitDialogButton(
+              label: MaterialLocalizations.of(dialogContext).closeButtonLabel,
+              primary: true,
+              onTap: () => Navigator.of(dialogContext).pop(),
             ),
           ],
+          child: SelectableText(error.toString()),
         ),
       );
     } finally {

@@ -20,6 +20,7 @@ import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../core/bridge/ProxyCoreRuntimeBridge.dart';
 import '../../../../data/preferences/UserPreferencesManager.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../common/components/OperitDialog.dart';
 import '../../../common/contributions/ChatAttachmentResult.dart';
 import '../../../common/contributions/EmbeddedContributionDialog.dart';
 import '../../../common/contributions/ContributionPresentationResult.dart';
@@ -2435,7 +2436,7 @@ class _AIChatSurfaceState extends State<_AIChatSurface> {
     if (chatId == null) {
       return;
     }
-    showDialog<void>(
+    showOperitDialog<void>(
       context: context,
       builder: (context) {
         return MessageEditorDialog(
@@ -2486,26 +2487,28 @@ class _AIChatSurfaceState extends State<_AIChatSurface> {
       return;
     }
     if (changes == null) {
-      await showDialog<void>(
+      await showOperitDialog<void>(
         context: context,
-        builder: (context) {
-          return AlertDialog(
-            title: Text(
-              mode == WorkspaceChangeConfirmMode.rollback ? '无法回滚' : '无法编辑并重发',
-            ),
-            content: const Text('仅支持恢复最近一轮工作区改动；该消息的快照已被后续改动覆盖，请使用 Git 处理文件。'),
+        builder: (dialogContext) {
+          return OperitDialogScaffold(
+            title: mode == WorkspaceChangeConfirmMode.rollback
+                ? '无法回滚'
+                : '无法编辑并重发',
+            showCloseButton: true,
             actions: <Widget>[
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('知道了'),
+              OperitDialogButton(
+                label: '知道了',
+                primary: true,
+                onTap: () => Navigator.of(dialogContext).pop(),
               ),
             ],
+            child: const Text('仅支持恢复最近一轮工作区改动；该消息的快照已被后续改动覆盖，请使用 Git 处理文件。'),
           );
         },
       );
       return;
     }
-    await showDialog<void>(
+    await showOperitDialog<void>(
       context: context,
       builder: (context) {
         return WorkspaceChangeConfirmDialog(

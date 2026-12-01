@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../../../../core/proxy/generated/CoreProxyModels.g.dart'
     as core;
 import '../../../../../../../l10n/generated/app_localizations.dart';
+import '../../../../../../common/components/OperitDialog.dart';
 import '../../../../viewmodel/ChatViewModel.dart';
 
 /// Route label and the send action to use while that label is visible.
@@ -74,23 +75,16 @@ class _ChatRouteStatusHintState extends State<ChatRouteStatusHint> {
     final l10n = AppLocalizations.of(context)!;
     _claimInFlight = true;
     try {
-      final accepted = await showDialog<bool>(
+      final accepted = await showOperitDialog<bool>(
         context: context,
-        builder: (dialogContext) {
-          return AlertDialog(
-            content: Text(l10n.chatRouteClaimHostPrompt),
-            actions: <Widget>[
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: Text(l10n.chatRouteClaimHostNo),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: Text(l10n.chatRouteClaimHostYes),
-              ),
-            ],
-          );
-        },
+        builder: (dialogContext) => OperitConfirmDialog(
+          title: '切换设备宿主',
+          message: l10n.chatRouteClaimHostPrompt,
+          confirmLabel: l10n.chatRouteClaimHostYes,
+          cancelLabel: l10n.chatRouteClaimHostNo,
+          confirmValue: true,
+          cancelValue: false,
+        ),
       );
       if (!mounted || accepted != true) return;
       await widget.viewModel.claimMissingBindingLocal(chatId);

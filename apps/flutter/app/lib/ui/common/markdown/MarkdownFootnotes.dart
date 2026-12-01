@@ -3,6 +3,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../components/OperitDialog.dart';
+
 import '../interactions/MessagePressShield.dart';
 import 'MarkdownNodeGrouper.dart';
 
@@ -24,25 +26,25 @@ class MarkdownFootnoteScope extends InheritedWidget {
   void open(BuildContext context, String label) {
     final definition = definitions[label];
     if (definition == null) return;
-    showDialog<void>(
+    showOperitDialog<void>(
       context: context,
       builder: (context) => MarkdownFootnoteScope(
         definitions: definitions,
         definitionBuilder: definitionBuilder,
-        child: AlertDialog(
-          title: Text('[$label]'),
-          content: SizedBox(
-            width: 480,
-            child: SingleChildScrollView(
-              child: SelectionArea(child: definitionBuilder(definition)),
-            ),
-          ),
+        child: OperitDialogScaffold(
+          title: '[$label]',
+          maxWidth: 520,
+          showCloseButton: true,
           actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(MaterialLocalizations.of(context).closeButtonLabel),
+            OperitDialogButton(
+              label: MaterialLocalizations.of(context).closeButtonLabel,
+              primary: true,
+              onTap: () => Navigator.of(context).pop(),
             ),
           ],
+          child: SingleChildScrollView(
+            child: SelectionArea(child: definitionBuilder(definition)),
+          ),
         ),
       ),
     );

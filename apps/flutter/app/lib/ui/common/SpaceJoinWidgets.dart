@@ -6,6 +6,7 @@ import '../../core/logging/ClientLogger.dart';
 import '../../core/proxy/generated/CoreProxyModels.g.dart' as generated;
 import '../../l10n/generated/app_localizations.dart';
 
+import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 bool spaceJoinIsActive(generated.SpaceJoinStatus status) => switch (status) {
   generated.SpaceJoinStatus.pending ||
@@ -37,7 +38,7 @@ Future<generated.CoreSpace?> showSpaceJoinRequest(
   required GeneratedCoreProxyClients clients,
   required String deviceId,
   required String deviceName,
-}) => showDialog<generated.CoreSpace>(
+}) => showOperitDialog<generated.CoreSpace>(
   context: context,
   builder: (_) => SpaceJoinProgressDialog(
     clients: clients,
@@ -50,7 +51,7 @@ Future<generated.CoreSpace?> showSpaceJoinProgress(
   BuildContext context, {
   required GeneratedCoreProxyClients clients,
   required generated.SpaceJoinRequest request,
-}) => showDialog<generated.CoreSpace>(
+}) => showOperitDialog<generated.CoreSpace>(
   context: context,
   builder: (_) => SpaceJoinProgressDialog(clients: clients, request: request),
 );
@@ -261,12 +262,33 @@ class _SpaceJoinProgressDialogState extends State<SpaceJoinProgressDialog> {
     final colors = Theme.of(context).colorScheme;
     final waiting = request != null && spaceJoinIsActive(request.status);
     final progressing = waiting || (request == null && _busy);
-    return AlertDialog(
+    return OperitDialogScaffold(
       icon: Icon(
-        progressing ? OperitIcons.hourglass_top_rounded : OperitIcons.fact_check_outlined,
+        progressing
+            ? OperitIcons.hourglass_top_rounded
+            : OperitIcons.fact_check_outlined,
       ),
-      title: Text(l10n.spaceJoinProgressTitle),
-      content: SizedBox(
+      title: l10n.spaceJoinProgressTitle,
+      showCloseButton: true,
+      actions: [
+        if (request == null && !_busy)
+          OperitDialogButton(
+            label: l10n.spaceJoinSubmit,
+            primary: true,
+            onTap: _submit,
+          ),
+        if (request != null && spaceJoinIsActive(request.status))
+          OperitDialogButton(
+            label: l10n.spaceJoinCancel,
+            onTap: _cancelling ? null : _cancelRequest,
+          ),
+        OperitDialogButton(
+          label: waiting ? l10n.spaceJoinKeepWaiting : l10n.ok,
+          primary: request == null && !_busy,
+          onTap: () => Navigator.pop(context),
+        ),
+      ],
+      child: SizedBox(
         width: 360,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -352,19 +374,6 @@ class _SpaceJoinProgressDialogState extends State<SpaceJoinProgressDialog> {
           ],
         ),
       ),
-      actions: [
-        if (request == null && !_busy)
-          FilledButton(onPressed: _submit, child: Text(l10n.spaceJoinSubmit)),
-        if (request != null && spaceJoinIsActive(request.status))
-          TextButton(
-            onPressed: _cancelling ? null : _cancelRequest,
-            child: Text(l10n.spaceJoinCancel),
-          ),
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(waiting ? l10n.spaceJoinKeepWaiting : l10n.ok),
-        ),
-      ],
     );
   }
 }
@@ -376,7 +385,7 @@ Future<void> showSpaceJoinApproval(
   required generated.SpaceJoinRequest request,
 }) async {
   if (!request.canApprove || request.reviewerDeviceId == null) return;
-  await showDialog<void>(
+  await showOperitDialog<void>(
     context: context,
     builder: (_) => SpaceJoinApprovalDialog(clients: clients, request: request),
   );
@@ -461,9 +470,36 @@ class _SpaceJoinApprovalDialogState extends State<SpaceJoinApprovalDialog> {
     final l10n = AppLocalizations.of(context)!;
     final request = widget.request;
     final claimed = request.status == generated.SpaceJoinStatus.approving;
-    return AlertDialog(
-      title: Text(l10n.spaceJoinApprovalTitle),
-      content: Column(
+    return OperitDialogScaffold(
+      title: l10n.spaceJoinApprovalTitle,
+      showCloseButton: true,
+      actions: [
+        OperitDialogButton(
+          label: l10n.cancel,
+          onTap: _busy ? null : () => Navigator.pop(context),
+        ),
+        OperitDialogButton(
+          label: l10n.spaceJoinReject,
+          destructive: true,
+          onTap:
+              _busy ||
+                  !request.canApprove ||
+                  (claimed && request.decisionApprove != false)
+              ? null
+              : () => _decide(false),
+        ),
+        OperitDialogButton(
+          label: l10n.spaceJoinApprove,
+          primary: true,
+          onTap:
+              _busy ||
+                  !request.canApprove ||
+                  (claimed && request.decisionApprove != true)
+              ? null
+              : () => _decide(true),
+        ),
+      ],
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -486,30 +522,6 @@ class _SpaceJoinApprovalDialogState extends State<SpaceJoinApprovalDialog> {
           ],
         ],
       ),
-      actions: [
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.pop(context),
-          child: Text(l10n.cancel),
-        ),
-        TextButton(
-          onPressed:
-              _busy ||
-                  !request.canApprove ||
-                  (claimed && request.decisionApprove != false)
-              ? null
-              : () => _decide(false),
-          child: Text(l10n.spaceJoinReject),
-        ),
-        FilledButton(
-          onPressed:
-              _busy ||
-                  !request.canApprove ||
-                  (claimed && request.decisionApprove != true)
-              ? null
-              : () => _decide(true),
-          child: Text(l10n.spaceJoinApprove),
-        ),
-      ],
     );
   }
 }
