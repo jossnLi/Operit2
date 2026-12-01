@@ -9,11 +9,13 @@ import '../../../../../core/bridge/ProxyCoreRuntimeBridge.dart';
 import '../../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../common/ChatAvatarImage.dart';
 import '../../../../common/contributions/EmbeddedContributionDialog.dart';
+import '../../../../theme/OperitGlassSurface.dart';
 import 'browser/WorkspaceBrowserViewStore.dart';
 import 'terminal/WorkspaceTerminalSessions.dart';
 import 'WorkspaceOverviewModels.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class WorkspaceHomeContent extends StatefulWidget {
   /// Creates the workspace home content surface.
   const WorkspaceHomeContent({
@@ -82,51 +84,45 @@ class _WorkspaceHomeContentState extends State<WorkspaceHomeContent> {
         : '工作区总览';
     final outputDirectory = widget.fileDirectory?.trim();
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 16),
       children: <Widget>[
         if (hasBoundWorkspace)
-          Card.filled(
-            margin: EdgeInsets.zero,
-            color: Colors.transparent,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              child: _WorkspaceHeaderCard(
-                title: title,
-                workspaceUsage: widget.workspaceUsage,
-                onUnbindWorkspace: widget.onUnbindWorkspace,
-              ),
-            ),
+          _WorkspaceTitleCard(
+            title: title,
+            workspaceUsage: widget.workspaceUsage,
+            onUnbindWorkspace: widget.onUnbindWorkspace,
           )
         else
           _WorkspaceUnboundContent(
             onCreateWorkspace: widget.onCreateWorkspace,
             onChooseExistingWorkspace: widget.onChooseExistingWorkspace,
           ),
+        if (hasBoundWorkspace) widget.pluginContent,
         if (!hasBoundWorkspace &&
             outputDirectory != null &&
             outputDirectory.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 8),
-          _WorkspaceFolderTile(
-            key: const ValueKey('chat-output-directory'),
-            folder: WorkspaceMountedFolder(
-              name: '对话产出',
-              path: outputDirectory,
-              relativePath: '',
-            ),
-            onTap: () => widget.onOpenFolder(
-              WorkspaceMountedFolder(
+          const SizedBox(height: 10),
+          _WorkspaceGlassCard(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: _WorkspaceFolderTile(
+              key: const ValueKey('chat-output-directory'),
+              folder: WorkspaceMountedFolder(
                 name: '对话产出',
                 path: outputDirectory,
                 relativePath: '',
               ),
+              onTap: () => widget.onOpenFolder(
+                WorkspaceMountedFolder(
+                  name: '对话产出',
+                  path: outputDirectory,
+                  relativePath: '',
+                ),
+              ),
             ),
           ),
         ],
-        const SizedBox(height: 12),
-        if (hasBoundWorkspace) widget.pluginContent,
+        _WorkspaceSectionLabel(title: '终端与浏览器', topPadding: 14),
+        const SizedBox(height: 2),
         _WorkspaceWorkstationGrid(
           key: const ValueKey('workspace-workstations'),
           terminalSessionCountListenable: widget.terminalSessionCountListenable,
@@ -143,11 +139,21 @@ class _WorkspaceHomeContentState extends State<WorkspaceHomeContent> {
           onCloseBrowserSession: widget.onCloseBrowserSession,
         ),
         if (hasBoundWorkspace) ...<Widget>[
-          const SizedBox(height: 20),
+          _WorkspaceSectionLabel(
+            title: '文件夹',
+            topPadding: 16,
+            action: _WorkspaceSectionAction(
+              label: '挂载',
+              onTap: widget.onAddFolder,
+            ),
+          ),
           _WorkspaceFoldersCard(
             workspaceUsage: widget.workspaceUsage,
             onOpenFolder: widget.onOpenFolder,
-            onAddFolder: widget.onAddFolder,
+          ),
+          _WorkspaceSectionLabel(title: '协作者', topPadding: 16),
+          _WorkspaceCollaboratorsCard(
+            contributions: widget.workspaceUsage.contributions,
           ),
         ],
       ],
@@ -155,8 +161,332 @@ class _WorkspaceHomeContentState extends State<WorkspaceHomeContent> {
   }
 }
 
+/// Gives every overview block the same frosted surface as the rest of the app.
+class _WorkspaceGlassCard extends StatelessWidget {
+  const _WorkspaceGlassCard({
+    required this.child,
+    this.padding = const EdgeInsets.all(14),
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return OperitGlassSurface(
+      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.36),
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(
+        color: colorScheme.outlineVariant.withValues(alpha: 0.25),
+        width: 0.8,
+      ),
+      material: true,
+      clip: true,
+      child: Padding(padding: padding, child: child),
+    );
+  }
+}
+
+/// Separates the overview into quiet sections without extra card chrome.
+class _WorkspaceSectionLabel extends StatelessWidget {
+  const _WorkspaceSectionLabel({
+    required this.title,
+    this.topPadding = 0,
+    this.action,
+  });
+
+  final String title;
+  final double topPadding;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: EdgeInsets.only(top: topPadding, left: 2, right: 2),
+      child: SizedBox(
+        height: 30,
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.2,
+                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.72),
+                ),
+              ),
+            ),
+            ?action,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Keeps secondary section actions as a quiet label instead of a toolbar.
+class _WorkspaceSectionAction extends StatelessWidget {
+  const _WorkspaceSectionAction({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final color = colorScheme.onSurfaceVariant;
+    return Tooltip(
+      message: '挂载文件夹',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Icon(OperitIcons.add_rounded, size: 13, color: color),
+                const SizedBox(width: 4),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: color,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Draws one square glyph tile shared by the workspace identity and tools.
+class _WorkspaceIconTile extends StatelessWidget {
+  const _WorkspaceIconTile({
+    required this.icon,
+    this.size = 28,
+    this.radius = 9,
+    this.filled = false,
+  });
+
+  final IconData icon;
+  final double size;
+  final double radius;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: filled
+            ? colorScheme.onSurface
+            : colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: Icon(
+        icon,
+        size: filled ? 18 : 15,
+        color: filled ? colorScheme.surface : colorScheme.onSurfaceVariant,
+      ),
+    );
+  }
+}
+
+/// Keeps live session counts as a compact numeric chip beside a tool title.
+class _WorkspaceCountChip extends StatelessWidget {
+  const _WorkspaceCountChip({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.7),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        '$count',
+        style: TextStyle(
+          fontSize: 10.5,
+          fontWeight: FontWeight.w600,
+          color: colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens a workstation with a single quiet footer affordance.
+class _WorkspaceOpenAction extends StatelessWidget {
+  const _WorkspaceOpenAction({required this.onTap, required this.tooltip});
+
+  final VoidCallback onTap;
+  final String tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  '打开',
+                  style: TextStyle(fontSize: 12, color: colorScheme.onSurface),
+                ),
+                const SizedBox(width: 5),
+                Icon(
+                  OperitIcons.chevron_right_rounded,
+                  size: 12,
+                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.45),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Renders a one-line secondary action such as "切换" or "管理全部".
+class _WorkspaceTextLink extends StatelessWidget {
+  const _WorkspaceTextLink({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(6),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Owns the workspace identity row and its single unbind menu.
+class _WorkspaceTitleCard extends StatelessWidget {
+  const _WorkspaceTitleCard({
+    required this.title,
+    required this.workspaceUsage,
+    required this.onUnbindWorkspace,
+  });
+
+  final String title;
+  final WorkspaceOverviewUsage workspaceUsage;
+  final VoidCallback onUnbindWorkspace;
+
+  /// Summarizes the mounted folders instead of repeating the workspace name.
+  String get _meta {
+    if (workspaceUsage.mountedFoldersLoading) {
+      return '正在读取文件夹…';
+    }
+    if (workspaceUsage.mountedFoldersError != null) {
+      return '文件夹读取失败';
+    }
+    final count = workspaceUsage.mountedFolders.length;
+    if (count == 0) {
+      return '未挂载文件夹';
+    }
+    return '$count 个文件夹';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return _WorkspaceGlassCard(
+      padding: const EdgeInsets.fromLTRB(13, 12, 8, 12),
+      child: Row(
+        children: <Widget>[
+          const _WorkspaceIconTile(
+            icon: OperitIcons.folder_outlined,
+            size: 40,
+            radius: 12,
+            filled: true,
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.1,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  _meta,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.72),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _WorkspaceMenuAnchor(onUnbindWorkspace: onUnbindWorkspace),
+        ],
+      ),
+    );
+  }
+}
+
+/// Offers optional project binding without pretending a project is required.
 class _WorkspaceUnboundContent extends StatelessWidget {
-  /// Offers optional project binding alongside the always available tools.
   const _WorkspaceUnboundContent({
     required this.onCreateWorkspace,
     required this.onChooseExistingWorkspace,
@@ -167,61 +497,129 @@ class _WorkspaceUnboundContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
+    final colorScheme = Theme.of(context).colorScheme;
+    return _WorkspaceGlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Text(
-            '工作区（可选）',
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w500,
+            '绑定一个工作区',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.1,
+              color: colorScheme.onSurface,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 7),
           Text(
-            '终端和浏览器可直接使用，绑定工作区后可管理项目文件。',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colors.onSurfaceVariant,
-              height: 1.6,
+            '把项目文件夹、终端和浏览器放在一起。不绑定也能直接用终端和浏览器。',
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.68,
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.78),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 15),
           Wrap(
-            spacing: 8,
-            runSpacing: 4,
+            spacing: 10,
+            runSpacing: 8,
             children: <Widget>[
-              FilledButton.tonalIcon(
-                onPressed: onCreateWorkspace,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 40),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                ),
-                icon: const Icon(OperitIcons.add_rounded, size: 18),
-                label: const Text('创建工作区'),
-              ),
-              TextButton.icon(
-                onPressed: onChooseExistingWorkspace,
-                style: TextButton.styleFrom(
-                  foregroundColor: colors.onSurfaceVariant,
-                  minimumSize: const Size(0, 40),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                ),
-                icon: const Icon(OperitIcons.folder_open_outlined, size: 18),
-                label: const Text('选择工作区'),
+              _WorkspacePrimaryAction(label: '创建工作区', onTap: onCreateWorkspace),
+              _WorkspaceSecondaryAction(
+                label: '选择工作区',
+                onTap: onChooseExistingWorkspace,
               ),
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Draws the single filled action of the unbound workspace card.
+class _WorkspacePrimaryAction extends StatelessWidget {
+  const _WorkspacePrimaryAction({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final radius = BorderRadius.circular(10);
+    return Material(
+      color: colorScheme.onSurface,
+      borderRadius: radius,
+      child: InkWell(
+        borderRadius: radius,
+        onTap: onTap,
+        child: Container(
+          height: 40,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                OperitIcons.add_rounded,
+                size: 14,
+                color: colorScheme.surface,
+              ),
+              const SizedBox(width: 7),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.surface,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Draws the outlined companion action of the unbound workspace card.
+class _WorkspaceSecondaryAction extends StatelessWidget {
+  const _WorkspaceSecondaryAction({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final radius = BorderRadius.circular(10);
+    return Material(
+      color: Colors.transparent,
+      borderRadius: radius,
+      child: InkWell(
+        borderRadius: radius,
+        onTap: onTap,
+        child: Container(
+          height: 40,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(
+              color: colorScheme.outlineVariant.withValues(alpha: 0.8),
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+              color: colorScheme.onSurface,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -328,187 +726,105 @@ class _TerminalWorkstationCard extends StatelessWidget {
   /// Shows live sessions without a duplicate toolbar menu or idle badge.
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final accentColor = colorScheme.onSurfaceVariant;
+    final colorScheme = Theme.of(context).colorScheme;
+    final subtitleStyle = TextStyle(
+      fontSize: 11.5,
+      color: colorScheme.onSurfaceVariant.withValues(alpha: 0.72),
+    );
 
-    return Card.filled(
-      margin: EdgeInsets.zero,
-      color: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Icon(
-                  OperitIcons.terminal_rounded,
-                  size: 16,
-                  color: colorScheme.onSurfaceVariant,
+    return _WorkspaceGlassCard(
+      padding: const EdgeInsets.fromLTRB(13, 12, 10, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const _WorkspaceIconTile(icon: OperitIcons.terminal_rounded),
+              const Spacer(),
+              if (onChooseTerminal != null)
+                _WorkspaceSmallIconAction(
+                  icon: OperitIcons.expand_more_rounded,
+                  tooltip: '选择终端配置',
+                  onTap: onChooseTerminal!,
                 ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    '终端工件',
+            ],
+          ),
+          const SizedBox(height: 11),
+          ListenableBuilder(
+            listenable: Listenable.merge(<Listenable>[
+              terminalCountListenable,
+              ?sessionsListenable,
+            ]),
+            builder: (context, _) {
+              final sessions =
+                  sessionsListenable?.value ??
+                  const <WorkspaceTerminalSessionInfo>[];
+              final count = terminalCountListenable.value;
+              final hasSessions = sessions.isNotEmpty || count > 0;
+              final summary = sessions.isNotEmpty
+                  ? (sessions.first.title.isNotEmpty
+                        ? sessions.first.title
+                        : '${sessions.length} 个会话')
+                  : '$count 个会话在运行';
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Text(
+                        '终端',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: colorScheme.onSurface,
+                        ),
+                      ),
+                      if (count > 0) ...<Widget>[
+                        const SizedBox(width: 6),
+                        _WorkspaceCountChip(count: count),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    hasSessions ? summary : '未打开会话',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: subtitleStyle,
                   ),
-                ),
-                const SizedBox(width: 8),
-                IconButton(
-                  onPressed: onOpenTerminal,
-                  tooltip: '新建终端',
-                  visualDensity: VisualDensity.compact,
-                  color: colorScheme.onSurfaceVariant,
-                  icon: const Icon(OperitIcons.add_rounded, size: 18),
-                ),
-                IconButton(
-                  onPressed: onChooseTerminal,
-                  tooltip: '选择终端配置',
-                  visualDensity: VisualDensity.compact,
-                  color: colorScheme.onSurfaceVariant,
-                  icon: const Icon(OperitIcons.arrow_drop_down_rounded, size: 18),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            ListenableBuilder(
-              listenable: Listenable.merge(<Listenable>[
-                terminalCountListenable,
-                if (sessionsListenable != null) sessionsListenable!,
-              ]),
-              builder: (context, _) {
-                final sessions =
-                    sessionsListenable?.value ??
-                    const <WorkspaceTerminalSessionInfo>[];
-                if (sessions.isEmpty && terminalCountListenable.value == 0) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      '暂无运行中的终端会话',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant.withValues(
-                          alpha: 0.65,
-                        ),
-                        fontSize: 11.5,
-                      ),
-                    ),
-                  );
-                }
-                return Column(
-                  children: <Widget>[
+                  if (sessions.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: 8),
                     for (final session in sessions.take(3))
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colorScheme.surface.withValues(alpha: 0.5),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: colorScheme.outlineVariant.withValues(
-                                alpha: 0.15,
-                              ),
-                            ),
-                          ),
-                          child: Row(
-                            children: <Widget>[
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    Text(
-                                      session.title.isNotEmpty
-                                          ? session.title
-                                          : '终端会话',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: theme.textTheme.bodySmall
-                                          ?.copyWith(
-                                            color: colorScheme.onSurface,
-                                            fontWeight: FontWeight.w500,
-                                            fontSize: 11,
-                                          ),
-                                    ),
-                                    if (session.workingDir.isNotEmpty)
-                                      Text(
-                                        session.workingDir,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: theme.textTheme.labelSmall
-                                            ?.copyWith(
-                                              color:
-                                                  colorScheme.onSurfaceVariant,
-                                              fontSize: 9.5,
-                                            ),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              InkWell(
-                                onTap: () => onSelectSession?.call(session),
-                                borderRadius: BorderRadius.circular(4),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 3,
-                                  ),
-                                  child: Text(
-                                    '切换',
-                                    style: TextStyle(
-                                      color: accentColor,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              if (onCloseSession != null)
-                                InkWell(
-                                  onTap: () => onCloseSession?.call(session),
-                                  borderRadius: BorderRadius.circular(4),
-                                  child: const Padding(
-                                    padding: EdgeInsets.all(2),
-                                    child: Icon(OperitIcons.close_rounded, size: 13),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    if (sessions.length > 3 ||
-                        terminalCountListenable.value > sessions.length)
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: TextButton(
-                          onPressed: onOpenTerminalSessions,
-                          style: TextButton.styleFrom(
-                            minimumSize: const Size(0, 28),
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            visualDensity: VisualDensity.compact,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          child: const Text(
-                            '管理全部',
-                            style: TextStyle(fontSize: 11.5),
-                          ),
-                        ),
+                      _WorkspaceSessionRow(
+                        title: session.title.isNotEmpty
+                            ? session.title
+                            : '终端会话',
+                        subtitle: session.workingDir,
+                        onSelect: onSelectSession == null
+                            ? null
+                            : () => onSelectSession!(session),
+                        onClose: onCloseSession == null
+                            ? null
+                            : () => onCloseSession!(session),
                       ),
                   ],
-                );
-              },
-            ),
-          ],
-        ),
+                  const SizedBox(height: 13),
+                  _WorkspaceOpenAction(onTap: onOpenTerminal, tooltip: '新建终端'),
+                  if (sessions.length > 3 || count > sessions.length)
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: _WorkspaceTextLink(
+                        label: '管理全部',
+                        onTap: onOpenTerminalSessions,
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
       ),
     );
   }
@@ -533,179 +849,209 @@ class _BrowserWorkstationCard extends StatelessWidget {
   /// Shows live pages and exposes management when the preview is incomplete.
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final accentColor = colorScheme.onSurfaceVariant;
+    final colorScheme = Theme.of(context).colorScheme;
+    final subtitleStyle = TextStyle(
+      fontSize: 11.5,
+      color: colorScheme.onSurfaceVariant.withValues(alpha: 0.72),
+    );
     final browserStore = WorkspaceBrowserViewStore.instance;
 
-    return Card.filled(
-      margin: EdgeInsets.zero,
-      color: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Icon(
-                  OperitIcons.public_rounded,
-                  size: 16,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    '浏览器工件',
+    return _WorkspaceGlassCard(
+      padding: const EdgeInsets.fromLTRB(13, 12, 10, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          const Row(
+            children: <Widget>[
+              _WorkspaceIconTile(icon: OperitIcons.public_rounded),
+            ],
+          ),
+          const SizedBox(height: 11),
+          ListenableBuilder(
+            listenable: Listenable.merge(<Listenable>[
+              browserStore,
+              browserCountListenable,
+            ]),
+            builder: (context, _) {
+              final tabs = browserStore.tabs;
+              final count = browserCountListenable.value;
+              final hasTabs = tabs.isNotEmpty || count > 0;
+              final summary = tabs.isNotEmpty
+                  ? (tabs.first.title.isNotEmpty ? tabs.first.title : '浏览器页面')
+                  : '$count 个标签在运行';
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Text(
+                        '浏览器',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: colorScheme.onSurface,
+                        ),
+                      ),
+                      if (count > 0) ...<Widget>[
+                        const SizedBox(width: 6),
+                        _WorkspaceCountChip(count: count),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    hasTabs ? summary : '未打开标签',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: subtitleStyle,
                   ),
-                ),
-                const SizedBox(width: 8),
-                IconButton(
-                  onPressed: onOpenBrowser,
-                  tooltip: '新建浏览器页面',
-                  visualDensity: VisualDensity.compact,
-                  color: colorScheme.onSurfaceVariant,
-                  icon: const Icon(OperitIcons.add_rounded, size: 18),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            ListenableBuilder(
-              listenable: Listenable.merge(<Listenable>[
-                browserStore,
-                browserCountListenable,
-              ]),
-              builder: (context, _) {
-                final tabs = browserStore.tabs;
-                if (tabs.isEmpty && browserCountListenable.value == 0) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      '暂无打开的浏览器页面',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant.withValues(
-                          alpha: 0.65,
-                        ),
-                        fontSize: 11.5,
-                      ),
-                    ),
-                  );
-                }
-                return Column(
-                  children: <Widget>[
+                  if (tabs.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: 8),
                     for (final tab in tabs.take(3))
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colorScheme.surface.withValues(alpha: 0.5),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: colorScheme.outlineVariant.withValues(
-                                alpha: 0.15,
-                              ),
-                            ),
-                          ),
-                          child: Row(
-                            children: <Widget>[
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    Text(
-                                      tab.title.isNotEmpty
-                                          ? tab.title
-                                          : '浏览器页面',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: theme.textTheme.bodySmall
-                                          ?.copyWith(
-                                            color: colorScheme.onSurface,
-                                            fontWeight: FontWeight.w500,
-                                            fontSize: 11,
-                                          ),
-                                    ),
-                                    if (tab.url.isNotEmpty)
-                                      Text(
-                                        tab.url,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: theme.textTheme.labelSmall
-                                            ?.copyWith(
-                                              color:
-                                                  colorScheme.onSurfaceVariant,
-                                              fontSize: 9.5,
-                                            ),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              InkWell(
-                                onTap: () => onSelectBrowserTab?.call(tab),
-                                borderRadius: BorderRadius.circular(4),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 3,
-                                  ),
-                                  child: Text(
-                                    '切换',
-                                    style: TextStyle(
-                                      color: accentColor,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              if (onCloseBrowserSession != null)
-                                InkWell(
-                                  onTap: () =>
-                                      onCloseBrowserSession?.call(tab.id),
-                                  borderRadius: BorderRadius.circular(4),
-                                  child: const Padding(
-                                    padding: EdgeInsets.all(2),
-                                    child: Icon(OperitIcons.close_rounded, size: 13),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    if (tabs.length > 3 ||
-                        browserCountListenable.value > tabs.length)
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: TextButton(
-                          onPressed: onOpenBrowserSessions,
-                          style: TextButton.styleFrom(
-                            minimumSize: const Size(0, 28),
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            visualDensity: VisualDensity.compact,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          child: const Text(
-                            '管理全部',
-                            style: TextStyle(fontSize: 11.5),
-                          ),
-                        ),
+                      _WorkspaceSessionRow(
+                        title: tab.title.isNotEmpty ? tab.title : '浏览器页面',
+                        subtitle: tab.url,
+                        onSelect: onSelectBrowserTab == null
+                            ? null
+                            : () => onSelectBrowserTab!(tab),
+                        onClose: onCloseBrowserSession == null
+                            ? null
+                            : () => onCloseBrowserSession!(tab.id),
                       ),
                   ],
-                );
-              },
+                  const SizedBox(height: 13),
+                  _WorkspaceOpenAction(
+                    onTap: onOpenBrowser,
+                    tooltip: '新建浏览器页面',
+                  ),
+                  if (tabs.length > 3 || count > tabs.length)
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: _WorkspaceTextLink(
+                        label: '管理全部',
+                        onTap: onOpenBrowserSessions,
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Keeps a live session row to one line of title, path and its actions.
+class _WorkspaceSessionRow extends StatelessWidget {
+  const _WorkspaceSessionRow({
+    required this.title,
+    this.subtitle,
+    this.onSelect,
+    this.onClose,
+  });
+
+  final String title;
+  final String? subtitle;
+  final VoidCallback? onSelect;
+  final VoidCallback? onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final subtitleText = subtitle?.trim() ?? '';
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+                if (subtitleText.isNotEmpty)
+                  Text(
+                    subtitleText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      color: colorScheme.onSurfaceVariant.withValues(
+                        alpha: 0.62,
+                      ),
+                    ),
+                  ),
+              ],
             ),
-          ],
+          ),
+          if (onSelect != null)
+            _WorkspaceTextLink(label: '切换', onTap: onSelect!),
+          if (onClose != null)
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(6),
+                onTap: onClose,
+                child: SizedBox(
+                  width: 26,
+                  height: 26,
+                  child: Icon(
+                    OperitIcons.close_rounded,
+                    size: 13,
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.62),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Draws a compact trailing icon action without a filled button shape.
+class _WorkspaceSmallIconAction extends StatelessWidget {
+  const _WorkspaceSmallIconAction({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: onTap,
+          child: SizedBox(
+            width: 28,
+            height: 28,
+            child: Icon(
+              icon,
+              size: 18,
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.82),
+            ),
+          ),
         ),
       ),
     );
@@ -713,124 +1059,70 @@ class _BrowserWorkstationCard extends StatelessWidget {
 }
 
 class _WorkspaceFoldersCard extends StatelessWidget {
-  /// Owns the only folder list and mount action in the overview.
+  /// Owns the only folder list in the overview.
   const _WorkspaceFoldersCard({
     required this.workspaceUsage,
     required this.onOpenFolder,
-    required this.onAddFolder,
   });
 
   final WorkspaceOverviewUsage workspaceUsage;
   final ValueChanged<WorkspaceMountedFolder> onOpenFolder;
-  final VoidCallback onAddFolder;
 
   /// Lists mounted folders below the workstations with one trailing add action.
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Card.filled(
-      margin: EdgeInsets.zero,
-      color: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Icon(
-                  OperitIcons.folder_outlined,
-                  size: 16,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    '文件夹',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  onPressed: onAddFolder,
-                  tooltip: '挂载文件夹',
-                  visualDensity: VisualDensity.compact,
-                  color: colorScheme.onSurfaceVariant,
-                  icon: const Icon(OperitIcons.add_rounded, size: 18),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            if (workspaceUsage.mountedFoldersLoading)
-              const Text('正在加载文件夹…')
-            else if (workspaceUsage.mountedFoldersError != null)
-              Text(
-                workspaceUsage.mountedFoldersError!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colorScheme.error,
-                ),
-              )
-            else if (workspaceUsage.mountedFolders.isEmpty)
-              Text(
-                '暂无挂载的文件夹',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              )
-            else
-              for (final folder in workspaceUsage.mountedFolders)
-                _WorkspaceFolderTile(
-                  folder: folder,
-                  onTap: () => onOpenFolder(folder),
-                ),
-          ],
+    final colorScheme = Theme.of(context).colorScheme;
+    final Widget body;
+    if (workspaceUsage.mountedFoldersLoading) {
+      body = Padding(
+        padding: const EdgeInsets.symmetric(vertical: 13),
+        child: Text(
+          '正在加载文件夹…',
+          style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
         ),
-      ),
-    );
-  }
-}
-
-class _WorkspaceHeaderCard extends StatelessWidget {
-  /// Creates workspace identity and contribution controls without folder actions.
-  const _WorkspaceHeaderCard({
-    required this.title,
-    required this.workspaceUsage,
-    required this.onUnbindWorkspace,
-  });
-
-  final String title;
-  final WorkspaceOverviewUsage workspaceUsage;
-  final VoidCallback onUnbindWorkspace;
-
-  /// Keeps workspace actions and contribution previews in the compact header.
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: <Widget>[
-            _WorkspaceMenuAnchor(
-              title: title,
-              onUnbindWorkspace: onUnbindWorkspace,
-            ),
-            _WorkspaceContributionAvatarStrip(
-              contributions: workspaceUsage.contributions,
+      );
+    } else if (workspaceUsage.mountedFoldersError != null) {
+      body = Padding(
+        padding: const EdgeInsets.symmetric(vertical: 13),
+        child: Text(
+          workspaceUsage.mountedFoldersError!,
+          style: TextStyle(fontSize: 12, color: colorScheme.error),
+        ),
+      );
+    } else if (workspaceUsage.mountedFolders.isEmpty) {
+      body = Padding(
+        padding: const EdgeInsets.symmetric(vertical: 13),
+        child: Text(
+          '暂无挂载的文件夹',
+          style: TextStyle(
+            fontSize: 12,
+            color: colorScheme.onSurfaceVariant.withValues(alpha: 0.72),
+          ),
+        ),
+      );
+    } else {
+      final folders = workspaceUsage.mountedFolders;
+      body = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          for (var index = 0; index < folders.length; index++) ...<Widget>[
+            if (index > 0)
+              Divider(
+                height: 0.8,
+                thickness: 0.8,
+                color: colorScheme.outlineVariant.withValues(alpha: 0.35),
+              ),
+            _WorkspaceFolderTile(
+              folder: folders[index],
+              onTap: () => onOpenFolder(folders[index]),
             ),
           ],
-        ),
-        _WorkspaceContributionStateNotice(
-          contributions: workspaceUsage.contributions,
-        ),
-      ],
+        ],
+      );
+    }
+    return _WorkspaceGlassCard(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: body,
     );
   }
 }
@@ -849,64 +1141,61 @@ class _WorkspaceFolderTile extends StatelessWidget {
   /// Shows each folder name and path once with an end-aligned navigation cue.
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final colorScheme = Theme.of(context).colorScheme;
     final path = folder.path.trim();
-
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(10),
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        child: SizedBox(
+          height: 45,
           child: Row(
             children: <Widget>[
               Icon(
                 OperitIcons.folder_outlined,
-                size: 14,
-                color: colorScheme.onSurfaceVariant,
+                size: 18,
+                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.85),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      folder.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurface,
-                        fontWeight: FontWeight.w500,
-                        fontSize: 12,
-                      ),
-                    ),
-                    if (path.isNotEmpty)
-                      Tooltip(
-                        message: path,
-                        waitDuration: const Duration(milliseconds: 400),
-                        child: Text(
-                          path,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant.withValues(
-                              alpha: 0.7,
-                            ),
-                            fontSize: 10.5,
-                          ),
-                        ),
-                      ),
-                  ],
+                child: Text(
+                  folder.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    color: colorScheme.onSurface,
+                  ),
                 ),
               ),
-              const SizedBox(width: 4),
+              if (path.isNotEmpty) ...<Widget>[
+                const SizedBox(width: 8),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 150),
+                  child: Tooltip(
+                    message: path,
+                    waitDuration: const Duration(milliseconds: 400),
+                    child: Text(
+                      path,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: colorScheme.onSurfaceVariant.withValues(
+                          alpha: 0.62,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(width: 8),
               Icon(
-                OperitIcons.arrow_forward_ios_rounded,
-                size: 11,
-                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+                OperitIcons.chevron_right_rounded,
+                size: 13,
+                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.45),
               ),
             ],
           ),
@@ -916,14 +1205,70 @@ class _WorkspaceFolderTile extends StatelessWidget {
   }
 }
 
+/// Shows the loaded contributors, or the pending state while they resolve.
+class _WorkspaceCollaboratorsCard extends StatelessWidget {
+  const _WorkspaceCollaboratorsCard({required this.contributions});
+
+  final WorkspaceContributionsState contributions;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final state = contributions;
+    if (state is WorkspaceContributionsReady) {
+      if (state.usages.isEmpty) {
+        return const SizedBox.shrink();
+      }
+      return _WorkspaceGlassCard(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: SizedBox(
+          height: 45,
+          child: Row(
+            children: <Widget>[
+              _WorkspaceContributionAvatarStrip(contributions: contributions),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  '${state.usages.length} 位协作者',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return _WorkspaceGlassCard(
+      padding: const EdgeInsets.fromLTRB(13, 12, 13, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            '协作者',
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: colorScheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 5),
+          _WorkspaceContributionStateNotice(contributions: contributions),
+        ],
+      ),
+    );
+  }
+}
+
 class _WorkspaceMenuAnchor extends StatefulWidget {
   /// Creates the workspace identity menu without duplicating folder controls.
-  const _WorkspaceMenuAnchor({
-    required this.title,
-    required this.onUnbindWorkspace,
-  });
+  const _WorkspaceMenuAnchor({required this.onUnbindWorkspace});
 
-  final String title;
   final VoidCallback onUnbindWorkspace;
 
   /// Owns the workspace menu's expanded appearance.
@@ -951,11 +1296,8 @@ class _WorkspaceMenuAnchorState extends State<_WorkspaceMenuAnchor> {
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
       ),
-      builder: (context, controller, _) => _WorkspaceToolCapsule(
-        icon: OperitIcons.work_outline_rounded,
-        accentColor: colorScheme.onSurfaceVariant,
-        label: widget.title,
-        isExpanded: _isOpen,
+      builder: (context, controller, _) => _WorkspaceMenuButton(
+        isOpen: _isOpen,
         onTap: () {
           if (controller.isOpen) {
             controller.close();
@@ -983,57 +1325,40 @@ class _WorkspaceMenuAnchorState extends State<_WorkspaceMenuAnchor> {
   }
 }
 
-class _WorkspaceToolCapsule extends StatelessWidget {
-  const _WorkspaceToolCapsule({
-    required this.icon,
-    required this.accentColor,
-    required this.label,
-    required this.isExpanded,
-    required this.onTap,
-  });
+/// Keeps the workspace menu behind one quiet overflow glyph.
+class _WorkspaceMenuButton extends StatelessWidget {
+  const _WorkspaceMenuButton({required this.isOpen, required this.onTap});
 
-  final IconData icon;
-  final Color accentColor;
-  final String label;
-  final bool isExpanded;
+  final bool isOpen;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    return TextButton(
-      style: TextButton.styleFrom(
-        foregroundColor: colorScheme.onSurface,
-        backgroundColor: isExpanded
-            ? colorScheme.surfaceContainerHigh
-            : Colors.transparent,
-        minimumSize: const Size(0, 28),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        visualDensity: VisualDensity.compact,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        textStyle: theme.textTheme.labelMedium?.copyWith(fontSize: 11.5),
-      ),
-      onPressed: onTap,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(icon, size: 14, color: accentColor),
-          const SizedBox(width: 5),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 150),
-            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+    final colorScheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: '工作区菜单',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: onTap,
+          child: Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: isOpen
+                  ? colorScheme.surfaceContainerHigh
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(
+              OperitIcons.more_horiz_rounded,
+              size: 18,
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.85),
+            ),
           ),
-          const SizedBox(width: 3),
-          Icon(
-            isExpanded
-                ? OperitIcons.keyboard_arrow_up_rounded
-                : OperitIcons.keyboard_arrow_down_rounded,
-            size: 14,
-            color: colorScheme.onSurfaceVariant,
-          ),
-        ],
+        ),
       ),
     );
   }

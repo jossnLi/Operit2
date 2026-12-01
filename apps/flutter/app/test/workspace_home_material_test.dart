@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:operit2/ui/features/chat/components/workspace/WorkspaceHomeContent.dart';
 import 'package:operit2/ui/features/chat/components/workspace/WorkspaceOverviewModels.dart';
+import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit2/ui/theme/OperitGlassSurface.dart';
 import 'package:operit2/ui/features/chat/components/workspace/terminal/WorkspaceTerminalSessions.dart';
 import 'package:operit2/ui/features/packages/screens/ToolPkgUiLauncherScreen.dart';
 import 'package:operit2/ui/features/packages/screens/ToolPkgComposeDslWebView.dart';
@@ -47,13 +49,7 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(find.text('查看文件改动与对比'), findsOneWidget);
-          expect(find.byType(Card), findsNWidgets(4));
-          expect(
-            tester
-                .widgetList<Card>(find.byType(Card))
-                .every((card) => card.color == Colors.transparent),
-            isTrue,
-          );
+          expect(find.byType(OperitGlassSurface), findsNWidgets(4));
           expect(find.text('代码变更'), findsOneWidget);
           expect(find.text('就绪'), findsNothing);
           expect(find.text('0 个终端'), findsNothing);
@@ -63,13 +59,13 @@ void main() {
           expect(find.text('新建浏览器页面'), findsNothing);
           expect(find.byTooltip('新建终端'), findsOneWidget);
           expect(find.byTooltip('新建浏览器页面'), findsOneWidget);
-          expect(find.byIcon(Icons.add_rounded), findsNWidgets(3));
+          expect(find.byIcon(OperitIcons.add_rounded), findsOneWidget);
           expect(find.text('项目目录'), findsOneWidget);
           expect(find.byTooltip('挂载文件夹'), findsOneWidget);
-          expect(find.text('终端工件'), findsOneWidget);
-          expect(find.text('浏览器工件'), findsOneWidget);
-          expect(find.text('终端工件 (PTY)'), findsNothing);
-          expect(find.text('浏览器工件 (WebView)'), findsNothing);
+          expect(find.text('终端'), findsOneWidget);
+          expect(find.text('浏览器'), findsOneWidget);
+          expect(find.text('终端 (PTY)'), findsNothing);
+          expect(find.text('浏览器 (WebView)'), findsNothing);
           final terminalIcon = tester.widget<Icon>(
             find.byIcon(Icons.terminal_rounded).first,
           );
@@ -111,28 +107,25 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          expect(find.text('工作区（可选）'), findsOneWidget);
+          expect(find.text('绑定一个工作区'), findsOneWidget);
           expect(find.byType(MenuAnchor), findsNothing);
           expect(find.text('代码变更'), findsNothing);
           expect(find.byTooltip('挂载文件夹'), findsNothing);
           expect(find.text('当前对话未绑定工作区'), findsNothing);
           for (final (action, call) in <(Finder, String)>[
-            (find.widgetWithText(FilledButton, '创建工作区'), 'create'),
-            (find.widgetWithText(TextButton, '选择工作区'), 'choose'),
+            (find.text('创建工作区'), 'create'),
+            (find.text('选择工作区'), 'choose'),
             (find.byTooltip('新建终端'), 'terminal'),
             (find.byTooltip('新建浏览器页面'), 'browser'),
           ]) {
             await tester.scrollUntilVisible(action, 80);
             await tester.pumpAndSettle();
-            if (tester.widget(action) is ButtonStyleButton) {
-              expect(tester.getSize(action).height, greaterThanOrEqualTo(40));
-            }
             await tester.tap(action);
             expect(fixture.calls.last, call);
           }
-          expect(find.byType(Card), findsNWidgets(2));
-          expect(find.text('终端工件'), findsOneWidget);
-          expect(find.text('浏览器工件'), findsOneWidget);
+          expect(find.byType(OperitGlassSurface), findsNWidgets(4));
+          expect(find.text('终端'), findsOneWidget);
+          expect(find.text('浏览器'), findsOneWidget);
           expect(tester.takeException(), isNull);
         });
       }
@@ -167,8 +160,8 @@ void main() {
         bound ? findsOneWidget : findsNothing,
       );
       expect(find.text('Standalone terminal'), findsOneWidget);
-      expect(find.text('终端工件'), findsOneWidget);
-      expect(find.text('浏览器工件'), findsOneWidget);
+      expect(find.text('终端'), findsOneWidget);
+      expect(find.text('浏览器'), findsOneWidget);
       await tester.tap(find.text('切换'));
       await tester.tap(find.text('管理全部'));
       await tester.tap(find.byTooltip('新建终端'));
@@ -213,7 +206,7 @@ void main() {
     );
     expect(
       tester.getCenter(addFolder).dy,
-      greaterThan(tester.getCenter(find.text('浏览器工件')).dy),
+      greaterThan(tester.getCenter(find.text('浏览器')).dy),
     );
     await tester.ensureVisible(folder);
     await tester.tap(folder);
@@ -232,7 +225,7 @@ void main() {
       await tester.pumpWidget(fixture.app(bound: false, fileDirectory: output));
       await tester.pumpAndSettle();
       expect(find.textContaining(output), findsOneWidget);
-      expect(find.text('工作区（可选）'), findsOneWidget);
+      expect(find.text('绑定一个工作区'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('chat-output-directory')));
       expect(fixture.openedFolder!.path, output);
       expect(fixture.openedFolder!.relativePath, '');
@@ -247,7 +240,7 @@ void main() {
     final fixture = _HomeFixture();
     addTearDown(fixture.dispose);
     await tester.pumpWidget(fixture.app());
-    await tester.tap(find.text(_HomeFixture.name));
+    await tester.tap(find.byTooltip('工作区菜单'));
     await tester.pumpAndSettle();
     expect(find.byType(MenuItemButton), findsOneWidget);
     expect(find.text('切换工作区'), findsNothing);
@@ -330,7 +323,7 @@ void main() {
       fixture.terminals.value = 0;
       fixture.sessions.value = const <WorkspaceTerminalSessionInfo>[];
       await tester.pumpAndSettle();
-      expect(find.text('暂无运行中的终端会话'), findsOneWidget);
+      expect(find.text('未打开会话'), findsOneWidget);
       expect(find.text('管理全部'), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -346,9 +339,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('2 个运行中'), findsNothing);
       expect(find.text('1 个打开'), findsNothing);
-      expect(find.byIcon(Icons.add_rounded), findsNWidgets(3));
-      expect(find.text('暂无运行中的终端会话'), findsNothing);
-      expect(find.text('暂无打开的浏览器页面'), findsNothing);
+      expect(find.byIcon(OperitIcons.add_rounded), findsOneWidget);
+      expect(find.text('未打开会话'), findsNothing);
+      expect(find.text('未打开标签'), findsNothing);
       expect(find.text('管理全部'), findsNWidgets(2));
       await tester.tap(find.text('管理全部').first);
       await tester.tap(find.text('管理全部').last);

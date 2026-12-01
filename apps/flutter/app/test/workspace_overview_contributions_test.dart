@@ -573,8 +573,8 @@ void main() {
         find.text('工作区贡献项加载失败：Bad state: Exact catalog failure'),
         findsOneWidget,
       );
-      expect(find.text('终端工件'), findsOneWidget);
-      expect(find.text('浏览器工件'), findsOneWidget);
+      expect(find.text('终端'), findsOneWidget);
+      expect(find.text('浏览器'), findsOneWidget);
       expect(find.text('Mounted folder'), findsOneWidget);
       expect(find.byType(ChatAvatarImage), findsNothing);
     },
