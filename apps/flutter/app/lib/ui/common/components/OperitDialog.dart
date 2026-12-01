@@ -186,14 +186,14 @@ class OperitConfirmDialog extends StatelessWidget {
           Row(
             children: <Widget>[
               Expanded(
-                child: _OperitDialogButton(
+                child: OperitDialogButton(
                   label: cancelLabel ?? l10nCancel,
                   onTap: () => Navigator.of(context).pop(cancelValue),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: _OperitDialogButton(
+                child: OperitDialogButton(
                   label: confirmLabel,
                   primary: true,
                   destructive: destructive,
@@ -210,8 +210,10 @@ class OperitConfirmDialog extends StatelessWidget {
   }
 }
 
-class _OperitDialogButton extends StatelessWidget {
-  const _OperitDialogButton({
+/// The paired decision button every dialog and sheet footer shares.
+class OperitDialogButton extends StatelessWidget {
+  const OperitDialogButton({
+    super.key,
     required this.label,
     required this.onTap,
     this.primary = false,
@@ -247,13 +249,20 @@ class _OperitDialogButton extends StatelessWidget {
         onTap: onTap,
         child: SizedBox(
           height: 40,
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: primary ? FontWeight.w600 : FontWeight.w500,
-                color: disabled ? text.withValues(alpha: 0.4) : text,
+          child: ConstrainedBox(
+            // Standalone use in an action bar has no Expanded to give it width.
+            constraints: const BoxConstraints(minWidth: 88),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Center(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: primary ? FontWeight.w600 : FontWeight.w500,
+                    color: disabled ? text.withValues(alpha: 0.4) : text,
+                  ),
+                ),
               ),
             ),
           ),
@@ -401,6 +410,184 @@ class OperitDialogActionBar extends StatelessWidget {
           children: children,
         ),
       ),
+    );
+  }
+}
+
+/// The one bottom sheet shell: grab handle, title row, body and footer.
+///
+/// Sheets used to be either an M3 [showModalBottomSheet] with square corners and
+/// platform chrome, or a hand-rolled column that re-invented the drag handle.
+/// This keeps the rounded top, the handle and the title in one place so the
+/// theme and an enabled wallpaper reach every sheet the same way.
+class OperitSheetSurface extends StatelessWidget {
+  const OperitSheetSurface({
+    super.key,
+    required this.title,
+    required this.child,
+    this.footer,
+    this.showCloseButton = true,
+    this.maxHeightFactor = 0.82,
+    this.maxWidth = 560,
+    this.padding = EdgeInsets.zero,
+  });
+
+  final String title;
+  final Widget child;
+
+  /// Pinned below the body so a scrolling list never hides the way out.
+  final Widget? footer;
+  final bool showCloseButton;
+
+  /// Fraction of the screen height a long list may claim before it scrolls.
+  final double maxHeightFactor;
+  final double maxWidth;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final overWallpaper = OperitSurfaceScrim.isActive(context);
+    final footerChild = footer;
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: maxWidth,
+          maxHeight: MediaQuery.sizeOf(context).height * maxHeightFactor,
+        ),
+        child: OperitGlassSurface(
+          color: overWallpaper
+              ? colorScheme.surface.withValues(alpha: 0.94)
+              : colorScheme.surfaceContainerLow,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          border: Border.all(color: OperitSurfaceScrim.panelBorder(context)),
+          layer: OperitGlassSurfaceLayer.card,
+          clip: true,
+          child: Material(
+            type: MaterialType.transparency,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: padding,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    const SizedBox(height: 9),
+                    Container(
+                      width: 38,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: colorScheme.onSurfaceVariant.withValues(
+                          alpha: 0.22,
+                        ),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 12, 12, 8),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          if (showCloseButton)
+                            IconButton(
+                              tooltip: MaterialLocalizations.of(
+                                context,
+                              ).closeButtonTooltip,
+                              onPressed: () => Navigator.of(context).maybePop(),
+                              icon: const Icon(OperitIcons.close_rounded),
+                            ),
+                        ],
+                      ),
+                    ),
+                    Flexible(child: child),
+                    if (footerChild != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
+                        child: footerChild,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One 52-high row inside [OperitSheetSurface].
+class OperitSheetAction extends StatelessWidget {
+  const OperitSheetAction({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.icon,
+    this.destructive = false,
+    this.showDivider = true,
+  });
+
+  final String label;
+  final VoidCallback? onTap;
+  final IconData? icon;
+  final bool destructive;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final color = destructive ? colorScheme.error : colorScheme.onSurface;
+    final glyph = icon;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        if (showDivider)
+          Container(
+            height: 0.8,
+            color: colorScheme.outlineVariant.withValues(alpha: 0.35),
+          ),
+        InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 52,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+              child: Row(
+                children: <Widget>[
+                  if (glyph != null) ...<Widget>[
+                    Icon(glyph, size: 18, color: color),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        color: color,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

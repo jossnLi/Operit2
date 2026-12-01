@@ -15,7 +15,10 @@ import '../../../common/DeviceSpaceDiscoveryPanel.dart';
 import '../../../common/device/DeviceSphere.dart';
 import '../../../common/SpaceJoinWidgets.dart';
 import '../../../common/components/M3LoadingIndicator.dart';
+import '../../../common/components/OperitDialog.dart';
+import '../../../components/forms/OperitFieldRow.dart';
 import '../../../theme/OperitGlassSurface.dart';
+import '../../../theme/OperitInputDecoration.dart';
 import '../../../theme/OperitTheme.dart';
 import '../components/SettingsControlStyles.dart';
 import '../profile/UserProfileSummaryTile.dart';
@@ -690,7 +693,7 @@ class _RuntimeSettingsPanelState extends State<RuntimeSettingsPanel>
     required List<String> capabilityLabels,
   }) async {
     final l10n = AppLocalizations.of(context)!;
-    await showDialog<void>(
+    await showOperitDialog<void>(
       context: context,
       builder: (dialogContext) {
         final scheme = Theme.of(dialogContext).colorScheme;
@@ -731,42 +734,22 @@ class _RuntimeSettingsPanelState extends State<RuntimeSettingsPanel>
             style: textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
         ];
-        return AlertDialog(
-          title: Row(
+        return OperitDialogScaffold(
+          title: name,
+          icon: Icon(icon),
+          showCloseButton: true,
+          expandContent: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Icon(icon, color: scheme.primary),
-              const SizedBox(width: 10),
-              Flexible(
-                child: Text(
-                  name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+              for (final line in lines)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: line,
                 ),
-              ),
             ],
           ),
-          content: SizedBox(
-            width: 380,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                for (final line in lines)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: line,
-                  ),
-              ],
-            ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(
-                MaterialLocalizations.of(dialogContext).closeButtonLabel,
-              ),
-            ),
-          ],
         );
       },
     );
@@ -921,17 +904,27 @@ class _RuntimeSettingsPanelState extends State<RuntimeSettingsPanel>
     if (roles.isEmpty) {
       return;
     }
-    final roleId = await showDialog<String>(
+    final roleId = await showOperitSheet<String>(
       context: context,
-      builder: (dialogContext) => SimpleDialog(
-        title: Text(l10n.settingsRuntimeControlAssignIdentity),
-        children: <Widget>[
-          for (final role in roles)
-            SimpleDialogOption(
-              onPressed: () => Navigator.of(dialogContext).pop(role.roleId),
-              child: Text(role.displayName),
-            ),
-        ],
+      builder: (sheetContext) => OperitSheetSurface(
+        title: l10n.settingsRuntimeControlAssignIdentity,
+        footer: OperitDialogButton(
+          label: MaterialLocalizations.of(sheetContext).cancelButtonLabel,
+          onTap: () => Navigator.of(sheetContext).pop(),
+        ),
+        child: ListView.builder(
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          itemCount: roles.length,
+          itemBuilder: (context, index) {
+            final role = roles[index];
+            return OperitSheetAction(
+              label: role.displayName,
+              showDivider: index > 0,
+              onTap: () => Navigator.of(sheetContext).pop(role.roleId),
+            );
+          },
+        ),
       ),
     );
     if (roleId == null || !mounted) {
@@ -1000,21 +993,16 @@ class _RuntimeSettingsPanelState extends State<RuntimeSettingsPanel>
       return;
     }
     final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showOperitDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.settingsRuntimeRemovedFromSpaceTitle),
-        content: Text(l10n.settingsRuntimeRemovedFromSpaceMessage),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.settingsRuntimeRemovedFromSpaceConfirm),
-          ),
-        ],
+      builder: (dialogContext) => OperitConfirmDialog(
+        title: l10n.settingsRuntimeRemovedFromSpaceTitle,
+        message: l10n.settingsRuntimeRemovedFromSpaceMessage,
+        confirmLabel: l10n.settingsRuntimeRemovedFromSpaceConfirm,
+        cancelLabel: l10n.cancel,
+        destructive: true,
+        confirmValue: true,
+        cancelValue: false,
       ),
     );
     if (confirmed != true || !mounted) {
@@ -1105,21 +1093,16 @@ class _RuntimeSettingsPanelState extends State<RuntimeSettingsPanel>
   /// Leaves the shared device space after an explicit user confirmation.
   Future<void> _leaveCurrentDeviceSpace() async {
     final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showOperitDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.settingsRuntimeLeaveSpaceTitle),
-        content: Text(l10n.settingsRuntimeLeaveSpaceDescription),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.settingsRuntimeLeaveSpaceConfirm),
-          ),
-        ],
+      builder: (dialogContext) => OperitConfirmDialog(
+        title: l10n.settingsRuntimeLeaveSpaceTitle,
+        message: l10n.settingsRuntimeLeaveSpaceDescription,
+        confirmLabel: l10n.settingsRuntimeLeaveSpaceConfirm,
+        cancelLabel: l10n.cancel,
+        destructive: true,
+        confirmValue: true,
+        cancelValue: false,
       ),
     );
     if (confirmed != true || !mounted) {
@@ -1196,30 +1179,35 @@ class _RuntimeSettingsPanelState extends State<RuntimeSettingsPanel>
     AppLocalizations l10n,
   ) async {
     final controller = TextEditingController();
-    final endpoint = await showDialog<String>(
+    final endpoint = await showOperitDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.deviceSpaceUpdateEndpoint),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(
-            labelText: l10n.deviceSpaceUpdateEndpointLabel,
-            hintText: l10n.deviceSpaceUpdateEndpointHint,
-          ),
-          onSubmitted: (value) => Navigator.of(dialogContext).pop(value),
-        ),
+      builder: (dialogContext) => OperitDialogScaffold(
+        title: l10n.deviceSpaceUpdateEndpoint,
+        showCloseButton: true,
+        expandContent: false,
         actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child:
-                Text(MaterialLocalizations.of(dialogContext).cancelButtonLabel),
+          OperitDialogButton(
+            label: MaterialLocalizations.of(dialogContext).cancelButtonLabel,
+            onTap: () => Navigator.of(dialogContext).pop(),
           ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
-            child: Text(MaterialLocalizations.of(dialogContext).okButtonLabel),
+          OperitDialogButton(
+            label: MaterialLocalizations.of(dialogContext).okButtonLabel,
+            primary: true,
+            onTap: () => Navigator.of(dialogContext).pop(controller.text),
           ),
         ],
+        child: OperitFieldRow(
+          label: l10n.deviceSpaceUpdateEndpointLabel,
+          child: TextField(
+            controller: controller,
+            autofocus: true,
+            textInputAction: TextInputAction.done,
+            decoration: operitSettingsFieldDecoration(
+              hint: l10n.deviceSpaceUpdateEndpointHint,
+            ),
+            onSubmitted: (value) => Navigator.of(dialogContext).pop(value),
+          ),
+        ),
       ),
     );
     if (!mounted || endpoint == null) {
@@ -1880,7 +1868,7 @@ class _RenameCurrentDeviceSpaceDialog extends StatefulWidget {
     BuildContext context, {
     required String initialName,
   }) {
-    return showDialog<String>(
+    return showOperitDialog<String>(
       context: context,
       builder: (_) => _RenameCurrentDeviceSpaceDialog(initialName: initialName),
     );
@@ -1920,25 +1908,28 @@ class _RenameCurrentDeviceSpaceDialogState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(l10n.settingsRuntimeRenameSpace),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        maxLength: 80,
-        decoration: InputDecoration(
-          labelText: l10n.settingsRuntimeSpaceName,
-          border: const OutlineInputBorder(),
-        ),
-        onSubmitted: (_) => _submit(),
-      ),
+    return OperitDialogScaffold(
+      title: l10n.settingsRuntimeRenameSpace,
+      showCloseButton: true,
+      expandContent: false,
       actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
+        OperitDialogButton(
+          label: l10n.cancel,
+          onTap: () => Navigator.of(context).pop(),
         ),
-        FilledButton(onPressed: _submit, child: Text(l10n.save)),
+        OperitDialogButton(label: l10n.save, primary: true, onTap: _submit),
       ],
+      child: OperitFieldRow(
+        label: l10n.settingsRuntimeSpaceName,
+        child: TextField(
+          controller: _controller,
+          autofocus: true,
+          maxLength: 80,
+          textInputAction: TextInputAction.done,
+          decoration: operitSettingsFieldDecoration(),
+          onSubmitted: (_) => _submit(),
+        ),
+      ),
     );
   }
 }
