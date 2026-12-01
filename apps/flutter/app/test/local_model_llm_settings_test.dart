@@ -45,7 +45,10 @@ void main() {
           tester.element(find.byType(LocalModelSettingsPanel)),
         )!;
         expect(find.text(l10n.localModelsDeviceOnlyDescription), findsNothing);
-        await tester.ensureVisible(find.text(l10n.localModelsRunChat));
+        await _tapVisible(
+          tester,
+          find.byTooltip(l10n.localModelsMoreActions).first,
+        );
         await tester.pumpAndSettle();
         await _tapVisible(tester, find.text(l10n.localModelsRunChat));
         await tester.pumpAndSettle();
@@ -90,12 +93,11 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.text(l10n.localModelsDeviceOnlyDescription), findsNothing);
         expect(find.text(l10n.localModelsDeviceOnly), findsNothing);
-        expect(find.text(l10n.localModelsResultCount(5, 5)), findsOneWidget);
-
-        await _tapVisible(tester, find.text(l10n.localModelsFilterInstalled));
-        await tester.pumpAndSettle();
-        expect(find.text(l10n.localModelsResultCount(1, 5)), findsOneWidget);
+        expect(find.text(l10n.localModelsFilterInstalled), findsOneWidget);
+        expect(find.text(l10n.localModelsCatalog), findsOneWidget);
         expect(find.text('Tiny Chat GGUF'), findsOneWidget);
+        expect(find.text('Another Chat Model'), findsOneWidget);
+
         await _tapVisible(
           tester,
           find.byTooltip(l10n.localModelsMoreActions).first,
@@ -115,31 +117,8 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await _tapVisible(tester, find.text(l10n.localModelsFilterAll));
-        await tester.pumpAndSettle();
-        await _tapVisible(
-          tester,
-          find.text(l10n.localModelsCategorySpeechToText).first,
-        );
-        await tester.pumpAndSettle();
-        expect(find.text(l10n.localModelsResultCount(1, 5)), findsOneWidget);
         expect(find.text('Voice Recognition'), findsOneWidget);
-        final search = find.byType(TextField).first;
-        await tester.enterText(search, '   MISSING   ');
-        await tester.pumpAndSettle();
-        expect(find.text(l10n.localModelsNoMatches), findsOneWidget);
-        await _tapVisible(tester, find.text(l10n.localModelsResetFilters));
-        await tester.pumpAndSettle();
-        expect(tester.widget<TextField>(search).controller!.text, isEmpty);
-        await tester.enterText(search, '  SPECIAL-TAG  ');
-        await tester.pumpAndSettle();
         expect(find.text('Voice Synthesis'), findsOneWidget);
-        expect(find.text(l10n.localModelsResultCount(1, 5)), findsOneWidget);
-        await _tapVisible(tester, find.byTooltip(l10n.clear));
-        await tester.pumpAndSettle();
-        await _tapVisible(tester, find.text(l10n.localModelsFilterDownloads));
-        await tester.pumpAndSettle();
-        expect(find.text(l10n.localModelsNoMatches), findsOneWidget);
         await _tapVisible(tester, find.text(l10n.localModelsAddModel));
         await tester.pumpAndSettle();
         expect(find.text(l10n.localModelsExploreHub), findsOneWidget);
@@ -308,8 +287,8 @@ void main() {
         height: size.height,
       );
       expect(tester.takeException(), isNull, reason: 'short catalog layout');
-      expect(find.text('Catalog Model 49'), findsNothing);
-      expect(find.byType(TextField).hitTestable(), findsOneWidget);
+      expect(find.text('Catalog Model 49').hitTestable(), findsNothing);
+      expect(find.text(l10n.localModelsAddModel).hitTestable(), findsOneWidget);
       final catalogScroll = find.descendant(
         of: find.byType(LocalModelSettingsPanel),
         matching: find.byWidgetPredicate(
@@ -321,19 +300,15 @@ void main() {
       expect(tester.getSize(catalogScroll).height, size.height);
       await tester.drag(catalogScroll, const Offset(0, -350));
       await tester.pumpAndSettle();
-      expect(find.byType(TextField).hitTestable(), findsNothing);
+      expect(find.text(l10n.localModelsAddModel).hitTestable(), findsNothing);
       final visibleModels = find.textContaining('Catalog Model').hitTestable();
       expect(visibleModels, findsWidgets);
       expect(tester.takeException(), isNull, reason: 'scrolled catalog layout');
-      tester.state<ScrollableState>(catalogScroll).position.jumpTo(0);
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).first, 'catalog-49');
-      await tester.pumpAndSettle();
-      expect(find.text(l10n.localModelsResultCount(1, 50)), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('Catalog Model 49'),
-        160,
+        200,
         scrollable: catalogScroll,
+        maxScrolls: 80,
       );
       expect(find.text('Catalog Model 49').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -341,13 +316,11 @@ void main() {
     });
   }
 
-  testWidgets('large catalog builds visible rows and finds the last model', (
-    tester,
-  ) async {
+  testWidgets('large catalog scrolls down to the last model', (tester) async {
     final template = _catalog().first;
     final bridge = _Bridge()
       ..catalog = [
-        for (var index = 0; index < 250; index++)
+        for (var index = 0; index < 120; index++)
           core.LocalModelCatalogStatus.fromJson({
             ...template.toJson(),
             'manifest': {
@@ -359,12 +332,23 @@ void main() {
           }),
       ];
     final l10n = await _pumpCatalog(tester, bridge, 1000, const Locale('zh'));
-    expect(find.text(l10n.localModelsResultCount(250, 250)), findsOneWidget);
-    expect(find.text('Catalog Model 249'), findsNothing);
-    await tester.enterText(find.byType(TextField).first, 'catalog-249');
-    await tester.pumpAndSettle();
-    expect(find.text('Catalog Model 249'), findsOneWidget);
-    expect(find.text(l10n.localModelsResultCount(1, 250)), findsOneWidget);
+    expect(find.text(l10n.localModelsCatalog), findsOneWidget);
+    expect(find.text('Catalog Model 0'), findsOneWidget);
+    expect(find.text('Catalog Model 119').hitTestable(), findsNothing);
+    final catalogScroll = find.descendant(
+      of: find.byType(LocalModelSettingsPanel),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is Scrollable && widget.axisDirection == AxisDirection.down,
+      ),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Catalog Model 119'),
+      300,
+      scrollable: catalogScroll,
+      maxScrolls: 120,
+    );
+    expect(find.text('Catalog Model 119').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -388,23 +372,21 @@ void main() {
           );
       bridge.installStatuses = [task(core.LocalModelInstallPhase.cancelled)];
       final l10n = await _pumpCatalog(tester, bridge, 390, const Locale('zh'));
-      await _tapVisible(tester, find.text(l10n.localModelsFilterDownloads));
-      await tester.pumpAndSettle();
-      expect(find.text(l10n.localModelsResultCount(1, 5)), findsOneWidget);
+      expect(find.text(l10n.localModelsInstalling), findsOneWidget);
       expect(find.text(l10n.localModelsResumeDownload), findsOneWidget);
-      expect(find.byTooltip(l10n.localModelsPauseDownload), findsNothing);
+      expect(find.text(l10n.localModelsPauseDownload), findsNothing);
 
       bridge.installStatuses = [task(core.LocalModelInstallPhase.failed)];
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
       expect(find.text('Connection interrupted'), findsOneWidget);
       expect(find.text(l10n.retry), findsOneWidget);
-      expect(find.byTooltip(l10n.localModelsPauseDownload), findsNothing);
+      expect(find.text(l10n.localModelsPauseDownload), findsNothing);
 
       bridge.installStatuses = [task(core.LocalModelInstallPhase.model)];
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
-      expect(find.byTooltip(l10n.localModelsPauseDownload), findsOneWidget);
+      expect(find.text(l10n.localModelsPauseDownload), findsOneWidget);
       final pending = bridge.catalog![1];
       bridge.catalog![1] = core.LocalModelCatalogStatus.fromJson({
         ...pending.toJson(),
@@ -418,11 +400,9 @@ void main() {
       bridge.installStatuses = [task(core.LocalModelInstallPhase.completed)];
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
-      expect(find.text(l10n.localModelsNoMatches), findsOneWidget);
-      await _tapVisible(tester, find.text(l10n.localModelsFilterInstalled));
-      await tester.pumpAndSettle();
-      expect(find.text(l10n.localModelsResultCount(2, 5)), findsOneWidget);
+      expect(find.text(l10n.localModelsInstalling), findsNothing);
       expect(find.text('Voice Recognition'), findsOneWidget);
+      expect(find.text(l10n.localModelsFilterInstalled), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     },

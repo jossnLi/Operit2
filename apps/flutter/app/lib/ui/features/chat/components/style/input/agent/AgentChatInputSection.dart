@@ -902,7 +902,9 @@ class _InputBody extends StatelessWidget {
                   : null,
               secondaryStyle: modelProviderStyle,
               providerTypeId: modelProviderTypeId,
-              fallbackName: modelLabel,
+              fallbackName: modelProviderName.isNotEmpty
+                  ? modelProviderName
+                  : modelLabel,
               chevronColor: colorScheme.onSurfaceVariant,
               expanded: modelSelectorOpen,
             ),
