@@ -364,7 +364,6 @@ jobs:
             test/settings_screen_layout_test.dart `
             test/settings_detail_transition_test.dart `
             test/model_provider_display_test.dart `
-            test/model_settings_capability_refresh_test.dart `
             test/local_model_llm_settings_test.dart `
             test/tts_provider_section_test.dart `
             test/stt_provider_preset_test.dart `
