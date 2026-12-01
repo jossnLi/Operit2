@@ -8,6 +8,7 @@ import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core;
 import 'package:operit2/ui/components/forms/OperitFieldRow.dart';
 import 'package:operit2/ui/components/model_ai/ModelAiIcons.dart';
+import 'package:operit2/ui/components/model_ai/ModelAiSurfaces.dart';
 import 'package:operit2/ui/features/settings/model/ProviderLogo.dart';
 import 'package:operit2/ui/theme/OperitInputDecoration.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -878,24 +879,14 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
     final hasLink = _authorizationUrl != null || _verificationUrl != null;
     final manualReady = _isManual && _manualStart != null && !_approved;
     if (manualReady) {
-      return SizedBox(
-        width: double.infinity,
-        child: FilledButton(
-          onPressed: _manualSubmitting ? null : _submitManualCode,
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
-          child: Text(_manualSubmitting ? '正在验证…' : '完成登录'),
-        ),
+      return ModelAiPrimaryAction(
+        label: _manualSubmitting ? '正在验证…' : '完成登录',
+        busy: _manualSubmitting,
+        onPressed: _manualSubmitting ? null : _submitManualCode,
       );
     }
     if (_error != null) {
-      return SizedBox(
-        width: double.infinity,
-        child: FilledButton.tonal(
-          onPressed: _start,
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
-          child: const Text('重新开始'),
-        ),
-      );
+      return ModelAiOutlineAction(label: '重新开始', onPressed: _start);
     }
     if (!hasLink) {
       return const SizedBox.shrink();
@@ -903,18 +894,18 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
     return Row(
       children: <Widget>[
         Expanded(
-          child: OutlinedButton.icon(
+          child: ModelAiOutlineAction(
             onPressed: _copyLink,
-            icon: const Icon(ModelAiIcons.copy, size: 16),
-            label: const Text('复制链接'),
+            icon: ModelAiIcons.copy,
+            label: '复制链接',
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: FilledButton.tonalIcon(
+          child: ModelAiPrimaryAction(
             onPressed: _reopen,
-            icon: const Icon(ModelAiIcons.externalLink, size: 16),
-            label: const Text('重新打开'),
+            icon: ModelAiIcons.externalLink,
+            label: '重新打开',
           ),
         ),
       ],

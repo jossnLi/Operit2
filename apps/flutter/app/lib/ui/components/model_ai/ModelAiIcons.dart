@@ -14,7 +14,11 @@ abstract final class ModelAiIcons {
   static const expandMore = OperitIcons.keyboard_arrow_down_rounded;
   static const expandLess = OperitIcons.keyboard_arrow_up_rounded;
   static const add = OperitIcons.add_rounded;
+  static const minus = OperitIcons.remove_rounded;
   static const search = OperitIcons.search_rounded;
+
+  /// Reorders or switches the subject of a card in place.
+  static const sort = OperitIcons.sort_rounded;
 
   /// Row-level actions for a configured provider.
   static const more = OperitIcons.more_horiz_rounded;

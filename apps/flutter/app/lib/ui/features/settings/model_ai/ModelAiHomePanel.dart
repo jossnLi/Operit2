@@ -153,9 +153,9 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
       return;
     }
     _reload();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('已删除供应商「${provider.name}」')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('已删除供应商「${provider.name}」')));
   }
 
   Future<void> _createProvider(ModelAiHomeData data) async {
@@ -254,15 +254,15 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
                   data: data,
                   onChange: () => _openModelLibrary(data),
                 ),
-                _SectionLabel(
+                ModelAiSectionLabel(
                   title: '供应商',
-                  action: _LabelAction(
+                  action: ModelAiTextAction(
                     label: '添加',
-                    onTap: () => _createProvider(data),
+                    onPressed: () => _createProvider(data),
                   ),
                 ),
                 _Group(children: _providerRows(context, data)),
-                _SectionLabel(title: '生成'),
+                const ModelAiSectionLabel(title: '生成'),
                 _Group(
                   children: <Widget>[
                     _GroupRow(
@@ -410,10 +410,7 @@ class _CurrentModelCard extends StatelessWidget {
                     ),
                     alignment: Alignment.center,
                     child: ColorFiltered(
-                      colorFilter: ColorFilter.mode(
-                        secondary,
-                        BlendMode.srcIn,
-                      ),
+                      colorFilter: ColorFilter.mode(secondary, BlendMode.srcIn),
                       child: ProviderLogo(
                         providerTypeId: providerTypeId,
                         fallbackName: providerName,
@@ -470,11 +467,7 @@ class _CurrentModelCard extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
-                            Icon(
-                              Icons.swap_vert_rounded,
-                              size: 13,
-                              color: secondary,
-                            ),
+                            Icon(ModelAiIcons.sort, size: 13, color: secondary),
                             const SizedBox(width: 5),
                             Text(
                               configured ? '更换' : '设置',
@@ -540,65 +533,6 @@ String? _formatContext(double? length) {
     return '${millions.toStringAsFixed(1)}M';
   }
   return '${k.round()}K';
-}
-
-/// Small grey label above a group, with an optional trailing text action.
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel({required this.title, this.action});
-
-  final String title;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = ModelAiPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 22, 6, 7),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Text(
-              title,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.4,
-                color: palette.textTertiary,
-              ),
-            ),
-          ),
-          ?action,
-        ],
-      ),
-    );
-  }
-}
-
-class _LabelAction extends StatelessWidget {
-  const _LabelAction({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = ModelAiPalette.of(context);
-    return InkWell(
-      borderRadius: BorderRadius.circular(8),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: palette.text,
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// Rounded group container that replaces the old card-per-section stacks.
@@ -821,29 +755,30 @@ class _ProviderRow extends StatelessWidget {
                       onDelete!();
                     }
                   },
-                  itemBuilder: (context) => <PopupMenuEntry<_ProviderRowAction>>[
-                    PopupMenuItem<_ProviderRowAction>(
-                      value: _ProviderRowAction.delete,
-                      height: 40,
-                      child: Row(
-                        children: <Widget>[
-                          Icon(
-                            ModelAiIcons.deleteProvider,
-                            size: 16,
-                            color: Theme.of(context).colorScheme.error,
+                  itemBuilder: (context) =>
+                      <PopupMenuEntry<_ProviderRowAction>>[
+                        PopupMenuItem<_ProviderRowAction>(
+                          value: _ProviderRowAction.delete,
+                          height: 40,
+                          child: Row(
+                            children: <Widget>[
+                              Icon(
+                                ModelAiIcons.deleteProvider,
+                                size: 16,
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                '删除供应商',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 10),
-                          Text(
-                            '删除供应商',
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              color: Theme.of(context).colorScheme.error,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                        ),
+                      ],
                 ),
               const SizedBox(width: 2),
               Icon(

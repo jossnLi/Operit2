@@ -120,16 +120,12 @@ class _ModelAiDiagnosticsPageState extends State<ModelAiDiagnosticsPage> {
                   ModelAiSection(
                     title: '连接测试',
                     subtitle: '使用当前模型发送一次最小请求',
-                    action: FilledButton.tonalIcon(
+                    action: ModelAiTextAction(
+                      label: _testing ? '测试中' : '运行测试',
+                      icon: ModelAiIcons.runTest,
+                      busy: _testing,
+                      emphasis: ModelAiActionEmphasis.primary,
                       onPressed: _testing ? null : _test,
-                      icon: _testing
-                          ? const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(ModelAiIcons.runTest, size: 16),
-                      label: Text(_testing ? '测试中' : '运行测试'),
                     ),
                     padding: EdgeInsets.zero,
                     child: _report == null && _error == null

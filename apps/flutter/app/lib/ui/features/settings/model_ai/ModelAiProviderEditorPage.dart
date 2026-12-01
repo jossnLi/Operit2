@@ -341,10 +341,9 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
       title: editing ? '编辑供应商' : '添加供应商',
       bottomNavigationBar: ModelAiBottomBar(
         hint: editing ? '保存后立即应用新的连接参数；已有模型配置不会丢失。' : '凭据只保存在本机，添加后可继续管理模型。',
-        child: FilledButton(
+        child: ModelAiPrimaryAction(
+          label: editing ? '保存修改' : '添加供应商',
           onPressed: _save,
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
-          child: Text(editing ? '保存修改' : '添加供应商'),
         ),
       ),
       body: SafeArea(
@@ -1172,7 +1171,7 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 stepButton(
-                  Icons.remove_rounded,
+                  ModelAiIcons.minus,
                   isUnlimited || value <= min
                       ? null
                       : () => apply(value - step),

@@ -323,6 +323,63 @@ class ModelAiSection extends StatelessWidget {
 }
 
 /// A single settings row with an optional semantic icon tile or custom leading.
+/// The small caps label that opens an un-carded group.
+///
+/// Every model page shares this rhythm so a group of rows opens the same way
+/// whether the page is the home, a generation form or a diagnostics report.
+class ModelAiSectionLabel extends StatelessWidget {
+  const ModelAiSectionLabel({
+    super.key,
+    required this.title,
+    this.action,
+    this.subtitle,
+  });
+
+  final String title;
+  final Widget? action;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(6, 20, 6, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 12.2,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.3,
+                    color: palette.textTertiary,
+                  ),
+                ),
+              ),
+              ?action,
+            ],
+          ),
+          if (subtitle != null) ...<Widget>[
+            const SizedBox(height: 5),
+            Text(
+              subtitle!,
+              style: TextStyle(
+                fontSize: 10.4,
+                height: 1.45,
+                color: palette.textTertiary.withValues(alpha: 0.85),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class ModelAiRow extends StatelessWidget {
   const ModelAiRow({
     super.key,
@@ -562,7 +619,11 @@ class ModelAiInlineError extends StatelessWidget {
             ),
           ),
           if (onRetry != null)
-            TextButton(onPressed: onRetry, child: const Text('重试')),
+            ModelAiTextAction(
+              label: '重试',
+              color: palette.danger,
+              onPressed: onRetry,
+            ),
         ],
       ),
     );
@@ -626,15 +687,12 @@ class ModelAiInlineConfirm extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: <Widget>[
-              TextButton(onPressed: onCancel, child: const Text('取消')),
-              const SizedBox(width: 6),
-              FilledButton.tonal(
+              ModelAiTextAction(label: '取消', onPressed: onCancel),
+              const SizedBox(width: 10),
+              ModelAiTextAction(
+                label: confirmLabel,
+                color: palette.danger,
                 onPressed: onConfirm,
-                style: FilledButton.styleFrom(
-                  backgroundColor: palette.danger.withValues(alpha: 0.14),
-                  foregroundColor: palette.danger,
-                ),
-                child: Text(confirmLabel),
               ),
             ],
           ),
@@ -761,6 +819,235 @@ class ModelAiMeta extends StatelessWidget {
           ).textTheme.bodySmall?.copyWith(color: palette.text, height: 1.4),
         ),
       ],
+    );
+  }
+}
+
+/// Emphasis of an inline action inside a section header.
+enum ModelAiActionEmphasis { quiet, primary }
+
+/// A quiet inline action: a glyph and a label, never a filled control.
+///
+/// The module drops Material's filled and tonal buttons so a section header
+/// keeps one optical weight and the action inherits the live palette instead
+/// of the global button theme.
+class ModelAiTextAction extends StatelessWidget {
+  const ModelAiTextAction({
+    super.key,
+    required this.label,
+    this.icon,
+    this.busy = false,
+    this.onPressed,
+    this.emphasis = ModelAiActionEmphasis.quiet,
+    this.color,
+  });
+
+  final String label;
+  final IconData? icon;
+  final bool busy;
+  final VoidCallback? onPressed;
+  final ModelAiActionEmphasis emphasis;
+
+  /// Overrides the label colour, so a destructive action can stay text-only
+  /// instead of turning into a filled red button.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    final enabled = onPressed != null && !busy;
+    final base =
+        color ??
+        (emphasis == ModelAiActionEmphasis.primary
+            ? palette.accent
+            : palette.textSecondary);
+    final resolved = enabled
+        ? base
+        : palette.textTertiary.withValues(alpha: 0.6);
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: enabled ? onPressed : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                if (busy)
+                  SizedBox(
+                    width: 12,
+                    height: 12,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 1.6,
+                      color: resolved,
+                    ),
+                  )
+                else if (icon != null)
+                  Icon(icon, size: 14, color: resolved),
+                if (busy || icon != null) const SizedBox(width: 5),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.2,
+                    fontWeight: FontWeight.w600,
+                    color: resolved,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The single primary action of a model page: a 46-high ink capsule.
+///
+/// Filled with the foreground token so it reads as ink on paper rather than a
+/// brand-coloured Material button, and it keeps the bottom bar's flat weight.
+class ModelAiPrimaryAction extends StatelessWidget {
+  const ModelAiPrimaryAction({
+    super.key,
+    required this.label,
+    this.icon,
+    this.onPressed,
+    this.busy = false,
+  });
+
+  final String label;
+  final IconData? icon;
+  final VoidCallback? onPressed;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    final enabled = onPressed != null && !busy;
+    final foreground = palette.background;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      child: Material(
+        color: enabled ? palette.text : palette.text.withValues(alpha: 0.28),
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: enabled ? onPressed : null,
+          child: SizedBox(
+            height: 46,
+            child: Center(
+              child: busy
+                  ? SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 1.8,
+                        color: foreground,
+                      ),
+                    )
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        if (icon != null) ...<Widget>[
+                          Icon(icon, size: 16, color: foreground),
+                          const SizedBox(width: 7),
+                        ],
+                        Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.1,
+                            color: foreground,
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The secondary counterpart of [ModelAiPrimaryAction]: a hairline capsule.
+///
+/// Pairing one ink capsule with one hairline capsule keeps a two-action row
+/// monochrome instead of mixing a filled and a Material outlined button.
+class ModelAiOutlineAction extends StatelessWidget {
+  const ModelAiOutlineAction({
+    super.key,
+    required this.label,
+    this.icon,
+    this.onPressed,
+    this.busy = false,
+  });
+
+  final String label;
+  final IconData? icon;
+  final VoidCallback? onPressed;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    final enabled = onPressed != null && !busy;
+    final foreground = enabled
+        ? palette.textSecondary
+        : palette.textTertiary.withValues(alpha: 0.6);
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      child: Material(
+        color: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(999),
+          side: BorderSide(color: palette.border.withValues(alpha: 0.6)),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: enabled ? onPressed : null,
+          child: SizedBox(
+            height: 46,
+            child: Center(
+              child: busy
+                  ? SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 1.8,
+                        color: foreground,
+                      ),
+                    )
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        if (icon != null) ...<Widget>[
+                          Icon(icon, size: 16, color: foreground),
+                          const SizedBox(width: 7),
+                        ],
+                        Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.1,
+                            color: foreground,
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

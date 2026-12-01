@@ -229,24 +229,11 @@ class _ModelAiGenerationSettingsPageState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  _sectionLabel(
-                    context,
-                    '功能映射',
-                    action: TextButton(
+                  ModelAiSectionLabel(
+                    title: '功能映射',
+                    action: ModelAiTextAction(
+                      label: '全部跟随对话',
                       onPressed: _busy ? null : _followAll,
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: Text(
-                        '全部跟随对话',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w400,
-                          color: palette.textTertiary,
-                        ),
-                      ),
                     ),
                   ),
                   _hint(
@@ -272,7 +259,7 @@ class _ModelAiGenerationSettingsPageState
                     ],
                   ]),
                   const SizedBox(height: 4),
-                  _sectionLabel(context, '历史'),
+                  const ModelAiSectionLabel(title: '历史'),
                   _hint(context, '控制回放到对话里的图片与媒体轮数'),
                   _card(context, <Widget>[
                     _historyRow(
@@ -309,29 +296,6 @@ class _ModelAiGenerationSettingsPageState
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _sectionLabel(BuildContext context, String text, {Widget? action}) {
-    final palette = ModelAiPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 16, 2, 0),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                fontSize: 12.2,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.3,
-                color: palette.textTertiary,
-              ),
-            ),
-          ),
-          ?action,
         ],
       ),
     );
@@ -757,7 +721,7 @@ class _ModelAiGenerationSettingsPageState
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   step(
-                    Icons.remove_rounded,
+                    ModelAiIcons.minus,
                     _savingHistory || current <= min
                         ? null
                         : () => onChanged(current - 1),
