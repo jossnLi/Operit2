@@ -20,6 +20,18 @@ import '../../../theme/OperitInputDecoration.dart';
 import '../../../theme/ThemeTemplateService.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
+/// Height the theme library spends on everything except the cover: the 10 top
+/// inset, the 14 gap before the strip, the 118 strip itself, the 18 gap before
+/// the actions, the 44 button row and the 28 bottom inset.
+const double _themeLibraryChromeHeight = 232;
+
+/// Floor for the cover so a short viewport scrolls instead of squeezing it flat.
+const double _themeStageMinHeight = 240;
+
+/// Ceiling so tablets do not turn the cover into a pointless letterbox.
+const double _themeStageMaxHeight = 620;
+
 class ThemeConfigurationControl extends StatefulWidget {
   /// Creates the visual theme library using the synchronized appearance owner.
   const ThemeConfigurationControl({
@@ -104,60 +116,78 @@ class _ThemeConfigurationControlState extends State<ThemeConfigurationControl> {
           for (final config in state.configs)
             if (config.id != state.activeThemeConfigId) config,
         ];
-        return CustomScrollView(
-          key: const PageStorageKey('theme-library-scroll'),
-          slivers: [
-            if (activeConfig != null && activeSnapshot != null)
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                sliver: SliverToBoxAdapter(
-                  child: KeyedSubtree(
-                    key: ValueKey('theme-card:${activeConfig.id}'),
-                    child: _ActiveThemeStage(
-                      config: activeConfig,
-                      snapshot: activeSnapshot,
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            // The cover takes whatever the strip and the actions leave behind,
+            // so the library ends exactly at the bottom edge instead of pooling
+            // the leftover height under the buttons — the taller the phone, the
+            // taller the sheet of wallpaper, never a hole.
+            final viewport = constraints.maxHeight;
+            final stageHeight = viewport.isFinite
+                ? (viewport - _themeLibraryChromeHeight).clamp(
+                    _themeStageMinHeight,
+                    _themeStageMaxHeight,
+                  )
+                : null;
+            return CustomScrollView(
+              key: const PageStorageKey('theme-library-scroll'),
+              slivers: [
+                if (activeConfig != null && activeSnapshot != null)
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                    sliver: SliverToBoxAdapter(
+                      child: KeyedSubtree(
+                        key: ValueKey('theme-card:${activeConfig.id}'),
+                        child: _ActiveThemeStage(
+                          config: activeConfig,
+                          snapshot: activeSnapshot,
+                          assets: _assets,
+                          busy: _busy,
+                          height: stageHeight,
+                          modeLabel: _modeLabel(activeSnapshot.themeMode),
+                          onEdit: () => _edit(activeConfig, active: true),
+                          onPreview: () => _preview(activeConfig),
+                          onRename: () => _rename(activeConfig),
+                          onDuplicate: () => _create(
+                            initialSource: 'config:${activeConfig.id}',
+                          ),
+                          onPickMode: () => _pickMode(activeSnapshot),
+                        ),
+                      ),
+                    ),
+                  ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(0, 14, 0, 0),
+                  sliver: SliverToBoxAdapter(
+                    child: _ThemeStrip(
+                      configs: others,
                       assets: _assets,
                       busy: _busy,
-                      modeLabel: _modeLabel(activeSnapshot.themeMode),
-                      onEdit: () => _edit(activeConfig, active: true),
-                      onPreview: () => _preview(activeConfig),
-                      onRename: () => _rename(activeConfig),
-                      onDuplicate: () =>
-                          _create(initialSource: 'config:${activeConfig.id}'),
-                      onPickMode: () => _pickMode(activeSnapshot),
+                      onCreate: _create,
+                      onApply: (config) =>
+                          _run(() => _manager.apply(id: config.id)),
+                      onLongPress: _showStripMenu,
                     ),
                   ),
                 ),
-              ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(0, 14, 0, 0),
-              sliver: SliverToBoxAdapter(
-                child: _ThemeStrip(
-                  configs: others,
-                  assets: _assets,
-                  busy: _busy,
-                  onCreate: _create,
-                  onApply: (config) => _run(() => _manager.apply(id: config.id)),
-                  onLongPress: _showStripMenu,
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+                  sliver: SliverToBoxAdapter(
+                    child: _ThemeActions(
+                      busy: _busy,
+                      error: _error,
+                      onEdit: activeConfig == null
+                          ? null
+                          : () => _edit(activeConfig, active: true),
+                      onPreview: activeConfig == null
+                          ? null
+                          : () => _preview(activeConfig),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
-              sliver: SliverToBoxAdapter(
-                child: _ThemeActions(
-                  busy: _busy,
-                  error: _error,
-                  onEdit: activeConfig == null
-                      ? null
-                      : () => _edit(activeConfig, active: true),
-                  onPreview: activeConfig == null
-                      ? null
-                      : () => _preview(activeConfig),
-                ),
-              ),
-            ),
-          ],
+              ],
+            );
+          },
         );
       },
     );
@@ -492,6 +522,7 @@ class _ActiveThemeStage extends StatelessWidget {
     required this.onRename,
     required this.onDuplicate,
     required this.onPickMode,
+    this.height,
   });
 
   final core.CoreDataPreferencesThemeConfigManagerThemeConfig config;
@@ -499,6 +530,10 @@ class _ActiveThemeStage extends StatelessWidget {
   final ThemeAssetStore assets;
   final bool busy;
   final String modeLabel;
+
+  /// Explicit cover height, already net of the strip and the action row; `null`
+  /// falls back to the 0.95 width ratio for callers without a viewport.
+  final double? height;
   final VoidCallback onEdit;
   final VoidCallback onPreview;
   final VoidCallback onRename;
@@ -518,7 +553,8 @@ class _ActiveThemeStage extends StatelessWidget {
     final veil = darkCover ? Colors.black : Colors.white;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final height = (constraints.maxWidth * 0.95).clamp(230.0, 400.0);
+        final height =
+            this.height ?? (constraints.maxWidth * 0.95).clamp(230.0, 400.0);
         return ClipRRect(
           borderRadius: BorderRadius.circular(22),
           child: SizedBox(
