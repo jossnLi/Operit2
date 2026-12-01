@@ -8,6 +8,7 @@ import 'package:webview_all/webview_all.dart';
 
 import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart';
+import '../../../common/components/OperitDialog.dart';
 import '../market/ArtifactMarketSupport.dart';
 import 'GitHubOAuthLoginCallback.dart';
 
@@ -462,36 +463,34 @@ class _GitHubOAuthLoginMethodDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('选择 GitHub 登录方式'),
-      content: SizedBox(
-        width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            _GitHubOAuthLoginMethodTile(
-              icon: OperitIcons.open_in_browser_rounded,
-              title: '系统默认浏览器',
-              subtitle: '使用浏览器现有的 GitHub 登录状态',
-              onTap: () =>
-                  Navigator.of(context).pop(GitHubOAuthLoginMode.external),
-            ),
-            _GitHubOAuthLoginMethodTile(
-              icon: OperitIcons.web_outlined,
-              title: '内置浏览器',
-              subtitle: '在 Operit 内完成 GitHub 登录',
-              onTap: () =>
-                  Navigator.of(context).pop(GitHubOAuthLoginMode.embedded),
-            ),
-          ],
-        ),
-      ),
+    return OperitDialogScaffold(
+      title: '选择 GitHub 登录方式',
+      maxWidth: 420,
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('取消'),
         ),
       ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          _GitHubOAuthLoginMethodTile(
+            icon: OperitIcons.open_in_browser_rounded,
+            title: '系统默认浏览器',
+            subtitle: '使用浏览器现有的 GitHub 登录状态',
+            onTap: () =>
+                Navigator.of(context).pop(GitHubOAuthLoginMode.external),
+          ),
+          _GitHubOAuthLoginMethodTile(
+            icon: OperitIcons.web_outlined,
+            title: '内置浏览器',
+            subtitle: '在 Operit 内完成 GitHub 登录',
+            onTap: () =>
+                Navigator.of(context).pop(GitHubOAuthLoginMode.embedded),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -511,12 +510,45 @@ class _GitHubOAuthLoginMethodTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon),
-      title: Text(title),
-      subtitle: Text(subtitle),
+    final theme = Theme.of(context);
+    return InkWell(
       onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: <Widget>[
+            Icon(icon, size: 18, color: theme.colorScheme.onSurfaceVariant),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    title,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 11,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              OperitIcons.chevron_right_rounded,
+              size: 16,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

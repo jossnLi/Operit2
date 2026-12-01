@@ -5,6 +5,10 @@ import 'package:flutter/material.dart';
 import '../components/ExtensionScopeControls.dart';
 
 import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
+import '../../../common/components/OperitDialog.dart';
+import '../../../components/forms/OperitFieldRow.dart';
+import '../../settings/components/SettingsControlStyles.dart';
+import '../../../theme/OperitInputDecoration.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 class SkillImportResult {
@@ -48,177 +52,9 @@ class _SkillImportDialogState extends State<SkillImportDialog> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return AlertDialog(
-      icon: const Icon(OperitIcons.build_outlined),
-      title: const Text('添加技能'),
-      content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: SingleChildScrollView(
-          child: Form(
-            key: _formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                SegmentedButton<_SkillImportMode>(
-                  showSelectedIcon: false,
-                  segments: const <ButtonSegment<_SkillImportMode>>[
-                    ButtonSegment<_SkillImportMode>(
-                      value: _SkillImportMode.github,
-                      icon: Icon(OperitIcons.code_rounded),
-                      label: Text('GitHub'),
-                    ),
-                    ButtonSegment<_SkillImportMode>(
-                      value: _SkillImportMode.zip,
-                      icon: Icon(OperitIcons.archive_outlined),
-                      label: Text('ZIP'),
-                    ),
-                    ButtonSegment<_SkillImportMode>(
-                      value: _SkillImportMode.direct,
-                      icon: Icon(OperitIcons.edit_note_rounded),
-                      label: Text('手写'),
-                    ),
-                  ],
-                  selected: <_SkillImportMode>{_mode},
-                  onSelectionChanged: _busy
-                      ? null
-                      : (value) {
-                          setState(() {
-                            _mode = value.single;
-                          });
-                        },
-                ),
-                const SizedBox(height: 16),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 160),
-                  child: switch (_mode) {
-                    _SkillImportMode.github => TextFormField(
-                      key: const ValueKey<_SkillImportMode>(
-                        _SkillImportMode.github,
-                      ),
-                      controller: _repoUrlController,
-                      enabled: !_busy,
-                      decoration: const InputDecoration(
-                        labelText: '仓库链接',
-                        hintText: 'https://github.com/username/repo',
-                        prefixIcon: Icon(OperitIcons.link_rounded),
-                      ),
-                      validator: _required,
-                    ),
-                    _SkillImportMode.zip => _ZipPickerRow(
-                      key: const ValueKey<_SkillImportMode>(
-                        _SkillImportMode.zip,
-                      ),
-                      file: _zipFile,
-                      enabled: !_busy,
-                      onPick: _pickZip,
-                    ),
-                    _SkillImportMode.direct => Column(
-                      key: const ValueKey<_SkillImportMode>(
-                        _SkillImportMode.direct,
-                      ),
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        TextFormField(
-                          controller: _skillIdController,
-                          enabled: !_busy,
-                          decoration: const InputDecoration(
-                            labelText: '技能 ID',
-                            hintText: 'my-skill',
-                            prefixIcon: Icon(OperitIcons.tag_rounded),
-                          ),
-                          validator: _required,
-                        ),
-                        const SizedBox(height: 12),
-                        TextFormField(
-                          controller: _descriptionController,
-                          enabled: !_busy,
-                          decoration: const InputDecoration(
-                            labelText: '描述',
-                            prefixIcon: Icon(OperitIcons.notes_outlined),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        TextFormField(
-                          controller: _contentController,
-                          enabled: !_busy,
-                          minLines: 7,
-                          maxLines: 12,
-                          decoration: const InputDecoration(
-                            labelText: '内容',
-                            hintText: '写下这个技能的使用说明',
-                            alignLabelWithHint: true,
-                          ),
-                          validator: _required,
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: <Widget>[
-                            Expanded(
-                              child: Text(
-                                '附件 ${_attachments.length}',
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(
-                                      color: colorScheme.onSurfaceVariant,
-                                    ),
-                              ),
-                            ),
-                            TextButton.icon(
-                              onPressed: _busy ? null : _pickAttachments,
-                              icon: const Icon(OperitIcons.attach_file_rounded, size: 18),
-                              label: const Text('添加附件'),
-                            ),
-                          ],
-                        ),
-                        if (_attachments.isNotEmpty)
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxHeight: 140),
-                            child: ListView.builder(
-                              shrinkWrap: true,
-                              itemCount: _attachments.length,
-                              itemBuilder: (context, index) {
-                                final file = _attachments[index];
-                                return ListTile(
-                                  dense: true,
-                                  contentPadding: EdgeInsets.zero,
-                                  title: Text(
-                                    file.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  trailing: IconButton(
-                                    onPressed: _busy
-                                        ? null
-                                        : () {
-                                            setState(() {
-                                              _attachments = <XFile>[
-                                                ..._attachments.take(index),
-                                                ..._attachments.skip(index + 1),
-                                              ];
-                                            });
-                                          },
-                                    icon: const Icon(OperitIcons.close_rounded, size: 18),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                      ],
-                    ),
-                  },
-                ),
-                if (_busy) ...<Widget>[
-                  const SizedBox(height: 16),
-                  LinearProgressIndicator(
-                    minHeight: 2,
-                    color: colorScheme.primary,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
+    return OperitDialogScaffold(
+      title: '添加技能',
+      maxWidth: 560,
       actions: <Widget>[
         TextButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(),
@@ -229,6 +65,165 @@ class _SkillImportDialogState extends State<SkillImportDialog> {
           child: const Text('导入'),
         ),
       ],
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            SettingsSegmentedSelector<_SkillImportMode>(
+              value: _mode,
+              expand: true,
+              segments: const <ButtonSegment<_SkillImportMode>>[
+                ButtonSegment<_SkillImportMode>(
+                  value: _SkillImportMode.github,
+                  label: Text('GitHub'),
+                ),
+                ButtonSegment<_SkillImportMode>(
+                  value: _SkillImportMode.zip,
+                  label: Text('ZIP'),
+                ),
+                ButtonSegment<_SkillImportMode>(
+                  value: _SkillImportMode.direct,
+                  label: Text('手写'),
+                ),
+              ],
+              onChanged: (value) {
+                if (_busy) return;
+                setState(() => _mode = value);
+              },
+            ),
+            const SizedBox(height: 16),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 160),
+              child: switch (_mode) {
+                _SkillImportMode.github => OperitFieldRow(
+                  key: const ValueKey<_SkillImportMode>(_SkillImportMode.github),
+                  label: '仓库链接',
+                  child: TextFormField(
+                    controller: _repoUrlController,
+                    enabled: !_busy,
+                    decoration: operitSettingsFieldDecoration(
+                      hint: 'https://github.com/username/repo',
+                    ),
+                    validator: _required,
+                  ),
+                ),
+                _SkillImportMode.zip => _ZipPickerRow(
+                  key: const ValueKey<_SkillImportMode>(_SkillImportMode.zip),
+                  file: _zipFile,
+                  enabled: !_busy,
+                  onPick: _pickZip,
+                ),
+                _SkillImportMode.direct => Column(
+                  key: const ValueKey<_SkillImportMode>(_SkillImportMode.direct),
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    OperitFieldRow(
+                      label: '技能 ID',
+                      child: TextFormField(
+                        controller: _skillIdController,
+                        enabled: !_busy,
+                        decoration: operitSettingsFieldDecoration(
+                          hint: 'my-skill',
+                        ),
+                        validator: _required,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    OperitFieldRow(
+                      label: '描述',
+                      child: TextFormField(
+                        controller: _descriptionController,
+                        enabled: !_busy,
+                        decoration: operitSettingsFieldDecoration(),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    OperitFieldRow(
+                      label: '内容',
+                      multiLine: true,
+                      child: TextFormField(
+                        controller: _contentController,
+                        enabled: !_busy,
+                        minLines: 7,
+                        maxLines: 12,
+                        decoration: operitSettingsFieldDecoration(
+                          hint: '写下这个技能的使用说明',
+                        ),
+                        validator: _required,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            '附件 ${_attachments.length}',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: colorScheme.onSurfaceVariant),
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: _busy ? null : _pickAttachments,
+                          icon: const Icon(
+                            OperitIcons.attach_file_rounded,
+                            size: 18,
+                          ),
+                          label: const Text('添加附件'),
+                        ),
+                      ],
+                    ),
+                    if (_attachments.isNotEmpty)
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 140),
+                        child: ListView.builder(
+                          shrinkWrap: true,
+                          itemCount: _attachments.length,
+                          itemBuilder: (context, index) {
+                            final file = _attachments[index];
+                            return ListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(
+                                file.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: IconButton(
+                                onPressed: _busy
+                                    ? null
+                                    : () {
+                                        setState(() {
+                                          _attachments = <XFile>[
+                                            ..._attachments.take(index),
+                                            ..._attachments.skip(index + 1),
+                                          ];
+                                        });
+                                      },
+                                icon: const Icon(
+                                  OperitIcons.close_rounded,
+                                  size: 18,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              },
+            ),
+            if (_busy) ...<Widget>[
+              const SizedBox(height: 16),
+              LinearProgressIndicator(
+                minHeight: 2,
+                color: colorScheme.primary,
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 

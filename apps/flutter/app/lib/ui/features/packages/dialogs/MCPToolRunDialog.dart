@@ -6,6 +6,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
+import '../../../common/components/OperitDialog.dart';
+import '../../../components/forms/OperitFieldRow.dart';
+import '../../../theme/OperitInputDecoration.dart';
 import '../utils/MCPCommandRunner.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
@@ -54,64 +57,10 @@ class _MCPToolRunDialogState extends State<MCPToolRunDialog> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final toolId = '${widget.serverId}:${widget.tool.name}';
-    return AlertDialog(
-      icon: const Icon(OperitIcons.play_circle_outline_rounded),
-      title: Text(widget.tool.name),
-      content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560, maxHeight: 620),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              SelectableText(
-                'ID: $toolId',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                widget.tool.description,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-              if (_parameters.isNotEmpty) ...<Widget>[
-                const SizedBox(height: 16),
-                Text(
-                  '参数',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                for (final parameter in _parameters) ...<Widget>[
-                  TextField(
-                    controller: _controllers[parameter.name],
-                    minLines: 1,
-                    maxLines:
-                        parameter.type == 'object' || parameter.type == 'array'
-                        ? 5
-                        : 1,
-                    decoration: InputDecoration(
-                      labelText:
-                          '${parameter.name}${parameter.required ? " *" : ""}',
-                      helperText: _helperText(parameter),
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-              ],
-              if (_result != null) ...<Widget>[
-                const SizedBox(height: 12),
-                _ExecutionResultCard(result: _result!),
-              ],
-            ],
-          ),
-        ),
-      ),
+    return OperitDialogScaffold(
+      title: widget.tool.name,
+      maxWidth: 560,
+      maxHeight: 620,
       actions: <Widget>[
         TextButton(
           onPressed: _executing ? null : () => Navigator.of(context).pop(),
@@ -129,6 +78,58 @@ class _MCPToolRunDialogState extends State<MCPToolRunDialog> {
           label: Text(_executing ? '运行中' : '运行'),
         ),
       ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          SelectableText(
+            'ID: $toolId',
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontSize: 11,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          if (widget.tool.description.trim().isNotEmpty) ...<Widget>[
+            const SizedBox(height: 6),
+            Text(
+              widget.tool.description,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontSize: 12,
+                height: 1.45,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+          if (_parameters.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 18),
+            for (final parameter in _parameters) ...<Widget>[
+              OperitFieldRow(
+                label: parameter.name,
+                multiLine:
+                    parameter.type == 'object' || parameter.type == 'array',
+                helperText: _helperText(parameter),
+                errorText: null,
+                child: TextField(
+                  controller: _controllers[parameter.name],
+                  minLines: 1,
+                  maxLines:
+                      parameter.type == 'object' || parameter.type == 'array'
+                      ? 5
+                      : 1,
+                  decoration: operitSettingsFieldDecoration(
+                    hint: parameter.required ? '必填' : '可选',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+          ],
+          if (_result != null) ...<Widget>[
+            const SizedBox(height: 6),
+            _ExecutionResultCard(result: _result!),
+          ],
+        ],
+      ),
     );
   }
 

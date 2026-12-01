@@ -8,9 +8,10 @@ import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../common/components/M3LoadingIndicator.dart';
+import '../../../common/components/OperitDialog.dart';
+import '../../../theme/OperitInputDecoration.dart';
 import '../utils/PackageDisplayUtils.dart';
 
-import 'package:operit2/ui/common/icons/operit_icons.dart';
 class PackageEnvironmentVariablesDialog extends StatefulWidget {
   /// Creates an editor backed by the runtime environment preference store.
   const PackageEnvironmentVariablesDialog({super.key, required this.clients});
@@ -162,66 +163,9 @@ class _PackageEnvironmentVariablesDialogState
     final theme = Theme.of(context);
     return PopScope(
       canPop: !_saving,
-      child: AlertDialog(
-        title: Text(l10n.packageConfigureEnvironmentVariables),
-        content: SizedBox(
-          width: 560,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              if (_loading)
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: M3LoadingIndicator()),
-                ),
-              if (_loaded && _packages.isEmpty)
-                Text(l10n.packageNoEnvironmentVariables),
-              if (_loaded && _packages.isNotEmpty)
-                Flexible(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 400),
-                    child: SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          for (final package in _packages) ...<Widget>[
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              child: Row(
-                                children: <Widget>[
-                                  const Icon(
-                                    OperitIcons.extension_outlined,
-                                    size: 24,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      package.name,
-                                      style: theme.textTheme.titleSmall,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            for (final env in package.env)
-                              _buildVariable(context, package.name, env),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              if (_error != null) ...<Widget>[
-                const SizedBox(height: 12),
-                Text(
-                  _error.toString(),
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
-              ],
-            ],
-          ),
-        ),
+      child: OperitDialogScaffold(
+        title: l10n.packageConfigureEnvironmentVariables,
+        maxWidth: 560,
         actions: <Widget>[
           TextButton(
             onPressed: _saving ? null : () => Navigator.of(context).pop(),
@@ -232,6 +176,61 @@ class _PackageEnvironmentVariablesDialogState
             child: Text(l10n.save),
           ),
         ],
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: M3LoadingIndicator()),
+              ),
+            if (_loaded && _packages.isEmpty)
+              Text(
+                l10n.packageNoEnvironmentVariables,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            if (_loaded && _packages.isNotEmpty)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 400),
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      for (final package in _packages) ...<Widget>[
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6, bottom: 8),
+                          child: Text(
+                            package.name,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                        for (final env in package.env)
+                          _buildVariable(context, package.name, env),
+                        const SizedBox(height: 6),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            if (_error != null) ...<Widget>[
+              const SizedBox(height: 12),
+              Text(
+                _error.toString(),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -250,38 +249,60 @@ class _PackageEnvironmentVariablesDialogState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Wrap(
-            spacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
             children: <Widget>[
-              Text(env.name, style: theme.textTheme.labelLarge),
-              Text(
-                env.requiredValue
-                    ? l10n.required
-                    : l10n.packageEnvironmentOptional,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: env.requiredValue
-                      ? theme.colorScheme.error
-                      : theme.colorScheme.onSurfaceVariant,
+              Expanded(
+                child: Row(
+                  children: <Widget>[
+                    Flexible(
+                      child: Text(
+                        env.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      env.requiredValue
+                          ? l10n.required
+                          : l10n.packageEnvironmentOptional,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 10,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               if (env.defaultValue != null)
                 Text(
                   l10n.packageEnvironmentDefault(env.defaultValue!),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.primary,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontSize: 10,
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
             ],
           ),
           if (description.trim().isNotEmpty)
-            Text(
-              description,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall,
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                description,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontSize: 11,
+                  height: 1.35,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           TextField(
             key: ValueKey<String>('package-env:$packageName:${env.name}'),
             controller: _controllers[(_owners[packageName]!, env.name)]!,
@@ -289,10 +310,8 @@ class _PackageEnvironmentVariablesDialogState
             maxLines: 1,
             autocorrect: false,
             enableSuggestions: false,
-            decoration: InputDecoration(
-              isDense: true,
-              border: const OutlineInputBorder(),
-              hintText: env.requiredValue
+            decoration: operitSettingsFieldDecoration(
+              hint: env.requiredValue
                   ? l10n.packageEnvironmentInputRequired
                   : l10n.packageEnvironmentInputOptional,
             ),

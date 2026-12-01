@@ -3,6 +3,9 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
+import '../../../common/components/OperitDialog.dart';
+import '../../../components/forms/OperitFieldRow.dart';
+import '../../../theme/OperitInputDecoration.dart';
 
 /// Manual invocation uses the same send/get/cancel operations as AI package calls.
 class A2ATaskDialog extends StatefulWidget {
@@ -59,70 +62,81 @@ class _A2ATaskDialogState extends State<A2ATaskDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('A2A 任务'),
-    content: SizedBox(
-      width: 600,
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(
-              controller: _message,
-              enabled: !_busy,
-              minLines: 3,
-              maxLines: 6,
-              decoration: const InputDecoration(labelText: '任务或补充消息'),
-            ),
-            TextField(
-              controller: _task,
-              enabled: !_busy,
-              decoration: const InputDecoration(labelText: '任务 ID（新任务可留空）'),
-            ),
-            TextField(
-              controller: _context,
-              enabled: !_busy,
-              decoration: const InputDecoration(labelText: '上下文 ID（可选）'),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                FilledButton(
-                  onPressed: _busy ? null : () => _invoke('send_message'),
-                  child: const Text('发送'),
-                ),
-                OutlinedButton(
-                  onPressed: _busy ? null : () => _invoke('get_task'),
-                  child: const Text('查询任务'),
-                ),
-                OutlinedButton(
-                  onPressed: _busy ? null : () => _invoke('cancel_task'),
-                  child: const Text('请求取消'),
-                ),
-              ],
-            ),
-            if (_busy)
-              const Padding(
-                padding: EdgeInsets.only(top: 12),
-                child: LinearProgressIndicator(),
-              ),
-            if (_result.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: SelectableText(_result),
-              ),
-          ],
-        ),
-      ),
-    ),
-    actions: [
+  Widget build(BuildContext context) => OperitDialogScaffold(
+    title: 'A2A 任务',
+    maxWidth: 600,
+    actions: <Widget>[
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
         child: const Text('关闭'),
       ),
     ],
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OperitFieldRow(
+          label: '消息',
+          multiLine: true,
+          child: TextField(
+            controller: _message,
+            enabled: !_busy,
+            minLines: 3,
+            maxLines: 6,
+            decoration: operitSettingsFieldDecoration(hint: '任务或补充消息'),
+          ),
+        ),
+        const SizedBox(height: 10),
+        OperitFieldRow(
+          label: '任务 ID',
+          child: TextField(
+            controller: _task,
+            enabled: !_busy,
+            decoration: operitSettingsFieldDecoration(hint: '新任务可留空'),
+          ),
+        ),
+        const SizedBox(height: 10),
+        OperitFieldRow(
+          label: '上下文 ID',
+          child: TextField(
+            controller: _context,
+            enabled: !_busy,
+            decoration: operitSettingsFieldDecoration(hint: '可选'),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            FilledButton(
+              onPressed: _busy ? null : () => _invoke('send_message'),
+              child: const Text('发送'),
+            ),
+            OutlinedButton(
+              onPressed: _busy ? null : () => _invoke('get_task'),
+              child: const Text('查询任务'),
+            ),
+            OutlinedButton(
+              onPressed: _busy ? null : () => _invoke('cancel_task'),
+              child: const Text('请求取消'),
+            ),
+          ],
+        ),
+        if (_busy)
+          const Padding(
+            padding: EdgeInsets.only(top: 12),
+            child: LinearProgressIndicator(minHeight: 2),
+          ),
+        if (_result.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: SelectableText(
+              _result,
+              style: const TextStyle(fontSize: 12, height: 1.4),
+            ),
+          ),
+      ],
+    ),
   );
 }

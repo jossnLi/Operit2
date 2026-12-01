@@ -6,10 +6,13 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
+import '../../../common/components/OperitDialog.dart';
+import '../../../components/forms/OperitFieldRow.dart';
 import '../../../theme/OperitFormStyles.dart';
+import '../../../theme/OperitInputDecoration.dart';
+import '../../settings/components/SettingsControlStyles.dart';
 import '../utils/MCPCommandRunner.dart';
 
-import 'package:operit2/ui/common/icons/operit_icons.dart';
 /// Edits the display metadata the MCP list shows for one server.
 class MCPMetadataEditDialog extends StatefulWidget {
   const MCPMetadataEditDialog({
@@ -60,90 +63,71 @@ class _MCPMetadataEditDialogState extends State<MCPMetadataEditDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return AlertDialog(
-      icon: const Icon(OperitIcons.edit_note_outlined),
-      title: Text('编辑 ${widget.serverId}'),
-      content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              TextField(
-                controller: _nameController,
-                decoration: const InputDecoration(
-                  labelText: '名称',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _descriptionController,
-                minLines: 3,
-                maxLines: 6,
-                decoration: const InputDecoration(
-                  labelText: '简介',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: TextField(
-                      controller: _authorController,
-                      decoration: const InputDecoration(
-                        labelText: '作者',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  SizedBox(
-                    width: 150,
-                    child: TextField(
-                      controller: _versionController,
-                      decoration: const InputDecoration(
-                        labelText: '版本',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              if (_error != null) ...<Widget>[
-                const SizedBox(height: 12),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    _error!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.error,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
+    return OperitDialogScaffold(
+      title: '编辑 ${widget.serverId}',
+      maxWidth: 520,
       actions: <Widget>[
         TextButton(
           onPressed: _saving ? null : () => Navigator.of(context).pop(),
           child: const Text('取消'),
         ),
-        FilledButton.icon(
+        FilledButton(
           onPressed: _saving ? null : _save,
-          icon: _saving
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(OperitIcons.save_outlined),
-          label: Text(_saving ? '保存中' : '保存'),
+          child: Text(_saving ? '保存中' : '保存'),
         ),
       ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          OperitFieldRow(
+            label: '名称',
+            child: TextField(
+              controller: _nameController,
+              decoration: operitSettingsFieldDecoration(),
+            ),
+          ),
+          const SizedBox(height: 10),
+          OperitFieldRow(
+            label: '简介',
+            multiLine: true,
+            child: TextField(
+              controller: _descriptionController,
+              minLines: 3,
+              maxLines: 6,
+              decoration: operitSettingsFieldDecoration(),
+            ),
+          ),
+          const SizedBox(height: 10),
+          OperitFieldRow(
+            label: '作者',
+            child: TextField(
+              controller: _authorController,
+              decoration: operitSettingsFieldDecoration(),
+            ),
+          ),
+          const SizedBox(height: 10),
+          OperitFieldRow(
+            label: '版本',
+            child: TextField(
+              controller: _versionController,
+              decoration: operitSettingsFieldDecoration(),
+            ),
+          ),
+          if (_error != null) ...<Widget>[
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                _error!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontSize: 12,
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -254,171 +238,143 @@ class _MCPConfigEditDialogState extends State<MCPConfigEditDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return AlertDialog(
-      icon: const Icon(OperitIcons.tune_outlined),
-      title: Text('编辑 ${widget.serverId}'),
-      content: SizedBox(
-        width: 560,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 620),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: SegmentedButton<bool>(
-                    segments: const <ButtonSegment<bool>>[
-                      ButtonSegment<bool>(
-                        value: false,
-                        label: Text('本地'),
-                        icon: Icon(OperitIcons.terminal_outlined),
-                      ),
-                      ButtonSegment<bool>(
-                        value: true,
-                        label: Text('远程'),
-                        icon: Icon(OperitIcons.public_outlined),
-                      ),
-                    ],
-                    selected: <bool>{_remote},
-                    onSelectionChanged: (value) {
-                      setState(() {
-                        _remote = value.first;
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(height: 16),
-                if (_remote) ...<Widget>[
-                  TextField(
-                    controller: _urlController,
-                    decoration: const InputDecoration(
-                      labelText: 'URL',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  OperitFormStyles.dropdownButtonFormField<String>(
-                    context,
-                    initialValue: _type,
-                    style: OperitFormStyles.dropdownTextStyle(context),
-                    decoration: const InputDecoration(
-                      labelText: '传输',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: const <DropdownMenuItem<String>>[
-                      DropdownMenuItem<String>(
-                        value: 'streamable-http',
-                        child: Text('streamable-http'),
-                      ),
-                      DropdownMenuItem<String>(
-                        value: 'sse',
-                        child: Text('sse'),
-                      ),
-                    ],
-                    onChanged: (value) {
-                      if (value == null) {
-                        return;
-                      }
-                      setState(() {
-                        _type = value;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _bearerTokenController,
-                    obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Bearer Token',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _headersController,
-                    minLines: 3,
-                    maxLines: 6,
-                    decoration: const InputDecoration(
-                      labelText: 'Headers',
-                      helperText: '每行一个，格式：Name: Value',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                ] else ...<Widget>[
-                  TextField(
-                    controller: _commandController,
-                    decoration: const InputDecoration(
-                      labelText: '命令',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _argsController,
-                    minLines: 3,
-                    maxLines: 6,
-                    decoration: const InputDecoration(
-                      labelText: '参数',
-                      helperText: '每行一个参数',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _envController,
-                    minLines: 3,
-                    maxLines: 6,
-                    decoration: const InputDecoration(
-                      labelText: '环境变量',
-                      helperText: '每行一个，格式：Name: Value',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _autoApproveController,
-                  minLines: 2,
-                  maxLines: 5,
-                  decoration: const InputDecoration(
-                    labelText: '自动批准工具',
-                    helperText: '每行一个工具名',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                if (_error != null) ...<Widget>[
-                  const SizedBox(height: 12),
-                  Text(
-                    _error!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.error,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
+    return OperitDialogScaffold(
+      title: '编辑 ${widget.serverId}',
+      maxWidth: 560,
+      maxHeight: 620,
       actions: <Widget>[
         TextButton(
           onPressed: _saving ? null : () => Navigator.of(context).pop(),
           child: const Text('取消'),
         ),
-        FilledButton.icon(
+        FilledButton(
           onPressed: _saving ? null : _save,
-          icon: _saving
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(OperitIcons.save_outlined),
-          label: Text(_saving ? '保存中' : '保存'),
+          child: Text(_saving ? '保存中' : '保存'),
         ),
       ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          SettingsSegmentedSelector<bool>(
+            value: _remote,
+            expand: true,
+            segments: const <ButtonSegment<bool>>[
+              ButtonSegment<bool>(value: false, label: Text('本地')),
+              ButtonSegment<bool>(value: true, label: Text('远程')),
+            ],
+            onChanged: (value) => setState(() => _remote = value),
+          ),
+          const SizedBox(height: 16),
+          if (_remote) ...<Widget>[
+            OperitFieldRow(
+              label: 'URL',
+              child: TextField(
+                controller: _urlController,
+                decoration: operitSettingsFieldDecoration(),
+              ),
+            ),
+            const SizedBox(height: 10),
+            OperitFieldRow(
+              label: '传输',
+              child: OperitFormStyles.dropdownButtonFormField<String>(
+                context,
+                initialValue: _type,
+                style: OperitFormStyles.dropdownTextStyle(context),
+                decoration: const InputDecoration(border: InputBorder.none),
+                items: const <DropdownMenuItem<String>>[
+                  DropdownMenuItem<String>(
+                    value: 'streamable-http',
+                    child: Text('streamable-http'),
+                  ),
+                  DropdownMenuItem<String>(value: 'sse', child: Text('sse')),
+                ],
+                onChanged: (value) {
+                  if (value == null) {
+                    return;
+                  }
+                  setState(() => _type = value);
+                },
+              ),
+            ),
+            const SizedBox(height: 10),
+            OperitFieldRow(
+              label: 'Token',
+              child: TextField(
+                controller: _bearerTokenController,
+                obscureText: true,
+                decoration: operitSettingsFieldDecoration(hint: 'Bearer Token'),
+              ),
+            ),
+            const SizedBox(height: 10),
+            OperitFieldRow(
+              label: 'Headers',
+              multiLine: true,
+              helperText: '每行一个，格式：Name: Value',
+              child: TextField(
+                controller: _headersController,
+                minLines: 3,
+                maxLines: 6,
+                decoration: operitSettingsFieldDecoration(),
+              ),
+            ),
+          ] else ...<Widget>[
+            OperitFieldRow(
+              label: '命令',
+              child: TextField(
+                controller: _commandController,
+                decoration: operitSettingsFieldDecoration(),
+              ),
+            ),
+            const SizedBox(height: 10),
+            OperitFieldRow(
+              label: '参数',
+              multiLine: true,
+              helperText: '每行一个参数',
+              child: TextField(
+                controller: _argsController,
+                minLines: 3,
+                maxLines: 6,
+                decoration: operitSettingsFieldDecoration(),
+              ),
+            ),
+            const SizedBox(height: 10),
+            OperitFieldRow(
+              label: '环境变量',
+              multiLine: true,
+              helperText: '每行一个，格式：Name: Value',
+              child: TextField(
+                controller: _envController,
+                minLines: 3,
+                maxLines: 6,
+                decoration: operitSettingsFieldDecoration(),
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          OperitFieldRow(
+            label: '自动批准',
+            multiLine: true,
+            helperText: '每行一个工具名',
+            child: TextField(
+              controller: _autoApproveController,
+              minLines: 2,
+              maxLines: 5,
+              decoration: operitSettingsFieldDecoration(),
+            ),
+          ),
+          if (_error != null) ...<Widget>[
+            const SizedBox(height: 10),
+            Text(
+              _error!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontSize: 12,
+                color: theme.colorScheme.error,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 

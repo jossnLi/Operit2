@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../common/components/M3LoadingIndicator.dart';
+import '../../../common/components/OperitDialog.dart';
+import '../../../components/forms/OperitFieldRow.dart';
+import '../../../theme/OperitInputDecoration.dart';
 import '../screens/QuickPluginCreatorSetupSupport.dart';
 
 class QuickPluginCreatorDialog extends StatefulWidget {
@@ -77,50 +80,9 @@ class _QuickPluginCreatorDialogState extends State<QuickPluginCreatorDialog> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final setupResult = _setupResult;
-    return AlertDialog(
-      title: const Text('快速创作你的插件'),
-      content: SizedBox(
-        width: 520,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              const _DialogSectionTitle('插件需求'),
-              const SizedBox(height: 8),
-              Text(
-                '确认后会准备并开放 Operit 插件开发套件 Skill、启用 operit_editor 平台编辑工具包，然后跳转聊天并填入需求草稿。发送草稿后才开始开发；本操作不会自动生成、安装或发布插件。',
-                style: TextStyle(color: colorScheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _requirementController,
-                minLines: 4,
-                maxLines: 8,
-                decoration: InputDecoration(
-                  border: const OutlineInputBorder(),
-                  hintText: '例如：做一个可以批量整理下载目录图片并生成索引的工具',
-                  errorText: _requirementError,
-                ),
-                onChanged: (_) {
-                  if (_requirementError != null) {
-                    setState(() {
-                      _requirementError = null;
-                    });
-                  }
-                },
-              ),
-              if (setupResult != null && !setupResult.success) ...<Widget>[
-                const SizedBox(height: 8),
-                Text(
-                  setupResult.error!,
-                  style: TextStyle(color: colorScheme.error),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
+    return OperitDialogScaffold(
+      title: '快速创作你的插件',
+      maxWidth: 520,
       actions: <Widget>[
         TextButton(
           onPressed: _confirmRunning ? null : () => Navigator.of(context).pop(),
@@ -133,19 +95,46 @@ class _QuickPluginCreatorDialogState extends State<QuickPluginCreatorDialog> {
               : const Text('准备并前往聊天'),
         ),
       ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            '确认后会准备并开放 Operit 插件开发套件 Skill、启用 operit_editor 平台编辑工具包，然后跳转聊天并填入需求草稿。发送草稿后才开始开发；本操作不会自动生成、安装或发布插件。',
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.45,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 12),
+          OperitFieldRow(
+            label: '插件需求',
+            multiLine: true,
+            errorText: _requirementError,
+            child: TextField(
+              controller: _requirementController,
+              minLines: 4,
+              maxLines: 8,
+              decoration: operitSettingsFieldDecoration(
+                hint: '例如：做一个可以批量整理下载目录图片并生成索引的工具',
+              ),
+              onChanged: (_) {
+                if (_requirementError != null) {
+                  setState(() => _requirementError = null);
+                }
+              },
+            ),
+          ),
+          if (setupResult != null && !setupResult.success) ...<Widget>[
+            const SizedBox(height: 8),
+            Text(
+              setupResult.error!,
+              style: TextStyle(fontSize: 12, color: colorScheme.error),
+            ),
+          ],
+        ],
+      ),
     );
-  }
-}
-
-class _DialogSectionTitle extends StatelessWidget {
-  /// Creates a titled section within the requirement form.
-  const _DialogSectionTitle(this.text);
-
-  final String text;
-
-  /// Renders the title using the current dialog typography.
-  @override
-  Widget build(BuildContext context) {
-    return Text(text, style: const TextStyle(fontWeight: FontWeight.w700));
   }
 }

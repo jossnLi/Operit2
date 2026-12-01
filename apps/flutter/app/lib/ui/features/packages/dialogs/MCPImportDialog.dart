@@ -6,7 +6,11 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
+import '../../../common/components/OperitDialog.dart';
+import '../../../components/forms/OperitFieldRow.dart';
 import '../../../theme/OperitFormStyles.dart';
+import '../../../theme/OperitInputDecoration.dart';
+import '../../settings/components/SettingsControlStyles.dart';
 import '../utils/MCPCommandRunner.dart';
 import '../components/ExtensionScopeControls.dart';
 
@@ -61,140 +65,11 @@ class _MCPImportDialogState extends State<MCPImportDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return AlertDialog(
-      icon: const Icon(OperitIcons.cloud_outlined),
-      title: const Text('添加 MCP'),
-      content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              SegmentedButton<_MCPImportMode>(
-                showSelectedIcon: false,
-                segments: const <ButtonSegment<_MCPImportMode>>[
-                  ButtonSegment<_MCPImportMode>(
-                    value: _MCPImportMode.zip,
-                    icon: Icon(OperitIcons.archive_outlined),
-                    label: Text('ZIP'),
-                  ),
-                  ButtonSegment<_MCPImportMode>(
-                    value: _MCPImportMode.github,
-                    icon: Icon(OperitIcons.code_rounded),
-                    label: Text('GitHub'),
-                  ),
-                  ButtonSegment<_MCPImportMode>(
-                    value: _MCPImportMode.config,
-                    icon: Icon(OperitIcons.data_object_outlined),
-                    label: Text('配置'),
-                  ),
-                  ButtonSegment<_MCPImportMode>(
-                    value: _MCPImportMode.form,
-                    icon: Icon(OperitIcons.tune_outlined),
-                    label: Text('表单'),
-                  ),
-                ],
-                selected: <_MCPImportMode>{_mode},
-                onSelectionChanged: _busy
-                    ? null
-                    : (value) {
-                        setState(() {
-                          _mode = value.single;
-                        });
-                      },
-              ),
-              const SizedBox(height: 16),
-              Text(
-                _mode == _MCPImportMode.zip || _mode == _MCPImportMode.github
-                    ? '本地部署 MCP 仅保存在本设备，不参与空间同步。'
-                    : '远程 MCP 可选择设备空间；包含本地命令的配置仅限本设备。',
-              ),
-              const SizedBox(height: 12),
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 160),
-                child: _mode == _MCPImportMode.config
-                    ? _JsonMergePane(
-                        key: const ValueKey<_MCPImportMode>(
-                          _MCPImportMode.config,
-                        ),
-                        controller: _mergeConfigController,
-                        enabled: !_busy,
-                      )
-                    : _mode == _MCPImportMode.form
-                    ? MCPFormConfigPane(
-                        key: _configFormPaneKey,
-                        enabled: !_busy,
-                        onMergeForm: _mergeFormConfig,
-                      )
-                    : Form(
-                        key: _formKey,
-                        child: Column(
-                          key: ValueKey<_MCPImportMode>(_mode),
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            if (_mode == _MCPImportMode.zip)
-                              _ZipPickerRow(
-                                file: _zipFile,
-                                enabled: !_busy,
-                                onPick: _pickZip,
-                              )
-                            else
-                              TextFormField(
-                                controller: _repoUrlController,
-                                enabled: !_busy,
-                                decoration: const InputDecoration(
-                                  labelText: 'GitHub 仓库 URL',
-                                  prefixIcon: Icon(OperitIcons.link_rounded),
-                                ),
-                                validator: _required,
-                              ),
-                            const SizedBox(height: 12),
-                            TextFormField(
-                              controller: _pluginIdController,
-                              enabled: !_busy,
-                              decoration: const InputDecoration(
-                                labelText: 'MCP ID',
-                                prefixIcon: Icon(OperitIcons.tag_rounded),
-                              ),
-                              validator: _required,
-                            ),
-                            const SizedBox(height: 12),
-                            TextFormField(
-                              controller: _nameController,
-                              enabled: !_busy,
-                              decoration: const InputDecoration(
-                                labelText: '名称',
-                                prefixIcon: Icon(OperitIcons.title_rounded),
-                              ),
-                              validator: _required,
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              '简介会在启动并获取工具后生成。',
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant,
-                                  ),
-                            ),
-                          ],
-                        ),
-                      ),
-              ),
-              if (_busy) ...<Widget>[
-                const SizedBox(height: 16),
-                LinearProgressIndicator(
-                  minHeight: 2,
-                  color: colorScheme.primary,
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    return OperitDialogScaffold(
+      title: '添加 MCP',
+      maxWidth: 520,
       actions: <Widget>[
         TextButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(),
@@ -215,6 +90,134 @@ class _MCPImportDialogState extends State<MCPImportDialog> {
             child: const Text('合并'),
           ),
       ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          SettingsSegmentedSelector<_MCPImportMode>(
+            value: _mode,
+            expand: true,
+            segments: const <ButtonSegment<_MCPImportMode>>[
+              ButtonSegment<_MCPImportMode>(
+                value: _MCPImportMode.zip,
+                label: Text('ZIP'),
+              ),
+              ButtonSegment<_MCPImportMode>(
+                value: _MCPImportMode.github,
+                label: Text('GitHub'),
+              ),
+              ButtonSegment<_MCPImportMode>(
+                value: _MCPImportMode.config,
+                label: Text('配置'),
+              ),
+              ButtonSegment<_MCPImportMode>(
+                value: _MCPImportMode.form,
+                label: Text('表单'),
+              ),
+            ],
+            onChanged: (value) {
+              if (_busy) return;
+              setState(() => _mode = value);
+            },
+          ),
+          const SizedBox(height: 12),
+          Text(
+            _mode == _MCPImportMode.zip || _mode == _MCPImportMode.github
+                ? '本地部署 MCP 仅保存在本设备，不参与空间同步。'
+                : '远程 MCP 可选择设备空间；包含本地命令的配置仅限本设备。',
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontSize: 11,
+              height: 1.45,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 14),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 160),
+            child: _mode == _MCPImportMode.config
+                ? _JsonMergePane(
+                    key: const ValueKey<_MCPImportMode>(_MCPImportMode.config),
+                    controller: _mergeConfigController,
+                    enabled: !_busy,
+                  )
+                : _mode == _MCPImportMode.form
+                ? MCPFormConfigPane(
+                    key: _configFormPaneKey,
+                    enabled: !_busy,
+                    onMergeForm: _mergeFormConfig,
+                  )
+                : Form(
+                    key: _formKey,
+                    child: Column(
+                      key: ValueKey<_MCPImportMode>(_mode),
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        if (_mode == _MCPImportMode.zip)
+                          _ZipPickerRow(
+                            file: _zipFile,
+                            enabled: !_busy,
+                            onPick: _pickZip,
+                          )
+                        else
+                          OperitFieldRow(
+                            label: '仓库 URL',
+                            child: TextFormField(
+                              controller: _repoUrlController,
+                              enabled: !_busy,
+                              decoration: operitSettingsFieldDecoration(
+                                hint: 'https://github.com/username/repo',
+                              ),
+                              validator: _required,
+                            ),
+                          ),
+                        const SizedBox(height: 10),
+                        OperitFieldRow(
+                          label: 'MCP ID',
+                          child: TextFormField(
+                            controller: _pluginIdController,
+                            enabled: !_busy,
+                            decoration: operitSettingsFieldDecoration(
+                              hint: 'my-mcp',
+                            ),
+                            validator: _required,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        OperitFieldRow(
+                          label: '名称',
+                          child: TextFormField(
+                            controller: _nameController,
+                            enabled: !_busy,
+                            decoration: operitSettingsFieldDecoration(),
+                            validator: _required,
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              '简介会在启动并获取工具后生成。',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                fontSize: 11,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+          if (_busy) ...<Widget>[
+            const SizedBox(height: 16),
+            LinearProgressIndicator(
+              minHeight: 2,
+              color: colorScheme.primary,
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -631,21 +634,18 @@ class _JsonMergePane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        TextField(
-          controller: controller,
-          enabled: enabled,
-          minLines: 8,
-          maxLines: 14,
-          decoration: const InputDecoration(
-            labelText: 'MCP 配置',
-            hintText: '{\n  "mcpServers": {\n    ...\n  }\n}',
-            alignLabelWithHint: true,
-          ),
+    return OperitFieldRow(
+      label: 'MCP 配置',
+      multiLine: true,
+      child: TextField(
+        controller: controller,
+        enabled: enabled,
+        minLines: 8,
+        maxLines: 14,
+        decoration: operitSettingsFieldDecoration(
+          hint: '{\n  "mcpServers": {\n    ...\n  }\n}',
         ),
-      ],
+      ),
     );
   }
 }
@@ -680,121 +680,123 @@ class _FormConfigPane extends StatelessWidget {
   final ValueChanged<String> onTypeChanged;
 
   @override
+  @override
   Widget build(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        SegmentedButton<bool>(
+        SettingsSegmentedSelector<bool>(
+          value: remote,
+          expand: true,
           segments: const <ButtonSegment<bool>>[
-            ButtonSegment<bool>(
-              value: false,
-              icon: Icon(OperitIcons.terminal_outlined),
-              label: Text('本地'),
-            ),
-            ButtonSegment<bool>(
-              value: true,
-              icon: Icon(OperitIcons.public_outlined),
-              label: Text('远程'),
-            ),
+            ButtonSegment<bool>(value: false, label: Text('本地')),
+            ButtonSegment<bool>(value: true, label: Text('远程')),
           ],
-          selected: <bool>{remote},
-          onSelectionChanged: enabled
-              ? (value) => onRemoteChanged(value.single)
-              : null,
+          onChanged: enabled ? onRemoteChanged : (_) {},
         ),
         const SizedBox(height: 12),
-        TextFormField(
-          controller: serverIdController,
-          enabled: enabled,
-          decoration: const InputDecoration(
-            labelText: '服务 ID',
-            prefixIcon: Icon(OperitIcons.tag_rounded),
-          ),
-          validator: _required,
-        ),
-        const SizedBox(height: 12),
-        if (remote) ...<Widget>[
-          TextFormField(
-            controller: urlController,
+        OperitFieldRow(
+          label: '服务 ID',
+          child: TextFormField(
+            controller: serverIdController,
             enabled: enabled,
-            decoration: const InputDecoration(
-              labelText: 'URL',
-              prefixIcon: Icon(OperitIcons.link_rounded),
-            ),
+            decoration: operitSettingsFieldDecoration(),
             validator: _required,
           ),
-          const SizedBox(height: 12),
-          OperitFormStyles.dropdownButtonFormField<String>(
-            context,
-            initialValue: type,
-            style: OperitFormStyles.dropdownTextStyle(context),
-            decoration: const InputDecoration(labelText: '传输'),
-            items: const <DropdownMenuItem<String>>[
-              DropdownMenuItem<String>(
-                value: 'streamable-http',
-                child: Text('streamable-http'),
-              ),
-              DropdownMenuItem<String>(value: 'sse', child: Text('sse')),
-            ],
-            onChanged: enabled
-                ? (value) {
-                    if (value != null) {
-                      onTypeChanged(value);
+        ),
+        const SizedBox(height: 10),
+        if (remote) ...<Widget>[
+          OperitFieldRow(
+            label: 'URL',
+            child: TextFormField(
+              controller: urlController,
+              enabled: enabled,
+              decoration: operitSettingsFieldDecoration(hint: 'https://example.com'),
+              validator: _required,
+            ),
+          ),
+          const SizedBox(height: 10),
+          OperitFieldRow(
+            label: '传输',
+            child: OperitFormStyles.dropdownButtonFormField<String>(
+              context,
+              initialValue: type,
+              style: OperitFormStyles.dropdownTextStyle(context),
+              decoration: const InputDecoration(border: InputBorder.none),
+              items: const <DropdownMenuItem<String>>[
+                DropdownMenuItem<String>(
+                  value: 'streamable-http',
+                  child: Text('streamable-http'),
+                ),
+                DropdownMenuItem<String>(value: 'sse', child: Text('sse')),
+              ],
+              onChanged: enabled
+                  ? (value) {
+                      if (value != null) {
+                        onTypeChanged(value);
+                      }
                     }
-                  }
-                : null,
+                  : null,
+            ),
           ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: bearerTokenController,
-            enabled: enabled,
-            obscureText: true,
-            decoration: const InputDecoration(labelText: 'Bearer Token'),
+          const SizedBox(height: 10),
+          OperitFieldRow(
+            label: 'Token',
+            child: TextFormField(
+              controller: bearerTokenController,
+              enabled: enabled,
+              obscureText: true,
+              decoration: operitSettingsFieldDecoration(hint: 'Bearer Token'),
+            ),
           ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: headersController,
-            enabled: enabled,
-            minLines: 2,
-            maxLines: 4,
-            decoration: const InputDecoration(
-              labelText: 'Headers',
-              helperText: '每行一个，格式：Name: Value',
-              alignLabelWithHint: true,
+          const SizedBox(height: 10),
+          OperitFieldRow(
+            label: 'Headers',
+            multiLine: true,
+            helperText: '每行一个，格式：Name: Value',
+            child: TextFormField(
+              controller: headersController,
+              enabled: enabled,
+              minLines: 2,
+              maxLines: 4,
+              decoration: operitSettingsFieldDecoration(),
             ),
           ),
         ] else ...<Widget>[
-          TextFormField(
-            controller: commandController,
-            enabled: enabled,
-            decoration: const InputDecoration(
-              labelText: '命令',
-              prefixIcon: Icon(OperitIcons.terminal_outlined),
-            ),
-            validator: _required,
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: argsController,
-            enabled: enabled,
-            minLines: 2,
-            maxLines: 4,
-            decoration: const InputDecoration(
-              labelText: '参数',
-              helperText: '每行一个参数',
-              alignLabelWithHint: true,
+          OperitFieldRow(
+            label: '命令',
+            child: TextFormField(
+              controller: commandController,
+              enabled: enabled,
+              decoration: operitSettingsFieldDecoration(),
+              validator: _required,
             ),
           ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: envController,
-            enabled: enabled,
-            minLines: 2,
-            maxLines: 4,
-            decoration: const InputDecoration(
-              labelText: '环境变量',
-              helperText: '每行一个，格式：Name: Value',
-              alignLabelWithHint: true,
+          const SizedBox(height: 10),
+          OperitFieldRow(
+            label: '参数',
+            multiLine: true,
+            helperText: '每行一个参数',
+            child: TextFormField(
+              controller: argsController,
+              enabled: enabled,
+              minLines: 2,
+              maxLines: 4,
+              decoration: operitSettingsFieldDecoration(),
+            ),
+          ),
+          const SizedBox(height: 10),
+          OperitFieldRow(
+            label: '环境变量',
+            multiLine: true,
+            helperText: '每行一个，格式：Name: Value',
+            child: TextFormField(
+              controller: envController,
+              enabled: enabled,
+              minLines: 2,
+              maxLines: 4,
+              decoration: operitSettingsFieldDecoration(),
             ),
           ),
         ],
