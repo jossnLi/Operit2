@@ -397,6 +397,10 @@ class _VoiceActionBar extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: Align(
             alignment: Alignment.topCenter,
+            // heightFactor keeps the bar as tall as the pill: a bare Align
+            // expands to the loose height the Scaffold offers its bottom bar,
+            // which left the form above it with no height at all.
+            heightFactor: 1,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
               child: Column(
