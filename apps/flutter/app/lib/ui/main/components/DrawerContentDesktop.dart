@@ -35,8 +35,7 @@ extension _DesktopWorkspaceContent on _DrawerContentState {
   /// Builds only the recent-section header; conversation rows belong to the lazy sliver.
   Widget _desktopRecentHeader() {
     final appearance = widget.appearance;
-    final open =
-        _searchController.text.trim().isNotEmpty || !_recentHistoryCollapsed;
+    final open = !_recentHistoryCollapsed;
     return Padding(
       key: const ValueKey('recent-history-section'),
       padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 8, 0),
@@ -88,22 +87,12 @@ extension _DesktopWorkspaceContent on _DrawerContentState {
   Widget _desktopWorkspaceContent(BuildContext context, {Widget? tabs}) {
     final sections = _workspaceSections();
     final recent = _desktopRecentHistories(sections);
-    final searching = _searchController.text.trim().isNotEmpty;
     final error = _errorMessage ?? widget.errorMessage;
     final appearance = widget.appearance;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         if (tabs != null) _sidebarHeader(tabs),
-        Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 2, 16, 6),
-          child: ConversationSearchField(
-            controller: _searchController,
-            focusNode: _searchFocusNode,
-            appearance: appearance,
-            hintText: '搜索所有项目的对话',
-          ),
-        ),
         if (error != null)
           SidebarStatusText(text: error, appearance: appearance),
         Expanded(
@@ -114,11 +103,11 @@ extension _DesktopWorkspaceContent on _DrawerContentState {
                 key: const PageStorageKey<String>('desktop-workspace-scroll'),
                 primary: false,
                 slivers: <Widget>[
-                  _workspaceHistorySliver(sections, searching, recent: recent),
+                  _workspaceHistorySliver(sections, recent: recent),
                   if (sections.isEmpty && !widget.loading)
                     SliverToBoxAdapter(
                       child: SidebarStatusText(
-                        text: searching ? '没有匹配的会话' : '暂无会话',
+                        text: '暂无会话',
                         appearance: appearance,
                       ),
                     ),

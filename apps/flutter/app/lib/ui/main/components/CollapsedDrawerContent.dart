@@ -13,7 +13,6 @@ import '../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../../common/OperitLogoMark.dart';
 import '../../features/update/AppUpdateBadge.dart';
 import '../../features/chat/components/NewChatIntro.dart';
-import '../../theme/OperitInputDecoration.dart';
 import '../../theme/OperitTheme.dart';
 import '../navigation/AppNavigationModels.dart';
 import '../layout/SidebarDockController.dart';
@@ -308,121 +307,6 @@ class SidebarInfoCard extends StatelessWidget {
   }
 }
 
-class ConversationSearchField extends StatefulWidget {
-  const ConversationSearchField({
-    super.key,
-    required this.controller,
-    required this.appearance,
-    this.focusNode,
-    this.hintText = '搜索对话',
-  });
-
-  final TextEditingController controller;
-  final NavigationDrawerAppearance appearance;
-  final FocusNode? focusNode;
-  final String hintText;
-
-  @override
-  State<ConversationSearchField> createState() =>
-      _ConversationSearchFieldState();
-}
-
-class _ConversationSearchFieldState extends State<ConversationSearchField> {
-  bool _focused = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final appearance = widget.appearance;
-    final shape = BorderRadius.circular(11);
-    return SizedBox(
-      height: 36,
-      // The fill comes from the drawer's own control token, not from a raw
-      // onSurface wash: over a blurred wallpaper that wash turned into a grey
-      // patch that no longer matched the panel around it.
-      child: Material(
-        color: appearance.buttonContainerColor,
-        borderRadius: shape,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: shape,
-            border: Border.all(
-              color: _focused
-                  ? appearance.dividerColor.withValues(alpha: 0.9)
-                  : Colors.transparent,
-              width: 1,
-            ),
-          ),
-          child: ValueListenableBuilder<TextEditingValue>(
-            valueListenable: widget.controller,
-            builder: (context, value, _) {
-              final hasText = value.text.isNotEmpty;
-              return Row(
-                children: <Widget>[
-                  const SizedBox(width: 10),
-                  Icon(
-                    OperitIcons.search_rounded,
-                    size: 15,
-                    color: appearance.itemColor.withValues(alpha: 0.62),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Focus(
-                      onFocusChange: (focused) =>
-                          setState(() => _focused = focused),
-                      child: Center(
-                        child: TextField(
-                          controller: widget.controller,
-                          focusNode: widget.focusNode,
-                          cursorHeight: 15,
-                          cursorWidth: 1.2,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            height: 1.2,
-                            color: appearance.titleColor,
-                          ),
-                          decoration: operitBorderlessInput(
-                            InputDecoration(
-                              isCollapsed: true,
-                              hintText: widget.hintText,
-                              hintStyle: TextStyle(
-                                fontSize: 13.5,
-                                height: 1.2,
-                                color: appearance.itemColor.withValues(
-                                  alpha: 0.62,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (hasText)
-                    IconButton(
-                      tooltip: '清除',
-                      onPressed: widget.controller.clear,
-                      padding: EdgeInsets.zero,
-                      visualDensity: VisualDensity.compact,
-                      constraints: const BoxConstraints(
-                        minWidth: 28,
-                        minHeight: 28,
-                      ),
-                      icon: Icon(
-                        OperitIcons.close_rounded,
-                        size: 14,
-                        color: appearance.itemColor.withValues(alpha: 0.72),
-                      ),
-                    ),
-                  const SizedBox(width: 6),
-                ],
-              );
-            },
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class HistoryRail extends StatelessWidget {
   /// Creates the nested history rail.

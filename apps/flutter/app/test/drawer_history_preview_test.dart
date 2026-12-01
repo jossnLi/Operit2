@@ -106,7 +106,7 @@ void main() {
     );
 
     testWidgets(
-      'workspace branches collapse independently and search reveals ancestors / desktop:$desktop',
+      'workspace branches collapse independently / desktop:$desktop',
       (tester) async {
         final bridge = _DrawerBridge();
         final histories = [
@@ -128,14 +128,6 @@ void main() {
         await _pumpSidebar(tester);
         expect(_workspaceIds(tester), ['A-0', 'A-1', 'A-2']);
         await tester.tap(find.byKey(const ValueKey('chat-children:A-0')));
-        await _pumpSidebar(tester);
-        expect(_workspaceIds(tester), ['A-0']);
-        await tester.tap(find.byTooltip('搜索对话'));
-        await _pumpSidebar(tester);
-        await tester.enterText(find.byType(TextField), 'A-2');
-        await _pumpSidebar(tester);
-        expect(_workspaceIds(tester), ['A-0', 'A-1', 'A-2']);
-        await tester.enterText(find.byType(TextField), '');
         await _pumpSidebar(tester);
         expect(_workspaceIds(tester), ['A-0']);
         expect(tester.takeException(), isNull);
@@ -464,50 +456,6 @@ void main() {
         expect((calls.last.args as Map)['workspaceId'], entry.$2);
       }
       expect(calls, hasLength(3));
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'desktop search reveals collapsed projects and groups without changing folds',
-    (tester) async {
-      await _pumpDrawer(
-        tester,
-        _DrawerBridge(),
-        [_history('A', 0), _history('B', 0, groupName: 'Design')],
-        currentChatId: 'A-0',
-        conversationsOnly: true,
-      );
-      await tester.tap(find.text('Design'));
-      await _pumpSidebar(tester);
-      await tester.tap(find.text('B'));
-      await _pumpSidebar(tester);
-      await tester.tap(find.byKey(const ValueKey('recent-history-header')));
-      await _pumpSidebar(tester);
-      expect(_recentIds(tester), isEmpty);
-      await tester.tap(find.byTooltip('搜索对话'));
-      await _pumpSidebar(tester);
-      await tester.enterText(find.byType(TextField), 'B-0');
-      await _pumpSidebar(tester);
-      expect(_workspaceIds(tester), ['B-0']);
-      expect(_recentIds(tester), ['B-0']);
-      expect(find.text('Design'), findsOneWidget);
-      await tester.tap(find.byTooltip('收起搜索'));
-      await _pumpSidebar(tester);
-      expect(_recentIds(tester), isEmpty);
-      expect(_workspaceIds(tester), ['A-0']);
-      await tester.tap(find.text('B'));
-      await _pumpSidebar(tester);
-      expect(find.text('Design'), findsOneWidget);
-      expect(_workspaceIds(tester), ['A-0']);
-      await tester.tap(find.text('Design'));
-      await _pumpSidebar(tester);
-      expect(_workspaceIds(tester), ['A-0', 'B-0']);
-      await tester.tap(find.byTooltip('搜索对话'));
-      await _pumpSidebar(tester);
-      await tester.enterText(find.byType(TextField), 'no-match');
-      await _pumpSidebar(tester);
-      expect(find.text('没有匹配的会话'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -895,15 +843,6 @@ void main() {
         expect(item.workspaceStyle, isTrue);
         expect(item.nested, isFalse);
       }
-      await tester.tap(find.byTooltip('搜索对话'));
-      await _pumpSidebar(tester);
-      expect(
-        find.ancestor(
-          of: find.byType(ConversationSearchField),
-          matching: find.byType(AnimatedSize),
-        ),
-        findsOneWidget,
-      );
       expect(tester.takeException(), isNull);
     },
   );
@@ -1029,29 +968,6 @@ void main() {
       expect(find.text('展开更多 4'), findsOneWidget);
     },
   );
-
-  testWidgets('search includes hidden rows and preserves preview expansion', (
-    tester,
-  ) async {
-    await _pumpDrawer(tester, _DrawerBridge(), _histories('A', 6));
-    await tester.tap(find.byTooltip('搜索对话'));
-    await _pumpSidebar(tester);
-    await tester.enterText(find.byType(TextField), 'A-5');
-    await _pumpSidebar(tester);
-    expect(_visibleIds(tester), <String>['A-5']);
-    expect(_limitButton('A'), findsNothing);
-    await tester.enterText(find.byType(TextField), '');
-    await _pumpSidebar(tester);
-    expect(find.text('A-5'), findsNothing);
-    await tester.tap(_limitButton('A'));
-    await _pumpSidebar(tester);
-    await tester.enterText(find.byType(TextField), 'A-5');
-    await _pumpSidebar(tester);
-    await tester.enterText(find.byType(TextField), '');
-    await _pumpSidebar(tester);
-    expect(find.text('A-5'), findsOneWidget);
-    expect(find.text('收起'), findsOneWidget);
-  });
 
   testWidgets(
     'switching the current conversation updates the collapsed preview',

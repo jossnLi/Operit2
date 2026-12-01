@@ -89,8 +89,6 @@ class _DrawerContentState extends State<DrawerContent> {
   static const int _previewLimit = 4;
   static final Set<String> _rememberedCollapsedWorkspaces = <String>{};
   final ScrollController _historyScrollController = ScrollController();
-  final TextEditingController _searchController = TextEditingController();
-  final FocusNode _searchFocusNode = FocusNode();
   final Set<String> _collapsedWorkspaces = Set<String>.of(
     _rememberedCollapsedWorkspaces,
   );
@@ -118,12 +116,11 @@ class _DrawerContentState extends State<DrawerContent> {
   SidebarDockPreferences get _directoryPreferences =>
       SidebarDockPreferences(clients: _clients);
 
-  /// Observes native workspace search independently of plugin-owned tab state.
+  /// Observes the persisted workspaces the sidebar renders.
   @override
   void initState() {
     super.initState();
     if (widget.conversationsOnly) _collapsedWorkspaces.clear();
-    _searchController.addListener(_onSearchChanged);
     unawaited(_loadWorkspaces());
     _workspacesSubscription = _clients.repositoryWorkspacePreferenceStore
         .allWorkspacesFlow()
@@ -203,19 +200,8 @@ class _DrawerContentState extends State<DrawerContent> {
   void dispose() {
     unawaited(_workspacesSubscription?.cancel());
     unawaited(_directoryPinsSubscription?.cancel());
-    _searchController.removeListener(_onSearchChanged);
-    _searchController.dispose();
-    _searchFocusNode.dispose();
     _historyScrollController.dispose();
     super.dispose();
-  }
-
-  /// Rebuilds the native workspace projection when the search query changes.
-  void _onSearchChanged() {
-    if (widget.conversationsOnly && _historyScrollController.hasClients) {
-      _historyScrollController.jumpTo(0);
-    }
-    setState(() {});
   }
 
   Future<void> _showBindWorkspaceDialog(
@@ -701,15 +687,8 @@ class _DrawerContentState extends State<DrawerContent> {
     return '${local.month}月${local.day}日';
   }
 
-  bool _matchesHistory(core_proxy.ChatHistoryListItem history, String query) =>
-      query.isEmpty ||
-      history.title.toLowerCase().contains(query) ||
-      (history.group ?? '未分组').toLowerCase().contains(query) ||
-      _workspaceLabel(history).toLowerCase().contains(query);
-
   /// Projects persisted workspaces first, then places canonical chats inside them.
-  List<_WorkspaceSection> _workspaceSections({bool filter = true}) {
-    final query = _searchController.text.trim().toLowerCase();
+  List<_WorkspaceSection> _workspaceSections() {
     final historiesByWorkspace =
         <String?, List<core_proxy.ChatHistoryListItem>>{};
     for (final history in widget.histories) {
@@ -722,15 +701,10 @@ class _DrawerContentState extends State<DrawerContent> {
           .add(history);
     }
 
-    // Retain matching descendants' ancestors before splitting chats into groups.
-    final matchingIds = <String>{};
-    for (final histories in historiesByWorkspace.values) {
-      matchingIds.addAll(
-        ChatHistoryTree(
-          histories,
-        ).matching((history) => !filter || _matchesHistory(history, query)),
-      );
-    }
+    final matchingIds = <String>{
+      for (final histories in historiesByWorkspace.values)
+        for (final history in histories) history.id,
+    };
     final sections = <_WorkspaceSection>[];
     final unbound =
         historiesByWorkspace[null] ?? const <core_proxy.ChatHistoryListItem>[];
@@ -754,17 +728,6 @@ class _DrawerContentState extends State<DrawerContent> {
       final histories =
           historiesByWorkspace[workspaceId] ??
           const <core_proxy.ChatHistoryListItem>[];
-      final workspaceMatches =
-          !filter ||
-          query.isEmpty ||
-          workspace.name.toLowerCase().contains(query) ||
-          workspace.folders.any(
-            (folder) => folder.path.toLowerCase().contains(query),
-          );
-      final visibleHistories = workspaceMatches
-          ? histories
-          : histories.where((history) => matchingIds.contains(history.id));
-      if (!workspaceMatches && visibleHistories.isEmpty) continue;
       final section = _WorkspaceSection(
         key: 'workspace:$workspaceId',
         label: workspace.name,
@@ -774,7 +737,7 @@ class _DrawerContentState extends State<DrawerContent> {
             : workspace.folders.first.path,
         canCreate: true,
       );
-      section.histories.addAll(visibleHistories);
+      section.histories.addAll(histories);
       sections.add(section);
     }
 
@@ -1024,12 +987,6 @@ class _DrawerContentState extends State<DrawerContent> {
               ),
             ),
             _DrawerHeaderButton(
-              icon: OperitIcons.search_rounded,
-              tooltip: '搜索会话',
-              appearance: widget.appearance,
-              onClick: _searchFocusNode.requestFocus,
-            ),
-            _DrawerHeaderButton(
               icon: OperitIcons.add_rounded,
               tooltip: '新建对话',
               appearance: widget.appearance,
@@ -1086,7 +1043,6 @@ class _DrawerContentState extends State<DrawerContent> {
       return _desktopWorkspaceContent(context, tabs: tabs);
     }
     final sections = _workspaceSections();
-    final searching = _searchController.text.trim().isNotEmpty;
     final error = _errorMessage ?? widget.errorMessage;
     return Stack(
       children: <Widget>[
@@ -1096,17 +1052,6 @@ class _DrawerContentState extends State<DrawerContent> {
           primary: false,
           slivers: <Widget>[
             if (tabs != null) SliverToBoxAdapter(child: _sidebarHeader(tabs)),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(16, 2, 16, 6),
-                child: ConversationSearchField(
-                  controller: _searchController,
-                  focusNode: _searchFocusNode,
-                  appearance: widget.appearance,
-                  hintText: '搜索会话',
-                ),
-              ),
-            ),
             if (error != null)
               SliverToBoxAdapter(
                 child: SidebarStatusText(
@@ -1114,11 +1059,11 @@ class _DrawerContentState extends State<DrawerContent> {
                   appearance: widget.appearance,
                 ),
               ),
-            _workspaceHistorySliver(sections, searching),
+            _workspaceHistorySliver(sections),
             if (sections.isEmpty && !widget.loading)
               SliverToBoxAdapter(
                 child: SidebarStatusText(
-                  text: searching ? '没有匹配的会话' : '暂无会话',
+                  text: '暂无会话',
                   appearance: widget.appearance,
                 ),
               ),
@@ -1258,71 +1203,65 @@ class _DrawerFooter extends StatelessWidget {
     final color = appearance.itemColor.withValues(
       alpha: settingsSelected ? 0.95 : 0.78,
     );
-    return Container(
+    return SizedBox(
       height: 52,
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(
-            color: appearance.dividerColor.withValues(alpha: 0.75),
-            width: 1,
-          ),
-        ),
-      ),
-      padding: const EdgeInsetsDirectional.only(start: 8, end: 6),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Material(
-              color: Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
-              child: InkWell(
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(start: 8, end: 6),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Material(
+                color: Colors.transparent,
                 borderRadius: BorderRadius.circular(10),
-                onTap: onOpenSettings,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 8),
-                  child: Row(
-                    children: <Widget>[
-                      Icon(
-                        OperitIcons.settings_outlined,
-                        size: 16,
-                        color: color,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          '设置',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            height: 1.2,
-                            fontWeight: FontWeight.w500,
-                            color: color,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: onOpenSettings,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 8),
+                    child: Row(
+                      children: <Widget>[
+                        Icon(
+                          OperitIcons.settings_outlined,
+                          size: 16,
+                          color: color,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '设置',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              height: 1.2,
+                              fontWeight: FontWeight.w500,
+                              color: color,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          _DrawerFooterIcon(
-            icon: OperitIcons.extension_outlined,
-            tooltip: '包管理',
-            appearance: appearance,
-            active: packagesSelected,
-            onClick: onOpenPackages,
-          ),
-          _DrawerFooterIcon(
-            icon: darkThemeActive
-                ? OperitIcons.light_mode_outlined
-                : OperitIcons.dark_mode_outlined,
-            tooltip: darkThemeActive ? '切换白天模式' : '切换黑夜模式',
-            appearance: appearance,
-            onClick: onToggleTheme,
-          ),
-        ],
+            _DrawerFooterIcon(
+              icon: OperitIcons.extension_outlined,
+              tooltip: '包管理',
+              appearance: appearance,
+              active: packagesSelected,
+              onClick: onOpenPackages,
+            ),
+            _DrawerFooterIcon(
+              icon: darkThemeActive
+                  ? OperitIcons.light_mode_outlined
+                  : OperitIcons.dark_mode_outlined,
+              tooltip: darkThemeActive ? '切换白天模式' : '切换黑夜模式',
+              appearance: appearance,
+              onClick: onToggleTheme,
+            ),
+          ],
+        ),
       ),
     );
   }

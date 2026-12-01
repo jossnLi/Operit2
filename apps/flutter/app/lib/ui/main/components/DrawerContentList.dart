@@ -66,14 +66,10 @@ extension _LazyWorkspaceContent on _DrawerContentState {
   }
 
   /// Projects pinned conversations as their own top block, never repeated below.
-  Iterable<_SidebarRow> _pinnedHistoryRows(bool searching) sync* {
-    final query = _searchController.text.trim().toLowerCase();
+  Iterable<_SidebarRow> _pinnedHistoryRows() sync* {
     final pinned = widget.histories.where((history) => history.pinned).toList()
       ..sort((left, right) => left.displayOrder.compareTo(right.displayOrder));
-    final visible = searching
-        ? pinned.where((history) => _matchesHistory(history, query)).toList()
-        : pinned;
-    if (visible.isEmpty) return;
+    if (pinned.isEmpty) return;
     yield _SidebarRow('pinned:label', _pinnedSectionLabel);
     final children = <String, List<core_proxy.ChatHistoryListItem>>{};
     for (final history in widget.histories) {
@@ -87,7 +83,7 @@ extension _LazyWorkspaceContent on _DrawerContentState {
     void append(core_proxy.ChatHistoryListItem chat, int depth) {
       final kids =
           children[chat.id] ?? const <core_proxy.ChatHistoryListItem>[];
-      final open = searching || _expandedChatBranches.contains(chat.id);
+      final open = _expandedChatBranches.contains(chat.id);
       rows.add(
         _SidebarRow(
           'pinned:${chat.id}',
@@ -105,7 +101,7 @@ extension _LazyWorkspaceContent on _DrawerContentState {
       }
     }
 
-    for (final chat in visible) {
+    for (final chat in pinned) {
       append(chat, 0);
     }
     yield* rows;
@@ -113,17 +109,15 @@ extension _LazyWorkspaceContent on _DrawerContentState {
 
   /// Shares one recycling sliver across projects, groups, branches, and recent chats.
   Widget _workspaceHistorySliver(
-    List<_WorkspaceSection> sections,
-    bool searching, {
+    List<_WorkspaceSection> sections, {
     List<core_proxy.ChatHistoryListItem> recent = const [],
   }) {
     final rows = <_SidebarRow>[
-      if (recent.isNotEmpty) ..._recentHistoryRows(recent, searching),
-      ..._pinnedHistoryRows(searching),
+      if (recent.isNotEmpty) ..._recentHistoryRows(recent),
+      ..._pinnedHistoryRows(),
       for (var index = 0; index < sections.length; index++)
         ..._workspaceSectionRows(
           sections[index],
-          searching,
           topPadding: widget.conversationsOnly
               ? (index == 0 && recent.isEmpty ? 2 : 12)
               : 0,
@@ -149,13 +143,10 @@ extension _LazyWorkspaceContent on _DrawerContentState {
 
   /// Flattens a project header and only its currently expanded groups.
   Iterable<_SidebarRow> _workspaceSectionRows(
-    _WorkspaceSection section,
-    bool searching, {
+    _WorkspaceSection section, {
     required double topPadding,
   }) sync* {
-    final expanded =
-        searching && widget.conversationsOnly ||
-        !_collapsedWorkspaces.contains(section.key);
+    final expanded = !_collapsedWorkspaces.contains(section.key);
     yield _SidebarRow(
       'header:${section.key}',
       () => Padding(
@@ -201,9 +192,7 @@ extension _LazyWorkspaceContent on _DrawerContentState {
     final groups = _nativeGroups(section);
     for (var index = 0; index < groups.length; index++) {
       final group = groups[index];
-      final open =
-          searching && widget.conversationsOnly ||
-          !_collapsedGroups.contains(group.key);
+      final open = !_collapsedGroups.contains(group.key);
       final top = widget.conversationsOnly ? 8.0 : 0.0;
       yield _SidebarRow(
         'group:${group.key}',
@@ -239,15 +228,12 @@ extension _LazyWorkspaceContent on _DrawerContentState {
           ),
         ),
       );
-      if (open) yield* _workspaceGroupRows(group, searching);
+      if (open) yield* _workspaceGroupRows(group);
     }
   }
 
   /// Keeps expansion in the drawer owner while offscreen conversation widgets are disposed.
-  Iterable<_SidebarRow> _workspaceGroupRows(
-    _NativeWorkspaceGroup group,
-    bool searching,
-  ) sync* {
+  Iterable<_SidebarRow> _workspaceGroupRows(_NativeWorkspaceGroup group) sync* {
     final tree = ChatHistoryTree(group.histories);
     final unpinnedRoots = [
       for (final root in tree.roots)
@@ -271,7 +257,7 @@ extension _LazyWorkspaceContent on _DrawerContentState {
     /// Appends lightweight row factories for expanded descendants in tree order.
     void append(core_proxy.ChatHistoryListItem chat, int depth) {
       final children = tree.children[chat.id]!;
-      final open = searching || _expandedChatBranches.contains(chat.id);
+      final open = _expandedChatBranches.contains(chat.id);
       rows.add(
         _SidebarRow(
           'chat:${chat.id}',
@@ -290,10 +276,10 @@ extension _LazyWorkspaceContent on _DrawerContentState {
       }
     }
 
-    for (final chat in searching || expanded ? unpinnedRoots : preview) {
+    for (final chat in expanded ? unpinnedRoots : preview) {
       append(chat, 0);
     }
-    if (!searching && preview.length < unpinnedRoots.length) {
+    if (preview.length < unpinnedRoots.length) {
       rows.add(
         _SidebarRow(
           'limit:${group.key}',
@@ -338,11 +324,10 @@ extension _LazyWorkspaceContent on _DrawerContentState {
   /// Virtualizes recent shortcuts independently of the same chats in their projects.
   Iterable<_SidebarRow> _recentHistoryRows(
     List<core_proxy.ChatHistoryListItem> histories,
-    bool searching,
   ) sync* {
     yield _SidebarRow('recent:header', _desktopRecentHeader);
-    if (!searching && _recentHistoryCollapsed) return;
-    final expanded = searching || _recentHistoryExpanded;
+    if (_recentHistoryCollapsed) return;
+    final expanded = _recentHistoryExpanded;
     for (final chat
         in expanded
             ? histories
@@ -352,7 +337,7 @@ extension _LazyWorkspaceContent on _DrawerContentState {
         () => _historyRow(chat, recent: true, timeLabel: _timeLabelFor(chat)),
       );
     }
-    if (!searching && histories.length > _DrawerContentState._previewLimit) {
+    if (histories.length > _DrawerContentState._previewLimit) {
       yield _SidebarRow(
         'recent:limit',
         () => _HistoryLimitButton(
