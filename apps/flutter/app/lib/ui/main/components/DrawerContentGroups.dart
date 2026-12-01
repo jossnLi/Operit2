@@ -102,7 +102,7 @@ extension _NativeWorkspaceGroups on _DrawerContentState {
     String labelText = '分组名称',
   }) async {
     var value = name;
-    return showDialog<String>(
+    return showOperitDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),
@@ -223,7 +223,7 @@ extension _NativeWorkspaceGroups on _DrawerContentState {
     if (members.isEmpty) {
       return;
     }
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showOperitDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('删除分组'),
@@ -354,12 +354,12 @@ class _GroupSectionHeaderState extends State<_GroupSectionHeader> {
       builder: (context, candidateData, rejectedData) {
         return Padding(
           padding: EdgeInsetsDirectional.only(
-            start: 8,
+            start: widget.compact ? 18 : 8,
             end: 8,
-            top: widget.compact ? 0 : 2,
+            top: widget.compact ? 2 : 2,
           ),
           child: SizedBox(
-            height: 28,
+            height: widget.compact ? 26 : 28,
             child: Row(
               children: <Widget>[
                 Expanded(
@@ -391,9 +391,9 @@ class _GroupSectionHeaderState extends State<_GroupSectionHeader> {
                                 widget.expanded
                                     ? OperitIcons.keyboard_arrow_down_rounded
                                     : OperitIcons.chevron_right_rounded,
-                                size: 13,
+                                size: widget.compact ? 12 : 13,
                                 color: appearance.itemColor.withValues(
-                                  alpha: 0.48,
+                                  alpha: 0.44,
                                 ),
                               ),
                               const SizedBox(width: 3),
@@ -403,12 +403,12 @@ class _GroupSectionHeaderState extends State<_GroupSectionHeader> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 11.5,
+                                    fontSize: widget.compact ? 11 : 11.5,
                                     height: 1.2,
-                                    letterSpacing: 0.2,
-                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 0.1,
+                                    fontWeight: FontWeight.w500,
                                     color: appearance.itemColor.withValues(
-                                      alpha: 0.58,
+                                      alpha: widget.compact ? 0.48 : 0.58,
                                     ),
                                   ),
                                 ),
@@ -435,8 +435,11 @@ class _GroupSectionHeaderState extends State<_GroupSectionHeader> {
                                     height: 1.2,
                                     letterSpacing: 0,
                                     fontWeight: FontWeight.w400,
+                                    fontFeatures: const <FontFeature>[
+                                      FontFeature.tabularFigures(),
+                                    ],
                                     color: appearance.itemColor.withValues(
-                                      alpha: 0.38,
+                                      alpha: 0.42,
                                     ),
                                   ),
                                 ),

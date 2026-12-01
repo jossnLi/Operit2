@@ -13,6 +13,7 @@ import '../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../../common/OperitLogoMark.dart';
 import '../../features/update/AppUpdateBadge.dart';
 import '../../features/chat/components/NewChatIntro.dart';
+import '../../theme/OperitInputDecoration.dart';
 import '../../theme/OperitTheme.dart';
 import '../navigation/AppNavigationModels.dart';
 import '../layout/SidebarDockController.dart';
@@ -333,12 +334,12 @@ class _ConversationSearchFieldState extends State<ConversationSearchField> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final appearance = widget.appearance;
-    final shape = BorderRadius.circular(10);
+    final shape = BorderRadius.circular(11);
     return SizedBox(
-      height: 34,
+      height: 36,
       child: Material(
         color: _focused
-            ? scheme.surface
+            ? scheme.onSurface.withValues(alpha: 0.075)
             : scheme.onSurface.withValues(alpha: 0.05),
         borderRadius: shape,
         child: DecoratedBox(
@@ -346,7 +347,7 @@ class _ConversationSearchFieldState extends State<ConversationSearchField> {
             borderRadius: shape,
             border: Border.all(
               color: _focused
-                  ? scheme.outlineVariant.withValues(alpha: 0.9)
+                  ? scheme.outlineVariant.withValues(alpha: 0.55)
                   : Colors.transparent,
               width: 1,
             ),
@@ -379,15 +380,16 @@ class _ConversationSearchFieldState extends State<ConversationSearchField> {
                             height: 1.2,
                             color: appearance.titleColor,
                           ),
-                          decoration: InputDecoration(
-                            isCollapsed: true,
-                            border: InputBorder.none,
-                            hintText: widget.hintText,
-                            hintStyle: TextStyle(
-                              fontSize: 13.5,
-                              height: 1.2,
-                              color: appearance.itemColor.withValues(
-                                alpha: 0.62,
+                          decoration: operitBorderlessInput(
+                            InputDecoration(
+                              isCollapsed: true,
+                              hintText: widget.hintText,
+                              hintStyle: TextStyle(
+                                fontSize: 13.5,
+                                height: 1.2,
+                                color: appearance.itemColor.withValues(
+                                  alpha: 0.62,
+                                ),
                               ),
                             ),
                           ),

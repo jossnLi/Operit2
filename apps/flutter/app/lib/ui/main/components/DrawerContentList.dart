@@ -204,7 +204,7 @@ extension _LazyWorkspaceContent on _DrawerContentState {
       final open =
           searching && widget.conversationsOnly ||
           !_collapsedGroups.contains(group.key);
-      final top = widget.conversationsOnly && index > 0 ? 4.0 : 0.0;
+      final top = widget.conversationsOnly ? 8.0 : 0.0;
       yield _SidebarRow(
         'group:${group.key}',
         () => Padding(

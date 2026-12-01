@@ -3,6 +3,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit_folder_access/operit_folder_access.dart';
 import 'package:operit_ui/operit_ui.dart';
 
@@ -226,7 +228,7 @@ class _DrawerContentState extends State<DrawerContent> {
       ).showSnackBar(const SnackBar(content: Text('对话 ID 无效')));
       return;
     }
-    final choice = await showDialog<_WorkspaceBindingChoice>(
+    final choice = await showOperitDialog<_WorkspaceBindingChoice>(
       context: context,
       builder: (context) => SimpleDialog(
         title: const Text('绑定对话到项目'),
@@ -381,7 +383,7 @@ class _DrawerContentState extends State<DrawerContent> {
   Future<void> _showRenameConversationDialog(
     core_proxy.ChatHistoryListItem history,
   ) async {
-    final title = await showDialog<String>(
+    final title = await showOperitDialog<String>(
       context: context,
       useRootNavigator: true,
       builder: (context) {
@@ -398,7 +400,7 @@ class _DrawerContentState extends State<DrawerContent> {
   Future<void> _showDeleteConversationDialog(
     core_proxy.ChatHistoryListItem history,
   ) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showOperitDialog<bool>(
       context: context,
       useRootNavigator: true,
       builder: (context) {
@@ -426,7 +428,7 @@ class _DrawerContentState extends State<DrawerContent> {
   ) async {
     final canMoveUp = _canMoveConversationRelative(history, -1);
     final canMoveDown = _canMoveConversationRelative(history, 1);
-    final action = await showDialog<ConversationAction>(
+    final action = await showOperitDialog<ConversationAction>(
       context: context,
       useRootNavigator: true,
       builder: (context) {
@@ -492,7 +494,7 @@ class _DrawerContentState extends State<DrawerContent> {
   Future<void> _showMoveConversationToWorkspaceDialog(
     core_proxy.ChatHistoryListItem history,
   ) async {
-    final workspaceId = await showDialog<String>(
+    final workspaceId = await showOperitDialog<String>(
       context: context,
       useRootNavigator: true,
       builder: (context) => WorkspacePickerDialog(
@@ -512,7 +514,7 @@ class _DrawerContentState extends State<DrawerContent> {
   Future<void> _deleteWorkspace(_WorkspaceSection section) async {
     final workspaceId = section.workspaceId;
     if (workspaceId == null || _groupMutationPending) return;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showOperitDialog<bool>(
       context: context,
       builder: (context) => DeleteWorkspaceDialog(
         name: section.label,
@@ -540,7 +542,7 @@ class _DrawerContentState extends State<DrawerContent> {
   Future<void> _showUnbindConversationWorkspaceDialog(
     core_proxy.ChatHistoryListItem history,
   ) async {
-    await showDialog<void>(
+    await showOperitDialog<void>(
       context: context,
       useRootNavigator: true,
       builder: (dialogContext) => WorkspaceUnbindDialog(
@@ -1441,7 +1443,7 @@ class _WorkspaceHeader extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsetsDirectional.only(start: 8, end: 8, top: flat ? 0 : 4),
     child: SizedBox(
-      height: 28,
+      height: flat ? 28 : 30,
       child: Row(
         children: <Widget>[
           Expanded(
@@ -1459,7 +1461,7 @@ class _WorkspaceHeader extends StatelessWidget {
                         expanded
                             ? OperitIcons.keyboard_arrow_down_rounded
                             : OperitIcons.chevron_right_rounded,
-                        size: 13,
+                        size: flat ? 13 : 14,
                         color: appearance.itemColor.withValues(alpha: 0.52),
                       ),
                       const SizedBox(width: 3),
@@ -1475,12 +1477,12 @@ class _WorkspaceHeader extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: flat ? 11.5 : 12.5,
                               height: 1.2,
-                              letterSpacing: 0.2,
+                              letterSpacing: 0.1,
                               fontWeight: FontWeight.w600,
                               color: appearance.itemColor.withValues(
-                                alpha: 0.62,
+                                alpha: flat ? 0.62 : 0.72,
                               ),
                             ),
                           ),
@@ -1503,7 +1505,12 @@ class _WorkspaceHeader extends StatelessWidget {
                             height: 1.2,
                             letterSpacing: 0,
                             fontWeight: FontWeight.w400,
-                            color: appearance.itemColor.withValues(alpha: 0.42),
+                            fontFeatures: const <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
+                            color: appearance.itemColor.withValues(
+                              alpha: flat ? 0.42 : 0.52,
+                            ),
                           ),
                         ),
                       ],
