@@ -352,6 +352,134 @@ class _VoiceDangerRow extends StatelessWidget {
   }
 }
 
+/// One modal surface for the speech module.
+///
+/// A stock alert dialog painted an opaque Material sheet over the wallpaper and
+/// squeezed its title, content and every action into three separate paddings.
+/// This keeps the card tint and the hairline border the rest of the module uses,
+/// and lets the title carry the sentence that explains the choice.
+class _SpeechDialog extends StatelessWidget {
+  const _SpeechDialog({
+    required this.title,
+    this.description,
+    this.content,
+    this.actions = const <Widget>[],
+    this.maxHeight = 560,
+  });
+
+  final String title;
+  final String? description;
+  final Widget? content;
+  final List<Widget> actions;
+  final double maxHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 40),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 520, maxHeight: maxHeight),
+        child: OperitGlassSurface(
+          color: OperitSurfaceScrim.panelTint(context),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: OperitSurfaceScrim.panelBorder(context)),
+          layer: OperitGlassSurfaceLayer.card,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.2,
+                        color: palette.text,
+                      ),
+                    ),
+                    if (description != null) ...<Widget>[
+                      const SizedBox(height: 5),
+                      Text(
+                        description!,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.45,
+                          color: palette.textTertiary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (content != null)
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 4),
+                    child: content,
+                  ),
+                ),
+              if (actions.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: <Widget>[
+                      for (final action in actions)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 4),
+                          child: action,
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Hairline-separated rows inside [_SpeechDialog].
+///
+/// The dialog already stands on the frosted sheet, so the rows do not bring a
+/// second card edge of their own; only the dividers between them.
+class _SpeechDialogList extends StatelessWidget {
+  const _SpeechDialogList({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    final rows = <Widget>[];
+    for (var index = 0; index < children.length; index++) {
+      if (index > 0) {
+        rows.add(
+          Divider(
+            height: 1,
+            thickness: 1,
+            indent: 14,
+            endIndent: 14,
+            color: palette.border.withValues(alpha: 0.3),
+          ),
+        );
+      }
+      rows.add(children[index]);
+    }
+    return Column(mainAxisSize: MainAxisSize.min, children: rows);
+  }
+}
+
 /// Quiet rule that explains the list instead of decorating it.
 class _VoiceFootNote extends StatelessWidget {
   const _VoiceFootNote(this.text);
@@ -466,3 +594,4 @@ class _VoiceSectionError extends StatelessWidget {
     );
   }
 }
+

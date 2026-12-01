@@ -300,20 +300,24 @@ class _TtsProviderDetailPageState extends State<_TtsProviderDetailPage> {
     final name = configs.first.name;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.settingsTtsDeleteProvider),
-        content: Text(
-          l10n.settingsTtsDeleteProviderConfirm(name, configs.length),
+      builder: (context) => _SpeechDialog(
+        title: l10n.settingsTtsDeleteProvider,
+        description: l10n.settingsTtsDeleteProviderConfirm(
+          name,
+          configs.length,
         ),
+        maxHeight: 320,
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(l10n.cancel),
           ),
-          FilledButton.tonalIcon(
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: ModelAiPalette.of(context).danger,
+            ),
             onPressed: () => Navigator.of(context).pop(true),
-            icon: const Icon(OperitIcons.delete_outline_rounded),
-            label: Text(l10n.delete),
+            child: Text(l10n.delete),
           ),
         ],
       ),

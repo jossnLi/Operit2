@@ -288,18 +288,21 @@ class _SttProviderSectionState extends State<SttProviderSection> {
     }
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('删除 STT 供应商'),
-        content: Text('删除“${config.name}”及其识别配置？'),
+      builder: (context) => _SpeechDialog(
+        title: '删除 STT 供应商',
+        description: '删除“${config.name}”及其识别配置？',
+        maxHeight: 320,
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
             child: const Text('取消'),
           ),
-          FilledButton.tonalIcon(
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: ModelAiPalette.of(context).danger,
+            ),
             onPressed: () => Navigator.of(context).pop(true),
-            icon: const Icon(OperitIcons.delete_outline_rounded),
-            label: const Text('删除'),
+            child: const Text('删除'),
           ),
         ],
       ),

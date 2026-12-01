@@ -459,58 +459,45 @@ class _AvailableTtsVoiceDialogState extends State<_AvailableTtsVoiceDialog> {
   @override
   Widget build(BuildContext context) {
     final filteredVoices = _filteredVoices();
-    return AlertDialog(
-      title: const Text('添加 TTS 音色'),
-      content: SizedBox(
-        width: 520,
-        height: 500,
-        child: Column(
-          children: <Widget>[
-            TextField(
-              controller: _searchController,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(OperitIcons.search_rounded),
-                labelText: '搜索',
-              ),
-              onChanged: (_) => setState(() {}),
+    return _SpeechDialog(
+      title: '添加 TTS 音色',
+      description: '选一个供应商已经列出的音色，或者自己填模型和音色名。',
+      maxHeight: 520,
+      content: Column(
+        children: <Widget>[
+          TextField(
+            controller: _searchController,
+            decoration: const InputDecoration(
+              prefixIcon: Icon(OperitIcons.search_rounded),
+              labelText: '搜索',
             ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: ListView(
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 6),
+          Flexible(
+            child: SingleChildScrollView(
+              child: _SpeechDialogList(
                 children: <Widget>[
                   for (final voice in filteredVoices)
-                    Material(
-                      type: MaterialType.transparency,
-                      child: ListTile(
-                        dense: true,
-                        visualDensity: VisualDensity.compact,
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(_availableTtsVoiceTitle(voice)),
-                        subtitle: Text(_availableTtsVoiceSubtitle(voice)),
-                        onTap: () => Navigator.of(
-                          context,
-                        ).pop(_AvailableTtsVoicePicked(voice)),
-                      ),
-                    ),
-                  Material(
-                    type: MaterialType.transparency,
-                    child: ListTile(
-                      dense: true,
-                      visualDensity: VisualDensity.compact,
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(OperitIcons.add_rounded),
-                      title: const Text('自定义音色'),
-                      subtitle: const Text('手动填写模型和音色'),
+                    _VoiceRow(
+                      title: _availableTtsVoiceTitle(voice),
+                      subtitle: _availableTtsVoiceSubtitle(voice),
                       onTap: () => Navigator.of(
                         context,
-                      ).pop(const _AvailableTtsVoiceCustom()),
+                      ).pop(_AvailableTtsVoicePicked(voice)),
                     ),
+                  _VoiceRow(
+                    title: '自定义音色',
+                    subtitle: '手动填写模型和音色',
+                    onTap: () => Navigator.of(
+                      context,
+                    ).pop(const _AvailableTtsVoiceCustom()),
                   ),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
       actions: <Widget>[
         TextButton(
@@ -591,44 +578,43 @@ class _CustomTtsVoiceDialogState extends State<_CustomTtsVoiceDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('自定义 TTS 音色'),
-      content: SizedBox(
-        width: 420,
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              TextFormField(
-                controller: _modelController,
-                decoration: const InputDecoration(labelText: '模型'),
-                validator: (value) {
-                  final text = value?.trim() ?? '';
-                  if (widget.requireModel && text.isEmpty) {
-                    return '模型不能为空';
-                  }
-                  return null;
-                },
+    return _SpeechDialog(
+      title: '自定义 TTS 音色',
+      description: '供应商没有列出这个音色时，手动填它需要的标识。',
+      maxHeight: 420,
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            TextFormField(
+              controller: _modelController,
+              decoration: const InputDecoration(labelText: '模型'),
+              validator: (value) {
+                final text = value?.trim() ?? '';
+                if (widget.requireModel && text.isEmpty) {
+                  return '模型不能为空';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 10),
+            TextFormField(
+              controller: _voiceController,
+              decoration: InputDecoration(
+                labelText: '音色',
+                errorText: _pairError,
               ),
-              const SizedBox(height: 10),
-              TextFormField(
-                controller: _voiceController,
-                decoration: InputDecoration(
-                  labelText: '音色',
-                  errorText: _pairError,
-                ),
-                validator: (value) {
-                  final text = value?.trim() ?? '';
-                  if (widget.requireVoice && text.isEmpty) {
-                    return '音色不能为空';
-                  }
-                  return null;
-                },
-              ),
-            ],
-          ),
+              validator: (value) {
+                final text = value?.trim() ?? '';
+                if (widget.requireVoice && text.isEmpty) {
+                  return '音色不能为空';
+                }
+                return null;
+              },
+            ),
+          ],
         ),
       ),
       actions: <Widget>[
@@ -1418,3 +1404,4 @@ class _SpeechProviderSection extends StatelessWidget {
     );
   }
 }
+
