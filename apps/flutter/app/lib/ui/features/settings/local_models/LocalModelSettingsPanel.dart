@@ -1994,6 +1994,7 @@ class _LocalChatInferenceDialogState extends State<_LocalChatInferenceDialog> {
                 label: l10n.localModelsPrompt,
                 multiLine: true,
                 child: TextField(
+                  key: const ValueKey('local-model-test-prompt'),
                   controller: _prompt,
                   enabled: !_busy && !_loading,
                   minLines: 3,

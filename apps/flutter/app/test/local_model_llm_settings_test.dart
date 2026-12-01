@@ -57,11 +57,10 @@ void main() {
           isNull,
           reason: 'inference dialog layout',
         );
-        final prompt = find.byWidgetPredicate(
-          (w) =>
-              w is TextField &&
-              w.decoration?.labelText == l10n.localModelsPrompt,
-        );
+        // The prompt field keeps its label in the shared field shell, so it is
+        // addressed by key rather than by a label that no longer lives on the
+        // decoration.
+        final prompt = find.byKey(const ValueKey('local-model-test-prompt'));
         await tester.enterText(prompt, 'Hello from this device');
         await _tapVisible(tester, find.text(l10n.localModelsGenerate));
         await tester.pumpAndSettle();
