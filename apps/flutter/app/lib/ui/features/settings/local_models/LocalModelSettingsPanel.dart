@@ -537,11 +537,13 @@ class _LocalModelSettingsPanelState extends State<LocalModelSettingsPanel>
                   _ModelInlineAction(
                     icon: OperitIcons.file_upload_outlined,
                     label: l10n.localModelsImportFromDevice,
+                    ellipsize: true,
                     onTap: () => _openFileImport(fileImportEngines),
                   ),
                 _ModelInlineAction(
                   icon: OperitIcons.travel_explore_outlined,
                   label: l10n.localModelsAddModel,
+                  ellipsize: true,
                   onTap: () => _openHubExploreDialog(context, source),
                 ),
               ],
@@ -990,12 +992,14 @@ class _ModelInlineAction extends StatelessWidget {
     this.onTap,
     this.icon,
     this.color,
+    this.ellipsize = false,
   });
 
   final String label;
   final VoidCallback? onTap;
   final IconData? icon;
   final Color? color;
+  final bool ellipsize;
 
   @override
   Widget build(BuildContext context) {
@@ -1003,6 +1007,17 @@ class _ModelInlineAction extends StatelessWidget {
     final effective = onTap == null
         ? colors.onSurfaceVariant.withValues(alpha: 0.38)
         : (color ?? colors.onSurfaceVariant.withValues(alpha: 0.88));
+    final text = Text(
+      label,
+      maxLines: 1,
+      softWrap: false,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 12.5,
+        fontWeight: FontWeight.w500,
+        color: effective,
+      ),
+    );
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
@@ -1015,14 +1030,7 @@ class _ModelInlineAction extends StatelessWidget {
               Icon(icon, size: 15, color: effective),
               const SizedBox(width: 6),
             ],
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w500,
-                color: effective,
-              ),
-            ),
+            if (ellipsize) Flexible(child: text) else text,
           ],
         ),
       ),

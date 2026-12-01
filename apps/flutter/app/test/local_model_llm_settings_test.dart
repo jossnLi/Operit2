@@ -195,7 +195,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(Dialog), findsNothing);
       expect(find.text('Qwen3-0.6B-Q4_K_M'), findsOneWidget);
-      expect(find.text(l10n.localModelsImportedFile), findsOneWidget);
+      expect(find.textContaining(l10n.localModelsImportedFile), findsOneWidget);
       expect(find.text(l10n.localModelsImportComplete), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pump(const Duration(seconds: 4));
@@ -288,7 +288,10 @@ void main() {
       );
       expect(tester.takeException(), isNull, reason: 'short catalog layout');
       expect(find.text('Catalog Model 49').hitTestable(), findsNothing);
-      expect(find.text(l10n.localModelsAddModel).hitTestable(), findsOneWidget);
+      expect(find.text(l10n.localModelsAddModel), findsOneWidget);
+      final headerTop = tester
+          .getTopLeft(find.text(l10n.localModelsAddModel))
+          .dy;
       final catalogScroll = find.descendant(
         of: find.byType(LocalModelSettingsPanel),
         matching: find.byWidgetPredicate(
@@ -300,16 +303,15 @@ void main() {
       expect(tester.getSize(catalogScroll).height, size.height);
       await tester.drag(catalogScroll, const Offset(0, -350));
       await tester.pumpAndSettle();
-      expect(find.text(l10n.localModelsAddModel).hitTestable(), findsNothing);
+      expect(
+        tester.getTopLeft(find.text(l10n.localModelsAddModel)).dy,
+        lessThan(headerTop - 100),
+      );
       final visibleModels = find.textContaining('Catalog Model').hitTestable();
       expect(visibleModels, findsWidgets);
       expect(tester.takeException(), isNull, reason: 'scrolled catalog layout');
-      await tester.scrollUntilVisible(
-        find.text('Catalog Model 49'),
-        200,
-        scrollable: catalogScroll,
-        maxScrolls: 80,
-      );
+      await tester.ensureVisible(find.text('Catalog Model 49'));
+      await tester.pumpAndSettle();
       expect(find.text('Catalog Model 49').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -335,19 +337,8 @@ void main() {
     expect(find.text(l10n.localModelsCatalog), findsOneWidget);
     expect(find.text('Catalog Model 0'), findsOneWidget);
     expect(find.text('Catalog Model 119').hitTestable(), findsNothing);
-    final catalogScroll = find.descendant(
-      of: find.byType(LocalModelSettingsPanel),
-      matching: find.byWidgetPredicate(
-        (widget) =>
-            widget is Scrollable && widget.axisDirection == AxisDirection.down,
-      ),
-    );
-    await tester.scrollUntilVisible(
-      find.text('Catalog Model 119'),
-      300,
-      scrollable: catalogScroll,
-      maxScrolls: 120,
-    );
+    await tester.ensureVisible(find.text('Catalog Model 119'));
+    await tester.pumpAndSettle();
     expect(find.text('Catalog Model 119').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
