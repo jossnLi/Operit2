@@ -237,21 +237,35 @@ class _DependencyTreeRow extends StatelessWidget {
               Text(node.state.label),
               if (node.entry != null) Text('已安装 v${node.entry!.version}'),
               for (final source in node.sources)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    source.optional
-                        ? OperitIcons.link_rounded
-                        : OperitIcons.account_tree_outlined,
-                  ),
-                  title: Text(
-                    '${sourceNames[source.parentId]}${source.optional ? '（可选）' : '需要'}',
-                  ),
-                  subtitle: Text(
-                    [
-                      source.requirement.description,
-                      _range(source),
-                    ].where((s) => s.isNotEmpty).join(' · '),
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        '${sourceNames[source.parentId]}${source.optional ? '（可选）' : '需要'}',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontSize: 13,
+                          height: 1.2,
+                          letterSpacing: 0,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        [
+                          source.requirement.description,
+                          _range(source),
+                        ].where((s) => s.isNotEmpty).join(' · '),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontSize: 11,
+                          height: 1.3,
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
             ],
@@ -307,10 +321,14 @@ class _DependencyTreeRow extends StatelessWidget {
                   ),
                 ),
                 if (entry == null)
-                  const StoreRowGlyph(icon: OperitIcons.link_rounded)
+                  Icon(
+                    OperitIcons.link_rounded,
+                    size: 16,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  )
                 else
-                  CatalogEntryAvatar(clients: clients, entry: entry, size: 28),
-                const SizedBox(width: 8),
+                  CatalogEntryAvatar(clients: clients, entry: entry, size: 22),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -321,6 +339,9 @@ class _DependencyTreeRow extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyMedium?.copyWith(
+                          fontSize: 13.5,
+                          height: 1.2,
+                          letterSpacing: 0,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -331,6 +352,8 @@ class _DependencyTreeRow extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 11,
+                          height: 1.25,
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),

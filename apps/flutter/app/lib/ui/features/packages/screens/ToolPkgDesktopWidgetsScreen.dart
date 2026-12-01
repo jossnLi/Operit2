@@ -157,48 +157,66 @@ class _ToolPkgDesktopWidgetsScreenState
             );
           }
           return GridView.builder(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
               maxCrossAxisExtent: 480,
-              mainAxisExtent: 320,
-              mainAxisSpacing: 16,
-              crossAxisSpacing: 16,
+              mainAxisExtent: 300,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
             ),
             itemCount: definitions.length,
             itemBuilder: (context, index) {
               final definition = definitions[index];
-              return Card.filled(
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  side: BorderSide(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.outlineVariant.withValues(alpha: 0.5),
+              final colorScheme = Theme.of(context).colorScheme;
+              return DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colorScheme.surface.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+                    width: 0.5,
                   ),
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        definition.title,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          onPressed: () => _addToDesktop(definition),
-                          icon: const Icon(
-                            OperitIcons.add_to_home_screen_outlined,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              definition.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(
+                                    fontSize: 13.5,
+                                    height: 1.2,
+                                    letterSpacing: 0,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
                           ),
-                          label: Text(
-                            _language == 'en' ? 'Add to desktop' : '添加到桌面',
+                          const SizedBox(width: 8),
+                          TextButton(
+                            onPressed: () => _addToDesktop(definition),
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              minimumSize: const Size(0, 28),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                            ),
+                            child: Text(
+                              _language == 'en' ? 'Add to desktop' : '添加到桌面',
+                              style: const TextStyle(fontSize: 11),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 8),
                       Expanded(
                         child: ToolPkgDesktopWidgetView(
                           key: ValueKey(definition.widgetId),

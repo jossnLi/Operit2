@@ -366,15 +366,10 @@ class _MarketPaneState extends State<MarketPane> {
                 SliverPadding(
                   padding: padding.copyWith(top: 24),
                   sliver: SliverToBoxAdapter(
-                    child: StoreNoticeCard(
-                      icon: OperitIcons.cloud_off_rounded,
-                      tone: StoreNoticeTone.error,
+                    child: _InlineNotice(
                       title: '市场暂时无法连接',
-                      message: _homeError,
-                      action: TextButton(
-                        onPressed: _loadHome,
-                        child: const Text('重试'),
-                      ),
+                      message: _homeError ?? '连接失败',
+                      onRetry: _loadHome,
                     ),
                   ),
                 )
@@ -576,15 +571,10 @@ class _MarketPaneState extends State<MarketPane> {
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(padding.left, 0, padding.right, 0),
                 sliver: SliverToBoxAdapter(
-                  child: StoreNoticeCard(
-                    icon: OperitIcons.cloud_off_rounded,
-                    tone: StoreNoticeTone.error,
+                  child: _InlineNotice(
                     title: '市场暂时无法连接',
-                    message: _searchError,
-                    action: TextButton(
-                      onPressed: _loadAllEntries,
-                      child: const Text('重试'),
-                    ),
+                    message: _searchError ?? '连接失败',
+                    onRetry: _loadAllEntries,
                   ),
                 ),
               )
@@ -1025,6 +1015,57 @@ class _CreatorEntry extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[icon, const SizedBox(width: 6), const Text('创作者中心')],
+      ),
+    );
+  }
+}
+
+/// Quiet offline line: what failed, why, and one retry.
+class _InlineNotice extends StatelessWidget {
+  const _InlineNotice({
+    required this.title,
+    required this.message,
+    required this.onRetry,
+  });
+
+  final String title;
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            title,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontSize: 13.5,
+              height: 1.2,
+              letterSpacing: 0,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            message,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontSize: 11,
+              height: 1.3,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 2),
+          TextButton(
+            onPressed: onRetry,
+            style: SettingsControlStyles.sectionTextButton(),
+            child: const Text('重试'),
+          ),
+        ],
       ),
     );
   }
