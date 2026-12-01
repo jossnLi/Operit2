@@ -319,7 +319,11 @@ class _AppContentState extends State<AppContent> {
                   topPadding: topPadding,
                   flipNavigationIcon: shouldFlipNavigationIcon,
                   // 默认标题贴图标左对齐；需要居中标题的页面（如设置首页）自带开关。
-                  centerTitle: widget.currentScreen.centerTopBarTitle,
+                  // 根页面（无返回、只有抽屉按钮）一律按屏幕中线居中：否则标题会在
+                  // 「图标与动作之间」的区间里居中，被右侧动作挤得整体左偏。
+                  centerTitle:
+                      widget.currentScreen.centerTopBarTitle ||
+                      !widget.canGoBack,
                   actions: <Widget>[
                     if (actions != null) ...actions(context),
                     for (final entry in widget.appBarEntries)

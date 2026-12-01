@@ -95,7 +95,14 @@ class AiChatScreenRoute extends OperitScreen {
 
 class PackageManagerScreenRoute extends OperitScreen {
   const PackageManagerScreenRoute({this.initialTab = PackageTab.extensions})
-    : super(routeTypeName: 'PackageManager', title: '包管理', keepAlive: true);
+    : super(
+        routeTypeName: 'PackageManager',
+        title: '包管理',
+        keepAlive: true,
+        // 右侧三个动作把标题的可用区间压得比左侧图标宽，若沿用
+        // 「图标与动作之间居中」标题会整体左偏；按屏幕中线居中。
+        centerTopBarTitle: true,
+      );
 
   final PackageTab initialTab;
 
@@ -119,7 +126,13 @@ class PackageManagerScreenRoute extends OperitScreen {
 /// and shares that page with the package manager route.
 class MarketScreenRoute extends OperitScreen {
   const MarketScreenRoute()
-    : super(routeTypeName: 'Market', title: '市场', keepAlive: true);
+    : super(
+        routeTypeName: 'Market',
+        title: '市场',
+        keepAlive: true,
+        // 与包管理共用同一页面，标题同样按中线居中。
+        centerTopBarTitle: true,
+      );
 
   @override
   String? stableScreenKey() {
