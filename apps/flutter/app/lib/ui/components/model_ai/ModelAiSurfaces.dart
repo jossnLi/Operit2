@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/OperitGlassSurface.dart';
 import '../../theme/OperitSurfaceScrim.dart';
+import '../../theme/OperitTheme.dart';
 import 'ModelAiIcons.dart';
 
 /// Shared rhythm for every model and AI surface.
@@ -131,20 +132,28 @@ class ModelAiPageScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = ModelAiPalette.of(context);
-    // A pushed page is a leaf of the navigator: the shell is not painted behind
-    // it, so a translucent fill either shows nothing or lets the route below
-    // bleed through while the sheet slides in. Land the scrim on the page
-    // colour instead - that is what the scrim resolves to over a wallpaper
-    // anyway - so the page is opaque from the first frame.
-    final sheet = OperitSurfaceScrim.colorOf(context);
-    final pageFill = sheet == null
-        ? palette.background
-        : Color.alphaBlend(sheet, palette.background);
-    return Scaffold(
-      backgroundColor: pageFill,
+    final snapshot = OperitTheme.of(context).themePreferenceSnapshot;
+    // A wallpaper is painted by the shell behind the settings panes, but a
+    // pushed page is a leaf of the navigator: nothing is behind it. Paint the
+    // same backdrop here so the page keeps the glass treatment it inherits
+    // instead of falling back to an opaque sheet.
+    final wallpaper =
+        snapshot.useBackgroundImage &&
+        (snapshot.backgroundImageUri?.trim().isNotEmpty ?? false);
+    final transparentSurface = snapshot.transparentSurfaceEnabled;
+    final Color pageFill;
+    if (wallpaper) {
+      pageFill = palette.background.withValues(alpha: OperitSurfaceScrim.alpha);
+    } else if (transparentSurface) {
+      pageFill = palette.background.withValues(alpha: 0.04);
+    } else {
+      pageFill = palette.background;
+    }
+    final scaffold = Scaffold(
+      backgroundColor: wallpaper ? Colors.transparent : pageFill,
       bottomNavigationBar: bottomNavigationBar,
       appBar: AppBar(
-        backgroundColor: pageFill,
+        backgroundColor: wallpaper ? Colors.transparent : pageFill,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -170,6 +179,13 @@ class ModelAiPageScaffold extends StatelessWidget {
         actions: <Widget>[...actions, const SizedBox(width: 8)],
       ),
       body: ModelAiInkSurface(child: body),
+    );
+    if (!wallpaper) {
+      return scaffold;
+    }
+    return OperitThemeBackground(
+      themePreferenceSnapshot: snapshot,
+      child: scaffold,
     );
   }
 }
