@@ -528,20 +528,26 @@ class _LocalModelSettingsPanelState extends State<LocalModelSettingsPanel>
       padding: const EdgeInsets.only(bottom: 2),
       child: Row(
         children: <Widget>[
-          if (fileImportEngines.isNotEmpty) ...[
-            _ModelInlineAction(
-              icon: OperitIcons.file_upload_outlined,
-              label: l10n.localModelsImportFromDevice,
-              onTap: () => _openFileImport(fileImportEngines),
+          Expanded(
+            child: Wrap(
+              spacing: 16,
+              runSpacing: 2,
+              children: <Widget>[
+                if (fileImportEngines.isNotEmpty)
+                  _ModelInlineAction(
+                    icon: OperitIcons.file_upload_outlined,
+                    label: l10n.localModelsImportFromDevice,
+                    onTap: () => _openFileImport(fileImportEngines),
+                  ),
+                _ModelInlineAction(
+                  icon: OperitIcons.travel_explore_outlined,
+                  label: l10n.localModelsAddModel,
+                  onTap: () => _openHubExploreDialog(context, source),
+                ),
+              ],
             ),
-            const SizedBox(width: 16),
-          ],
-          _ModelInlineAction(
-            icon: OperitIcons.travel_explore_outlined,
-            label: l10n.localModelsAddModel,
-            onTap: () => _openHubExploreDialog(context, source),
           ),
-          const Spacer(),
+          const SizedBox(width: 8),
           PopupMenuButton<core_proxy.LocalModelSourceKind>(
             tooltip:
                 '${l10n.localModelsDownloadSource}: ${_sourceKindTitle(l10n, source)}',
