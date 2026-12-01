@@ -1703,7 +1703,7 @@ Future<Uint8List?> _showThemeImageCropDialog(
     sourceImage.dispose();
     return null;
   }
-  return showDialog<Uint8List>(
+  return showOperitDialog<Uint8List>(
     context: context,
     builder: (dialogContext) {
       return _ThemeImageCropDialog(
@@ -2062,7 +2062,7 @@ Future<void> _showBubbleFontDialog(
       ? snapshot.bubbleUserCustomFontPath
       : snapshot.bubbleAiCustomFontPath;
 
-  await showDialog<void>(
+  await showOperitDialog<void>(
     context: context,
     builder: (dialogContext) {
       return StatefulBuilder(
@@ -2627,7 +2627,7 @@ Future<void> _showBubbleImageAdjustDialog(
             ? colorScheme.onPrimaryContainer
             : colorScheme.onSurface
       : Color(previewTextColorValue);
-  final result = await showDialog<BubbleImageStyle>(
+  final result = await showOperitDialog<BubbleImageStyle>(
     context: context,
     useSafeArea: false,
     builder: (dialogContext) {
@@ -3216,7 +3216,7 @@ Future<void> _showThemeColorDialog(
   var secondaryColor = Color(
     snapshot.customSecondaryColor ?? colorScheme.secondary.toARGB32(),
   );
-  await showDialog<void>(
+  await showOperitDialog<void>(
     context: context,
     builder: (dialogContext) {
       return StatefulBuilder(
@@ -3314,7 +3314,7 @@ Future<void> _showMessageColorDialog(
   var aiTextColor = Color(
     snapshot.bubbleAiTextColor ?? colorScheme.onSurface.toARGB32(),
   );
-  await showDialog<void>(
+  await showOperitDialog<void>(
     context: context,
     builder: (dialogContext) {
       return StatefulBuilder(
@@ -3453,7 +3453,7 @@ Future<Color?> _showSingleColorPickerDialog(
   required Color initialColor,
 }) {
   var hsvColor = HSVColor.fromColor(initialColor);
-  return showDialog<Color>(
+  return showOperitDialog<Color>(
     context: context,
     builder: (dialogContext) {
       return StatefulBuilder(
@@ -4307,73 +4307,37 @@ Future<void> _showTypingStylePicker(
   AiTypingStyle selected,
 ) async {
   final l10n = AppLocalizations.of(context)!;
-  await showModalBottomSheet<void>(
+  await showOperitSheet<void>(
     context: context,
-    backgroundColor: Colors.transparent,
     builder: (sheetContext) {
-      final colorScheme = Theme.of(sheetContext).colorScheme;
-      final textTheme = Theme.of(sheetContext).textTheme;
-      return SafeArea(
-        top: false,
-        child: Container(
-          margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.3),
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 4),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        l10n.settingsAppearanceTypingIndicatorSection,
-                        style: textTheme.titleSmall?.copyWith(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: colorScheme.onSurface,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              for (var index = 0; index < AiTypingStyle.values.length; index++)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: _QuietRow(
-                    title: _typingStyleName(
-                      l10n,
-                      AiTypingStyle.values[index],
-                    ),
-                    trailing: AiTypingStyle.values[index] == selected
-                        ? Icon(
-                            OperitIcons.check_rounded,
-                            size: 16,
-                            color: colorScheme.onSurface,
-                          )
-                        : null,
-                    onTap: () {
-                      unawaited(
-                        themeController.saveThemeSettings(
-                          aiTypingStyle: AiTypingStyle.values[index].name,
-                        ),
-                      );
-                      Navigator.of(sheetContext).pop();
-                    },
-                    showDivider:
-                        index != AiTypingStyle.values.length - 1,
+      return OperitSheetSurface(
+        title: l10n.settingsAppearanceTypingIndicatorSection,
+        child: ListView.builder(
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          itemCount: AiTypingStyle.values.length,
+          itemBuilder: (context, index) {
+            final style = AiTypingStyle.values[index];
+            return OperitSheetAction(
+              label: _typingStyleName(l10n, style),
+              showDivider: index > 0,
+              trailing: style == selected
+                  ? Icon(
+                      OperitIcons.check_rounded,
+                      size: 16,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    )
+                  : null,
+              onTap: () {
+                unawaited(
+                  themeController.saveThemeSettings(
+                    aiTypingStyle: style.name,
                   ),
-                ),
-              const SizedBox(height: 8),
-            ],
-          ),
+                );
+                Navigator.of(sheetContext).pop();
+              },
+            );
+          },
         ),
       );
     },

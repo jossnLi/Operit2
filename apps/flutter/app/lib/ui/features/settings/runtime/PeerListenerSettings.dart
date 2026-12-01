@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../common/components/OperitDialog.dart';
 import '../../../theme/OperitFormStyles.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
@@ -49,26 +50,24 @@ class _PeerListenerSettingsDialogState
     final l10n = AppLocalizations.of(context)!;
     return PopScope(
       canPop: !_busy,
-      child: AlertDialog(
-        title: Text(l10n.deviceSpaceConnectionSettings),
-        content: SizedBox(
-          width: 440,
-          child: SingleChildScrollView(
-            child: PeerListenerSettings(
-              key: _formKey,
-              clients: widget.clients,
-              onBusyChanged: _busyChanged,
-            ),
-          ),
-        ),
+      child: OperitDialogScaffold(
+        title: l10n.deviceSpaceConnectionSettings,
+        maxWidth: 440,
+        showCloseButton: true,
         actions: [
-          TextButton(
-            onPressed: !_busy && _formKey.currentState?._loaded == true
+          OperitDialogButton(
+            label: l10n.save,
+            primary: true,
+            onTap: !_busy && _formKey.currentState?._loaded == true
                 ? _save
                 : null,
-            child: Text(l10n.save),
           ),
         ],
+        child: PeerListenerSettings(
+          key: _formKey,
+          clients: widget.clients,
+          onBusyChanged: _busyChanged,
+        ),
       ),
     );
   }

@@ -9,6 +9,9 @@ import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as generated;
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../common/components/M3LoadingIndicator.dart';
+import '../../../common/components/OperitDialog.dart';
+import '../../../components/forms/OperitFieldRow.dart';
+import '../../../theme/OperitInputDecoration.dart';
 import '../components/SettingsControlStyles.dart';
 import 'SpaceAuditLabels.dart';
 import 'SpaceIdentityLabels.dart';
@@ -355,30 +358,18 @@ class _NetworkControlPanelState extends State<NetworkControlPanel> {
     generated.NetworkControlRole role,
     AppLocalizations l10n,
   ) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showOperitDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          l10n.settingsRuntimeControlDeleteRoleTitle(
-            spaceIdentityDisplayName(role.displayName, l10n),
-          ),
+      builder: (dialogContext) => OperitConfirmDialog(
+        title: l10n.settingsRuntimeControlDeleteRoleTitle(
+          spaceIdentityDisplayName(role.displayName, l10n),
         ),
-        content: Text(l10n.settingsRuntimeControlDeleteRoleMessage),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(
-              MaterialLocalizations.of(dialogContext).cancelButtonLabel,
-            ),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(dialogContext).colorScheme.error,
-            ),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(MaterialLocalizations.of(dialogContext).okButtonLabel),
-          ),
-        ],
+        message: l10n.settingsRuntimeControlDeleteRoleMessage,
+        confirmLabel: MaterialLocalizations.of(dialogContext).okButtonLabel,
+        cancelLabel: MaterialLocalizations.of(dialogContext).cancelButtonLabel,
+        destructive: true,
+        confirmValue: true,
+        cancelValue: false,
       ),
     );
     if (confirmed != true) {
@@ -566,47 +557,45 @@ class _NetworkControlPanelState extends State<NetworkControlPanel> {
       return id;
     }
 
-    await showDialog<void>(
+    await showOperitDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(summary.action),
-        content: SizedBox(
-          width: 420,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                if (summary.target.isNotEmpty) Text(summary.target),
-                const SizedBox(height: 12),
-                Text(
-                  record.accepted
-                      ? l10n.settingsRuntimeControlAuditAccepted
-                      : l10n.settingsRuntimeControlAuditRejected,
-                ),
-                Text(_auditTime(record.recordedAt)),
-                Text(
-                  '${l10n.settingsRuntimeControlAuditIssuer}: ${deviceLabel(record.issuerNodeId)}',
-                ),
-                const Divider(height: 24),
-                Text(
-                  l10n.settingsRuntimeControlAuditDetails,
-                  style: Theme.of(context).textTheme.labelMedium,
-                ),
-                const SizedBox(height: 6),
-                SelectableText(
-                  const JsonEncoder.withIndent('  ').convert(record.toJson()),
-                ),
-              ],
-            ),
-          ),
-        ),
+      builder: (dialogContext) => OperitDialogScaffold(
+        title: summary.action,
+        maxWidth: 420,
+        showCloseButton: true,
         actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(MaterialLocalizations.of(context).closeButtonLabel),
+          OperitDialogButton(
+            label: MaterialLocalizations.of(dialogContext).closeButtonLabel,
+            primary: true,
+            onTap: () => Navigator.of(dialogContext).pop(),
           ),
         ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (summary.target.isNotEmpty) Text(summary.target),
+            const SizedBox(height: 12),
+            Text(
+              record.accepted
+                  ? l10n.settingsRuntimeControlAuditAccepted
+                  : l10n.settingsRuntimeControlAuditRejected,
+            ),
+            Text(_auditTime(record.recordedAt)),
+            Text(
+              '${l10n.settingsRuntimeControlAuditIssuer}: ${deviceLabel(record.issuerNodeId)}',
+            ),
+            const Divider(height: 24),
+            Text(
+              l10n.settingsRuntimeControlAuditDetails,
+              style: Theme.of(context).textTheme.labelMedium,
+            ),
+            const SizedBox(height: 6),
+            SelectableText(
+              const JsonEncoder.withIndent('  ').convert(record.toJson()),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -851,7 +840,7 @@ class _IdentityEditor extends StatefulWidget {
     String? initialName,
     List<String>? initialCapabilities,
   }) {
-    return showDialog<_IdentityDefinition>(
+    return showOperitDialog<_IdentityDefinition>(
       context: context,
       builder: (_) => _IdentityEditor(
         title: title,
@@ -907,60 +896,58 @@ class _IdentityEditorState extends State<_IdentityEditor> {
   /// Builds the identity editor dialog.
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.title),
-      content: SizedBox(
-        width: 420,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              TextField(
-                controller: _name,
-                autofocus: true,
-                decoration: InputDecoration(
-                  labelText: AppLocalizations.of(
-                    context,
-                  )!.settingsRuntimeControlIdentityName,
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              for (final choice in widget.choices)
-                CheckboxListTile(
-                  dense: true,
-                  value: _selected.contains(choice.value),
-                  title: Text(choice.label),
-                  onChanged: (value) => setState(() {
-                    if (value == true) {
-                      if (choice.value == '*') {
-                        _selected
-                          ..clear()
-                          ..add(choice.value);
-                      } else {
-                        _selected
-                          ..remove('*')
-                          ..add(choice.value);
-                      }
-                    } else {
-                      _selected.remove(choice.value);
-                    }
-                  }),
-                ),
-            ],
-          ),
-        ),
-      ),
+    return OperitDialogScaffold(
+      title: widget.title,
+      maxWidth: 420,
+      showCloseButton: true,
       actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+        OperitDialogButton(
+          label: MaterialLocalizations.of(context).cancelButtonLabel,
+          onTap: () => Navigator.of(context).pop(),
         ),
-        FilledButton(
-          onPressed: _submit,
-          child: Text(MaterialLocalizations.of(context).okButtonLabel),
+        OperitDialogButton(
+          label: MaterialLocalizations.of(context).okButtonLabel,
+          primary: true,
+          onTap: _submit,
         ),
       ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          OperitFieldRow(
+            label: AppLocalizations.of(
+              context,
+            )!.settingsRuntimeControlIdentityName,
+            child: TextField(
+              controller: _name,
+              autofocus: true,
+              decoration: operitSettingsFieldDecoration(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          for (final choice in widget.choices)
+            CheckboxListTile(
+              dense: true,
+              value: _selected.contains(choice.value),
+              title: Text(choice.label),
+              onChanged: (value) => setState(() {
+                if (value == true) {
+                  if (choice.value == '*') {
+                    _selected
+                      ..clear()
+                      ..add(choice.value);
+                  } else {
+                    _selected
+                      ..remove('*')
+                      ..add(choice.value);
+                  }
+                } else {
+                  _selected.remove(choice.value);
+                }
+              }),
+            ),
+        ],
+      ),
     );
   }
 }

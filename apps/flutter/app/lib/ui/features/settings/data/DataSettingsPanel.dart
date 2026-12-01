@@ -24,7 +24,10 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../../../common/StorageDirectorySelectionError.dart';
 import '../../../common/ChatBackupRestorePanel.dart';
 import '../../../common/components/M3LoadingIndicator.dart';
+import '../../../common/components/OperitDialog.dart';
+import '../../../components/forms/OperitFieldRow.dart';
 import '../../../theme/OperitGlassSurface.dart';
+import '../../../theme/OperitInputDecoration.dart';
 import '../components/SettingsControlStyles.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
@@ -543,12 +546,24 @@ class _DataSettingsPanelState extends State<DataSettingsPanel> {
       );
       if (file == null || !mounted) return;
       final confirmed = await _confirmTransfer(
-        () => showDialog<bool>(
+        () => showOperitDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
-            title: Text(title),
-            scrollable: true,
-            content: Column(
+          builder: (dialogContext) => OperitDialogScaffold(
+            title: title,
+            showCloseButton: true,
+            expandContent: false,
+            actions: [
+              OperitDialogButton(
+                label: l10n.cancel,
+                onTap: () => Navigator.pop(dialogContext, false),
+              ),
+              OperitDialogButton(
+                label: l10n.settingsDataImportAction,
+                primary: true,
+                onTap: () => Navigator.pop(dialogContext, true),
+              ),
+            ],
+            child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -557,16 +572,6 @@ class _DataSettingsPanelState extends State<DataSettingsPanel> {
                 Text(description),
               ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(l10n.cancel),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(l10n.settingsDataImportAction),
-              ),
-            ],
           ),
         ),
       );
@@ -1029,7 +1034,7 @@ class _StorageLocationConfirmDialog extends StatelessWidget {
     required BuildContext context,
     required RuntimeStoragePaths paths,
   }) {
-    return showDialog<bool>(
+    return showOperitDialog<bool>(
       context: context,
       builder: (context) => _StorageLocationConfirmDialog(paths: paths),
     );
@@ -1038,37 +1043,37 @@ class _StorageLocationConfirmDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(l10n.settingsDataStorageConfirmTitle),
-      content: SizedBox(
-        width: 560,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(l10n.settingsDataStorageConfirmMessage),
-            const SizedBox(height: 16),
-            _InfoLine(
-              label: l10n.settingsDataRuntimeRoot,
-              value: paths.runtimeRoot,
-            ),
-            _InfoLine(
-              label: l10n.settingsDataWorkspaceRoot,
-              value: paths.workspaceRoot,
-            ),
-          ],
-        ),
-      ),
+    return OperitDialogScaffold(
+      title: l10n.settingsDataStorageConfirmTitle,
+      showCloseButton: true,
+      expandContent: false,
       actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(l10n.cancel),
+        OperitDialogButton(
+          label: l10n.cancel,
+          onTap: () => Navigator.of(context).pop(false),
         ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(l10n.settingsDataStorageConfirmAction),
+        OperitDialogButton(
+          label: l10n.settingsDataStorageConfirmAction,
+          primary: true,
+          onTap: () => Navigator.of(context).pop(true),
         ),
       ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(l10n.settingsDataStorageConfirmMessage),
+          const SizedBox(height: 16),
+          _InfoLine(
+            label: l10n.settingsDataRuntimeRoot,
+            value: paths.runtimeRoot,
+          ),
+          _InfoLine(
+            label: l10n.settingsDataWorkspaceRoot,
+            value: paths.workspaceRoot,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1093,7 +1098,7 @@ class _StorageLocationEditDialog extends StatefulWidget {
     required BuildContext context,
     required RuntimeStoragePaths initialPaths,
   }) {
-    return showDialog<_StorageRootSelection>(
+    return showOperitDialog<_StorageRootSelection>(
       context: context,
       builder: (context) =>
           _StorageLocationEditDialog(initialPaths: initialPaths),
@@ -1187,42 +1192,41 @@ class _StorageLocationEditDialogState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(l10n.settingsDataEditStorageRootsTitle),
-      content: SizedBox(
-        width: 620,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            _StorageRootEditField(
-              controller: _runtimeRootController,
-              label: l10n.settingsDataRuntimeRoot,
-              onBrowse: _selectRuntimeRoot,
-            ),
-            const SizedBox(height: 14),
-            _StorageRootEditField(
-              controller: _workspaceRootController,
-              label: l10n.settingsDataWorkspaceRoot,
-              onBrowse: _selectWorkspaceRoot,
-            ),
-            if (_errorText != null) ...<Widget>[
-              const SizedBox(height: 12),
-              Text(
-                _errorText!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ],
-          ],
-        ),
-      ),
+    return OperitDialogScaffold(
+      title: l10n.settingsDataEditStorageRootsTitle,
+      maxWidth: 620,
+      showCloseButton: true,
       actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
+        OperitDialogButton(
+          label: l10n.cancel,
+          onTap: () => Navigator.of(context).pop(),
         ),
-        FilledButton(onPressed: _submit, child: Text(l10n.ok)),
+        OperitDialogButton(label: l10n.ok, primary: true, onTap: _submit),
       ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          _StorageRootEditField(
+            controller: _runtimeRootController,
+            label: l10n.settingsDataRuntimeRoot,
+            onBrowse: _selectRuntimeRoot,
+          ),
+          const SizedBox(height: 14),
+          _StorageRootEditField(
+            controller: _workspaceRootController,
+            label: l10n.settingsDataWorkspaceRoot,
+            onBrowse: _selectWorkspaceRoot,
+          ),
+          if (_errorText != null) ...<Widget>[
+            const SizedBox(height: 12),
+            Text(
+              _errorText!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -1241,23 +1245,24 @@ class _StorageRootEditField extends StatelessWidget {
   /// Builds one editable storage root with a directory picker.
   @override
   Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      decoration: InputDecoration(
-        labelText: label,
-        border: const OutlineInputBorder(),
-        suffixIcon: IconButton(
-          onPressed: onBrowse,
-          tooltip: label,
-          icon: const Icon(OperitIcons.folder_open_outlined),
+    return OperitFieldRow(
+      label: label,
+      child: TextField(
+        controller: controller,
+        autocorrect: false,
+        enableSuggestions: false,
+        style: const TextStyle(
+          fontFamily: 'monospace',
+          fontSize: 13,
+          letterSpacing: 0,
         ),
-      ),
-      autocorrect: false,
-      enableSuggestions: false,
-      style: const TextStyle(
-        fontFamily: 'monospace',
-        fontSize: 13,
-        letterSpacing: 0,
+        decoration: operitSettingsFieldDecoration(
+          suffixIcon: IconButton(
+            onPressed: onBrowse,
+            tooltip: label,
+            icon: const Icon(OperitIcons.folder_open_outlined),
+          ),
+        ),
       ),
     );
   }
@@ -1277,7 +1282,7 @@ class _RawSnapshotRestoreDialog extends StatelessWidget {
     required RawSnapshotManifest manifest,
     required int byteCount,
   }) {
-    return showDialog<bool>(
+    return showOperitDialog<bool>(
       context: context,
       builder: (context) =>
           _RawSnapshotRestoreDialog(manifest: manifest, byteCount: byteCount),
@@ -1287,10 +1292,21 @@ class _RawSnapshotRestoreDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(l10n.settingsDataSnapshotRestoreConfirmTitle),
-      scrollable: true,
-      content: Text(
+    return OperitDialogScaffold(
+      title: l10n.settingsDataSnapshotRestoreConfirmTitle,
+      showCloseButton: true,
+      actions: <Widget>[
+        OperitDialogButton(
+          label: l10n.cancel,
+          onTap: () => Navigator.of(context).pop(false),
+        ),
+        OperitDialogButton(
+          label: l10n.settingsDataSnapshotRestoreConfirmAction,
+          primary: true,
+          onTap: () => Navigator.of(context).pop(true),
+        ),
+      ],
+      child: Text(
         l10n.settingsDataSnapshotRestoreConfirmMessage(
           manifest.formatVersion,
           manifest.includes.length,
@@ -1298,16 +1314,6 @@ class _RawSnapshotRestoreDialog extends StatelessWidget {
           byteCount,
         ),
       ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(l10n.settingsDataSnapshotRestoreConfirmAction),
-        ),
-      ],
     );
   }
 }
@@ -1330,7 +1336,7 @@ class _Operit1SnapshotImportDialog extends StatelessWidget {
     required Operit1SnapshotPreview preview,
     required int byteCount,
   }) {
-    return showDialog<bool>(
+    return showOperitDialog<bool>(
       context: context,
       builder: (context) => _Operit1SnapshotImportDialog(
         fileName: fileName,
@@ -1344,33 +1350,31 @@ class _Operit1SnapshotImportDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(l10n.settingsDataImportOperit1Snapshot),
-      scrollable: true,
-      content: SizedBox(
-        width: 560,
-        child: Text(
-          l10n.settingsDataOperit1SnapshotImportConfirmMessage(
-            fileName,
-            preview.formatVersion,
-            preview.modelConfig.chatModelId ?? '-',
-            preview.chatCount,
-            preview.messageCount,
-            preview.importedFileCount + preview.importedExternalFileCount,
-            byteCount,
-          ),
-        ),
-      ),
+    return OperitDialogScaffold(
+      title: l10n.settingsDataImportOperit1Snapshot,
+      showCloseButton: true,
       actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(l10n.cancel),
+        OperitDialogButton(
+          label: l10n.cancel,
+          onTap: () => Navigator.of(context).pop(false),
         ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(l10n.settingsDataOperit1SnapshotImportAction),
+        OperitDialogButton(
+          label: l10n.settingsDataOperit1SnapshotImportAction,
+          primary: true,
+          onTap: () => Navigator.of(context).pop(true),
         ),
       ],
+      child: Text(
+        l10n.settingsDataOperit1SnapshotImportConfirmMessage(
+          fileName,
+          preview.formatVersion,
+          preview.modelConfig.chatModelId ?? '-',
+          preview.chatCount,
+          preview.messageCount,
+          preview.importedFileCount + preview.importedExternalFileCount,
+          byteCount,
+        ),
+      ),
     );
   }
 }

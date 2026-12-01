@@ -16,6 +16,8 @@ import '../../l10n/generated/app_localizations.dart';
 import '../features/settings/runtime/PeerListenerSettings.dart';
 import '../theme/OperitFormStyles.dart';
 import 'components/OperitDialog.dart';
+import '../components/forms/OperitFieldRow.dart';
+import '../theme/OperitInputDecoration.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 enum _DeviceSpaceAction { requests, settings }
@@ -83,7 +85,7 @@ class _DeviceSpaceDiscoveryPanelState extends State<DeviceSpaceDiscoveryPanel> {
 
   /// Opens the focused device discovery and pairing dialog.
   Future<void> _addDevice() async {
-    await showDialog<void>(
+    await showOperitDialog<void>(
       context: context,
       builder: (_) => _AddDeviceDialog(
         clients: widget.clients,
@@ -97,25 +99,27 @@ class _DeviceSpaceDiscoveryPanelState extends State<DeviceSpaceDiscoveryPanel> {
   Future<void> _secondary(_DeviceSpaceAction action) async {
     final l10n = AppLocalizations.of(context)!;
     if (action == _DeviceSpaceAction.requests) {
-      await showDialog<void>(
+      await showOperitDialog<void>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(l10n.spaceJoinRequests),
-          content: SpaceJoinRequestsPanel(
+        builder: (dialogContext) => OperitDialogScaffold(
+          title: l10n.spaceJoinRequests,
+          showCloseButton: true,
+          actions: [
+            OperitDialogButton(
+              label: l10n.ok,
+              primary: true,
+              onTap: () => Navigator.pop(dialogContext),
+            ),
+          ],
+          child: SpaceJoinRequestsPanel(
             clients: widget.clients,
             onJoined: widget.onJoined,
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(l10n.ok),
-            ),
-          ],
         ),
       );
       await _loadRequests();
     } else {
-      await showDialog<void>(
+      await showOperitDialog<void>(
         context: context,
         builder: (_) => PeerListenerSettingsDialog(
           clients: widget.clients,
@@ -713,7 +717,7 @@ Future<void> showDeviceSpacePairingDialog(
   String? onlyNodeId,
   bool autoScan = true,
 }) async {
-  await showDialog<void>(
+  await showOperitDialog<void>(
     context: context,
     builder: (_) => _AddDeviceDialog(
       clients: clients,
@@ -733,21 +737,15 @@ Future<generated.CoreSpace?> confirmAndJoinPairedDeviceSpace({
   required String deviceName,
 }) async {
   final l10n = AppLocalizations.of(context)!;
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showOperitDialog<bool>(
     context: context,
-    builder: (context) => AlertDialog(
-      title: Text(l10n.settingsRuntimeJoinSpaceTitle(deviceName)),
-      content: Text(l10n.settingsRuntimeJoinSpaceDescription),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(l10n.settingsRuntimeJoinSpace),
-        ),
-      ],
+    builder: (context) => OperitConfirmDialog(
+      title: l10n.settingsRuntimeJoinSpaceTitle(deviceName),
+      message: l10n.settingsRuntimeJoinSpaceDescription,
+      confirmLabel: l10n.settingsRuntimeJoinSpace,
+      cancelLabel: l10n.cancel,
+      confirmValue: true,
+      cancelValue: false,
     ),
   );
   if (confirmed != true) return null;
@@ -770,7 +768,7 @@ class _RemotePairDialog extends StatefulWidget {
     BuildContext context, {
     required GeneratedCoreProxyClients clients,
   }) {
-    return showDialog<_RemotePairResult>(
+    return showOperitDialog<_RemotePairResult>(
       context: context,
       builder: (_) => _RemotePairDialog(clients: clients),
     );
@@ -873,78 +871,75 @@ class _RemotePairDialogState extends State<_RemotePairDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final pairing = _pairing;
-    return AlertDialog(
-      title: Text(l10n.settingsRuntimePairRemote),
-      content: SizedBox(
-        width: 460,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            TextField(
+    return OperitDialogScaffold(
+      title: l10n.settingsRuntimePairRemote,
+      maxWidth: 460,
+      showCloseButton: true,
+      expandContent: false,
+      actions: <Widget>[
+        OperitDialogButton(
+          label: l10n.cancel,
+          onTap: _busy ? null : () => Navigator.of(context).pop(),
+        ),
+        OperitDialogButton(
+          label: pairing == null
+              ? l10n.settingsRuntimeStartPairing
+              : l10n.settingsRuntimeFinishPairing,
+          primary: true,
+          onTap: _busy ? null : (pairing == null ? _start : _finish),
+        ),
+      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          OperitFieldRow(
+            label: l10n.settingsRuntimeBaseUrl,
+            helperText: switch (_transport) {
+              null => l10n.settingsRuntimeTransportAutoHint,
+              generated.PeerTransport.tcp => l10n.settingsRuntimeTcpAddressHint,
+              _ => null,
+            },
+            child: TextField(
               controller: _baseUrlController,
               enabled: pairing == null,
-              decoration: InputDecoration(
-                labelText: l10n.settingsRuntimeBaseUrl,
-                helperText: switch (_transport) {
-                  null => l10n.settingsRuntimeTransportAutoHint,
-                  generated.PeerTransport.tcp =>
-                    l10n.settingsRuntimeTcpAddressHint,
-                  _ => null,
-                },
-                border: const OutlineInputBorder(),
-                isDense: true,
-              ),
+              decoration: operitSettingsFieldDecoration(),
             ),
-            if (pairing == null) ...<Widget>[
-              const SizedBox(height: 10),
-              _LinkTransportSelector(
-                value: _transport,
-                onChanged: (value) => setState(() => _transport = value),
-              ),
-            ],
-            if (pairing != null) ...<Widget>[
-              const SizedBox(height: 10),
-              TextField(
+          ),
+          if (pairing == null) ...<Widget>[
+            const SizedBox(height: 10),
+            _LinkTransportSelector(
+              value: _transport,
+              onChanged: (value) => setState(() => _transport = value),
+            ),
+          ],
+          if (pairing != null) ...<Widget>[
+            const SizedBox(height: 10),
+            OperitFieldRow(
+              label: l10n.settingsRuntimePairCode,
+              child: TextField(
                 controller: _codeController,
                 keyboardType: TextInputType.number,
                 inputFormatters: [
                   FilteringTextInputFormatter.digitsOnly,
                   LengthLimitingTextInputFormatter(6),
                 ],
-                decoration: InputDecoration(
-                  labelText: l10n.settingsRuntimePairCode,
-                  border: const OutlineInputBorder(),
-                  isDense: true,
-                ),
+                decoration: operitSettingsFieldDecoration(),
               ),
-            ],
-            if (_error != null) ...<Widget>[
-              const SizedBox(height: 10),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: PairingErrorText(
-                  error: _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
-            ],
+            ),
           ],
-        ),
+          if (_error != null) ...<Widget>[
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: PairingErrorText(
+                error: _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+          ],
+        ],
       ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(
-          onPressed: _busy ? null : (pairing == null ? _start : _finish),
-          child: Text(
-            pairing == null
-                ? l10n.settingsRuntimeStartPairing
-                : l10n.settingsRuntimeFinishPairing,
-          ),
-        ),
-      ],
     );
   }
 }
@@ -962,7 +957,7 @@ class _RemotePairCodeDialog extends StatefulWidget {
     required generated.PendingPairing pairing,
     required GeneratedCoreProxyClients clients,
   }) {
-    return showDialog<_RemotePairResult>(
+    return showOperitDialog<_RemotePairResult>(
       context: context,
       builder: (_) => _RemotePairCodeDialog(pairing: pairing, clients: clients),
     );
@@ -1023,14 +1018,29 @@ class _RemotePairCodeDialogState extends State<_RemotePairCodeDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(l10n.settingsRuntimePairRemote),
-      content: SizedBox(
-        width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            TextField(
+    return OperitDialogScaffold(
+      title: l10n.settingsRuntimePairRemote,
+      maxWidth: 420,
+      showCloseButton: true,
+      expandContent: false,
+      actions: <Widget>[
+        OperitDialogButton(
+          label: l10n.cancel,
+          onTap: _busy ? null : () => Navigator.of(context).pop(),
+        ),
+        OperitDialogButton(
+          label: l10n.settingsRuntimeFinishPairing,
+          primary: true,
+          onTap: _busy ? null : _finish,
+        ),
+      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          OperitFieldRow(
+            label: l10n.settingsRuntimePairCode,
+            child: TextField(
               controller: _codeController,
               keyboardType: TextInputType.number,
               inputFormatters: [
@@ -1038,36 +1048,21 @@ class _RemotePairCodeDialogState extends State<_RemotePairCodeDialog> {
                 LengthLimitingTextInputFormatter(6),
               ],
               autofocus: true,
-              decoration: InputDecoration(
-                labelText: l10n.settingsRuntimePairCode,
-                border: const OutlineInputBorder(),
-                isDense: true,
+              decoration: operitSettingsFieldDecoration(),
+            ),
+          ),
+          if (_error != null) ...<Widget>[
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: PairingErrorText(
+                error: _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ),
-            const SizedBox(height: 10),
-            if (_error != null) ...<Widget>[
-              const SizedBox(height: 10),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: PairingErrorText(
-                  error: _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
-            ],
           ],
-        ),
+        ],
       ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(
-          onPressed: _busy ? null : _finish,
-          child: Text(l10n.settingsRuntimeFinishPairing),
-        ),
-      ],
     );
   }
 }

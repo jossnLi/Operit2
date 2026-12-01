@@ -534,6 +534,7 @@ class OperitSheetAction extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.icon,
+    this.trailing,
     this.destructive = false,
     this.showDivider = true,
   });
@@ -541,6 +542,7 @@ class OperitSheetAction extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
   final IconData? icon;
+  final Widget? trailing;
   final bool destructive;
   final bool showDivider;
 
@@ -582,6 +584,10 @@ class OperitSheetAction extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (trailing case final trailingWidget?) ...[
+                    const SizedBox(width: 12),
+                    trailingWidget,
+                  ],
                 ],
               ),
             ),

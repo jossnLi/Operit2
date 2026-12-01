@@ -174,14 +174,12 @@ class _ChatBackupRestorePanelState extends State<ChatBackupRestorePanel> {
         behavior: HitTestBehavior.opaque,
         onTap: _busy ? null : () => setState(() => _selected = snapshot),
         child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
           decoration: BoxDecoration(
             color: selected ? palette.surfaceAlt : null,
-            borderRadius: BorderRadius.circular(8),
-            border: selected
-                ? Border(left: BorderSide(color: palette.ink, width: 2))
-                : null,
+            borderRadius: BorderRadius.circular(10),
           ),
-          padding: EdgeInsets.fromLTRB(selected ? 10 : 12, 8, 8, 8),
+          padding: const EdgeInsets.fromLTRB(12, 7, 10, 7),
           child: Row(
             children: <Widget>[
               Expanded(
@@ -196,6 +194,9 @@ class _ChatBackupRestorePanelState extends State<ChatBackupRestorePanel> {
                       style: TextStyle(
                         fontSize: 12.5,
                         height: 1.25,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
                         color: palette.ink,
                       ),
                     ),
@@ -216,9 +217,10 @@ class _ChatBackupRestorePanelState extends State<ChatBackupRestorePanel> {
               if (selected)
                 Padding(
                   padding: const EdgeInsets.only(left: 8),
-                  child: Text(
-                    l10n.chatRestoreAction,
-                    style: TextStyle(fontSize: 10, color: palette.ink3),
+                  child: Icon(
+                    OperitIcons.check_rounded,
+                    size: 15,
+                    color: palette.ink2,
                   ),
                 ),
             ],
@@ -301,12 +303,12 @@ class _ChatBackupRestorePanelState extends State<ChatBackupRestorePanel> {
           ),
         if (!_restored && _snapshots.isNotEmpty)
           ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 300),
+            constraints: const BoxConstraints(maxHeight: 296),
             child: ListView.separated(
               shrinkWrap: true,
-              padding: const EdgeInsets.only(top: 2, bottom: 2),
+              padding: const EdgeInsets.only(top: 4, bottom: 4),
               itemCount: _snapshots.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 2),
+              separatorBuilder: (_, _) => const SizedBox(height: 1),
               itemBuilder: (context, index) => snapshotRow(_snapshots[index]),
             ),
           ),

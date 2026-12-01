@@ -217,7 +217,7 @@ class _LocalModelSettingsPanelState extends State<LocalModelSettingsPanel>
     BuildContext context,
     core_proxy.LocalModelSourceKind defaultSource,
   ) async {
-    await showDialog<void>(
+    await showOperitDialog<void>(
       context: context,
       builder: (context) => _LocalModelHubDialog(
         clients: widget.clients,
@@ -229,7 +229,7 @@ class _LocalModelSettingsPanelState extends State<LocalModelSettingsPanel>
 
   /// Imports model files and brings the installed chat models into view.
   Future<void> _openFileImport(List<core_proxy.LocalEngineKind> engines) async {
-    final imported = await showDialog<bool>(
+    final imported = await showOperitDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (context) => _LocalModelFileImportDialog(
@@ -360,22 +360,16 @@ class _LocalModelSettingsPanelState extends State<LocalModelSettingsPanel>
     required String message,
   }) async {
     final l10n = AppLocalizations.of(context)!;
-    final result = await showDialog<bool>(
+    final result = await showOperitDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton.tonalIcon(
-            onPressed: () => Navigator.of(context).pop(true),
-            icon: const Icon(OperitIcons.delete_outline_rounded),
-            label: Text(l10n.delete),
-          ),
-        ],
+      builder: (context) => OperitConfirmDialog(
+        title: title,
+        message: message,
+        confirmLabel: l10n.delete,
+        cancelLabel: l10n.cancel,
+        destructive: true,
+        confirmValue: true,
+        cancelValue: false,
       ),
     );
     return result == true;
@@ -384,7 +378,7 @@ class _LocalModelSettingsPanelState extends State<LocalModelSettingsPanel>
   Future<void> _openChatInference(
     core_proxy.LocalModelCatalogStatus status,
   ) async {
-    await showDialog<void>(
+    await showOperitDialog<void>(
       context: context,
       builder: (context) =>
           _LocalChatInferenceDialog(clients: widget.clients, status: status),
@@ -592,7 +586,7 @@ class _LocalModelSettingsPanelState extends State<LocalModelSettingsPanel>
   ) async {
     final l10n = AppLocalizations.of(context)!;
     final m = status.manifest;
-    await showDialog<void>(
+    await showOperitDialog<void>(
       context: context,
       builder: (context) => OperitDialogScaffold(
         title: m.displayName,
@@ -1941,15 +1935,29 @@ class _LocalChatInferenceDialogState extends State<_LocalChatInferenceDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(widget.status.manifest.displayName),
-      content: SizedBox(
-        width: 640,
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
+    return OperitDialogScaffold(
+      title: widget.status.manifest.displayName,
+      maxWidth: 640,
+      showCloseButton: true,
+      actions: <Widget>[
+        OperitDialogButton(
+          label: l10n.localModelsUnload,
+          onTap: _busy || _loading ? null : _unload,
+        ),
+        OperitDialogButton(
+          label: l10n.localModelsUseForChat,
+          onTap: _busy || _loading ? null : _useForChat,
+        ),
+        OperitDialogButton(
+          label: l10n.localModelsGenerate,
+          primary: true,
+          onTap: _busy || _loading ? null : _run,
+        ),
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
               Text(l10n.localModelsCpuBackend),
               const SizedBox(height: 16),
               OperitFieldRow(
@@ -2021,29 +2029,8 @@ class _LocalChatInferenceDialogState extends State<_LocalChatInferenceDialog> {
                 const SizedBox(height: 16),
                 SelectableText(_output!),
               ],
-            ],
-          ),
-        ),
+        ],
       ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: _busy || _loading ? null : _unload,
-          child: Text(l10n.localModelsUnload),
-        ),
-        TextButton(
-          onPressed: _busy || _loading ? null : _useForChat,
-          child: Text(l10n.localModelsUseForChat),
-        ),
-        FilledButton.icon(
-          onPressed: _busy || _loading ? null : _run,
-          icon: const Icon(OperitIcons.play_arrow_rounded),
-          label: Text(l10n.localModelsGenerate),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.close),
-        ),
-      ],
     );
   }
 }
