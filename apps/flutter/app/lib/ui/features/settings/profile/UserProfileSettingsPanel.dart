@@ -10,6 +10,7 @@ import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../../../../core/runtime/RuntimeBootstrapManager.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../common/components/OperitDialog.dart';
 import '../../../theme/OperitGlassSurface.dart';
 import '../../../theme/OperitTheme.dart';
 import '../../../theme/OperitSurfaceScrim.dart';
@@ -314,26 +315,18 @@ class _UserProfileSettingsPanelState extends State<UserProfileSettingsPanel> {
   /// Confirms and activates another identity through the bootstrap manager.
   Future<void> _switchIdentity(RuntimeIdentity identity) async {
     final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showOperitDialog<bool>(
       context: context,
       useRootNavigator: true,
-      builder: (context) => AlertDialog(
-        title: Text(
-          l10n.runtimeIdentitySwitchTitle(
-            runtimeIdentityDisplayName(identity, l10n),
-          ),
+      builder: (context) => OperitConfirmDialog(
+        title: l10n.runtimeIdentitySwitchTitle(
+          runtimeIdentityDisplayName(identity, l10n),
         ),
-        content: Text(l10n.runtimeIdentitySwitchDescription),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.runtimeIdentitySwitchConfirm),
-          ),
-        ],
+        message: l10n.runtimeIdentitySwitchDescription,
+        confirmLabel: l10n.runtimeIdentitySwitchConfirm,
+        cancelLabel: MaterialLocalizations.of(context).cancelButtonLabel,
+        confirmValue: true,
+        cancelValue: false,
       ),
     );
     if (confirmed != true) {
@@ -839,7 +832,7 @@ class _IdentityNameDialog extends StatefulWidget {
     required String label,
     required String initialName,
   }) {
-    return showDialog<String>(
+    return showOperitDialog<String>(
       context: context,
       useRootNavigator: true,
       builder: (context) => _IdentityNameDialog(
@@ -880,16 +873,11 @@ class _IdentityNameDialogState extends State<_IdentityNameDialog> {
   /// Builds the optional profile-name editor dialog.
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.title),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        maxLength: 80,
-        textInputAction: TextInputAction.done,
-        decoration: InputDecoration(labelText: widget.label),
-        onSubmitted: (_) => _submit(),
-      ),
+    return OperitDialogScaffold(
+      maxWidth: 400,
+      title: widget.title,
+      contentPadding: const EdgeInsets.fromLTRB(22, 4, 22, 4),
+      actionsPadding: const EdgeInsets.fromLTRB(22, 6, 22, 16),
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
@@ -900,6 +888,14 @@ class _IdentityNameDialogState extends State<_IdentityNameDialog> {
           child: Text(MaterialLocalizations.of(context).okButtonLabel),
         ),
       ],
+      child: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: 80,
+        textInputAction: TextInputAction.done,
+        decoration: InputDecoration(labelText: widget.label),
+        onSubmitted: (_) => _submit(),
+      ),
     );
   }
 }
