@@ -22,7 +22,9 @@ import 'ArtifactProjectNodeTreeDialog.dart';
 import 'ArtifactPublishScreen.dart';
 import 'RepoMarketPublishScreen.dart';
 
+import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit2/ui/theme/OperitInputDecoration.dart';
 
 class MarketEntryDetailScreen extends StatefulWidget {
   const MarketEntryDetailScreen({
@@ -212,36 +214,28 @@ class _MarketEntryDetailScreenState extends State<MarketEntryDetailScreen> {
 
   void _showEditCommentDialog(core_proxy.MarketComment comment) {
     final editController = TextEditingController(text: comment.body);
-    showDialog<void>(
+    showOperitDialog<void>(
       context: context,
       builder: (dialogContext) {
         var saving = false;
         return StatefulBuilder(
           builder: (context, setDialogState) {
             final canSave = editController.text.trim().isNotEmpty && !saving;
-            return AlertDialog(
-              title: const Text('编辑评论'),
-              content: SizedBox(
-                width: 480,
-                child: TextField(
-                  controller: editController,
-                  enabled: !saving,
-                  minLines: 4,
-                  maxLines: 8,
-                  autofocus: true,
-                  onChanged: (_) => setDialogState(() {}),
-                  decoration: const InputDecoration(hintText: '修改你的评论内容'),
-                ),
-              ),
+            return OperitDialogScaffold(
+              title: '编辑评论',
+              maxWidth: 480,
+              showCloseButton: true,
               actions: <Widget>[
-                TextButton(
-                  onPressed: saving
+                OperitDialogButton(
+                  label: '取消',
+                  onTap: saving
                       ? null
                       : () => Navigator.of(dialogContext).pop(),
-                  child: const Text('取消'),
                 ),
-                FilledButton(
-                  onPressed: canSave
+                OperitDialogButton(
+                  label: '保存',
+                  primary: true,
+                  onTap: canSave
                       ? () async {
                           setDialogState(() => saving = true);
                           try {
@@ -264,14 +258,17 @@ class _MarketEntryDetailScreenState extends State<MarketEntryDetailScreen> {
                           }
                         }
                       : null,
-                  child: saving
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('保存'),
                 ),
               ],
+              child: TextField(
+                controller: editController,
+                enabled: !saving,
+                minLines: 4,
+                maxLines: 8,
+                autofocus: true,
+                onChanged: (_) => setDialogState(() {}),
+                decoration: operitSettingsFieldDecoration(hint: '修改你的评论内容'),
+              ),
             );
           },
         );

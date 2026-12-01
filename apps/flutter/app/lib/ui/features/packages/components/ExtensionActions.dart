@@ -9,6 +9,7 @@ import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../model/ExtensionCatalogController.dart';
 import 'ExtensionNavigation.dart';
 
+import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 enum _QuickAction { open, toggle, update, copyId }
 
@@ -67,33 +68,27 @@ Future<void> showExtensionQuickActions(
     );
   } else {
     unawaited(HapticFeedback.selectionClick());
-    action = await showModalBottomSheet<_QuickAction>(
+    action = await showOperitSheet<_QuickAction>(
       context: context,
-      showDragHandle: true,
-      constraints: const BoxConstraints(maxWidth: 560),
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text(
-                entry.displayName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            for (final (value, icon, label) in items)
-              ListTile(
-                leading: Icon(icon),
-                title: Text(label),
-                onTap: () => Navigator.of(context).pop(value),
-              ),
-            const SizedBox(height: 8),
-          ],
+      builder: (sheetContext) => OperitSheetSurface(
+        title: entry.displayName,
+        footer: OperitDialogButton(
+          label: MaterialLocalizations.of(sheetContext).cancelButtonLabel,
+          onTap: () => Navigator.of(sheetContext).pop(),
+        ),
+        child: ListView.builder(
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          itemCount: items.length,
+          itemBuilder: (context, index) {
+            final (value, icon, label) = items[index];
+            return OperitSheetAction(
+              icon: icon,
+              label: label,
+              showDivider: index > 0,
+              onTap: () => Navigator.of(context).pop(value),
+            );
+          },
         ),
       ),
     );

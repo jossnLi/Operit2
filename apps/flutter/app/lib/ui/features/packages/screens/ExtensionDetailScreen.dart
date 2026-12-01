@@ -33,6 +33,7 @@ import '../utils/PackageDisplayUtils.dart';
 import 'ToolPkgDesktopWidgetsScreen.dart';
 import 'ToolPkgUiLauncherScreen.dart';
 
+import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 
 /// Detail route shared by installed extensions and offline official ones.
@@ -739,7 +740,7 @@ class _ExtensionDetailScreenState extends State<ExtensionDetailScreen>
                 ),
                 FilledButton.icon(
                   onPressed: enabled
-                      ? () => showDialog<void>(
+                      ? () => showOperitDialog<void>(
                           context: context,
                           builder: (context) =>
                               A2ATaskDialog(clients: _clients, id: widget.id),
@@ -781,7 +782,7 @@ class _ExtensionDetailScreenState extends State<ExtensionDetailScreen>
   }
 
   Future<void> _editA2A(_A2ADetails data) async {
-    final saved = await showDialog<bool>(
+    final saved = await showOperitDialog<bool>(
       context: context,
       builder: (context) => A2AImportDialog(
         clients: _clients,
@@ -1134,7 +1135,7 @@ class _ExtensionDetailScreenState extends State<ExtensionDetailScreen>
     core_proxy.ToolPackage package,
     core_proxy.PackageTool tool,
   ) {
-    showDialog<void>(
+    showOperitDialog<void>(
       context: context,
       builder: (context) => PackageToolRunDialog(
         packageName: package.name,
@@ -1429,7 +1430,7 @@ class _ExtensionDetailScreenState extends State<ExtensionDetailScreen>
     core_proxy.ExtensionCatalogEntry entry,
     _McpDetails details,
   ) {
-    showDialog<void>(
+    showOperitDialog<void>(
       context: context,
       builder: (context) => MCPMetadataEditDialog(
         serverId: entry.id,
@@ -1441,7 +1442,7 @@ class _ExtensionDetailScreenState extends State<ExtensionDetailScreen>
   }
 
   void _editMcpConfig(core_proxy.ServerConfig server) {
-    showDialog<void>(
+    showOperitDialog<void>(
       context: context,
       builder: (context) => MCPConfigEditDialog(
         serverId: widget.id,
@@ -1453,7 +1454,7 @@ class _ExtensionDetailScreenState extends State<ExtensionDetailScreen>
   }
 
   void _runMcpTool(String serverId, core_proxy.CachedToolInfo tool) {
-    showDialog<void>(
+    showOperitDialog<void>(
       context: context,
       builder: (context) =>
           MCPToolRunDialog(serverId: serverId, tool: tool, clients: _clients),

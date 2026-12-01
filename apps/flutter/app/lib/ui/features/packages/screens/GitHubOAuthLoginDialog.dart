@@ -22,14 +22,14 @@ Future<void> showGitHubOAuthLoginDialog({
   required GeneratedCoreProxyClients clients,
   required Future<void> Function() onLoginCompleted,
 }) async {
-  final mode = await showDialog<GitHubOAuthLoginMode>(
+  final mode = await showOperitDialog<GitHubOAuthLoginMode>(
     context: context,
     builder: (_) => const _GitHubOAuthLoginMethodDialog(),
   );
   if (mode == null || !context.mounted) {
     return;
   }
-  await showDialog<void>(
+  await showOperitDialog<void>(
     context: context,
     barrierDismissible: false,
     builder: (_) => GitHubOAuthLoginDialog(
@@ -467,9 +467,9 @@ class _GitHubOAuthLoginMethodDialog extends StatelessWidget {
       title: '选择 GitHub 登录方式',
       maxWidth: 420,
       actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+        OperitDialogButton(
+          label: '取消',
+          onTap: () => Navigator.of(context).pop(),
         ),
       ],
       child: Column(

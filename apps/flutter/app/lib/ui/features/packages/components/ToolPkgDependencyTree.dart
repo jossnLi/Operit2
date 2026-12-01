@@ -10,6 +10,7 @@ import 'ExtensionAvatar.dart';
 import 'ExtensionNavigation.dart';
 import 'StoreDetailKit.dart';
 
+import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 /// A compact, bounded-width tree. Shared prerequisites become links after their
 /// first appearance; totals count unique plugins, rather than tree rows.
@@ -219,20 +220,14 @@ class _DependencyTreeRow extends StatelessWidget {
   ].join(' · ');
 
   void _showInfo(BuildContext context) {
-    showModalBottomSheet<void>(
+    showOperitSheet<void>(
       context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: Column(
+      builder: (context) => OperitSheetSurface(
+        title: node.entry?.displayName ?? node.id,
+        child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                node.entry?.displayName ?? node.id,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
               const SizedBox(height: 8),
               Text(node.state.label),
               if (node.entry != null) Text('已安装 v${node.entry!.version}'),
@@ -270,7 +265,6 @@ class _DependencyTreeRow extends StatelessWidget {
                 ),
             ],
           ),
-        ),
       ),
     );
   }

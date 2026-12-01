@@ -19,6 +19,7 @@ import '../components/EmptyState.dart';
 import '../components/PackageActionBar.dart';
 import '../market/ArtifactMarketSupport.dart';
 
+import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 
 const String _forgeRepoName = 'OperitForge';
@@ -288,12 +289,21 @@ class _ArtifactPublishScreenState extends State<ArtifactPublishScreen> {
         _publishing = false;
         _progressMessage = null;
       });
-      await showDialog<void>(
+      await showOperitDialog<void>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (dialogContext) => OperitDialogScaffold(
           icon: const Icon(OperitIcons.check_circle_outline_rounded),
-          title: const Text('发布完成'),
-          content: SelectableText(
+          title: '发布完成',
+          showCloseButton: true,
+          closeButtonEnabled: true,
+          actions: <Widget>[
+            OperitDialogButton(
+              label: '确定',
+              primary: true,
+              onTap: () => Navigator.of(dialogContext).pop(),
+            ),
+          ],
+          child: SelectableText(
             '已发布「${result.displayName}」\n'
             '项目 ID: ${result.projectId}\n'
             'Entry ID: ${result.entryId}\n'
@@ -301,12 +311,6 @@ class _ArtifactPublishScreenState extends State<ArtifactPublishScreen> {
             'Release: ${result.releaseTag}\n\n'
             '公共市场需要排期发布，请等待排期完成后查看。',
           ),
-          actions: <Widget>[
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('确定'),
-            ),
-          ],
         ),
       );
     } on _NeedsForgeInitialization catch (request) {
@@ -317,24 +321,26 @@ class _ArtifactPublishScreenState extends State<ArtifactPublishScreen> {
         _publishing = false;
         _progressMessage = null;
       });
-      final confirmed = await showDialog<bool>(
+      final confirmed = await showOperitDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (dialogContext) => OperitDialogScaffold(
           icon: const Icon(OperitIcons.store_outlined),
-          title: const Text('初始化 OperitForge'),
-          content: Text(
-            '需要在 @${request.publisherLogin} 下创建公开仓库 $_forgeRepoName，用于保存发布资产。',
-          ),
+          title: '初始化 OperitForge',
+          showCloseButton: true,
           actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('取消'),
+            OperitDialogButton(
+              label: '取消',
+              onTap: () => Navigator.of(dialogContext).pop(false),
             ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('创建并继续'),
+            OperitDialogButton(
+              label: '创建并继续',
+              primary: true,
+              onTap: () => Navigator.of(dialogContext).pop(true),
             ),
           ],
+          child: Text(
+            '需要在 @${request.publisherLogin} 下创建公开仓库 $_forgeRepoName，用于保存发布资产。',
+          ),
         ),
       );
       if (confirmed == true) {
@@ -394,12 +400,20 @@ class _ArtifactPublishScreenState extends State<ArtifactPublishScreen> {
         _pendingMarketRegistration = null;
         _progressMessage = null;
       });
-      await showDialog<void>(
+      await showOperitDialog<void>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (dialogContext) => OperitDialogScaffold(
           icon: const Icon(OperitIcons.check_circle_outline_rounded),
-          title: const Text('发布完成'),
-          content: SelectableText(
+          title: '发布完成',
+          showCloseButton: true,
+          actions: <Widget>[
+            OperitDialogButton(
+              label: '确定',
+              primary: true,
+              onTap: () => Navigator.of(dialogContext).pop(),
+            ),
+          ],
+          child: SelectableText(
             '已登记「${pending.result.displayName}」\n'
             '项目 ID: ${pending.result.projectId}\n'
             'Entry ID: ${response.entryId}\n'
@@ -407,12 +421,6 @@ class _ArtifactPublishScreenState extends State<ArtifactPublishScreen> {
             'Release: ${pending.result.releaseTag}\n\n'
             '公共市场需要排期发布，请等待排期完成后查看。',
           ),
-          actions: <Widget>[
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('确定'),
-            ),
-          ],
         ),
       );
     } catch (error, stackTrace) {

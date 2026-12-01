@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
+import '../../../common/components/OperitDialog.dart';
 import '../market/ArtifactMarketSupport.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
@@ -36,25 +37,12 @@ class ArtifactVersionListDialog extends StatelessWidget {
     final versions = _versionAssets(entry);
     final latestVersionId = entry.latestVersion?.id ?? '';
 
-    return AlertDialog(
-      title: Row(
-        children: <Widget>[
-          Expanded(
-            child: Text(
-              entry.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          IconButton(
-            icon: const Icon(OperitIcons.close_rounded),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-        ],
-      ),
-      titlePadding: const EdgeInsets.fromLTRB(20, 16, 8, 0),
-      contentPadding: const EdgeInsets.fromLTRB(0, 0, 0, 0),
-      content: SizedBox(
+    return OperitDialogScaffold(
+      title: entry.title,
+      maxWidth: 560,
+      showCloseButton: true,
+      contentPadding: EdgeInsets.zero,
+      child: SizedBox(
         width: double.maxFinite,
         height: 520,
         child: versions.isEmpty
@@ -167,7 +155,7 @@ Future<ArtifactVersionAssetDetail?> showArtifactVersionListDialog(
   BuildContext context, {
   required core_proxy.MarketEntrySummary entry,
 }) {
-  return showDialog<ArtifactVersionAssetDetail>(
+  return showOperitDialog<ArtifactVersionAssetDetail>(
     context: context,
     builder: (context) => ArtifactVersionListDialog(entry: entry),
   );

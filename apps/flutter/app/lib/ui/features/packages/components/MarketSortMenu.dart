@@ -8,6 +8,7 @@ import '../market/ArtifactMarketSupport.dart';
 import '../market/MarketFilters.dart';
 import 'StoreVisuals.dart';
 
+import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 /// One entry point for sorting, publication period and category selection.
 class MarketSortMenu extends StatelessWidget {
@@ -29,12 +30,8 @@ class MarketSortMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Future<void> open() async {
-      final selected = await showModalBottomSheet<MarketFilters>(
+      final selected = await showOperitSheet<MarketFilters>(
         context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        showDragHandle: true,
-        constraints: const BoxConstraints(maxWidth: 640),
         builder: (context) => MarketFilterPanel(
           initialFilters: filters,
           clients: clients,
@@ -154,41 +151,28 @@ class _MarketFilterPanelState extends State<MarketFilterPanel> {
     );
     Widget choice(String label, bool selected, VoidCallback onTap) =>
         StoreFilterChip(label: label, selected: selected, onSelected: onTap);
-    return SafeArea(
-      top: false,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * .85,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 8, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '筛选市场',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontSize: 15,
-                        height: 1.2,
-                        letterSpacing: 0,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: '关闭',
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(OperitIcons.close_rounded, size: 20),
-                  ),
-                ],
+    return OperitSheetSurface(
+      title: '筛选市场',
+      maxWidth: 640,
+      footer: Row(
+        children: [
+          OperitDialogButton(
+            label: '重置',
+            onTap: () => setState(
+              () => _draft = MarketFilters.forSort(
+                widget.initialFilters.sort,
               ),
             ),
-            Flexible(
-              child: SingleChildScrollView(
+          ),
+          const Spacer(),
+          OperitDialogButton(
+            label: '应用筛选',
+            primary: true,
+            onTap: () => Navigator.pop(context, _draft),
+          ),
+        ],
+      ),
+      child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -263,41 +247,6 @@ class _MarketFilterPanelState extends State<MarketFilterPanel> {
                     ]),
                   ],
                 ),
-              ),
-            ),
-            Divider(
-              height: 1,
-              thickness: 0.5,
-              color: colors.outlineVariant.withValues(alpha: 0.5),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-              child: Row(
-                children: [
-                  TextButton(
-                    onPressed: () => setState(
-                      () => _draft = MarketFilters.forSort(
-                        widget.initialFilters.sort,
-                      ),
-                    ),
-                    child: const Text('重置'),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: () => Navigator.pop(context, _draft),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 44),
-                        shape: const StadiumBorder(),
-                      ),
-                      child: const Text('应用筛选'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

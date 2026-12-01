@@ -9,6 +9,7 @@ import '../components/StoreDetailKit.dart';
 import '../components/StoreVisuals.dart';
 import '../model/ExtensionCatalogController.dart';
 
+import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 enum ExtensionGrouping { kind, location, status }
 
@@ -405,11 +406,8 @@ class _ExtensionsPaneState extends State<ExtensionsPane> {
   }
 
   Future<void> _showDiagnostics() {
-    return showModalBottomSheet<void>(
+    return showOperitSheet<void>(
       context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      constraints: const BoxConstraints(maxWidth: 720),
       builder: (context) => ListenableBuilder(
         listenable: _controller,
         builder: (context, child) {
@@ -417,18 +415,13 @@ class _ExtensionsPaneState extends State<ExtensionsPane> {
           final diagnostics =
               _controller.snapshot?.diagnostics ??
               const <core_proxy.ExtensionCatalogDiagnostic>[];
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-              child: Column(
+          return OperitSheetSurface(
+            title: '加载诊断',
+            maxWidth: 720,
+            child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(
-                    '加载诊断',
-                    style: SettingsControlStyles.sectionTitleTextStyle(context),
-                  ),
-                  const SizedBox(height: 4),
                   Text(
                     '查看加载错误和重复安装警告。',
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -464,7 +457,6 @@ class _ExtensionsPaneState extends State<ExtensionsPane> {
                     ),
                 ],
               ),
-            ),
           );
         },
       ),

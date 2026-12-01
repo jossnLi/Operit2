@@ -31,6 +31,7 @@ import '../model/ExtensionCatalogController.dart';
 import 'ExtensionsPane.dart';
 import 'MarketPane.dart';
 
+import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 
 /// Package files that can be imported by dropping them on the page.
@@ -407,11 +408,8 @@ class _PackageManagerScreenState extends State<PackageManagerScreen>
   }
 
   Future<void> _showAddSheet() async {
-    final action = await showModalBottomSheet<_AddAction>(
+    final action = await showOperitSheet<_AddAction>(
       context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      constraints: const BoxConstraints(maxWidth: 680),
       builder: (context) => const _AddExtensionSheet(),
     );
     if (action == null || !mounted) return;
@@ -434,7 +432,7 @@ class _PackageManagerScreenState extends State<PackageManagerScreen>
       case _AddAction.mcp:
         await _showMcpImportDialog();
       case _AddAction.a2a:
-        final added = await showDialog<bool>(
+        final added = await showOperitDialog<bool>(
           context: context,
           builder: (context) => A2AImportDialog(clients: widget.clients),
         );
@@ -464,7 +462,7 @@ class _PackageManagerScreenState extends State<PackageManagerScreen>
   }
 
   Future<void> _showMcpImportDialog() async {
-    final result = await showDialog<MCPImportResult>(
+    final result = await showOperitDialog<MCPImportResult>(
       context: context,
       builder: (context) => MCPImportDialog(clients: widget.clients),
     );
@@ -474,7 +472,7 @@ class _PackageManagerScreenState extends State<PackageManagerScreen>
   }
 
   Future<void> _showSkillImportDialog() async {
-    final result = await showDialog<SkillImportResult>(
+    final result = await showOperitDialog<SkillImportResult>(
       context: context,
       builder: (context) => SkillImportDialog(clients: widget.clients),
     );
@@ -938,21 +936,12 @@ class _AddExtensionSheet extends StatelessWidget {
         action: _AddAction.a2a,
       ),
     ];
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-        child: Column(
+    return OperitSheetSurface(
+      title: '添加扩展',
+      child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Text(
-              '添加扩展',
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 4),
             Text(
               '新扩展默认装在本机，ToolPkg 的固定安装范围遵从插件声明。桌面端也可以直接把文件拖进来。',
               style: theme.textTheme.bodySmall?.copyWith(
@@ -1014,7 +1003,6 @@ class _AddExtensionSheet extends StatelessWidget {
               ),
             ),
           ],
-        ),
       ),
     );
   }

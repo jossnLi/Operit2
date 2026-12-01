@@ -15,6 +15,7 @@ import '../components/EmptyState.dart';
 import '../components/PackageActionBar.dart';
 import '../market/ArtifactMarketSupport.dart';
 
+import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 
 class RepoMarketPublishContext {
@@ -247,21 +248,23 @@ class _RepoMarketPublishScreenState extends State<RepoMarketPublishScreen> {
       if (!mounted) {
         return;
       }
-      await showDialog<void>(
+      await showOperitDialog<void>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: Text(_isContinuationMode ? '新版本已提交' : '发布已提交'),
-          content: SelectableText(
+        builder: (dialogContext) => OperitDialogScaffold(
+          title: _isContinuationMode ? '新版本已提交' : '发布已提交',
+          showCloseButton: true,
+          actions: <Widget>[
+            OperitDialogButton(
+              label: '知道了',
+              primary: true,
+              onTap: () => Navigator.of(dialogContext).pop(),
+            ),
+          ],
+          child: SelectableText(
             'Entry ID: ${response.entryId}\n'
             'Version ID: ${response.versionId}\n\n'
             '审核通过后会进入公开市场。',
           ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('知道了'),
-            ),
-          ],
         ),
       );
       if (mounted) {
