@@ -222,9 +222,10 @@ class _SttConfigDialogState extends State<_SttConfigDialog> {
     final localModel = _isLocalSttProviderType(_providerType);
     final editing = widget.config != null;
     return Scaffold(
-      // Pushed editor route: paint an opaque theme surface so the settings
-      // page underneath never bleeds through after the route transition.
-      backgroundColor: colorScheme.surface,
+      // Pushed editor route: the sheet every other settings page uses, so the
+      // wallpaper stays behind the form instead of a flat fill under the bar.
+      backgroundColor:
+          OperitSurfaceScrim.colorOf(context) ?? colorScheme.surface,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
@@ -333,19 +334,11 @@ class _SttConfigDialogState extends State<_SttConfigDialog> {
                     ),
                   ],
                   if (editing) ...<Widget>[
-                    const SizedBox(height: 22),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
-                        onPressed: () => Navigator.of(
-                          context,
-                        ).pop(const _SttConfigRemoved()),
-                        style: TextButton.styleFrom(
-                          foregroundColor: colorScheme.error,
-                          padding: EdgeInsets.zero,
-                        ),
-                        child: const Text('删除这个供应商'),
-                      ),
+                    const SizedBox(height: 16),
+                    _VoiceDangerRow(
+                      label: '删除这个供应商',
+                      onTap: () =>
+                          Navigator.of(context).pop(const _SttConfigRemoved()),
                     ),
                   ],
                 ],

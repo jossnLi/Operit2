@@ -182,9 +182,11 @@ class _TtsProviderDialogState extends State<_TtsProviderDialog> {
     final isSystemTts = _isSystemProviderType(_providerType);
     final isLocalModelTts = _isLocalModelProviderType(_providerType);
     return Scaffold(
-      // Pushed editor route: an opaque surface keeps the previous settings
-      // page from showing through (residual image) while switching pages.
-      backgroundColor: colorScheme.surface,
+      // Pushed editor route: it now stands on the same sheet as the rest of
+      // settings, so an open wallpaper keeps running behind the form instead of
+      // stopping at an opaque slab under the top bar.
+      backgroundColor:
+          OperitSurfaceScrim.colorOf(context) ?? colorScheme.surface,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
@@ -680,14 +682,19 @@ class _TtsVoiceConfigDialog extends StatefulWidget {
     required Future<void> Function() onTest,
     required Future<void> Function() onSetCurrent,
   }) {
-    return showDialog<_TtsVoiceEditResult>(
-      context: context,
-      builder: (context) => _TtsVoiceConfigDialog(
-        config: config,
-        isCurrent: isCurrent,
-        deleteBlockedReason: deleteBlockedReason,
-        onTest: onTest,
-        onSetCurrent: onSetCurrent,
+    // Pushed like the provider editor: one voice carries four parameters plus
+    // three actions, which never fitted in an alert dialog without shrinking
+    // the fields to the point where the labels collided with the values.
+    return Navigator.of(context).push<_TtsVoiceEditResult>(
+      MaterialPageRoute<_TtsVoiceEditResult>(
+        fullscreenDialog: true,
+        builder: (context) => _TtsVoiceConfigDialog(
+          config: config,
+          isCurrent: isCurrent,
+          deleteBlockedReason: deleteBlockedReason,
+          onTest: onTest,
+          onSetCurrent: onSetCurrent,
+        ),
       ),
     );
   }
@@ -757,92 +764,147 @@ class _TtsVoiceConfigDialogState extends State<_TtsVoiceConfigDialog> {
     }
   }
 
+  /// Makes this voice the live one, then closes the editor on the same frame.
+  Future<void> _setCurrent() async {
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    await widget.onSetCurrent();
+    if (!mounted) {
+      return;
+    }
+    navigator.pop();
+    messenger.showSnackBar(const SnackBar(content: Text('已切换当前音色')));
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('编辑 TTS 音色'),
-      content: SizedBox(
-        width: 420,
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  onPressed: _testingPlayback ? null : _runTest,
-                  icon: _testingPlayback
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: Center(child: M3LoadingIndicator(size: 18)),
-                        )
-                      : const Icon(OperitIcons.volume_up_outlined, size: 18),
-                  label: const Text('测试音色'),
-                ),
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    return Scaffold(
+      // Pushed editor route: the sheet the rest of settings already stands on,
+      // so the wallpaper keeps running behind the form.
+      backgroundColor:
+          OperitSurfaceScrim.colorOf(context) ?? colorScheme.surface,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          tooltip: '返回',
+          onPressed: () => Navigator.of(context).pop(),
+          icon: const Icon(OperitIcons.chevron_left_rounded),
+        ),
+        title: const Text('编辑 TTS 音色'),
+        actions: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: TextButton(
+              onPressed: _submit,
+              child: const Text(
+                '保存',
+                style: TextStyle(fontWeight: FontWeight.w700),
               ),
-              const SizedBox(height: 12),
-              _field(
-                _modelController,
-                _modelLabel,
-                requiredField: _requiresModel,
-              ),
-              _field(
-                _voiceController,
-                _voiceLabel,
-                requiredField: _requiresVoice,
-              ),
-              _field(_formatController, '音频格式', requiredField: true),
-              _field(
-                _speedController,
-                '速度',
-                requiredField: true,
-                numberField: true,
-              ),
-              if (widget.deleteBlockedReason case final reason?) ...<Widget>[
-                const SizedBox(height: 2),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    reason,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Form(
+              key: _formKey,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
+                children: <Widget>[
+                  Text(
+                    _ttsConfigModelVoiceText(widget.config),
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.4,
                     ),
                   ),
-                ),
-              ],
-            ],
+                  const SizedBox(height: 6),
+                  Text(
+                    '调整模型、音频格式与语速；试听只读一句示例，不会保存任何内容。',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      height: 1.45,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  _SpeechProviderSection(
+                    title: '音色参数',
+                    description: '模型与音色名由供应商定义，格式和语速决定输出。',
+                    children: <Widget>[
+                      _field(
+                        _modelController,
+                        _modelLabel,
+                        requiredField: _requiresModel,
+                      ),
+                      _field(
+                        _voiceController,
+                        _voiceLabel,
+                        requiredField: _requiresVoice,
+                      ),
+                      _field(_formatController, '音频格式', requiredField: true),
+                      _field(
+                        _speedController,
+                        '速度',
+                        requiredField: true,
+                        numberField: true,
+                      ),
+                    ],
+                  ),
+                  const _VoiceGroupLabel('操作'),
+                  _VoiceGroup(
+                    children: <Widget>[
+                      _VoiceRow(
+                        title: '试听这个音色',
+                        subtitle: '只播放一句示例语音',
+                        trailing: _testingPlayback
+                            ? const SizedBox.square(
+                                dimension: 18,
+                                child: Center(
+                                  child: M3LoadingIndicator(size: 18),
+                                ),
+                              )
+                            : null,
+                        onTap: _testingPlayback ? null : _runTest,
+                      ),
+                      if (!widget.isCurrent)
+                        _VoiceRow(
+                          title: '设为当前音色',
+                          subtitle: '替换全局正在使用的那一个',
+                          onTap: _setCurrent,
+                        ),
+                    ],
+                  ),
+                  if (widget.deleteBlockedReason case final reason?) ...<Widget>[
+                    const SizedBox(height: 14),
+                    Text(
+                      reason,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ] else ...<Widget>[
+                    const SizedBox(height: 16),
+                    _VoiceDangerRow(
+                      label: '删除音色',
+                      onTap: () => Navigator.of(
+                        context,
+                      ).pop(const _TtsVoiceEditDeleted()),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
       ),
-      actions: <Widget>[
-        if (widget.deleteBlockedReason == null)
-          TextButton.icon(
-            onPressed: () =>
-                Navigator.of(context).pop(const _TtsVoiceEditDeleted()),
-            icon: const Icon(OperitIcons.delete_outline_rounded),
-            label: const Text('删除'),
-          ),
-        if (!widget.isCurrent)
-          TextButton(
-            onPressed: () async {
-              final navigator = Navigator.of(context);
-              final messenger = ScaffoldMessenger.of(context);
-              await widget.onSetCurrent();
-              if (!mounted) {
-                return;
-              }
-              navigator.pop();
-              messenger.showSnackBar(const SnackBar(content: Text('已切换当前音色')));
-            },
-            child: const Text('设为当前'),
-          ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
-        ),
-        FilledButton(onPressed: _submit, child: const Text('保存')),
-      ],
     );
   }
 
@@ -1327,11 +1389,10 @@ class _SpeechProviderSection extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 2),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.28),
+        // The same frosted panel as every card above this editor.
+        color: OperitSurfaceScrim.panelTint(context),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.22),
-        ),
+        border: Border.all(color: OperitSurfaceScrim.panelBorder(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

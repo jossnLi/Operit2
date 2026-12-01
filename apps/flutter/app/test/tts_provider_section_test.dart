@@ -57,7 +57,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('编辑 TTS 音色'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(TextButton, '设为当前'));
+    await tester.tap(find.text('设为当前音色'));
     await tester.pump();
     bridge.completeSelection();
     await tester.pumpAndSettle();
@@ -90,8 +90,8 @@ void main() {
     await tester.tap(find.text('remote-model · remote-voice'));
     await tester.pumpAndSettle();
 
-    expect(find.widgetWithText(TextButton, '删除'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, '删除'));
+    expect(find.text('删除音色'), findsOneWidget);
+    await tester.tap(find.text('删除音色'));
     await tester.pumpAndSettle();
 
     final deletions = bridge.calls.where(
@@ -121,8 +121,8 @@ void main() {
       find.text(l10n.settingsTtsCurrentConfigCannotDelete),
       findsOneWidget,
     );
-    expect(find.widgetWithText(TextButton, '删除'), findsNothing);
-    expect(find.widgetWithText(TextButton, '设为当前'), findsNothing);
+    expect(find.text('删除音色'), findsNothing);
+    expect(find.text('设为当前音色'), findsNothing);
     expect(
       bridge.calls.where((call) => call.methodName == 'deleteTtsConfig'),
       isEmpty,
@@ -157,7 +157,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('remote-model · remote-voice'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, '设为当前'));
+    await tester.tap(find.text('设为当前音色'));
     await tester.pump();
 
     await tester.pumpWidget(const SizedBox.shrink());
