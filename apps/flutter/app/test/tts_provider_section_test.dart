@@ -33,8 +33,14 @@ void main() {
 
     expect(find.text('音色'), findsOneWidget);
     expect(find.text('remote-model · remote-voice'), findsOneWidget);
-    expect(find.text('试听'), findsNWidgets(2));
-    expect(find.text('供应商设置'), findsOneWidget);
+    expect(find.text('试听'), findsNothing);
+    expect(find.text('供应商设置'), findsNothing);
+
+    await tester.tap(find.text('连接'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('供应商类型'), findsOneWidget);
+    expect(find.text('编辑连接参数'), findsOneWidget);
     expect(find.text('删除供应商'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -57,7 +63,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('编辑 TTS 音色'), findsNothing);
-    expect(find.textContaining('当前使用'), findsOneWidget);
+    expect(find.text('当前'), findsOneWidget);
     expect(bridge.currentConfigId, 'remote');
 
     await tester.tap(find.byTooltip('返回'));
@@ -129,7 +135,9 @@ void main() {
     await _pumpSection(tester, bridge);
     await tester.tap(find.text('SiliconFlow'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('供应商设置'));
+    await tester.tap(find.text('连接'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('编辑连接参数'));
     await tester.pumpAndSettle();
 
     expect(find.text('编辑 TTS 供应商'), findsOneWidget);

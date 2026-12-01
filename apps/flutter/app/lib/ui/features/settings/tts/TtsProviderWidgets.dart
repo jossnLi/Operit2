@@ -259,36 +259,63 @@ class _VoiceTextAction extends StatelessWidget {
   }
 }
 
-/// Quiet audition verb that sits on the right edge of a voice row.
-class _VoiceAuditionAction extends StatelessWidget {
-  const _VoiceAuditionAction({required this.busy, required this.onTap});
+/// Two quiet segments that split one provider page into voices and connection.
+///
+/// Drawn from the same frosted tint as the cards below it, so the control reads
+/// as part of the page instead of a Material chrome strip.
+class _VoiceSegmented extends StatelessWidget {
+  const _VoiceSegmented({
+    required this.labels,
+    required this.index,
+    required this.onChanged,
+  });
 
-  final bool busy;
-  final VoidCallback onTap;
+  final List<String> labels;
+  final int index;
+  final ValueChanged<int> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final palette = ModelAiPalette.of(context);
-    if (busy) {
-      return const SizedBox(
-        width: 38,
-        height: 26,
-        child: Center(child: M3LoadingIndicator(size: 15)),
-      );
-    }
-    return InkWell(
-      borderRadius: BorderRadius.circular(8),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-        child: Text(
-          '试听',
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-            color: palette.text.withValues(alpha: 0.8),
-          ),
-        ),
+    final tint = OperitSurfaceScrim.panelTint(context);
+    final border = OperitSurfaceScrim.panelBorder(context);
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: border.withValues(alpha: 0.22)),
+      ),
+      child: Row(
+        children: <Widget>[
+          for (var i = 0; i < labels.length; i++)
+            Expanded(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(9),
+                onTap: () => onChanged(i),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  decoration: i == index
+                      ? BoxDecoration(
+                          borderRadius: BorderRadius.circular(9),
+                          color: tint,
+                          border: Border.all(color: border),
+                        )
+                      : null,
+                  child: Text(
+                    labels[i],
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: i == index
+                          ? FontWeight.w500
+                          : FontWeight.w400,
+                      color: i == index ? palette.text : palette.textTertiary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

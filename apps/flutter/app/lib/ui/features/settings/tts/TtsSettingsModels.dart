@@ -221,15 +221,16 @@ String _ttsProviderKindLabel(String providerType) {
 }
 
 /// Second line of one voice row: how it is produced and whether it is live.
+/// Second line of one voice: how it is synthesised and how it is shaped.
+///
+/// The live voice is stated once, by the row's own pill, so this line never
+/// repeats the state.
 String _ttsVoiceSubtitle(
   core_proxy.CoreOperitModelTtsConfigTtsConfig config,
-  bool current,
 ) {
   final parts = <String>[
-    _ttsProviderKindLabel(config.providerType),
     if (config.responseFormat.trim().isNotEmpty) config.responseFormat.trim(),
     '${config.speed.toStringAsFixed(2)}×',
-    if (current) '当前使用',
   ];
   return parts.join(' · ');
 }

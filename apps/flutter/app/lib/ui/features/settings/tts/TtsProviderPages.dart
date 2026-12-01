@@ -28,8 +28,8 @@ class _TtsProviderDetailPage extends StatefulWidget {
 class _TtsProviderDetailPageState extends State<_TtsProviderDetailPage> {
   Future<List<core_proxy.CoreOperitModelTtsConfigTtsConfig>>? _future;
   String _currentConfigId = '';
-  String? _testingConfigId;
   int _voiceCount = 0;
+  int _tab = 0;
 
   @override
   void initState() {
@@ -79,9 +79,6 @@ class _TtsProviderDetailPageState extends State<_TtsProviderDetailPage> {
       ).showSnackBar(const SnackBar(content: Text('TTS 配置 ID 为空，不能试听')));
       return;
     }
-    setState(() {
-      _testingConfigId = configId;
-    });
     try {
       await TtsPlaybackController.instance.speakWithConfig(
         bridge: widget.clients.bridge,
@@ -103,12 +100,6 @@ class _TtsProviderDetailPageState extends State<_TtsProviderDetailPage> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('TTS 试听失败：$error')));
-    } finally {
-      if (mounted && _testingConfigId == configId) {
-        setState(() {
-          _testingConfigId = null;
-        });
-      }
     }
   }
 
@@ -405,7 +396,6 @@ class _TtsProviderDetailPageState extends State<_TtsProviderDetailPage> {
     BuildContext context,
     List<core_proxy.CoreOperitModelTtsConfigTtsConfig> configs,
   ) {
-    final provider = configs.first;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
       children: <Widget>[
@@ -417,51 +407,89 @@ class _TtsProviderDetailPageState extends State<_TtsProviderDetailPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                const _VoiceGroupLabel('音色', first: true),
-                _VoiceGroup(
-                  children: <Widget>[
-                    for (final config in configs)
-                      _VoiceRow(
-                        title: _ttsConfigModelVoiceText(config),
-                        subtitle: _ttsVoiceSubtitle(
-                          config,
-                          config.id == _currentConfigId,
-                        ),
-                        trailing: _VoiceAuditionAction(
-                          busy: _testingConfigId == config.id,
-                          onTap: () => _test(config),
-                        ),
-                        onTap: () => _openVoice(config),
-                      ),
-                    _VoiceAddRow(
-                      label: '添加音色',
-                      tooltip: '添加音色',
-                      onTap: () => _addVoice(provider, configs),
-                    ),
-                  ],
-                ),
-                const _VoiceGroupLabel('供应商'),
-                _VoiceGroup(
-                  children: <Widget>[
-                    _VoiceRow(
-                      title: '供应商设置',
-                      value: _ttsProviderKindLabel(provider.providerType),
-                      onTap: () => _editProvider(configs),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                _VoiceDangerRow(
-                  label: '删除供应商',
-                  onTap: () => _confirmDeleteProvider(configs),
+                _VoiceSegmented(
+                  labels: const <String>['音色', '连接'],
+                  index: _tab,
+                  onChanged: (index) => setState(() => _tab = index),
                 ),
                 const SizedBox(height: 14),
-                const _VoiceFootNote('点音色可调整参数或设为当前；试听只播放一句示例语音，不会保存任何内容。'),
+                if (_tab == 0)
+                  ..._buildVoiceList(configs)
+                else
+                  ..._buildConnectionList(configs),
               ],
             ),
           ),
         ),
       ],
     );
+  }
+
+  /// The voices of this provider: one row each, editing one tap in.
+  List<Widget> _buildVoiceList(
+    List<core_proxy.CoreOperitModelTtsConfigTtsConfig> configs,
+  ) {
+    return <Widget>[
+      _VoiceGroup(
+        children: <Widget>[
+          for (final config in configs)
+            _VoiceRow(
+              title: _ttsConfigModelVoiceText(config),
+              subtitle: _ttsVoiceSubtitle(config),
+              isCurrent: config.id == _currentConfigId,
+              onTap: () => _openVoice(config),
+            ),
+          _VoiceAddRow(
+            label: '添加音色',
+            tooltip: '添加音色',
+            onTap: () => _addVoice(configs.first, configs),
+          ),
+        ],
+      ),
+      const SizedBox(height: 14),
+      const _VoiceFootNote(
+        '点音色可改参数、设为当前或试听；试听只读一句示例语音，不会保存任何内容。',
+      ),
+    ];
+  }
+
+  /// What every voice here shares: the connection the app talks to.
+  List<Widget> _buildConnectionList(
+    List<core_proxy.CoreOperitModelTtsConfigTtsConfig> configs,
+  ) {
+    final provider = configs.first;
+    final endpoint = provider.endpoint.trim();
+    final responseFormat = provider.responseFormat.trim();
+    return <Widget>[
+      _VoiceGroup(
+        children: <Widget>[
+          _VoiceRow(
+            title: '供应商类型',
+            value: _ttsProviderKindLabel(provider.providerType),
+          ),
+          _VoiceRow(
+            title: '接口地址',
+            value: endpoint.isEmpty ? '内置引擎' : endpoint,
+          ),
+          _VoiceRow(
+            title: '返回格式',
+            value: responseFormat.isEmpty ? '未声明' : responseFormat,
+          ),
+          _VoiceRow(
+            title: '编辑连接参数',
+            onTap: () => _editProvider(configs),
+          ),
+        ],
+      ),
+      const SizedBox(height: 16),
+      _VoiceDangerRow(
+        label: '删除供应商',
+        onTap: () => _confirmDeleteProvider(configs),
+      ),
+      const SizedBox(height: 14),
+      const _VoiceFootNote(
+        '连接参数由这个供应商下的所有音色共用；改名保存后会退回列表，因为分组跟着名字走。',
+      ),
+    ];
   }
 }
