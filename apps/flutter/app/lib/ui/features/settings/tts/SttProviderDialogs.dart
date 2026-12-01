@@ -216,6 +216,8 @@ class _SttConfigDialogState extends State<_SttConfigDialog> {
       choices: _providerChoices,
       selectedId: _providerType,
       title: '选择 STT 供应商',
+      note: '选定后会填入该服务的默认模型与请求字段映射。',
+      fallbackId: 'HTTP_STT',
     );
     if (providerType == null || !mounted) {
       return;
@@ -343,9 +345,9 @@ class _SttConfigDialogState extends State<_SttConfigDialog> {
                       ],
                     ),
                   ],
+
                   // Delete moved into the fixed bar so it is reachable from the
                   // top of a form that scrolls well past one screen.
-
                 ],
               ),
             ),

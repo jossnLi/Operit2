@@ -3,6 +3,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
+import '../../../theme/OperitGlassSurface.dart';
+import '../../../theme/OperitInputDecoration.dart';
+import '../../../theme/OperitSurfaceScrim.dart';
 import 'ProviderLogo.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
@@ -31,6 +34,7 @@ Future<String?> showProviderTypePicker({
   return showProviderCatalogChoicePicker(
     context: context,
     selectedId: selectedProviderTypeId,
+    note: '选定后会填入该服务的默认端点与协议，可在下一步修改。',
     choices: entries
         .map(
           (entry) => ProviderCatalogChoice(
@@ -45,24 +49,476 @@ Future<String?> showProviderTypePicker({
 }
 
 /// Opens a searchable provider picker for any provider catalog family.
+///
+/// This is a page, not a sheet: the catalog is a real destination with its own
+/// back button, and the search field stays put while only the list scrolls.
 Future<String?> showProviderCatalogChoicePicker({
   required BuildContext context,
   required List<ProviderCatalogChoice> choices,
   String? selectedId,
   String title = '选择供应商',
+  String? note,
+  String? fallbackId,
 }) {
-  return showModalBottomSheet<String>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Colors.transparent,
-    barrierColor: Colors.black.withValues(alpha: 0.34),
-    builder: (context) => _ProviderCatalogChoiceSheet(
-      choices: choices,
-      selectedId: selectedId,
-      title: title,
+  return Navigator.of(context).push<String>(
+    MaterialPageRoute<String>(
+      builder: (context) => ProviderCatalogChoicePage(
+        choices: choices,
+        selectedId: selectedId,
+        title: title,
+        note: note,
+        fallbackId: fallbackId,
+      ),
     ),
   );
+}
+
+/// Full-page provider catalog with a fixed search field and single-select rows.
+///
+/// The old 88% sheet drew a multi-select checkbox for what is really a
+/// single-choice list; the rows here carry a radio mark instead, so the shape of
+/// the control matches what tapping it does (pick one, leave the page).
+class ProviderCatalogChoicePage extends StatefulWidget {
+  const ProviderCatalogChoicePage({
+    super.key,
+    required this.choices,
+    required this.title,
+    this.selectedId,
+    this.note,
+    this.fallbackId,
+  });
+
+  final List<ProviderCatalogChoice> choices;
+  final String title;
+  final String? selectedId;
+
+  /// One line under the top bar that says what picking a provider fills in.
+  final String? note;
+
+  /// Catalog id offered when the search finds nothing, e.g. `HTTP_TTS`.
+  final String? fallbackId;
+
+  @override
+  State<ProviderCatalogChoicePage> createState() =>
+      _ProviderCatalogChoicePageState();
+}
+
+class _ProviderCatalogChoicePageState extends State<ProviderCatalogChoicePage> {
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  String get _trimmedQuery => _query.trim();
+
+  List<ProviderCatalogChoice> get _matches {
+    final query = _trimmedQuery.toLowerCase();
+    if (query.isEmpty) {
+      return widget.choices;
+    }
+    return widget.choices
+        .where((choice) {
+          return choice.label.toLowerCase().contains(query) ||
+              choice.subtitle.toLowerCase().contains(query) ||
+              choice.id.toLowerCase().contains(query);
+        })
+        .toList(growable: false);
+  }
+
+  ProviderCatalogChoice? get _fallbackChoice {
+    final id = widget.fallbackId;
+    if (id == null) {
+      return null;
+    }
+    for (final choice in widget.choices) {
+      if (choice.id == id) {
+        return choice;
+      }
+    }
+    return null;
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() => _query = '');
+  }
+
+  void _select(String id) => Navigator.of(context).pop(id);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final note = widget.note?.trim() ?? '';
+    final query = _trimmedQuery;
+    final matches = _matches;
+    final hasQuery = query.isNotEmpty;
+    final builtIns = hasQuery
+        ? const <ProviderCatalogChoice>[]
+        : matches
+              .where((choice) => _isBuiltInProviderChoice(choice.id))
+              .toList(growable: false);
+    final providers = hasQuery
+        ? matches
+        : matches
+              .where((choice) => !_isBuiltInProviderChoice(choice.id))
+              .toList(growable: false);
+    return Scaffold(
+      // Pushed destination: it stands on the same sheet as the editor that
+      // opened it, so an enabled wallpaper keeps running behind the list.
+      backgroundColor:
+          OperitSurfaceScrim.colorOf(context) ?? colorScheme.surface,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          tooltip: '返回',
+          onPressed: () => Navigator.of(context).pop(),
+          icon: const Icon(OperitIcons.chevron_left_rounded),
+        ),
+        title: Text(widget.title),
+      ),
+      body: SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Column(
+              children: <Widget>[
+                if (note.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                    child: Text(
+                      note,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant.withValues(
+                          alpha: 0.9,
+                        ),
+                        height: 1.5,
+                      ),
+                    ),
+                  )
+                else
+                  const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+                  child: _searchField(context),
+                ),
+                Expanded(
+                  child: matches.isEmpty
+                      ? _emptyState(context, query)
+                      : ListView(
+                          padding: const EdgeInsets.fromLTRB(18, 4, 18, 28),
+                          children: <Widget>[
+                            if (builtIns.isNotEmpty)
+                              _section(context, '内置', builtIns),
+                            if (providers.isNotEmpty)
+                              _section(
+                                context,
+                                hasQuery ? '${matches.length} 个结果' : '服务商',
+                                providers,
+                              ),
+                          ],
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _searchField(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final hintStyle = theme.textTheme.bodyMedium?.copyWith(
+      fontSize: 13.5,
+      color: colorScheme.onSurfaceVariant,
+    );
+    return OperitGlassSurface(
+      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.34),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(
+        color: colorScheme.outlineVariant.withValues(alpha: 0.22),
+      ),
+      material: true,
+      child: SizedBox(
+        height: 40,
+        child: Row(
+          children: <Widget>[
+            const SizedBox(width: 12),
+            Icon(
+              OperitIcons.search_rounded,
+              size: 16,
+              color: colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: _searchController,
+                textInputAction: TextInputAction.search,
+                onChanged: (value) => setState(() => _query = value),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontSize: 13.5,
+                  color: colorScheme.onSurface,
+                ),
+                cursorHeight: 16,
+                decoration: operitBorderlessInput(
+                  InputDecoration(
+                    isCollapsed: true,
+                    filled: false,
+                    hintText: '搜索供应商或标识',
+                    hintStyle: hintStyle,
+                  ),
+                ),
+              ),
+            ),
+            if (_query.isEmpty)
+              const SizedBox(width: 12)
+            else
+              GestureDetector(
+                onTap: _clearSearch,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Icon(
+                    OperitIcons.close_rounded,
+                    size: 16,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _section(
+    BuildContext context,
+    String label,
+    List<ProviderCatalogChoice> choices,
+  ) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final rows = <Widget>[];
+    for (var index = 0; index < choices.length; index++) {
+      if (index > 0) {
+        rows.add(
+          Container(
+            height: 0.8,
+            color: colorScheme.outlineVariant.withValues(alpha: 0.35),
+          ),
+        );
+      }
+      rows.add(_row(context, choices[index]));
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 0, 2, 6),
+            child: Text(
+              label,
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.2,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          OperitGlassSurface(
+            color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.36),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: colorScheme.outlineVariant.withValues(alpha: 0.25),
+              width: 0.8,
+            ),
+            material: true,
+            clip: true,
+            child: Column(children: rows),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context, ProviderCatalogChoice choice) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final selected = choice.id == widget.selectedId;
+    return Material(
+      color: selected
+          ? colorScheme.onSurface.withValues(alpha: 0.05)
+          : Colors.transparent,
+      child: InkWell(
+        onTap: () => _select(choice.id),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: SizedBox(
+            height: 56,
+            child: Row(
+              children: <Widget>[
+                ProviderLogo(
+                  providerTypeId: choice.logoProviderTypeId,
+                  fallbackName: choice.label,
+                  size: 32,
+                  cornerRadius: 9,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        choice.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.1,
+                        ),
+                      ),
+                      if (choice.subtitle.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: 3),
+                        Text(
+                          choice.subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontSize: 10.5,
+                            fontFamily: 'monospace',
+                            letterSpacing: 0.4,
+                            color: colorScheme.onSurfaceVariant.withValues(
+                              alpha: 0.9,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                _ProviderChoiceRadio(selected: selected),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _emptyState(BuildContext context, String query) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final fallback = _fallbackChoice;
+    final count = widget.choices.length;
+    final hint = fallback == null
+        ? '目录里目前有 $count 个供应商。换个关键词试试。'
+        : '目录里目前有 $count 个供应商。换个关键词，或用 ${fallback.label} 自定义接入。';
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(28, 44, 28, 28),
+      children: <Widget>[
+        Center(
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: colorScheme.surfaceContainerHighest.withValues(
+                alpha: 0.42,
+              ),
+            ),
+            child: Icon(
+              OperitIcons.search_rounded,
+              size: 20,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text(
+          '没有匹配「$query」的供应商',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          hint,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+            height: 1.65,
+          ),
+        ),
+        const SizedBox(height: 10),
+        if (fallback != null)
+          TextButton(
+            onPressed: () => _select(fallback.id),
+            child: Text('用 ${fallback.label} 自定义接入'),
+          ),
+        TextButton(onPressed: _clearSearch, child: const Text('清空搜索')),
+      ],
+    );
+  }
+}
+
+/// Marks the one choice the page is about to return.
+class _ProviderChoiceRadio extends StatelessWidget {
+  const _ProviderChoiceRadio({required this.selected});
+
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: 18,
+      height: 18,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: selected
+                ? colorScheme.onSurface
+                : colorScheme.onSurfaceVariant.withValues(alpha: 0.42),
+            width: 1.5,
+          ),
+        ),
+        child: Center(
+          child: Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: selected ? colorScheme.onSurface : Colors.transparent,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Catalog families that ship with the app rather than naming a third party.
+bool _isBuiltInProviderChoice(String id) {
+  return id == 'LOCAL_MODEL' ||
+      id == 'HTTP_TTS' ||
+      id == 'HTTP_STT' ||
+      id.startsWith('SYSTEM_');
 }
 
 /// Displays the current provider and opens the shared catalog picker on tap.
@@ -272,232 +728,6 @@ class ProviderCatalogChoiceField extends StatelessWidget {
                 color: colorScheme.onSurfaceVariant,
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ProviderCatalogChoiceSheet extends StatefulWidget {
-  const _ProviderCatalogChoiceSheet({
-    required this.choices,
-    required this.selectedId,
-    required this.title,
-  });
-
-  final List<ProviderCatalogChoice> choices;
-  final String? selectedId;
-  final String title;
-
-  @override
-  State<_ProviderCatalogChoiceSheet> createState() =>
-      _ProviderCatalogChoiceSheetState();
-}
-
-class _ProviderCatalogChoiceSheetState
-    extends State<_ProviderCatalogChoiceSheet> {
-  final TextEditingController _searchController = TextEditingController();
-  String _query = '';
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  List<ProviderCatalogChoice> get _visibleChoices {
-    final query = _query.trim().toLowerCase();
-    if (query.isEmpty) {
-      return widget.choices;
-    }
-    return widget.choices
-        .where((choice) {
-          return choice.label.toLowerCase().contains(query) ||
-              choice.subtitle.toLowerCase().contains(query) ||
-              choice.id.toLowerCase().contains(query);
-        })
-        .toList(growable: false);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final choices = _visibleChoices;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: FractionallySizedBox(
-        heightFactor: 0.88,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              children: <Widget>[
-                const SizedBox(height: 10),
-                Container(
-                  width: 38,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.28),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 14, 10, 8),
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          widget.title,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.2,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: '关闭',
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(OperitIcons.close_rounded),
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: TextField(
-                    controller: _searchController,
-                    autofocus: false,
-                    onChanged: (value) => setState(() => _query = value),
-                    decoration: InputDecoration(
-                      hintText: '搜索供应商',
-                      prefixIcon: const Icon(OperitIcons.search_rounded),
-                      suffixIcon: _query.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: '清除',
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() => _query = '');
-                              },
-                              icon: const Icon(OperitIcons.close_rounded),
-                            ),
-                      filled: true,
-                      fillColor: colorScheme.surfaceContainerHighest.withValues(
-                        alpha: 0.42,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide.none,
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(
-                          color: colorScheme.outlineVariant.withValues(
-                            alpha: 0.22,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: choices.isEmpty
-                      ? Center(
-                          child: Text(
-                            '没有匹配的供应商',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        )
-                      : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 18),
-                          itemCount: choices.length,
-                          separatorBuilder: (context, index) =>
-                              const SizedBox(height: 4),
-                          itemBuilder: (context, index) {
-                            final choice = choices[index];
-                            final selected = choice.id == widget.selectedId;
-                            return Material(
-                              color: selected
-                                  ? colorScheme.primary.withValues(alpha: 0.10)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(14),
-                              clipBehavior: Clip.antiAlias,
-                              child: InkWell(
-                                onTap: () =>
-                                    Navigator.of(context).pop(choice.id),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 10,
-                                  ),
-                                  child: Row(
-                                    children: <Widget>[
-                                      ProviderLogo(
-                                        providerTypeId:
-                                            choice.logoProviderTypeId,
-                                        fallbackName: choice.label,
-                                        size: 40,
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: <Widget>[
-                                            Text(
-                                              choice.label,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: theme.textTheme.bodyLarge
-                                                  ?.copyWith(
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            if (choice.subtitle.isNotEmpty)
-                                              Text(
-                                                choice.subtitle,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: theme.textTheme.bodySmall
-                                                    ?.copyWith(
-                                                      color: colorScheme
-                                                          .onSurfaceVariant,
-                                                    ),
-                                              ),
-                                          ],
-                                        ),
-                                      ),
-                                      Icon(
-                                        selected
-                                            ? OperitIcons.check_box_rounded
-                                            : OperitIcons
-                                                  .check_box_outline_blank_rounded,
-                                        size: 20,
-                                        color: selected
-                                            ? colorScheme.primary
-                                            : colorScheme.onSurfaceVariant.withValues(
-                                                alpha: 0.5,
-                                              ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                ),
-              ],
-            ),
           ),
         ),
       ),

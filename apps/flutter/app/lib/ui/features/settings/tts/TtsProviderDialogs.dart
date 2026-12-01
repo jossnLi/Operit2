@@ -166,6 +166,8 @@ class _TtsProviderDialogState extends State<_TtsProviderDialog> {
       choices: _providerChoices,
       selectedId: _providerType,
       title: '选择 TTS 供应商',
+      note: '选定后会填入该服务的默认端点、模型与请求格式，可在下一步修改。',
+      fallbackId: 'HTTP_TTS',
     );
     if (providerType == null || !mounted) {
       return;
@@ -1052,6 +1054,8 @@ class _TtsConfigDialogState extends State<_TtsConfigDialog> {
       choices: _providerChoices,
       selectedId: _providerType,
       title: '选择 TTS 供应商',
+      note: '选定后会填入该服务的默认端点、模型与请求格式，可在下一步修改。',
+      fallbackId: 'HTTP_TTS',
     );
     if (providerType == null || !mounted) {
       return;
