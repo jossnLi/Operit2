@@ -175,7 +175,6 @@ class _TtsProviderDialogState extends State<_TtsProviderDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isHttpTts = _isHttpProviderType(_providerType);
@@ -197,18 +196,18 @@ class _TtsProviderDialogState extends State<_TtsProviderDialog> {
           icon: const Icon(OperitIcons.chevron_left_rounded),
         ),
         title: const Text('编辑 TTS 供应商'),
-        actions: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: TextButton(
-              onPressed: _submit,
-              child: const Text(
-                '保存',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ),
-          ),
-        ],
+      ),
+      // Same bar as the other speech editors: the app bar keeps the back
+      // button, and the provider's own name and shape stand where the voice
+      // editor names the voice it auditions.
+      bottomNavigationBar: _VoiceActionBar(
+        label:
+            '${_selectedProviderChoice?.label ?? _providerType}'
+            ' · ${_ttsProviderKindLabel(_providerType)}',
+        onSave: _submit,
+        onDelete: widget.deleteBlockedReason == null ? _delete : null,
+        deleteLabel: '删除',
+        hint: widget.deleteBlockedReason,
       ),
       body: SafeArea(
         top: false,
@@ -293,32 +292,8 @@ class _TtsProviderDialogState extends State<_TtsProviderDialog> {
                       ],
                     ),
                   ],
-                  if (widget.deleteBlockedReason
-                      case final reason?) ...<Widget>[
-                    const SizedBox(height: 16),
-                    Text(
-                      reason,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Tooltip(
-                      message:
-                          widget.deleteBlockedReason ??
-                          l10n.settingsTtsDeleteProvider,
-                      child: TextButton.icon(
-                        onPressed: widget.deleteBlockedReason == null
-                            ? _delete
-                            : null,
-                        icon: const Icon(OperitIcons.delete_outline_rounded),
-                        label: Text(l10n.delete),
-                      ),
-                    ),
-                  ),
+                  // Delete and its blocked reason moved into the fixed bar, so
+                  // the form ends on the fields instead of trailing controls.
                 ],
               ),
             ),
