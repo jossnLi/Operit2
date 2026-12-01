@@ -30,8 +30,7 @@ import 'ChatMessageSlotHost.dart';
 import 'TransformedChatMessage.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
-import 'package:operit_ui/operit_ui.dart'
-    show OperitPalette, OperitRadii, OperitSpacing;
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 const Duration _navigatorHideDelay = Duration(milliseconds: 1200);
 const Duration _viewportResizeSettleDelay = Duration(milliseconds: 120);
@@ -1883,92 +1882,71 @@ class _EmptyChatArea extends StatelessWidget {
   /// without a fade: a fade-out still overlaps the incoming particles.
   final bool showMark;
 
+  /// Static prompt seeds; they only label what the empty stage is good for.
+  static const List<String> _suggestions = <String>[
+    '编写或优化代码',
+    '头脑风暴创意',
+    '总结文档要点',
+    '深度分析问题',
+  ];
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final palette = OperitPalette.of(context);
     if (!showMark) {
       return const SizedBox.shrink();
     }
+    final palette = OperitPalette.of(context);
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: palette.accentSoft,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Center(
-                child: Icon(
-                  OperitIcons.smart_toy_outlined,
-                  size: 24,
-                  color: palette.accent,
-                ),
+            Text(
+              'OPERIT',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.2,
+                letterSpacing: 2.4,
+                fontWeight: FontWeight.w600,
+                color: palette.ink3.withValues(alpha: 0.72),
               ),
             ),
             const SizedBox(height: 14),
             Text(
-              '今天有什么我可以帮您？',
+              '今天有什么可以帮你？',
               textAlign: TextAlign.center,
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontSize: 18,
+              style: TextStyle(
+                fontSize: 20,
+                height: 1.3,
+                letterSpacing: -0.2,
                 color: palette.ink,
                 fontWeight: FontWeight.w600,
-                letterSpacing: -0.3,
-                height: 1.3,
               ),
             ),
-            const SizedBox(height: 5),
-            Text(
-              '提出问题、探讨创意或开启一段深度分析',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontSize: 12,
-                color: palette.ink3,
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 8),
             ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final gap = OperitSpacing.sm;
-                  final cardWidth = constraints.maxWidth >= 340
-                      ? (constraints.maxWidth - gap) / 2
-                      : constraints.maxWidth;
-                  return Wrap(
-                    spacing: gap,
-                    runSpacing: gap,
-                    children: <Widget>[
-                      _EntryCard(
-                        width: cardWidth,
-                        icon: OperitIcons.code_outlined,
-                        text: '编写或优化代码',
-                      ),
-                      _EntryCard(
-                        width: cardWidth,
-                        icon: Icons.lightbulb_outline_rounded,
-                        text: '头脑风暴创意',
-                      ),
-                      _EntryCard(
-                        width: cardWidth,
-                        icon: OperitIcons.article_outlined,
-                        text: '总结文档要点',
-                      ),
-                      _EntryCard(
-                        width: cardWidth,
-                        icon: OperitIcons.auto_awesome_rounded,
-                        text: '深度分析问题',
-                      ),
-                    ],
-                  );
-                },
+              constraints: const BoxConstraints(maxWidth: 280),
+              child: Text(
+                '提问、写代码，或把一份文档直接丢进来',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.6,
+                  color: palette.ink3,
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 300),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  for (final suggestion in _suggestions)
+                    _SuggestionRow(text: suggestion),
+                ],
               ),
             ),
           ],
@@ -1978,60 +1956,46 @@ class _EmptyChatArea extends StatelessWidget {
   }
 }
 
-/// Entry card on the empty transcript: icon block, one-line label, chevron.
-class _EntryCard extends StatelessWidget {
-  const _EntryCard({
-    required this.width,
-    required this.icon,
-    required this.text,
-  });
+/// One quiet prompt seed on the empty transcript: dot, label, trailing chevron.
+class _SuggestionRow extends StatelessWidget {
+  const _SuggestionRow({required this.text});
 
-  final double width;
-  final IconData icon;
   final String text;
 
   @override
   Widget build(BuildContext context) {
     final palette = OperitPalette.of(context);
     return SizedBox(
-      width: width,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(10, 10, 8, 10),
-        decoration: BoxDecoration(
-          color: palette.surface,
-          borderRadius: OperitRadii.surfaceBorder,
-          border: Border.all(color: palette.lineSoft, width: 1),
-          boxShadow: palette.cardShadow,
-        ),
+      height: 38,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Row(
           children: <Widget>[
             Container(
-              width: 28,
-              height: 28,
+              width: 3,
+              height: 3,
               decoration: BoxDecoration(
-                color: palette.accentSoft,
-                borderRadius: BorderRadius.circular(8),
+                color: palette.ink3.withValues(alpha: 0.55),
+                shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 15, color: palette.accent),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
                 text,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: 13,
                   height: 1.3,
-                  fontWeight: FontWeight.w500,
-                  color: palette.ink,
+                  color: palette.ink2,
                 ),
               ),
             ),
             Icon(
               OperitIcons.chevron_right_rounded,
               size: 14,
-              color: palette.ink3,
+              color: palette.ink3.withValues(alpha: 0.55),
             ),
           ],
         ),
@@ -2039,4 +2003,3 @@ class _EntryCard extends StatelessWidget {
     );
   }
 }
-
