@@ -116,7 +116,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('编辑 TTS 音色'), findsOneWidget);
-    final l10n = AppLocalizations.of(tester.element(find.text('音色')))!;
+    // The editor is a pushed page, so the list underneath is offstage; read the
+    // localizations from the editor's own title instead.
+    final l10n = AppLocalizations.of(
+      tester.element(find.text('编辑 TTS 音色')),
+    )!;
     expect(
       find.text(l10n.settingsTtsCurrentConfigCannotDelete),
       findsOneWidget,
