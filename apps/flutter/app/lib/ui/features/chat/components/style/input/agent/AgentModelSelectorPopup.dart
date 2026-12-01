@@ -291,9 +291,6 @@ class _AgentModelSheetState extends State<AgentModelSheet> {
   _AgentModelSelectorData? _data;
   Object? _error;
 
-  /// The chat model's thinking as last set here, shown over the loaded data.
-  core_proxy.ModelThinkingSettings? _thinking;
-
   double _dragOffset = 0;
 
   GeneratedCoreProxyClients get _clients => widget.viewModel.clients;
@@ -321,7 +318,6 @@ class _AgentModelSheetState extends State<AgentModelSheet> {
       setState(() {
         _data = data;
         _error = null;
-        _thinking = null;
       });
     } catch (error) {
       if (!mounted) return;
@@ -362,26 +358,6 @@ class _AgentModelSheetState extends State<AgentModelSheet> {
       providerName: provider.name,
     );
     widget.onDismiss();
-  }
-
-  /// Sets the chat model's thinking level from the sheet's segmented control.
-  Future<void> _setThinking(core_proxy.ThinkingLevel level) async {
-    final data = _data;
-    if (data == null) return;
-    final settings = await _setChatThinkingLevel(
-      context,
-      _clients,
-      data,
-      level,
-      widget.currentChatId,
-    );
-    if (!mounted) return;
-    if (settings == null) {
-      await _load();
-      return;
-    }
-    setState(() => _thinking = settings);
-    widget.onThinkingChanged?.call(settings);
   }
 
   void _openSettings() {
@@ -451,18 +427,10 @@ class _AgentModelSheetState extends State<AgentModelSheet> {
                       child: Center(child: CircularProgressIndicator()),
                     )
                   else ...<Widget>[
-                    if (data.selection.canSelectGlobal &&
-                        data.selection.singleBinding != null) ...<Widget>[
-                      const _AgentModelSheetLabel(text: '当前'),
-                      _AgentCurrentModelRow(
-                        binding: data.selection.singleBinding,
-                        providers: data.providers,
-                      ),
-                      _AgentModelThinkingRow(
-                        settings: _thinking ?? data.thinkingSettings,
-                        onChanged: _setThinking,
-                      ),
-                    ] else
+                    // The composer owns the current binding and its thinking
+                    // level, so the sheet starts straight at the catalogue.
+                    if (!data.selection.canSelectGlobal ||
+                        data.selection.singleBinding == null)
                       _BoundModelSelection(
                         selection: data.selection,
                         providers: data.providers,
@@ -631,175 +599,6 @@ class _AgentModelSheetLabel extends StatelessWidget {
           letterSpacing: 0.2,
           color: _sheetSecondary(Theme.of(context).colorScheme),
         ),
-      ),
-    );
-  }
-}
-
-/// The model in use, above its thinking control.
-class _AgentCurrentModelRow extends StatelessWidget {
-  const _AgentCurrentModelRow({required this.binding, required this.providers});
-
-  final core_proxy.FunctionModelBinding? binding;
-  final List<core_proxy.ProviderProfile> providers;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final binding = this.binding;
-    final modelId = binding?.modelId;
-    if (binding == null || modelId == null) return const SizedBox.shrink();
-    core_proxy.ProviderProfile? provider;
-    for (final item in providers) {
-      if (item.id == binding.providerId) {
-        provider = item;
-        break;
-      }
-    }
-    return SizedBox(
-      height: 44,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(
-          children: <Widget>[
-            _AgentModelMark(
-              providerTypeId: provider?.providerTypeId ?? '',
-              label: modelId,
-              size: 20,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                modelId,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w500,
-                  color: colorScheme.onSurface,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Segmented thinking control: one 24px pill per level the model offers.
-class _AgentModelThinkingRow extends StatelessWidget {
-  const _AgentModelThinkingRow({
-    required this.settings,
-    required this.onChanged,
-  });
-
-  final core_proxy.ModelThinkingSettings? settings;
-  final ValueChanged<core_proxy.ThinkingLevel> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final settings = this.settings;
-    if (settings == null) return const SizedBox.shrink();
-    final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
-    final levels = settings.levels;
-    Widget? trailing;
-    if (levels.isEmpty) {
-      if (thinkingAlwaysOn(settings.spec)) {
-        trailing = Text(
-          l10n.thinkingAlwaysOn,
-          style: TextStyle(fontSize: 11.5, color: _sheetSecondary(colorScheme)),
-        );
-      }
-    } else if (levels.length == 1) {
-      trailing = Text(
-        thinkingLevelName(levels.single.level),
-        style: TextStyle(fontSize: 11.5, color: _sheetSecondary(colorScheme)),
-      );
-    } else {
-      trailing = _AgentThinkingSegments(
-        levels: levels,
-        current: settings.current,
-        onChanged: onChanged,
-      );
-    }
-    if (trailing == null) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
-      child: Row(
-        children: <Widget>[
-          Text(
-            l10n.thinkingLevelLabel,
-            style: TextStyle(
-              fontSize: 11.5,
-              color: _sheetSecondary(colorScheme),
-            ),
-          ),
-          const SizedBox(width: 8),
-          trailing,
-        ],
-      ),
-    );
-  }
-}
-
-class _AgentThinkingSegments extends StatelessWidget {
-  const _AgentThinkingSegments({
-    required this.levels,
-    required this.current,
-    required this.onChanged,
-  });
-
-  final List<core_proxy.ThinkingLevelOption> levels;
-  final core_proxy.ThinkingLevel? current;
-  final ValueChanged<core_proxy.ThinkingLevel> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: _sheetFill(colorScheme),
-        borderRadius: BorderRadius.circular(9),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          for (final option in levels)
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: option.level == current
-                  ? null
-                  : () => onChanged(option.level),
-              child: Container(
-                height: 24,
-                constraints: const BoxConstraints(minWidth: 32),
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                decoration: BoxDecoration(
-                  color: option.level == current
-                      ? colorScheme.onSurface
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(7),
-                ),
-                child: Text(
-                  thinkingLevelName(option.level),
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    height: 1,
-                    fontWeight: option.level == current
-                        ? FontWeight.w600
-                        : FontWeight.w400,
-                    color: option.level == current
-                        ? colorScheme.surface
-                        : _sheetSecondary(colorScheme),
-                  ),
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }

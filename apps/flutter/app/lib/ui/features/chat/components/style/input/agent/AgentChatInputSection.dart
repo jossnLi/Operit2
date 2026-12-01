@@ -10,6 +10,7 @@ import '../../../../../../../core/logging/ClientLogger.dart';
 import '../../../../../../../core/application/PluginHotReload.dart';
 import '../../../../../../common/contributions/ToolPkgChatUiCatalog.dart';
 import '../../../../../../main/navigation/ToolPkgCatalogChangeBus.dart';
+import '../../../../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../../../../core/proxy/generated/CoreProxyModels.g.dart'
     as core_proxy;
 import '../../../../../../../l10n/generated/app_localizations.dart';
@@ -32,6 +33,7 @@ import '../common/InputProcessingStatusLane.dart';
 import '../common/PendingQueueMessageItem.dart';
 import 'AgentInputMenuPopup.dart';
 import 'AgentModelSelectorPopup.dart';
+import 'agent_thinking_selector.dart';
 
 class AgentChatInputSection extends StatefulWidget {
   /// Creates the Agent composer with the shared registered attachment menu.
@@ -622,6 +624,8 @@ class _AgentChatInputSectionState extends State<AgentChatInputSection>
                     themePreferenceSnapshot,
                   ),
                   child: _InputBody(
+                    clients: widget.viewModel.clients,
+                    chatId: widget.currentChatId,
                     hintSuffix: widget.hintSuffix,
                     controller: widget.controller,
                     focusNode: widget.focusNode,
@@ -721,6 +725,8 @@ class _ModelSelectorIdentity extends StatelessWidget {
 
 class _InputBody extends StatelessWidget {
   const _InputBody({
+    required this.clients,
+    required this.chatId,
     required this.hintSuffix,
     required this.controller,
     required this.focusNode,
@@ -763,6 +769,8 @@ class _InputBody extends StatelessWidget {
     required this.onModelSelector,
   });
 
+  final GeneratedCoreProxyClients clients;
+  final String? chatId;
   final String hintSuffix;
   final TextEditingController controller;
   final FocusNode focusNode;
@@ -884,32 +892,38 @@ class _InputBody extends StatelessWidget {
           ),
         ),
       ),
-      modelSelector: CompositedTransformTarget(
-        key: modelSelectorKey,
-        link: modelSelectorLink,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 236),
-          child: ThemeComposerModelSelector(
-            expanded: modelSelectorOpen,
-            onTap: onModelSelector,
-            height: 30,
-            padding: const EdgeInsetsDirectional.fromSTEB(3, 0, 5, 0),
-            identity: _ModelSelectorIdentity(
-              label: modelLabel,
-              style: modelLabelStyle,
-              secondary: modelProviderName.isNotEmpty
-                  ? modelProviderName
-                  : null,
-              secondaryStyle: modelProviderStyle,
-              providerTypeId: modelProviderTypeId,
-              fallbackName: modelProviderName.isNotEmpty
-                  ? modelProviderName
-                  : modelLabel,
-              chevronColor: colorScheme.onSurfaceVariant,
-              expanded: modelSelectorOpen,
+      modelSelector: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          AgentThinkingSelector(clients: clients, chatId: chatId),
+          CompositedTransformTarget(
+            key: modelSelectorKey,
+            link: modelSelectorLink,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 236),
+              child: ThemeComposerModelSelector(
+                expanded: modelSelectorOpen,
+                onTap: onModelSelector,
+                height: 30,
+                padding: const EdgeInsetsDirectional.fromSTEB(3, 0, 5, 0),
+                identity: _ModelSelectorIdentity(
+                  label: modelLabel,
+                  style: modelLabelStyle,
+                  secondary: modelProviderName.isNotEmpty
+                      ? modelProviderName
+                      : null,
+                  secondaryStyle: modelProviderStyle,
+                  providerTypeId: modelProviderTypeId,
+                  fallbackName: modelProviderName.isNotEmpty
+                      ? modelProviderName
+                      : modelLabel,
+                  chevronColor: colorScheme.onSurfaceVariant,
+                  expanded: modelSelectorOpen,
+                ),
+              ),
             ),
           ),
-        ),
+        ],
       ),
       settings: null,
       speech: canSendMessage && !processing && !isSpeechRecording
