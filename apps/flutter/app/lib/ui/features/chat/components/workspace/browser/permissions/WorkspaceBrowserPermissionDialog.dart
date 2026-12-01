@@ -5,6 +5,7 @@ import 'package:webview_all/webview_all.dart';
 
 import '../../../../../../../l10n/generated/app_localizations.dart';
 
+import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 class WorkspaceBrowserPermissionDialog extends StatelessWidget {
   const WorkspaceBrowserPermissionDialog({
@@ -20,9 +21,21 @@ class WorkspaceBrowserPermissionDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(l10n.browserPermissionRequestTitle),
-      content: Column(
+    return OperitDialogScaffold(
+      title: l10n.browserPermissionRequestTitle,
+      showCloseButton: true,
+      actions: <Widget>[
+        OperitDialogButton(
+          label: l10n.deny,
+          onTap: () => Navigator.of(context).pop(false),
+        ),
+        OperitDialogButton(
+          label: l10n.allow,
+          primary: true,
+          onTap: () => Navigator.of(context).pop(true),
+        ),
+      ],
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -41,16 +54,6 @@ class WorkspaceBrowserPermissionDialog extends StatelessWidget {
           ),
         ],
       ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(l10n.deny),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(l10n.allow),
-        ),
-      ],
     );
   }
 }

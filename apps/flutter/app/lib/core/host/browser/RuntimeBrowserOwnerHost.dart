@@ -9,6 +9,7 @@ import 'package:operit2/core/browser/BrowserAutomationModels.dart';
 import 'package:operit2/core/host/browser/RuntimeBrowserOwnerSurfaceHost.dart';
 import 'package:webview_all/webview_all.dart';
 import 'package:operit2/l10n/generated/app_localizations.dart';
+import 'package:operit2/ui/common/components/OperitDialog.dart';
 
 import 'package:operit2/ui/features/chat/components/workspace/browser/chrome/WorkspaceBrowserExternalNavigationDialog.dart';
 import 'package:operit2/ui/features/chat/components/workspace/browser/chrome/WorkspaceBrowserJavaScriptDialogs.dart';
@@ -54,19 +55,19 @@ class _RuntimeBrowserOwnerHostState extends State<RuntimeBrowserOwnerHost> {
     failed: (url, error) async {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      await showDialog<void>(
+      await showOperitDialog<void>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: Text(l10n.openExternalApplication),
-          content: SingleChildScrollView(
-            child: Text(l10n.browserExternalNavigationFailed),
-          ),
+        builder: (dialogContext) => OperitDialogScaffold(
+          title: l10n.openExternalApplication,
+          showCloseButton: true,
           actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(l10n.close),
+            OperitDialogButton(
+              label: l10n.close,
+              primary: true,
+              onTap: () => Navigator.of(dialogContext).pop(),
             ),
           ],
+          child: Text(l10n.browserExternalNavigationFailed),
         ),
       );
     },
@@ -173,9 +174,9 @@ class _RuntimeBrowserOwnerHostState extends State<RuntimeBrowserOwnerHost> {
     final origin = uri == null || uri.host.isEmpty
         ? tab.url
         : '${uri.scheme}://${uri.host}';
-    final allowed = await showDialog<bool>(
+    final allowed = await showOperitDialog<bool>(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
         return WorkspaceBrowserPermissionDialog(
           origin: origin,
           types: request.types,

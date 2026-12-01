@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show AsyncCallback;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../../../common/components/OperitDialog.dart';
 import '../../../../../../../l10n/generated/app_localizations.dart';
 import '../../file_preview/WorkspaceExternalOpenAction.dart';
 import '../chrome/WorkspaceBrowserPopupWidgets.dart';
@@ -143,42 +144,42 @@ class _WorkspaceBrowserDownloadSheetState
     WorkspaceBrowserDownloadItem item,
   ) async {
     final l10n = AppLocalizations.of(context)!;
-    await showDialog<void>(
+    await showOperitDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.openLocation),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(l10n.browserDownloadStorageHint),
-              if (item.runtimePath != null) ...<Widget>[
-                const SizedBox(height: 12),
-                SelectableText(item.runtimePath!),
-              ],
-              if (item.savedPath != null) ...<Widget>[
-                const SizedBox(height: 12),
-                Text(l10n.browserDownloadWorkspaceTarget),
-                SelectableText(item.savedPath!),
-              ],
-            ],
-          ),
-        ),
+      builder: (dialogContext) => OperitDialogScaffold(
+        title: l10n.openLocation,
+        showCloseButton: true,
         actions: <Widget>[
           if (item.runtimePath != null)
-            TextButton(
-              onPressed: () async {
+            OperitDialogButton(
+              label: l10n.workspaceFileCopy,
+              onTap: () async {
                 await Clipboard.setData(ClipboardData(text: item.runtimePath!));
-                if (context.mounted) Navigator.of(context).pop();
+                if (dialogContext.mounted) Navigator.of(dialogContext).pop();
               },
-              child: Text(l10n.workspaceFileCopy),
             ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.close),
+          OperitDialogButton(
+            label: l10n.close,
+            primary: true,
+            onTap: () => Navigator.of(dialogContext).pop(),
           ),
         ],
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(l10n.browserDownloadStorageHint),
+            if (item.runtimePath != null) ...<Widget>[
+              const SizedBox(height: 12),
+              SelectableText(item.runtimePath!),
+            ],
+            if (item.savedPath != null) ...<Widget>[
+              const SizedBox(height: 12),
+              Text(l10n.browserDownloadWorkspaceTarget),
+              SelectableText(item.savedPath!),
+            ],
+          ],
+        ),
       ),
     );
   }

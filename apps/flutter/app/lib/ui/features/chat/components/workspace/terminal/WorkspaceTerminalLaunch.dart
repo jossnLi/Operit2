@@ -4,6 +4,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../../common/components/OperitDialog.dart';
+
 /// Shows a non-modal status while a manual terminal launch is pending.
 Future<void> launchWorkspaceTerminal({
   required BuildContext context,
@@ -66,18 +68,19 @@ Future<void> launchWorkspaceTerminal({
     if (!context.mounted) {
       return;
     }
-    await showDialog<void>(
+    await showOperitDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('终端启动失败'),
-        scrollable: true,
-        content: SelectableText('$terminal / $terminalType\n\n$error'),
+      builder: (dialogContext) => OperitDialogScaffold(
+        title: '终端启动失败',
+        showCloseButton: true,
         actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('关闭'),
+          OperitDialogButton(
+            label: '关闭',
+            primary: true,
+            onTap: () => Navigator.of(dialogContext).pop(),
           ),
         ],
+        child: SelectableText('$terminal / $terminalType\n\n$error'),
       ),
     );
   }

@@ -14,16 +14,19 @@ import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart'
     as core_proxy;
 import 'package:operit2/core/web_visit/WebVisitModels.dart';
+import '../../../../common/components/OperitDialog.dart';
 import '../../../../common/components/RetainedPage.dart';
 import '../../../../common/TerminalLabels.dart';
 import '../../../../common/contributions/ToolPkgChatUiCatalog.dart';
 import '../../../../common/contributions/EmbeddedPluginSurfaceCatalog.dart';
 import '../../../../common/contributions/EmbeddedPluginSurfaceHost.dart';
 import '../../../../common/contributions/PluginWorkspacePresentation.dart';
+import '../../../../components/forms/OperitFieldRow.dart';
 import '../../../../main/layout/SidebarDockController.dart';
 import '../../../../main/navigation/ToolPkgCatalogChangeBus.dart';
 
 import '../../../../../l10n/generated/app_localizations.dart';
+import '../../../../theme/OperitInputDecoration.dart';
 import '../../../../theme/OperitTheme.dart';
 import 'WorkspacePanelSurface.dart';
 import 'file_preview/WorkspaceTextDocument.dart';
@@ -1309,67 +1312,65 @@ class _WorkspacePanelState extends State<WorkspacePanel> {
   Future<core_proxy.RuntimeTerminalTypeInfo?> _selectTerminalType(
     core_proxy.RuntimeTerminalInfo terminalInfo,
   ) {
-    return showDialog<core_proxy.RuntimeTerminalTypeInfo>(
+    return showOperitDialog<core_proxy.RuntimeTerminalTypeInfo>(
       context: context,
-      builder: (context) {
-        final theme = Theme.of(context);
-        final l10n = AppLocalizations.of(context)!;
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        final l10n = AppLocalizations.of(dialogContext)!;
         final availableTypes = terminalInfo.types
             .where((item) => item.available)
             .toList(growable: false);
-        return AlertDialog(
-          title: Text(l10n.terminalProfileSelect),
-          content: SizedBox(
-            width: 460,
-            child: availableTypes.isEmpty
-                ? Text(
-                    l10n.terminalProfilesUnavailable,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  )
-                : RadioGroup<String>(
-                    groupValue:
-                        '${terminalInfo.terminal}\u0000${terminalInfo.terminalType}',
-                    onChanged: (value) {
-                      final selected = availableTypes.firstWhere(
-                        (item) =>
-                            '${item.terminal}\u0000${item.terminalType}' ==
-                            value,
-                      );
-                      Navigator.of(context).pop(selected);
-                    },
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      itemCount: terminalInfo.types.length,
-                      separatorBuilder: (context, index) =>
-                          const Divider(height: 1),
-                      itemBuilder: (context, index) {
-                        final item = terminalInfo.types[index];
-                        return ListTile(
-                          enabled: item.available,
-                          leading: Radio<String>(
-                            value: '${item.terminal}\u0000${item.terminalType}',
-                            enabled: item.available,
-                          ),
-                          title: Text(TerminalLabels.runtimeName(l10n, item)),
-                          subtitle: Text(
-                            TerminalLabels.interpreter(l10n, item.terminalType),
-                          ),
-                          onTap: item.available
-                              ? () => Navigator.of(context).pop(item)
-                              : null,
-                        );
-                      },
-                    ),
-                  ),
-          ),
+        return OperitDialogScaffold(
+          title: l10n.terminalProfileSelect,
+          maxWidth: 460,
+          showCloseButton: true,
           actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(l10n.cancel),
+            OperitDialogButton(
+              label: l10n.cancel,
+              onTap: () => Navigator.of(dialogContext).pop(),
             ),
           ],
+          child: availableTypes.isEmpty
+              ? Text(
+                  l10n.terminalProfilesUnavailable,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                )
+              : RadioGroup<String>(
+                  groupValue:
+                      '${terminalInfo.terminal}\u0000${terminalInfo.terminalType}',
+                  onChanged: (value) {
+                    final selected = availableTypes.firstWhere(
+                      (item) =>
+                          '${item.terminal}\u0000${item.terminalType}' == value,
+                    );
+                    Navigator.of(dialogContext).pop(selected);
+                  },
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: terminalInfo.types.length,
+                    separatorBuilder: (context, index) =>
+                        const Divider(height: 1),
+                    itemBuilder: (context, index) {
+                      final item = terminalInfo.types[index];
+                      return ListTile(
+                        enabled: item.available,
+                        leading: Radio<String>(
+                          value: '${item.terminal}\u0000${item.terminalType}',
+                          enabled: item.available,
+                        ),
+                        title: Text(TerminalLabels.runtimeName(l10n, item)),
+                        subtitle: Text(
+                          TerminalLabels.interpreter(l10n, item.terminalType),
+                        ),
+                        onTap: item.available
+                            ? () => Navigator.of(dialogContext).pop(item)
+                            : null,
+                      );
+                    },
+                  ),
+                ),
         );
       },
     );
@@ -1398,7 +1399,7 @@ class _WorkspacePanelState extends State<WorkspacePanel> {
       return;
     }
     _updateTerminalSessionEntries(sessions);
-    await showDialog<void>(
+    await showOperitDialog<void>(
       context: context,
       builder: (context) {
         final theme = Theme.of(context);
@@ -1425,10 +1426,17 @@ class _WorkspacePanelState extends State<WorkspacePanel> {
               });
             }
 
-            return AlertDialog(
-              title: const Text('终端会话'),
-              contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-              content: SizedBox(
+            return OperitDialogScaffold(
+              title: '终端会话',
+              showCloseButton: true,
+              actions: <Widget>[
+                OperitDialogButton(
+                  label: '关闭',
+                  primary: true,
+                  onTap: () => Navigator.of(context).pop(),
+                ),
+              ],
+              child: SizedBox(
                 width: 520,
                 child: dialogSessions.isEmpty
                     ? Text(
@@ -1484,12 +1492,6 @@ class _WorkspacePanelState extends State<WorkspacePanel> {
                         ),
                       ),
               ),
-              actions: <Widget>[
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('关闭'),
-                ),
-              ],
             );
           },
         );
@@ -1502,7 +1504,7 @@ class _WorkspacePanelState extends State<WorkspacePanel> {
     if (!mounted) {
       return;
     }
-    await showDialog<void>(
+    await showOperitDialog<void>(
       context: context,
       builder: (context) {
         final theme = Theme.of(context);
@@ -1520,10 +1522,17 @@ class _WorkspacePanelState extends State<WorkspacePanel> {
               });
             }
 
-            return AlertDialog(
-              title: const Text('浏览器会话'),
-              contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-              content: SizedBox(
+            return OperitDialogScaffold(
+              title: '浏览器会话',
+              showCloseButton: true,
+              actions: <Widget>[
+                OperitDialogButton(
+                  label: '关闭',
+                  primary: true,
+                  onTap: () => Navigator.of(context).pop(),
+                ),
+              ],
+              child: SizedBox(
                 width: 520,
                 child: dialogSessions.isEmpty
                     ? Text(
@@ -1574,12 +1583,6 @@ class _WorkspacePanelState extends State<WorkspacePanel> {
                         ),
                       ),
               ),
-              actions: <Widget>[
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('关闭'),
-                ),
-              ],
             );
           },
         );
@@ -1785,7 +1788,7 @@ class _WorkspacePanelState extends State<WorkspacePanel> {
 
   /// Shows the workspace creation dialog without opening a setup tab.
   void _showCreateWorkspaceDialog() {
-    showDialog<void>(
+    showOperitDialog<void>(
       context: context,
       builder: (context) =>
           _CreateWorkspaceDialog(onCreateWorkspace: _createWorkspace),
@@ -1802,7 +1805,7 @@ class _WorkspacePanelState extends State<WorkspacePanel> {
     final onUnbindWorkspace = widget.onUnbindWorkspace;
     _workspaceUnbindDialogOpen = true;
     try {
-      await showDialog<void>(
+      await showOperitDialog<void>(
         context: context,
         barrierDismissible: false,
         builder: (context) => WorkspaceUnbindDialog(
@@ -2199,34 +2202,33 @@ class _WorkspacePanelState extends State<WorkspacePanel> {
           chatId != widget.currentChatId)
         return;
       final current = tab.pluginPresentation?.identity;
-      final selected = await showDialog<int>(
+      final selected = await showOperitSheet<int>(
         context: context,
-        builder: (context) => SimpleDialog(
-          title: Text(l10n.workspaceOpenWith),
-          children: [
-            for (final (index, opener) in <PluginWorkspacePresentation?>[
-              null,
-              ...openers,
-            ].indexed)
-              SimpleDialogOption(
-                onPressed: () => Navigator.pop(context, index),
-                child: Row(
-                  children: [
-                    Icon(
-                      current == opener?.identity
-                          ? OperitIcons.check_box_rounded
-                          : OperitIcons.check_box_outline_blank_rounded,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        opener?.title ?? l10n.workspaceBuiltInPreview,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
+        builder: (sheetContext) => OperitSheetSurface(
+          title: l10n.workspaceOpenWith,
+          footer: OperitDialogButton(
+            label: MaterialLocalizations.of(sheetContext).cancelButtonLabel,
+            onTap: () => Navigator.pop(sheetContext),
+          ),
+          child: ListView.builder(
+            shrinkWrap: true,
+            padding: EdgeInsets.zero,
+            itemCount: <PluginWorkspacePresentation?>[null, ...openers].length,
+            itemBuilder: (context, index) {
+              final opener = <PluginWorkspacePresentation?>[
+                null,
+                ...openers,
+              ][index];
+              return OperitSheetAction(
+                icon: current == opener?.identity
+                    ? OperitIcons.check_box_rounded
+                    : OperitIcons.check_box_outline_blank_rounded,
+                label: opener?.title ?? l10n.workspaceBuiltInPreview,
+                showDivider: index > 0,
+                onTap: () => Navigator.pop(sheetContext, index),
+              );
+            },
+          ),
         ),
       );
       if (!mounted ||
@@ -2281,21 +2283,15 @@ class _WorkspacePanelState extends State<WorkspacePanel> {
 
   Future<bool> _confirmDiscardPluginFile() async {
     final l10n = AppLocalizations.of(context)!;
-    return await showDialog<bool>(
+    return await showOperitDialog<bool>(
           context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text(l10n.workspaceUnsavedChangesTitle),
-            content: Text(l10n.workspacePluginUnsavedChanges),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: Text(l10n.cancel),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, true),
-                child: Text(l10n.workspaceDiscardChanges),
-              ),
-            ],
+          builder: (dialogContext) => OperitConfirmDialog(
+            title: l10n.workspaceUnsavedChangesTitle,
+            message: l10n.workspacePluginUnsavedChanges,
+            confirmLabel: l10n.workspaceDiscardChanges,
+            cancelLabel: l10n.cancel,
+            confirmValue: true,
+            cancelValue: false,
           ),
         ) ??
         false;
@@ -2418,50 +2414,50 @@ class _CreateWorkspaceDialogState extends State<_CreateWorkspaceDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(l10n.workspaceCreateTitle),
-      content: SizedBox(
-        width: 420,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              TextField(
-                controller: _nameController,
-                autofocus: true,
-                enabled: !_dialogBusy,
-                decoration: InputDecoration(
-                  labelText: l10n.workspaceNameLabel,
-                  hintText: l10n.workspaceNameHint,
-                ),
-              ),
-              if (_dialogError != null) ...<Widget>[
-                const SizedBox(height: 10),
-                Text(
-                  _dialogError!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ],
-              const SizedBox(height: 14),
-            ],
-          ),
-        ),
-      ),
+    return OperitDialogScaffold(
+      title: l10n.workspaceCreateTitle,
+      maxWidth: 420,
+      showCloseButton: true,
+      expandContent: false,
       actions: <Widget>[
-        TextButton(
-          onPressed: _dialogBusy ? null : () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
+        OperitDialogButton(
+          label: l10n.cancel,
+          onTap: _dialogBusy ? null : () => Navigator.of(context).pop(),
         ),
-        FilledButton(
-          onPressed: _dialogBusy
+        OperitDialogButton(
+          label: l10n.bind,
+          primary: true,
+          onTap: _dialogBusy
               ? null
               : () {
                   unawaited(_submitCreateWorkspace());
                 },
-          child: Text(l10n.bind),
         ),
       ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          OperitFieldRow(
+            label: l10n.workspaceNameLabel,
+            child: TextField(
+              controller: _nameController,
+              autofocus: true,
+              enabled: !_dialogBusy,
+              decoration: operitSettingsFieldDecoration(
+                hint: l10n.workspaceNameHint,
+              ),
+            ),
+          ),
+          if (_dialogError != null) ...<Widget>[
+            const SizedBox(height: 10),
+            Text(
+              _dialogError!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../../common/components/OperitDialog.dart';
 import '../../../../../../l10n/generated/app_localizations.dart';
 import 'WorkspaceTextDocument.dart';
 
@@ -12,13 +13,34 @@ Future<bool> confirmWorkspaceTextClose(
   required Future<void> Function(String text) write,
 }) async {
   final l10n = AppLocalizations.of(context)!;
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showOperitDialog<bool>(
     context: context,
     builder: (dialogContext) => ListenableBuilder(
       listenable: document,
-      builder: (context, child) => AlertDialog(
-        title: Text(l10n.workspaceUnsavedChangesTitle),
-        content: Column(
+      builder: (context, child) => OperitDialogScaffold(
+        title: l10n.workspaceUnsavedChangesTitle,
+        showCloseButton: true,
+        actions: <Widget>[
+          OperitDialogButton(
+            label: l10n.workspaceDiscardChanges,
+            onTap: document.isSaving
+                ? null
+                : () => Navigator.of(dialogContext).pop(true),
+          ),
+          OperitDialogButton(
+            label: l10n.save,
+            primary: true,
+            onTap: document.isSaving
+                ? null
+                : () async {
+                    await document.save(write);
+                    if (dialogContext.mounted && !document.isDirty) {
+                      Navigator.of(dialogContext).pop(true);
+                    }
+                  },
+          ),
+        ],
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -32,29 +54,6 @@ Future<bool> confirmWorkspaceTextClose(
             ],
           ],
         ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: document.isSaving
-                ? null
-                : () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.workspaceDiscardChanges),
-          ),
-          FilledButton(
-            onPressed: document.isSaving
-                ? null
-                : () async {
-                    await document.save(write);
-                    if (dialogContext.mounted && !document.isDirty) {
-                      Navigator.of(dialogContext).pop(true);
-                    }
-                  },
-            child: Text(l10n.save),
-          ),
-        ],
       ),
     ),
   );

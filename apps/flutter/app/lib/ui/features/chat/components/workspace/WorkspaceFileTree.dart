@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../common/components/OperitDialog.dart';
 import '../../../../../l10n/generated/app_localizations.dart';
 import '../../viewmodel/WorkspaceFileModels.dart';
 import 'WorkspaceFileIcon.dart';
@@ -336,7 +337,7 @@ class _WorkspaceFileTreeState extends State<WorkspaceFileTree> {
 
   Future<void> _rename(WorkspaceFileEntry entry) async {
     final generation = _generation;
-    final name = await showDialog<String>(
+    final name = await showOperitDialog<String>(
       context: context,
       useRootNavigator: false,
       builder: (_) => WorkspaceFileRenameDialog(entry: entry),
@@ -358,25 +359,17 @@ class _WorkspaceFileTreeState extends State<WorkspaceFileTree> {
     final generation = _generation;
     if (entry.isDirectory) {
       final l10n = AppLocalizations.of(context)!;
-      final confirmed = await showDialog<bool>(
+      final confirmed = await showOperitDialog<bool>(
         context: context,
         useRootNavigator: false,
-        builder: (context) => AlertDialog(
-          title: Text(l10n.workspaceDeleteFolderTitle),
-          content: Text(l10n.workspaceDeleteFolderMessage(entry.name)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l10n.cancel),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.error,
-              ),
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l10n.delete),
-            ),
-          ],
+        builder: (dialogContext) => OperitConfirmDialog(
+          title: l10n.workspaceDeleteFolderTitle,
+          message: l10n.workspaceDeleteFolderMessage(entry.name),
+          confirmLabel: l10n.delete,
+          cancelLabel: l10n.cancel,
+          destructive: true,
+          confirmValue: true,
+          cancelValue: false,
         ),
       );
       if (confirmed != true) return;

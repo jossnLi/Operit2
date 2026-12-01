@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../common/components/OperitDialog.dart';
 import '../../../../../l10n/generated/app_localizations.dart';
 
 /// Confirms chat-only detachment and keeps failures available for retry.
@@ -46,9 +47,22 @@ class _WorkspaceUnbindDialogState extends State<WorkspaceUnbindDialog> {
     final l10n = AppLocalizations.of(context)!;
     return PopScope(
       canPop: !_unbinding,
-      child: AlertDialog(
-        title: Text(l10n.workspaceUnbindTitle),
-        content: Column(
+      child: OperitDialogScaffold(
+        title: l10n.workspaceUnbindTitle,
+        showCloseButton: true,
+        expandContent: false,
+        actions: <Widget>[
+          OperitDialogButton(
+            label: l10n.cancel,
+            onTap: _unbinding ? null : () => Navigator.of(context).pop(),
+          ),
+          OperitDialogButton(
+            label: l10n.workspaceUnbindTitle,
+            primary: true,
+            onTap: _unbinding ? null : _unbind,
+          ),
+        ],
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -62,21 +76,6 @@ class _WorkspaceUnbindDialogState extends State<WorkspaceUnbindDialog> {
             ],
           ],
         ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: _unbinding ? null : () => Navigator.of(context).pop(),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: _unbinding ? null : _unbind,
-            child: _unbinding
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(l10n.workspaceUnbindTitle),
-          ),
-        ],
       ),
     );
   }

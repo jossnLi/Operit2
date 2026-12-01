@@ -3,29 +3,32 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../../../l10n/generated/app_localizations.dart';
+import '../../../../../../common/components/OperitDialog.dart';
 
 /// Keeps application targets readable and confirmation reachable on narrow screens.
 Future<bool> showWorkspaceBrowserExternalNavigationDialog(
   BuildContext context,
   String url,
 ) async {
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showOperitDialog<bool>(
     context: context,
-    builder: (context) {
-      final l10n = AppLocalizations.of(context)!;
-      return AlertDialog(
-        title: Text(l10n.openExternalApplication),
-        content: SingleChildScrollView(child: SelectableText(url)),
+    builder: (dialogContext) {
+      final l10n = AppLocalizations.of(dialogContext)!;
+      return OperitDialogScaffold(
+        title: l10n.openExternalApplication,
+        showCloseButton: true,
         actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
+          OperitDialogButton(
+            label: l10n.cancel,
+            onTap: () => Navigator.of(dialogContext).pop(false),
           ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.open),
+          OperitDialogButton(
+            label: l10n.open,
+            primary: true,
+            onTap: () => Navigator.of(dialogContext).pop(true),
           ),
         ],
+        child: SelectableText(url),
       );
     },
   );

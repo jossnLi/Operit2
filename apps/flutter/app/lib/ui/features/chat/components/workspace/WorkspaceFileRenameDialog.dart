@@ -3,6 +3,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../l10n/generated/app_localizations.dart';
+import '../../../../common/components/OperitDialog.dart';
+import '../../../../components/forms/OperitFieldRow.dart';
+import '../../../../theme/OperitInputDecoration.dart';
 import '../../viewmodel/WorkspaceFileModels.dart';
 
 class WorkspaceFileRenameDialog extends StatefulWidget {
@@ -52,24 +55,32 @@ class _WorkspaceFileRenameDialogState extends State<WorkspaceFileRenameDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(l10n.workspaceFileRename),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        decoration: InputDecoration(
-          labelText: l10n.workspaceFileName,
-          errorText: _invalid ? l10n.workspaceFileInvalidName : null,
+    return OperitDialogScaffold(
+      title: l10n.workspaceFileRename,
+      showCloseButton: true,
+      expandContent: false,
+      actions: <Widget>[
+        OperitDialogButton(
+          label: l10n.cancel,
+          onTap: () => Navigator.pop(context),
         ),
-        onSubmitted: (_) => _submit(),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.cancel),
+        OperitDialogButton(
+          label: l10n.workspaceFileRename,
+          primary: true,
+          onTap: _submit,
         ),
-        FilledButton(onPressed: _submit, child: Text(l10n.workspaceFileRename)),
       ],
+      child: OperitFieldRow(
+        label: l10n.workspaceFileName,
+        errorText: _invalid ? l10n.workspaceFileInvalidName : null,
+        child: TextField(
+          controller: _controller,
+          autofocus: true,
+          textInputAction: TextInputAction.done,
+          decoration: operitSettingsFieldDecoration(),
+          onSubmitted: (_) => _submit(),
+        ),
+      ),
     );
   }
 }

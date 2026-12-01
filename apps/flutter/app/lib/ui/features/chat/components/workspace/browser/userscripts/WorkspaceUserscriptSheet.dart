@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'WorkspaceUserscriptModels.dart';
 import 'WorkspaceUserscriptStore.dart';
 
+import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 class WorkspaceUserscriptSheet extends StatefulWidget {
   const WorkspaceUserscriptSheet({
@@ -267,7 +268,7 @@ class _WorkspaceUserscriptSheetState extends State<WorkspaceUserscriptSheet> {
     if (!mounted) {
       return;
     }
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showOperitDialog<bool>(
       context: context,
       builder: (context) {
         return _UserscriptInstallPreviewDialog(preview: preview);
@@ -525,12 +526,23 @@ class _UserscriptInstallPreviewDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final metadata = preview.metadata;
-    return AlertDialog(
-      title: const Text('安装脚本'),
-      content: SizedBox(
-        width: 420,
-        child: SingleChildScrollView(
-          child: Column(
+    return OperitDialogScaffold(
+      title: '安装脚本',
+      maxWidth: 420,
+      showCloseButton: true,
+      actions: <Widget>[
+        OperitDialogButton(
+          label: '取消',
+          onTap: () => Navigator.of(context).pop(false),
+        ),
+        OperitDialogButton(
+          label: '安装',
+          primary: true,
+          onTap: () => Navigator.of(context).pop(true),
+        ),
+      ],
+      child: SingleChildScrollView(
+        child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
@@ -592,17 +604,6 @@ class _UserscriptInstallPreviewDialog extends StatelessWidget {
             ],
           ),
         ),
-      ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('取消'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('安装'),
-        ),
-      ],
     );
   }
 }
