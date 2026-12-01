@@ -5,6 +5,8 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../../common/components/OperitDialog.dart';
+import '../../../theme/OperitSurfaceScrim.dart';
+import '../../../theme/OperitTheme.dart';
 import 'StoreVisuals.dart' show storeCardRadius;
 
 /// Tone of one action in [PackageActionBar].
@@ -42,15 +44,11 @@ class PackageActionButton {
 /// on top, the same frame as the settings pages: a destructive action placed in
 /// the scroll body can be scrolled past, or read as ordinary content.
 class PackageActionBar extends StatelessWidget {
-  const PackageActionBar({
-    super.key,
-    this.secondary,
-    this.primary,
-    this.note,
-  }) : assert(
-         secondary != null || primary != null,
-         'A bar with no action would be an empty strip.',
-       );
+  const PackageActionBar({super.key, this.secondary, this.primary, this.note})
+    : assert(
+        secondary != null || primary != null,
+        'A bar with no action would be an empty strip.',
+      );
 
   final PackageActionButton? secondary;
   final PackageActionButton? primary;
@@ -62,21 +60,34 @@ class PackageActionBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final note = this.note;
+    // The strip must read as the bottom edge of the page surface, never as a
+    // slab of its own. With a wallpaper or a transparent surface the body is
+    // see-through, so filling the bar with most of `surface` turns it into an
+    // opaque dark band across a light photo.
+    final translucent = _translucentSurface(context);
+    final fill = translucent
+        ? colorScheme.surface.withValues(alpha: 0.18)
+        : colorScheme.surface;
+    final hairline = colorScheme.outlineVariant.withValues(
+      alpha: translucent ? 0.24 : 0.4,
+    );
     final capsules = <Widget>[
-      if (secondary != null) Expanded(child: _Capsule(action: secondary!)),
-      if (primary != null) Expanded(child: _Capsule(action: primary!)),
+      if (secondary != null)
+        Expanded(
+          child: _Capsule(action: secondary!, translucent: translucent),
+        ),
+      if (primary != null)
+        Expanded(
+          child: _Capsule(action: primary!, translucent: translucent),
+        ),
     ];
     return ClipRect(
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: colorScheme.surface.withValues(alpha: 0.76),
-            border: Border(
-              top: BorderSide(
-                color: colorScheme.outlineVariant.withValues(alpha: 0.4),
-              ),
-            ),
+            color: fill,
+            border: Border(top: BorderSide(color: hairline)),
           ),
           child: Padding(
             padding: EdgeInsets.fromLTRB(
@@ -103,7 +114,11 @@ class PackageActionBar extends StatelessWidget {
                 ],
                 Row(
                   children: <Widget>[
-                    for (var index = 0; index < capsules.length; index++) ...<Widget>[
+                    for (
+                      var index = 0;
+                      index < capsules.length;
+                      index++
+                    ) ...<Widget>[
                       if (index > 0) const SizedBox(width: 10),
                       capsules[index],
                     ],
@@ -119,9 +134,12 @@ class PackageActionBar extends StatelessWidget {
 }
 
 class _Capsule extends StatelessWidget {
-  const _Capsule({required this.action});
+  const _Capsule({required this.action, required this.translucent});
 
   final PackageActionButton action;
+
+  /// Mirrors the bar: a neutral capsule tints the page rather than covering it.
+  final bool translucent;
 
   @override
   Widget build(BuildContext context) {
@@ -135,7 +153,7 @@ class _Capsule extends StatelessWidget {
     };
     final background = switch (action.tone) {
       PackageActionTone.primary => colorScheme.primary,
-      _ => colorScheme.surface.withValues(alpha: 0.55),
+      _ => colorScheme.surface.withValues(alpha: translucent ? 0.3 : 0.55),
     };
     final borderColor = switch (action.tone) {
       PackageActionTone.primary => colorScheme.primary,
@@ -151,7 +169,9 @@ class _Capsule extends StatelessWidget {
         type: MaterialType.transparency,
         child: InkWell(
           onTap: enabled ? action.onPressed : null,
-          borderRadius: BorderRadius.circular(PackageActionBarMetrics.capsule / 2),
+          borderRadius: BorderRadius.circular(
+            PackageActionBarMetrics.capsule / 2,
+          ),
           child: Container(
             height: PackageActionBarMetrics.capsule,
             alignment: Alignment.center,
@@ -216,6 +236,15 @@ Future<bool> confirmPackageAction(
   return confirmed ?? false;
 }
 
+/// Reports whether the page behind the bar is see-through — a wallpaper or the
+/// "transparent surface" preference — so the strip stays frosted instead of
+/// painting an opaque band over it.
+bool _translucentSurface(BuildContext context) {
+  final snapshot = OperitTheme.of(context).themePreferenceSnapshot;
+  return OperitSurfaceScrim.isActive(context) ||
+      snapshot.transparentSurfaceEnabled;
+}
+
 /// Measurements shared by the bar and the pages that host it.
 abstract final class PackageActionBarMetrics {
   /// Height of the capsule itself.
@@ -226,6 +255,5 @@ abstract final class PackageActionBarMetrics {
 }
 
 /// Frame radius of the bar, kept aligned with [storeCardRadius].
-BorderRadius packageActionBarRadius() => BorderRadius.vertical(
-  top: Radius.circular(storeCardRadius.topLeft.x),
-);
+BorderRadius packageActionBarRadius() =>
+    BorderRadius.vertical(top: Radius.circular(storeCardRadius.topLeft.x));

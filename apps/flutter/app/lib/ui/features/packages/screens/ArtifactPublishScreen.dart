@@ -496,336 +496,343 @@ class _ArtifactPublishScreenState extends State<ArtifactPublishScreen> {
               scrollable: false,
             );
           }
-          return ListView(
+          // One gap rule for the whole form: neighbour rows never share a frame
+          // edge, and section headings get their air from their own padding.
+          return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-            children: <Widget>[
-              if (publishContext != null) ...<Widget>[
-                _PublishContinuationPanel(contextInfo: publishContext),
-                const SizedBox(height: 12),
-              ],
-              const _PublishSectionLabel('本地资源'),
-              OperitFieldRow(
-                label: '本地 Artifact',
-                child: OperitFormStyles.dropdownButtonFormField<String>(
-                  context,
-                  key: ValueKey<String?>(source?.packageName),
-                  initialValue: source?.packageName,
-                  style: OperitFormStyles.dropdownTextStyle(context),
-                  decoration: operitSettingsFieldDecoration(),
-                  items: _sources
-                      .map(
-                        (item) => DropdownMenuItem<String>(
-                          value: item.packageName,
-                          child: Text(
-                            '${item.displayName} · ${_artifactTypeLabel(item.type)}',
-                            overflow: TextOverflow.ellipsis,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
+              children: <Widget>[
+                if (publishContext != null) ...<Widget>[
+                  _PublishContinuationPanel(contextInfo: publishContext),
+                  const SizedBox(height: 12),
+                ],
+                const _PublishSectionLabel('本地资源'),
+                OperitFieldRow(
+                  label: '本地 Artifact',
+                  child: OperitFormStyles.dropdownButtonFormField<String>(
+                    context,
+                    key: ValueKey<String?>(source?.packageName),
+                    initialValue: source?.packageName,
+                    style: OperitFormStyles.dropdownTextStyle(context),
+                    decoration: operitSettingsFieldDecoration(),
+                    items: _sources
+                        .map(
+                          (item) => DropdownMenuItem<String>(
+                            value: item.packageName,
+                            child: Text(
+                              '${item.displayName} · ${_artifactTypeLabel(item.type)}',
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
+                        )
+                        .toList(growable: false),
+                    onChanged: _publishing
+                        ? null
+                        : (value) {
+                            final selected = _sources.firstWhere(
+                              (item) => item.packageName == value,
+                            );
+                            _selectSource(selected);
+                          },
+                  ),
+                ),
+                if (source != null)
+                  OperitFieldRow(
+                    label: 'API 版本',
+                    child: Text(
+                      source.apiVersion ?? '1.0.0',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontSize: 13,
+                        height: 1.2,
+                        letterSpacing: 0,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                const _PublishSectionLabel('发布资源来源'),
+                SettingsSegmentedSelector<_ArtifactPublishAssetSource>(
+                  value: _assetSource,
+                  expand: true,
+                  segments: const <ButtonSegment<_ArtifactPublishAssetSource>>[
+                    ButtonSegment<_ArtifactPublishAssetSource>(
+                      value: _ArtifactPublishAssetSource.directUpload,
+                      label: Text('直接发布本地插件'),
+                    ),
+                    ButtonSegment<_ArtifactPublishAssetSource>(
+                      value: _ArtifactPublishAssetSource.githubReleaseAsset,
+                      label: Text('引用 GitHub Release'),
+                    ),
+                  ],
+                  onChanged: (selected) {
+                    if (_publishing) return;
+                    setState(() {
+                      _assetSource = selected;
+                      _errorMessage = null;
+                    });
+                  },
+                ),
+                if (_assetSource ==
+                    _ArtifactPublishAssetSource.githubReleaseAsset) ...<Widget>[
+                  OperitFieldRow(
+                    label: '仓库链接',
+                    child: TextField(
+                      controller: _githubRepositoryController,
+                      enabled: !_publishing,
+                      keyboardType: TextInputType.url,
+                      decoration: operitSettingsFieldDecoration(
+                        hint: 'https://github.com/owner/repository',
+                      ),
+                      onChanged: (_) {
+                        setState(() {
+                          _githubReleaseCatalog = null;
+                          _githubReleaseCatalogError = null;
+                          _selectedGitHubReleaseTag = null;
+                          _selectedGitHubReleaseAssetName = null;
+                        });
+                      },
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton(
+                      onPressed: _publishing || _loadingGitHubReleaseCatalog
+                          ? null
+                          : _loadGitHubReleaseCatalog,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 30),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Text(
+                        _loadingGitHubReleaseCatalog
+                            ? '正在读取 Release'
+                            : '读取 Release',
+                      ),
+                    ),
+                  ),
+                  if (_githubReleaseCatalogError != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        _githubReleaseCatalogError!,
+                        style: TextStyle(
+                          fontSize: 11,
+                          height: 1.3,
+                          color: Theme.of(context).colorScheme.error,
                         ),
-                      )
-                      .toList(growable: false),
+                      ),
+                    ),
+                  if (githubReleaseCatalog != null)
+                    OperitFieldRow(
+                      label: 'Release',
+                      child: OperitFormStyles.dropdownButtonFormField<String>(
+                        context,
+                        key: ValueKey((
+                          'github-release',
+                          _selectedGitHubReleaseTag,
+                        )),
+                        initialValue: _selectedGitHubReleaseTag,
+                        isExpanded: true,
+                        style: OperitFormStyles.dropdownTextStyle(context),
+                        decoration: operitSettingsFieldDecoration(),
+                        items: githubReleaseCatalog.releases
+                            .map(
+                              (release) => DropdownMenuItem<String>(
+                                value: release.tagName,
+                                child: Text(
+                                  release.name == null || release.name!.isEmpty
+                                      ? release.tagName
+                                      : '${release.name!} · ${release.tagName}',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(growable: false),
+                        onChanged: _publishing
+                            ? null
+                            : (value) {
+                                setState(() {
+                                  _selectedGitHubReleaseTag = value;
+                                  _selectedGitHubReleaseAssetName = null;
+                                });
+                              },
+                      ),
+                    ),
+                  if (selectedGitHubRelease != null)
+                    OperitFieldRow(
+                      label: 'Release 资产',
+                      child: OperitFormStyles.dropdownButtonFormField<String>(
+                        context,
+                        key: ValueKey((
+                          'github-release-asset',
+                          _selectedGitHubReleaseTag,
+                          _selectedGitHubReleaseAssetName,
+                        )),
+                        initialValue: _selectedGitHubReleaseAssetName,
+                        isExpanded: true,
+                        style: OperitFormStyles.dropdownTextStyle(context),
+                        decoration: operitSettingsFieldDecoration(),
+                        items: selectedGitHubRelease.assets
+                            .map(
+                              (asset) => DropdownMenuItem<String>(
+                                value: asset.name,
+                                child: Text(
+                                  asset.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(growable: false),
+                        onChanged: _publishing
+                            ? null
+                            : (value) {
+                                setState(() {
+                                  _selectedGitHubReleaseAssetName = value;
+                                });
+                              },
+                      ),
+                    ),
+                ],
+                const _PublishSectionLabel('条目信息'),
+                OperitFieldRow(
+                  label: '显示名称',
+                  helperText: !isDisplayNameLocked ? null : '沿用来源版本',
+                  child: TextField(
+                    controller: _displayNameController,
+                    enabled: !_publishing && !isDisplayNameLocked,
+                    decoration: operitSettingsFieldDecoration(),
+                  ),
+                ),
+                OperitFieldRow(
+                  label: '简介',
+                  multiLine: true,
+                  child: TextField(
+                    controller: _descriptionController,
+                    enabled: !_publishing,
+                    minLines: 2,
+                    maxLines: 4,
+                    decoration: operitSettingsFieldDecoration(),
+                  ),
+                ),
+                OperitFieldRow(
+                  label: '详情',
+                  multiLine: true,
+                  child: TextField(
+                    controller: _detailController,
+                    enabled: !_publishing,
+                    minLines: 5,
+                    maxLines: 12,
+                    decoration: operitSettingsFieldDecoration(),
+                  ),
+                ),
+                OperitFieldRow(
+                  label: '分类',
+                  child: OperitFormStyles.dropdownButtonFormField<String>(
+                    context,
+                    initialValue: _selectedCategoryId,
+                    style: OperitFormStyles.dropdownTextStyle(context),
+                    decoration: operitSettingsFieldDecoration(),
+                    items: _categories
+                        .map(
+                          (category) => DropdownMenuItem<String>(
+                            value: category.id,
+                            child: Text(
+                              marketCategoryText(
+                                category,
+                                languageCode: Localizations.localeOf(
+                                  context,
+                                ).languageCode,
+                              ).name,
+                            ),
+                          ),
+                        )
+                        .toList(growable: false),
+                    onChanged: _publishing
+                        ? null
+                        : (value) {
+                            setState(() {
+                              _selectedCategoryId = value;
+                            });
+                          },
+                  ),
+                ),
+                _PublishSwitchRow(
+                  title: '允许所有人发布新版本',
+                  subtitle: '开启后，登录用户可为该插件提交新版本。',
+                  value: _allowPublicUpdates,
                   onChanged: _publishing
                       ? null
                       : (value) {
-                          final selected = _sources.firstWhere(
-                            (item) => item.packageName == value,
-                          );
-                          _selectSource(selected);
+                          setState(() {
+                            _allowPublicUpdates = value;
+                          });
                         },
                 ),
-              ),
-              if (source != null)
+                if (_assetSource == _ArtifactPublishAssetSource.directUpload)
+                  _PublishSwitchRow(
+                    title: '压缩并混淆插件脚本',
+                    subtitle: '开启后会压缩可执行 JavaScript，产物仍可直接导入。',
+                    value: _minifyArtifact,
+                    onChanged: _publishing
+                        ? null
+                        : (value) {
+                            setState(() {
+                              _minifyArtifact = value;
+                            });
+                          },
+                  ),
                 OperitFieldRow(
-                  label: 'API 版本',
-                  child: Text(
-                    source.apiVersion ?? '1.0.0',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontSize: 13,
-                      height: 1.2,
-                      letterSpacing: 0,
+                  label: '版本',
+                  child: TextField(
+                    controller: _versionController,
+                    enabled: !_publishing,
+                    decoration: operitSettingsFieldDecoration(),
+                  ),
+                ),
+                if (error != null) ...<Widget>[
+                  const SizedBox(height: 8),
+                  _PublishErrorPanel(message: error),
+                  if (_pendingMarketRegistration != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: OutlinedButton(
+                          onPressed: _retryingMarketRegistration
+                              ? null
+                              : _retryMarketRegistration,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 30),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            shape: const StadiumBorder(),
+                          ),
+                          child: Text(
+                            _retryingMarketRegistration ? '重试中' : '重试市场登记',
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+                if (_progressMessage != null) ...<Widget>[
+                  const SizedBox(height: 10),
+                  LinearProgressIndicator(
+                    value: _publishing ? null : 0,
+                    minHeight: 2,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _progressMessage!,
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.3,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
-                ),
-              const _PublishSectionLabel('发布资源来源'),
-              SettingsSegmentedSelector<_ArtifactPublishAssetSource>(
-                value: _assetSource,
-                expand: true,
-                segments: const <ButtonSegment<_ArtifactPublishAssetSource>>[
-                  ButtonSegment<_ArtifactPublishAssetSource>(
-                    value: _ArtifactPublishAssetSource.directUpload,
-                    label: Text('直接发布本地插件'),
-                  ),
-                  ButtonSegment<_ArtifactPublishAssetSource>(
-                    value: _ArtifactPublishAssetSource.githubReleaseAsset,
-                    label: Text('引用 GitHub Release'),
-                  ),
                 ],
-                onChanged: (selected) {
-                  if (_publishing) return;
-                  setState(() {
-                    _assetSource = selected;
-                    _errorMessage = null;
-                  });
-                },
-              ),
-              if (_assetSource ==
-                  _ArtifactPublishAssetSource.githubReleaseAsset) ...<Widget>[
-                OperitFieldRow(
-                  label: '仓库链接',
-                  child: TextField(
-                    controller: _githubRepositoryController,
-                    enabled: !_publishing,
-                    keyboardType: TextInputType.url,
-                    decoration: operitSettingsFieldDecoration(
-                      hint: 'https://github.com/owner/repository',
-                    ),
-                    onChanged: (_) {
-                      setState(() {
-                        _githubReleaseCatalog = null;
-                        _githubReleaseCatalogError = null;
-                        _selectedGitHubReleaseTag = null;
-                        _selectedGitHubReleaseAssetName = null;
-                      });
-                    },
-                  ),
-                ),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: OutlinedButton(
-                    onPressed: _publishing || _loadingGitHubReleaseCatalog
-                        ? null
-                        : _loadGitHubReleaseCatalog,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 30),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      shape: const StadiumBorder(),
-                    ),
-                    child: Text(
-                      _loadingGitHubReleaseCatalog ? '正在读取 Release' : '读取 Release',
-                    ),
-                  ),
-                ),
-                if (_githubReleaseCatalogError != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      _githubReleaseCatalogError!,
-                      style: TextStyle(
-                        fontSize: 11,
-                        height: 1.3,
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                  ),
-                if (githubReleaseCatalog != null)
-                  OperitFieldRow(
-                    label: 'Release',
-                    child: OperitFormStyles.dropdownButtonFormField<String>(
-                      context,
-                      key: ValueKey((
-                        'github-release',
-                        _selectedGitHubReleaseTag,
-                      )),
-                      initialValue: _selectedGitHubReleaseTag,
-                      isExpanded: true,
-                      style: OperitFormStyles.dropdownTextStyle(context),
-                      decoration: operitSettingsFieldDecoration(),
-                      items: githubReleaseCatalog.releases
-                          .map(
-                            (release) => DropdownMenuItem<String>(
-                              value: release.tagName,
-                              child: Text(
-                                release.name == null || release.name!.isEmpty
-                                    ? release.tagName
-                                    : '${release.name!} · ${release.tagName}',
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          )
-                          .toList(growable: false),
-                      onChanged: _publishing
-                          ? null
-                          : (value) {
-                              setState(() {
-                                _selectedGitHubReleaseTag = value;
-                                _selectedGitHubReleaseAssetName = null;
-                              });
-                            },
-                    ),
-                  ),
-                if (selectedGitHubRelease != null)
-                  OperitFieldRow(
-                    label: 'Release 资产',
-                    child: OperitFormStyles.dropdownButtonFormField<String>(
-                      context,
-                      key: ValueKey((
-                        'github-release-asset',
-                        _selectedGitHubReleaseTag,
-                        _selectedGitHubReleaseAssetName,
-                      )),
-                      initialValue: _selectedGitHubReleaseAssetName,
-                      isExpanded: true,
-                      style: OperitFormStyles.dropdownTextStyle(context),
-                      decoration: operitSettingsFieldDecoration(),
-                      items: selectedGitHubRelease.assets
-                          .map(
-                            (asset) => DropdownMenuItem<String>(
-                              value: asset.name,
-                              child: Text(
-                                asset.name,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          )
-                          .toList(growable: false),
-                      onChanged: _publishing
-                          ? null
-                          : (value) {
-                              setState(() {
-                                _selectedGitHubReleaseAssetName = value;
-                              });
-                            },
-                    ),
-                  ),
               ],
-              const _PublishSectionLabel('条目信息'),
-              OperitFieldRow(
-                label: '显示名称',
-                helperText: !isDisplayNameLocked ? null : '沿用来源版本',
-                child: TextField(
-                  controller: _displayNameController,
-                  enabled: !_publishing && !isDisplayNameLocked,
-                  decoration: operitSettingsFieldDecoration(),
-                ),
-              ),
-              OperitFieldRow(
-                label: '简介',
-                multiLine: true,
-                child: TextField(
-                  controller: _descriptionController,
-                  enabled: !_publishing,
-                  minLines: 2,
-                  maxLines: 4,
-                  decoration: operitSettingsFieldDecoration(),
-                ),
-              ),
-              OperitFieldRow(
-                label: '详情',
-                multiLine: true,
-                child: TextField(
-                  controller: _detailController,
-                  enabled: !_publishing,
-                  minLines: 5,
-                  maxLines: 12,
-                  decoration: operitSettingsFieldDecoration(),
-                ),
-              ),
-              OperitFieldRow(
-                label: '分类',
-                child: OperitFormStyles.dropdownButtonFormField<String>(
-                  context,
-                  initialValue: _selectedCategoryId,
-                  style: OperitFormStyles.dropdownTextStyle(context),
-                  decoration: operitSettingsFieldDecoration(),
-                  items: _categories
-                      .map(
-                        (category) => DropdownMenuItem<String>(
-                          value: category.id,
-                          child: Text(
-                            marketCategoryText(
-                              category,
-                              languageCode: Localizations.localeOf(
-                                context,
-                              ).languageCode,
-                            ).name,
-                          ),
-                        ),
-                      )
-                      .toList(growable: false),
-                  onChanged: _publishing
-                      ? null
-                      : (value) {
-                          setState(() {
-                            _selectedCategoryId = value;
-                          });
-                        },
-                ),
-              ),
-              _PublishSwitchRow(
-                title: '允许所有人发布新版本',
-                subtitle: '开启后，登录用户可为该插件提交新版本。',
-                value: _allowPublicUpdates,
-                onChanged: _publishing
-                    ? null
-                    : (value) {
-                        setState(() {
-                          _allowPublicUpdates = value;
-                        });
-                      },
-              ),
-              if (_assetSource ==
-                  _ArtifactPublishAssetSource.directUpload)
-                _PublishSwitchRow(
-                  title: '压缩并混淆插件脚本',
-                  subtitle: '开启后会压缩可执行 JavaScript，产物仍可直接导入。',
-                  value: _minifyArtifact,
-                  onChanged: _publishing
-                      ? null
-                      : (value) {
-                          setState(() {
-                            _minifyArtifact = value;
-                          });
-                        },
-                ),
-              OperitFieldRow(
-                label: '版本',
-                child: TextField(
-                  controller: _versionController,
-                  enabled: !_publishing,
-                  decoration: operitSettingsFieldDecoration(),
-                ),
-              ),
-              if (error != null) ...<Widget>[
-                const SizedBox(height: 8),
-                _PublishErrorPanel(message: error),
-                if (_pendingMarketRegistration != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: OutlinedButton(
-                        onPressed: _retryingMarketRegistration
-                            ? null
-                            : _retryMarketRegistration,
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 30),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          shape: const StadiumBorder(),
-                        ),
-                        child: Text(
-                          _retryingMarketRegistration ? '重试中' : '重试市场登记',
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-              if (_progressMessage != null) ...<Widget>[
-                const SizedBox(height: 10),
-                LinearProgressIndicator(
-                  value: _publishing ? null : 0,
-                  minHeight: 2,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  _progressMessage!,
-                  style: TextStyle(
-                    fontSize: 11,
-                    height: 1.3,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ],
+            ),
           );
         },
       ),
@@ -842,7 +849,7 @@ class _PublishSectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(top: 14, bottom: 6),
+      padding: const EdgeInsets.only(top: 18),
       child: Text(
         text,
         style: theme.textTheme.bodySmall?.copyWith(
