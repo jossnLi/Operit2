@@ -267,9 +267,9 @@ class _StoreMarketListingState extends State<StoreMarketListing> {
         sliver: SliverGrid(
           gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
             maxCrossAxisExtent: 520,
-            mainAxisExtent: 88 * storeTextScale(context),
+            mainAxisExtent: 60 * storeTextScale(context),
             crossAxisSpacing: 16,
-            mainAxisSpacing: 4,
+            mainAxisSpacing: 0,
           ),
           delegate: SliverChildBuilderDelegate((context, index) {
             final entry = group[index];

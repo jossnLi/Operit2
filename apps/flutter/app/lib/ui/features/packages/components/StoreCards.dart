@@ -93,7 +93,7 @@ class _MarketAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const size = 44.0;
+    const size = 22.0;
     final avatar = ExtensionAvatar(
       seed: marketEntryAvatarSeed(entry),
       label: entry.title,
@@ -116,7 +116,7 @@ class _MarketAvatar extends StatelessWidget {
             ),
             child: const Align(
               alignment: Alignment.topLeft,
-              child: _MarketV2CornerMark(size: 20),
+              child: _MarketV2CornerMark(size: 9),
             ),
           ),
         ),

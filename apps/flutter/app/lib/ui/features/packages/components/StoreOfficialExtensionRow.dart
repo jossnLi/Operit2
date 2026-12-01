@@ -47,7 +47,7 @@ class StoreOfficialExtensionRow extends StatelessWidget {
         seed: '${candidate.kind}:${candidate.id}',
         label: candidate.displayName,
         kind: kind,
-        size: 44,
+        size: 22,
       ),
       title: candidate.displayName,
       subtitle: candidate.description.trim().isEmpty
