@@ -512,18 +512,26 @@ class ThemeAgentComposerBody extends StatelessWidget {
   const ThemeAgentComposerBody({
     super.key,
     required this.editor,
-    required this.modelSelector,
     required this.attachment,
     required this.action,
+    this.modelSelector,
+    this.modelLine,
     this.speech,
     this.settings,
     this.attachments = const <Widget>[],
   });
   final Widget editor;
-  final Widget modelSelector;
+
+  /// Model entry parked in the action row; unused when [modelLine] is set.
+  final Widget? modelSelector;
+
+  /// Quiet line above the draft: the model sits on the leading edge and the
+  /// thinking level on the trailing edge, so the action row below carries only
+  /// `+ · mic · send` and nothing competes with the draft for width.
+  final Widget? modelLine;
 
   /// Kept for callers that still build the legacy settings entry; the two-tier
-  /// composer no longer paints it, so the row stays at `+ · model · mic · send`.
+  /// composer no longer paints it.
   final Widget? settings;
   final Widget attachment;
   final Widget action;
@@ -536,21 +544,25 @@ class ThemeAgentComposerBody extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     mainAxisSize: MainAxisSize.min,
     children: <Widget>[
+      if (modelLine != null) ...<Widget>[
+        modelLine!,
+        const SizedBox(height: 2),
+      ],
       ...attachments,
       editor,
       const SizedBox(height: 2),
       Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          // Attachment leads, the model trails: the bar reads
-          // "add → choose model → speak → send" left to right.
+          // Attachment leads, the action row trails: the bar reads
+          // "add → speak → send" now that the model moved up a line.
           attachment,
           Expanded(
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
-                Flexible(child: modelSelector),
+                if (modelSelector != null) Flexible(child: modelSelector!),
                 if (speech != null) ...<Widget>[
                   const SizedBox(width: 6),
                   speech!,

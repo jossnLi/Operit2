@@ -15,12 +15,17 @@ class AgentThinkingSelector extends StatefulWidget {
     super.key,
     required this.clients,
     required this.binding,
+    this.height = 30,
   });
 
   final GeneratedCoreProxyClients clients;
 
   /// The chat's single model, resolved once by the composer itself.
   final core_proxy.FunctionModelBinding? binding;
+
+  /// Hit height of the label; the model line above the draft passes a shorter
+  /// one so the level sits on the same baseline as the model name.
+  final double height;
 
   @override
   State<AgentThinkingSelector> createState() => _AgentThinkingSelectorState();
@@ -157,7 +162,7 @@ class _AgentThinkingSelectorState extends State<AgentThinkingSelector> {
           borderRadius: BorderRadius.circular(9),
           onTap: _toggleMenu,
           child: SizedBox(
-            height: 30,
+            height: widget.height,
             child: Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(4, 0, 4, 0),
               child: Center(

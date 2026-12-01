@@ -746,21 +746,42 @@ class _PreviewComposerState extends State<_PreviewComposer> {
           expandTooltip: '展开输入',
           collapseTooltip: '收起输入',
         ),
-        modelSelector: ThemeComposerModelSelector(
-          identity: ThemeComposerModelIdentity(
-            label: 'gpt-6-luna',
-            style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-              color: scheme.onSurface,
-              height: 1,
-              leadingDistribution: TextLeadingDistribution.even,
+        modelLine: Row(
+          children: <Widget>[
+            Flexible(
+              child: ThemeComposerModelSelector(
+                height: 24,
+                padding: const EdgeInsetsDirectional.fromSTEB(0, 0, 2, 0),
+                identity: ThemeComposerModelIdentity(
+                  label: 'gpt-6-luna',
+                  style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                    color: scheme.onSurface,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    height: 1,
+                    leadingDistribution: TextLeadingDistribution.even,
+                  ),
+                  chevronColor: scheme.onSurfaceVariant,
+                  expanded: false,
+                  logoSize: 14,
+                  logoBuilder: (size) =>
+                      ThemeComposerProviderInitial(initial: 'G', size: size),
+                ),
+                expanded: false,
+                onTap: () {},
+              ),
             ),
-            chevronColor: scheme.onSurfaceVariant,
-            expanded: false,
-            logoBuilder: (size) =>
-                ThemeComposerProviderInitial(initial: 'G', size: size),
-          ),
-          expanded: false,
-          onTap: () {},
+            const SizedBox(width: 8),
+            Text(
+              '中',
+              style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                color: scheme.onSurfaceVariant,
+                fontSize: 11.5,
+                height: 1,
+                leadingDistribution: TextLeadingDistribution.even,
+              ),
+            ),
+          ],
         ),
         settings: ThemeComposerIconTarget(
           icon: OperitIcons.tune_outlined,

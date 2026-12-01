@@ -691,8 +691,7 @@ class _ModelSelectorIdentity extends StatelessWidget {
     required this.fallbackName,
     required this.chevronColor,
     required this.expanded,
-    this.secondary,
-    this.secondaryStyle,
+    this.logoSize = 18,
   });
   final String label;
 
@@ -702,26 +701,24 @@ class _ModelSelectorIdentity extends StatelessWidget {
   final Color chevronColor;
   final bool expanded;
 
-  /// Provider name shown after the model name, mirroring Cherry's
-  /// `modelName | providerName` trigger.
-  final String? secondary;
-  final TextStyle? secondaryStyle;
+  /// Mark size; the model line above the draft runs a smaller one than the
+  /// action row used to.
+  final double logoSize;
+
   @override
   Widget build(BuildContext context) => ThemeComposerModelIdentity(
     label: label,
     style: style,
-    secondary: secondary,
-    secondaryStyle: secondaryStyle,
     chevronColor: chevronColor,
     chevronSize: 12,
     expanded: expanded,
-    logoSize: 18,
+    logoSize: logoSize,
     logoBuilder: providerTypeId.isNotEmpty || label.isNotEmpty
         ? (size) => ProviderLogo(
             providerTypeId: providerTypeId,
             fallbackName: fallbackName,
             size: size,
-            cornerRadius: 6.5,
+            cornerRadius: size * 0.36,
             showBackdrop: false,
             preserveBrandColor: true,
           )
@@ -836,6 +833,8 @@ class _InputBody extends StatelessWidget {
         !isSpeechRecording &&
         !isSpeechTranscribing;
     final palette = OperitPalette.of(context);
+    // The line above the draft reads at label weight, not headline weight: the
+    // composer still belongs to the draft.
     final modelLabelStyle =
         theme.textTheme.bodyMedium?.copyWith(
           color: palette.ink,
@@ -848,21 +847,6 @@ class _InputBody extends StatelessWidget {
           color: palette.ink,
           fontSize: 12,
           fontWeight: FontWeight.w500,
-          height: 1,
-          leadingDistribution: TextLeadingDistribution.even,
-        );
-    final modelProviderStyle =
-        theme.textTheme.bodyMedium?.copyWith(
-          color: colorScheme.onSurfaceVariant,
-          fontSize: 11.5,
-          fontWeight: FontWeight.w400,
-          height: 1,
-          leadingDistribution: TextLeadingDistribution.even,
-        ) ??
-        TextStyle(
-          color: colorScheme.onSurfaceVariant,
-          fontSize: 11.5,
-          fontWeight: FontWeight.w400,
           height: 1,
           leadingDistribution: TextLeadingDistribution.even,
         );
@@ -900,36 +884,40 @@ class _InputBody extends StatelessWidget {
           ),
         ),
       ),
-      modelSelector: Row(
-        mainAxisSize: MainAxisSize.min,
+      // The model owns the leading edge of the line above the draft and the
+      // thinking level owns the trailing edge: two facts, two ends, no chip
+      // fighting the `+` for width in the action row.
+      modelLine: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          AgentThinkingSelector(clients: clients, binding: chatBinding),
-          CompositedTransformTarget(
-            key: modelSelectorKey,
-            link: modelSelectorLink,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 236),
+          Flexible(
+            child: CompositedTransformTarget(
+              key: modelSelectorKey,
+              link: modelSelectorLink,
               child: ThemeComposerModelSelector(
                 expanded: modelSelectorOpen,
                 onTap: onModelSelector,
-                height: 30,
-                padding: const EdgeInsetsDirectional.fromSTEB(3, 0, 5, 0),
+                height: 24,
+                padding: const EdgeInsetsDirectional.fromSTEB(0, 0, 2, 0),
                 identity: _ModelSelectorIdentity(
                   label: modelLabel,
                   style: modelLabelStyle,
-                  secondary: modelProviderName.isNotEmpty
-                      ? modelProviderName
-                      : null,
-                  secondaryStyle: modelProviderStyle,
                   providerTypeId: modelProviderTypeId,
                   fallbackName: modelProviderName.isNotEmpty
                       ? modelProviderName
                       : modelLabel,
                   chevronColor: colorScheme.onSurfaceVariant,
                   expanded: modelSelectorOpen,
+                  logoSize: 14,
                 ),
               ),
             ),
+          ),
+          const SizedBox(width: 8),
+          AgentThinkingSelector(
+            clients: clients,
+            binding: chatBinding,
+            height: 22,
           ),
         ],
       ),
