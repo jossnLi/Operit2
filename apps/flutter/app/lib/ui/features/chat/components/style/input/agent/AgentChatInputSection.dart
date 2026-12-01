@@ -4,6 +4,8 @@ import 'dart:async';
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
+
+import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit_ui/operit_ui.dart';
 
 import '../../../../../../../core/logging/ClientLogger.dart';
@@ -469,7 +471,7 @@ class _AgentChatInputSectionState extends State<AgentChatInputSection>
 
   Future<void> _showAttachmentPackageSelector() async {
     _dismissAttachmentPopup();
-    final packageName = await showDialog<String>(
+    final packageName = await showOperitDialog<String>(
       context: context,
       builder: (context) {
         return _AttachmentPackageSelectorDialog(viewModel: widget.viewModel);
@@ -1152,12 +1154,15 @@ class _AttachmentPackageSelectorDialogState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
-    return AlertDialog(
-      title: Text(
-        l10n.attachmentPackageSelectTitle,
-        style: Theme.of(context).textTheme.titleMedium,
-      ),
-      content: SizedBox(
+    return OperitDialogScaffold(
+      title: l10n.attachmentPackageSelectTitle,
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+      ],
+      child: SizedBox(
         width: 420,
         child: FutureBuilder<List<_AttachmentPackageOption>>(
           future: _future,
@@ -1242,12 +1247,6 @@ class _AttachmentPackageSelectorDialogState
           },
         ),
       ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
-        ),
-      ],
     );
   }
 

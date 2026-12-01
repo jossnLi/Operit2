@@ -2,6 +2,9 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:operit2/ui/common/components/OperitDialog.dart';
+import 'package:operit2/ui/theme/OperitSurfaceScrim.dart';
+
 import '../../../../../../../l10n/generated/app_localizations.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 
@@ -43,11 +46,8 @@ class ChatAttachmentSheet extends StatelessWidget {
     required VoidCallback? onAttachLocation,
     required VoidCallback? onAttachPackage,
   }) {
-    return showModalBottomSheet<void>(
+    return showOperitSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.34),
       builder: (sheetContext) => ChatAttachmentSheet(
         onAttachImage: onAttachImage,
         onTakePhoto: onTakePhoto,
@@ -114,8 +114,13 @@ class ChatAttachmentSheet extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: scheme.surface,
+        color: OperitSurfaceScrim.isActive(context)
+            ? scheme.surface.withValues(alpha: 0.94)
+            : scheme.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        border: Border(
+          top: BorderSide(color: OperitSurfaceScrim.panelBorder(context)),
+        ),
       ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(18, 8, 18, 14 + bottomInset),

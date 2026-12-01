@@ -9,6 +9,10 @@ import 'package:operit2/l10n/generated/app_localizations.dart';
 import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 import 'style/MessageHeaderMetadata.dart';
 
+import '../../../common/components/OperitDialog.dart';
+import '../../../theme/OperitGlassSurface.dart';
+import '../../../theme/OperitSurfaceScrim.dart';
+
 import '../../../../core/logging/ClientLogger.dart';
 import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
@@ -20,6 +24,7 @@ import 'MessageCopyPreview.dart';
 import '../../packages/screens/ToolPkgUiLauncherScreen.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 typedef MessageTimestampAction = Future<void> Function(int timestamp);
 typedef MessageTimestampBoolAction = Future<bool> Function(int timestamp);
 typedef MessageTimestampSelectionAction = void Function(int timestamp);
@@ -328,7 +333,11 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
         icon: OperitIcons.alt_route_rounded,
         label: '创建分支',
       ),
-      _menuItem(value: _MessageMenuAction.info, icon: OperitIcons.info_outline_rounded, label: '信息'),
+      _menuItem(
+        value: _MessageMenuAction.info,
+        icon: OperitIcons.info_outline_rounded,
+        label: '信息',
+      ),
       _menuItem(
         value: _MessageMenuAction.multiSelect,
         icon: OperitIcons.checklist_rounded,
@@ -611,27 +620,59 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
   Future<bool> _confirm(String title, String message) async {
     final l10n = AppLocalizations.of(context);
     final anchor = _menuPosition;
-    final result = await showDialog<bool>(
+    final result = await showOperitDialog<bool>(
       context: context,
       builder: (context) {
         return CursorAnchoredDialog(
           anchorGlobalPosition: anchor,
-          child: AlertDialog(
-            insetPadding: anchor == null
-                ? const EdgeInsets.symmetric(horizontal: 40, vertical: 24)
-                : EdgeInsets.zero,
-            title: Text(title),
-            content: Text(message),
-            actions: <Widget>[
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: Text(l10n?.cancel ?? '取消'),
+          child: OperitGlassSurface(
+            color: OperitSurfaceScrim.isActive(context)
+                ? Theme.of(context).colorScheme.surface.withValues(alpha: 0.94)
+                : Theme.of(context).colorScheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: OperitSurfaceScrim.panelBorder(context)),
+            layer: OperitGlassSurfaceLayer.card,
+            clip: true,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 12, 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    message,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontSize: 12.5,
+                      height: 1.5,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: <Widget>[
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(false),
+                        child: Text(l10n?.cancel ?? '取消'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(true),
+                        style: TextButton.styleFrom(
+                          foregroundColor: Theme.of(context).colorScheme.error,
+                        ),
+                        child: Text(l10n?.delete ?? '删除'),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                child: Text(l10n?.delete ?? '删除'),
-              ),
-            ],
+            ),
           ),
         );
       },
@@ -643,90 +684,106 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
     final l10n = AppLocalizations.of(context);
     final message = widget.message;
     final anchor = _menuPosition;
-    return showDialog<void>(
+    return showOperitDialog<void>(
       context: context,
       builder: (context) {
         return CursorAnchoredDialog(
           anchorGlobalPosition: anchor,
-          child: AlertDialog(
-            insetPadding: anchor == null
-                ? const EdgeInsets.symmetric(horizontal: 40, vertical: 24)
-                : EdgeInsets.zero,
-            title: Text(l10n?.chatMessageInfoDialogTitle ?? '消息信息'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  l10n?.chatMessageSender(message.sender) ??
-                      '发送者: ${message.sender}',
+          child: OperitGlassSurface(
+            color: OperitSurfaceScrim.isActive(context)
+                ? Theme.of(context).colorScheme.surface.withValues(alpha: 0.94)
+                : Theme.of(context).colorScheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: OperitSurfaceScrim.panelBorder(context)),
+            layer: OperitGlassSurfaceLayer.card,
+            clip: true,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      l10n?.chatMessageInfoDialogTitle ?? '消息信息',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      l10n?.chatMessageSender(message.sender) ??
+                          '发送者: ${message.sender}',
+                    ),
+                    Text(
+                      l10n?.chatMessageTimestamp(
+                            message.timestamp.toString(),
+                          ) ??
+                          '时间戳: ${message.timestamp}',
+                    ),
+                    if (message.roleName.isNotEmpty)
+                      Text(
+                        l10n?.chatMessageRole(message.roleName) ??
+                            '回复者: ${message.roleName}',
+                      ),
+                    if (message.modelName.isNotEmpty)
+                      Text(
+                        l10n?.chatMessageModel(message.modelName) ??
+                            '模型: ${message.modelName}',
+                      ),
+                    if (message.provider.isNotEmpty)
+                      Text(
+                        l10n?.chatMessageProvider(message.provider) ??
+                            '提供商: ${message.provider}',
+                      ),
+                    Text(
+                      l10n?.chatMessageTokensInput(
+                            message.inputTokens.toString(),
+                          ) ??
+                          '输入 token: ${message.inputTokens}',
+                    ),
+                    Text(
+                      l10n?.chatMessageTokensCached(
+                            message.cachedInputTokens.toString(),
+                          ) ??
+                          '缓存输入 token: ${message.cachedInputTokens}',
+                    ),
+                    Text(
+                      l10n?.chatMessageCacheHitRate(
+                            formatCacheHitRate(message),
+                          ) ??
+                          '缓存命中率: ${formatCacheHitRate(message)}',
+                    ),
+                    Text(
+                      l10n?.chatMessageTokensOutput(
+                            message.outputTokens.toString(),
+                          ) ??
+                          '输出 token: ${message.outputTokens}',
+                    ),
+                    if (formatTokenSpeed(message).isNotEmpty)
+                      Text(
+                        l10n?.chatMessageTokenSpeed(
+                              formatTokenSpeed(message),
+                            ) ??
+                            'Token 速率: ${formatTokenSpeed(message)}',
+                      ),
+                    Text(
+                      l10n?.chatMessageWaitDuration(
+                            '${message.waitDurationMs}ms',
+                          ) ??
+                          '等待耗时: ${message.waitDurationMs}ms',
+                    ),
+                    Text(
+                      l10n?.chatMessageOutputDuration(
+                            '${message.outputDurationMs}ms',
+                          ) ??
+                          '输出耗时: ${message.outputDurationMs}ms',
+                    ),
+                  ],
                 ),
-                Text(
-                  l10n?.chatMessageTimestamp(message.timestamp.toString()) ??
-                      '时间戳: ${message.timestamp}',
-                ),
-                if (message.roleName.isNotEmpty)
-                  Text(
-                    l10n?.chatMessageRole(message.roleName) ??
-                        '回复者: ${message.roleName}',
-                  ),
-                if (message.modelName.isNotEmpty)
-                  Text(
-                    l10n?.chatMessageModel(message.modelName) ??
-                        '模型: ${message.modelName}',
-                  ),
-                if (message.provider.isNotEmpty)
-                  Text(
-                    l10n?.chatMessageProvider(message.provider) ??
-                        '提供商: ${message.provider}',
-                  ),
-                Text(
-                  l10n?.chatMessageTokensInput(
-                        message.inputTokens.toString(),
-                      ) ??
-                      '输入 token: ${message.inputTokens}',
-                ),
-                Text(
-                  l10n?.chatMessageTokensCached(
-                        message.cachedInputTokens.toString(),
-                      ) ??
-                      '缓存输入 token: ${message.cachedInputTokens}',
-                ),
-                Text(
-                  l10n?.chatMessageCacheHitRate(formatCacheHitRate(message)) ??
-                      '缓存命中率: ${formatCacheHitRate(message)}',
-                ),
-                Text(
-                  l10n?.chatMessageTokensOutput(
-                        message.outputTokens.toString(),
-                      ) ??
-                      '输出 token: ${message.outputTokens}',
-                ),
-                if (formatTokenSpeed(message).isNotEmpty)
-                  Text(
-                    l10n?.chatMessageTokenSpeed(formatTokenSpeed(message)) ??
-                        'Token 速率: ${formatTokenSpeed(message)}',
-                  ),
-                Text(
-                  l10n?.chatMessageWaitDuration(
-                        '${message.waitDurationMs}ms',
-                      ) ??
-                      '等待耗时: ${message.waitDurationMs}ms',
-                ),
-                Text(
-                  l10n?.chatMessageOutputDuration(
-                        '${message.outputDurationMs}ms',
-                      ) ??
-                      '输出耗时: ${message.outputDurationMs}ms',
-                ),
-              ],
-            ),
-            actions: <Widget>[
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(l10n?.ok ?? '确定'),
               ),
-            ],
+            ),
           ),
         );
       },

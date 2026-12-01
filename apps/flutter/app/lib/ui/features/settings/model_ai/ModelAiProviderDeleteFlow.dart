@@ -1,6 +1,8 @@
 // ignore_for_file: file_names
 
 import 'package:flutter/material.dart';
+
+import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core;
 import 'package:operit2/l10n/generated/app_localizations.dart';
 
@@ -50,33 +52,22 @@ abstract final class ModelAiDeleteProviderDialog {
     required List<core.FunctionType> functionTypes,
     required bool canDetach,
   }) {
-    return showDialog<bool>(
+    return showOperitDialog<bool>(
       context: context,
       builder: (context) {
         final l10n = AppLocalizations.of(context)!;
-        final colorScheme = Theme.of(context).colorScheme;
         final names = functionTypes
             .map((functionType) => modelAiFunctionTypeTitle(l10n, functionType))
             .join(' · ');
-        return AlertDialog(
-          title: Text(l10n.delete),
-          content: Text(l10n.settingsModelDeleteProviderBlocked(names)),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l10n.cancel),
-            ),
-            FilledButton(
-              onPressed: canDetach
-                  ? () => Navigator.of(context).pop(true)
-                  : null,
-              style: FilledButton.styleFrom(
-                backgroundColor: colorScheme.error,
-                foregroundColor: colorScheme.onError,
-              ),
-              child: Text(canDetach ? '解除占用并删除' : '先切换聊天模型'),
-            ),
-          ],
+        return OperitConfirmDialog(
+          title: l10n.delete,
+          message: l10n.settingsModelDeleteProviderBlocked(names),
+          confirmLabel: canDetach ? '解除占用并删除' : '先切换聊天模型',
+          cancelLabel: l10n.cancel,
+          destructive: true,
+          confirmEnabled: canDetach,
+          confirmValue: true,
+          cancelValue: false,
         );
       },
     );
@@ -88,30 +79,21 @@ abstract final class ModelAiDeleteProviderDialog {
     required String providerName,
     required int modelCount,
   }) {
-    return showDialog<bool>(
+    return showOperitDialog<bool>(
       context: context,
       builder: (context) {
         final l10n = AppLocalizations.of(context)!;
-        final colorScheme = Theme.of(context).colorScheme;
-        return AlertDialog(
-          title: Text(l10n.delete),
-          content: Text(
-            l10n.settingsModelDeleteProviderConfirm(providerName, modelCount),
+        return OperitConfirmDialog(
+          title: l10n.delete,
+          message: l10n.settingsModelDeleteProviderConfirm(
+            providerName,
+            modelCount,
           ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l10n.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              style: FilledButton.styleFrom(
-                backgroundColor: colorScheme.error,
-                foregroundColor: colorScheme.onError,
-              ),
-              child: Text(l10n.settingsModelDeleteProviderConfirmAction),
-            ),
-          ],
+          confirmLabel: l10n.settingsModelDeleteProviderConfirmAction,
+          cancelLabel: l10n.cancel,
+          destructive: true,
+          confirmValue: true,
+          cancelValue: false,
         );
       },
     );

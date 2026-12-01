@@ -7,6 +7,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../common/components/OperitDialog.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 enum ConversationAction {
   searchMessages,
   viewFavorites,
@@ -47,15 +48,10 @@ class _RenameConversationDialogState extends State<RenameConversationDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(l10n.renameConversationTitle),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        decoration: InputDecoration(labelText: l10n.newTitleLabel),
-        textInputAction: TextInputAction.done,
-        onSubmitted: (value) => Navigator.of(context).pop(value),
-      ),
+    return OperitDialogScaffold(
+      title: l10n.renameConversationTitle,
+      contentPadding: const EdgeInsets.fromLTRB(22, 4, 22, 4),
+      actionsPadding: const EdgeInsets.fromLTRB(22, 6, 22, 16),
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
@@ -66,6 +62,13 @@ class _RenameConversationDialogState extends State<RenameConversationDialog> {
           child: Text(l10n.save),
         ),
       ],
+      child: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: InputDecoration(labelText: l10n.newTitleLabel),
+        textInputAction: TextInputAction.done,
+        onSubmitted: (value) => Navigator.of(context).pop(value),
+      ),
     );
   }
 }
@@ -78,22 +81,13 @@ class DeleteConversationDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(l10n.deleteConversationTitle),
-      content: Text(l10n.deleteConversationMessage(history.title)),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(l10n.cancel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          style: TextButton.styleFrom(
-            foregroundColor: Theme.of(context).colorScheme.error,
-          ),
-          child: Text(l10n.delete),
-        ),
-      ],
+    return OperitConfirmDialog(
+      title: l10n.deleteConversationTitle,
+      message: l10n.deleteConversationMessage(history.title),
+      confirmLabel: l10n.delete,
+      cancelLabel: l10n.cancel,
+      destructive: true,
+      confirmValue: true,
     );
   }
 }
@@ -111,26 +105,15 @@ class DeleteWorkspaceDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: const Text('删除工作区'),
-      content: Text(
-        recordMissing
-            ? '该工作区的项目记录已缺失。确定解除所有会话与该工作区的绑定，并从侧边栏移除？\n\n会话和文件会保留。'
-            : '确定删除工作区“$name”？\n\n共享默认区域及其中的文件将被删除，所有会话与该工作区的绑定及目录挂载将解除。会话和挂载目录中的原始文件会保留。',
-      ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(l10n.cancel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          style: TextButton.styleFrom(
-            foregroundColor: Theme.of(context).colorScheme.error,
-          ),
-          child: Text(l10n.delete),
-        ),
-      ],
+    return OperitConfirmDialog(
+      title: '删除工作区',
+      message: recordMissing
+          ? '该工作区的项目记录已缺失。确定解除所有会话与该工作区的绑定，并从侧边栏移除？\n\n会话和文件会保留。'
+          : '确定删除工作区“$name”？\n\n共享默认区域及其中的文件将被删除，所有会话与该工作区的绑定及目录挂载将解除。会话和挂载目录中的原始文件会保留。',
+      confirmLabel: l10n.delete,
+      cancelLabel: l10n.cancel,
+      destructive: true,
+      confirmValue: true,
     );
   }
 }
@@ -246,7 +229,9 @@ class ConversationActionDialog extends StatelessWidget {
                   Navigator.of(context).pop(ConversationAction.togglePinned),
             ),
             _ConversationActionTile(
-              icon: history.locked ? OperitIcons.lock_open_rounded : OperitIcons.lock_outline_rounded,
+              icon: history.locked
+                  ? OperitIcons.lock_open_rounded
+                  : OperitIcons.lock_outline_rounded,
               label: history.locked ? l10n.unlock : l10n.lock,
               onTap: () =>
                   Navigator.of(context).pop(ConversationAction.toggleLocked),
@@ -263,9 +248,8 @@ class ConversationActionDialog extends StatelessWidget {
               _ConversationActionTile(
                 icon: OperitIcons.vertical_align_top_rounded,
                 label: l10n.chatPromoteToRoot,
-                onTap: () => Navigator.of(
-                  context,
-                ).pop(ConversationAction.promoteToRoot),
+                onTap: () =>
+                    Navigator.of(context).pop(ConversationAction.promoteToRoot),
               ),
             _ConversationActionTile(
               icon: OperitIcons.delete_outline_rounded,
@@ -339,13 +323,22 @@ class WorkspacePickerDialog extends StatelessWidget {
     final choices = workspaces
         .where((workspace) => workspace.id != currentWorkspaceId)
         .toList(growable: false);
-    return AlertDialog(
-      title: const Text('移动到项目'),
-      content: SizedBox(
+    return OperitDialogScaffold(
+      title: '移动到项目',
+      contentPadding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+      actionsPadding: const EdgeInsets.fromLTRB(22, 6, 22, 16),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('取消'),
+        ),
+      ],
+      child: SizedBox(
         width: 360,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 360),
           child: ListView.separated(
+            shrinkWrap: true,
             itemCount: choices.length,
             separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (context, index) {
@@ -371,12 +364,6 @@ class WorkspacePickerDialog extends StatelessWidget {
           ),
         ),
       ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
-        ),
-      ],
     );
   }
 }

@@ -3,6 +3,261 @@
 import 'package:flutter/material.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit2/ui/theme/OperitGlassSurface.dart';
+import 'package:operit2/ui/theme/OperitSurfaceScrim.dart';
+
+/// The one surface every dialog and sheet stands on.
+///
+/// It is drawn as a frosted card instead of a Material dialog so a wallpaper
+/// stays visible through the barrier and the chrome matches the page behind
+/// it, in light, dark and custom-accent themes alike.
+class OperitDialogSurface extends StatelessWidget {
+  const OperitDialogSurface({
+    super.key,
+    required this.child,
+    this.maxWidth = 420,
+    this.maxHeight,
+    this.radius = 20,
+    this.padding = EdgeInsets.zero,
+  });
+
+  final Widget child;
+  final double maxWidth;
+  final double? maxHeight;
+  final double radius;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final overWallpaper = OperitSurfaceScrim.isActive(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: maxWidth,
+            maxHeight: maxHeight ?? MediaQuery.sizeOf(context).height * 0.82,
+          ),
+          child: OperitGlassSurface(
+            color: overWallpaper
+                ? colorScheme.surface.withValues(alpha: 0.92)
+                : colorScheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(color: OperitSurfaceScrim.panelBorder(context)),
+            layer: OperitGlassSurfaceLayer.card,
+            clip: true,
+            child: Padding(padding: padding, child: child),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pushes one custom dialog route with a soft lift instead of the platform
+/// dialog, so every confirmation in the app shares the same motion and surface.
+Future<T?> showOperitDialog<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool barrierDismissible = true,
+  bool useRootNavigator = true,
+  RouteSettings? routeSettings,
+}) {
+  return showGeneralDialog<T>(
+    context: context,
+    barrierDismissible: barrierDismissible,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black.withValues(alpha: 0.28),
+    useRootNavigator: useRootNavigator,
+    routeSettings: routeSettings,
+    transitionDuration: const Duration(milliseconds: 160),
+    pageBuilder: (context, _, _) => SafeArea(child: builder(context)),
+    transitionBuilder: (context, animation, _, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.97, end: 1).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
+/// Pushes one custom sheet route from the bottom edge.
+Future<T?> showOperitSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool barrierDismissible = true,
+  bool useRootNavigator = true,
+}) {
+  return showGeneralDialog<T>(
+    context: context,
+    barrierDismissible: barrierDismissible,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black.withValues(alpha: 0.28),
+    useRootNavigator: useRootNavigator,
+    transitionDuration: const Duration(milliseconds: 220),
+    pageBuilder: (context, _, _) =>
+        Align(alignment: Alignment.bottomCenter, child: builder(context)),
+    transitionBuilder: (context, animation, _, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+      );
+      return SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.06),
+          end: Offset.zero,
+        ).animate(curved),
+        child: FadeTransition(opacity: curved, child: child),
+      );
+    },
+  );
+}
+
+/// Title, one line of consequences, and a paired decision.
+class OperitConfirmDialog extends StatelessWidget {
+  const OperitConfirmDialog({
+    super.key,
+    required this.title,
+    required this.message,
+    required this.confirmLabel,
+    this.cancelLabel,
+    this.destructive = false,
+    this.confirmValue = true,
+    this.cancelValue,
+    this.confirmEnabled = true,
+  });
+
+  final String title;
+  final String message;
+  final String confirmLabel;
+  final String? cancelLabel;
+  final bool destructive;
+  final Object? confirmValue;
+  final Object? cancelValue;
+
+  /// Keeps the destructive side inert until the pending condition clears.
+  final bool confirmEnabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final l10nCancel = MaterialLocalizations.of(context).cancelButtonLabel;
+    final textTheme = Theme.of(context).textTheme;
+    return OperitDialogSurface(
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            title,
+            style: textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: colorScheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Flexible(
+            child: SingleChildScrollView(
+              child: Text(
+                message,
+                style: textTheme.bodySmall?.copyWith(
+                  fontSize: 12.5,
+                  height: 1.6,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _OperitDialogButton(
+                  label: cancelLabel ?? l10nCancel,
+                  onTap: () => Navigator.of(context).pop(cancelValue),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _OperitDialogButton(
+                  label: confirmLabel,
+                  primary: true,
+                  destructive: destructive,
+                  onTap: confirmEnabled
+                      ? () => Navigator.of(context).pop(confirmValue)
+                      : null,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OperitDialogButton extends StatelessWidget {
+  const _OperitDialogButton({
+    required this.label,
+    required this.onTap,
+    this.primary = false,
+    this.destructive = false,
+  });
+
+  final String label;
+  final VoidCallback? onTap;
+  final bool primary;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final Color fill;
+    final Color text;
+    if (primary && destructive) {
+      fill = colorScheme.error;
+      text = colorScheme.onError;
+    } else if (primary) {
+      fill = colorScheme.onSurface;
+      text = colorScheme.surface;
+    } else {
+      fill = colorScheme.onSurface.withValues(alpha: 0.06);
+      text = colorScheme.onSurfaceVariant;
+    }
+    final disabled = onTap == null;
+    return Material(
+      color: fill,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: SizedBox(
+          height: 40,
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: primary ? FontWeight.w600 : FontWeight.w500,
+                color: disabled ? text.withValues(alpha: 0.4) : text,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class OperitDialogScaffold extends StatelessWidget {
   /// Creates the shared dialog shell with bounded or expanding content.
   const OperitDialogScaffold({
@@ -44,85 +299,75 @@ class OperitDialogScaffold extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final dialogTheme = DialogTheme.of(context);
-    final shape =
-        dialogTheme.shape ??
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(20));
-    return Dialog(
-      constraints: BoxConstraints(maxWidth: maxWidth),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: maxWidth,
-          maxHeight: maxHeight ?? double.infinity,
-        ),
-        child: Material(
-          color: Colors.transparent,
-          shape: shape,
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            mainAxisSize: maxHeight == null || !expandContent
-                ? MainAxisSize.min
-                : MainAxisSize.max,
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 22, 16, 12),
-                child: Row(
-                  children: <Widget>[
-                    if (icon != null) ...<Widget>[
-                      IconTheme.merge(
-                        data: IconThemeData(color: colorScheme.primary),
-                        child: icon!,
-                      ),
-                      const SizedBox(width: 12),
-                    ],
-                    Expanded(
-                      child: Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style:
-                            dialogTheme.titleTextStyle ??
-                            theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                      ),
-                    ),
-                    for (final action in titleActions) action,
-                    if (showCloseButton)
-                      IconButton(
-                        tooltip: MaterialLocalizations.of(
-                          context,
-                        ).closeButtonTooltip,
-                        onPressed: closeButtonEnabled
-                            ? onClose ?? () => Navigator.of(context).maybePop()
-                            : null,
-                        icon: const Icon(OperitIcons.close_rounded),
-                      ),
-                  ],
+    return OperitDialogSurface(
+      maxWidth: maxWidth,
+      maxHeight: maxHeight,
+      radius: dialogTheme.shape is RoundedRectangleBorder
+          ? ((dialogTheme.shape as RoundedRectangleBorder).borderRadius
+                .resolve(Directionality.of(context))
+                .topLeft
+                .x)
+          : 20,
+      child: Column(
+        mainAxisSize: maxHeight == null || !expandContent
+            ? MainAxisSize.min
+            : MainAxisSize.max,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 22, 16, 12),
+            child: Row(
+              children: <Widget>[
+                if (icon != null) ...<Widget>[
+                  IconTheme.merge(
+                    data: IconThemeData(color: colorScheme.primary),
+                    child: icon!,
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style:
+                        dialogTheme.titleTextStyle ??
+                        theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
                 ),
-              ),
-              Flexible(
-                fit: maxHeight != null && expandContent
-                    ? FlexFit.tight
-                    : FlexFit.loose,
-                // Wrap-content dialogs still need a bounded, scrollable body
-                // when the window shrinks or the keyboard is visible.
-                child: maxHeight == null
-                    ? SingleChildScrollView(
-                        primary: false,
-                        padding: contentPadding,
-                        child: child,
-                      )
-                    : Padding(padding: contentPadding, child: child),
-              ),
-              if (actions.isNotEmpty) ...<Widget>[
-                OperitDialogActionBar(
-                  padding: actionsPadding,
-                  children: actions,
-                ),
+                for (final action in titleActions) action,
+                if (showCloseButton)
+                  IconButton(
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).closeButtonTooltip,
+                    onPressed: closeButtonEnabled
+                        ? onClose ?? () => Navigator.of(context).maybePop()
+                        : null,
+                    icon: const Icon(OperitIcons.close_rounded),
+                  ),
               ],
-            ],
+            ),
           ),
-        ),
+          Flexible(
+            fit: maxHeight != null && expandContent
+                ? FlexFit.tight
+                : FlexFit.loose,
+            // Wrap-content dialogs still need a bounded, scrollable body
+            // when the window shrinks or the keyboard is visible.
+            child: maxHeight == null
+                ? SingleChildScrollView(
+                    primary: false,
+                    padding: contentPadding,
+                    child: child,
+                  )
+                : Padding(padding: contentPadding, child: child),
+          ),
+          if (actions.isNotEmpty) ...<Widget>[
+            OperitDialogActionBar(padding: actionsPadding, children: actions),
+          ],
+        ],
       ),
     );
   }
