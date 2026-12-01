@@ -47,7 +47,12 @@ class OperitDialogSurface extends StatelessWidget {
             border: Border.all(color: OperitSurfaceScrim.panelBorder(context)),
             layer: OperitGlassSurfaceLayer.card,
             clip: true,
-            child: Padding(padding: padding, child: child),
+            // Material widgets (dropdowns, text fields, ink) need an ancestor
+            // even when the surface itself is a frosted card.
+            child: Material(
+              type: MaterialType.transparency,
+              child: Padding(padding: padding, child: child),
+            ),
           ),
         ),
       ),

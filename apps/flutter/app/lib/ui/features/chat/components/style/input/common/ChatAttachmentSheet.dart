@@ -122,54 +122,57 @@ class ChatAttachmentSheet extends StatelessWidget {
           top: BorderSide(color: OperitSurfaceScrim.panelBorder(context)),
         ),
       ),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(18, 8, 18, 14 + bottomInset),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Center(
-              child: Container(
-                width: 34,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: scheme.outlineVariant.withValues(alpha: 0.7),
-                  borderRadius: BorderRadius.circular(2),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(18, 8, 18, 14 + bottomInset),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Center(
+                child: Container(
+                  width: 34,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: scheme.outlineVariant.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 14),
-            Padding(
-              padding: const EdgeInsetsDirectional.only(start: 3),
-              child: Text(
-                l10n.addContent,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
+              const SizedBox(height: 14),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 3),
+                child: Text(
+                  l10n.addContent,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 10),
-            GridView.count(
-              crossAxisCount: 4,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              childAspectRatio: 0.86,
-              padding: EdgeInsets.zero,
-              children: tiles,
-            ),
-            Divider(
-              height: 1,
-              thickness: 1,
-              color: scheme.outlineVariant.withValues(alpha: 0.35),
-            ),
-            _AttachmentRow(
-              icon: OperitIcons.extension_outlined,
-              label: l10n.attachmentSkillPackage,
-              onTap: onAttachPackage == null
-                  ? null
-                  : () => run(onAttachPackage),
-            ),
-          ],
+              const SizedBox(height: 10),
+              GridView.count(
+                crossAxisCount: 4,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                childAspectRatio: 0.86,
+                padding: EdgeInsets.zero,
+                children: tiles,
+              ),
+              Divider(
+                height: 1,
+                thickness: 1,
+                color: scheme.outlineVariant.withValues(alpha: 0.35),
+              ),
+              _AttachmentRow(
+                icon: OperitIcons.extension_outlined,
+                label: l10n.attachmentSkillPackage,
+                onTap: onAttachPackage == null
+                    ? null
+                    : () => run(onAttachPackage),
+              ),
+            ],
+          ),
         ),
       ),
     );
