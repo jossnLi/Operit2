@@ -62,33 +62,42 @@ export function nativeUi(ctx: ComposeDslContext, enabled = true) {
   function iconButton(key: string, label: string, name: string, action: () => unknown, active = true): ComposeNode {
     return ctx.UI.IconButton({ key, tooltip: label, width: 32, height: 32, enabled: enabled && active, contentPadding: { horizontal: 6, vertical: 6 }, onClick: action as () => Promise<void> }, ctx.UI.Icon({ name, size: 20, tint: colors.onSurfaceVariant }));
   }
-  /** Keeps the original section action labels, icons and compact typography. */
-  function sectionAction(key: string, label: string, name: string, action: () => unknown, active = true): ComposeNode {
-    return ctx.UI.TextButton({ key, height: 32, enabled: enabled && active, contentPadding: { horizontal: 8, vertical: 4 }, onClick: action as () => Promise<void> }, ctx.UI.Row({ spacing: 7, verticalAlignment: "center" }, [...(name === "" ? [] : [ctx.UI.Icon({ name, size: 20, tint: colors.primary })]), ctx.UI.Text({ text: label, fontSize: 13, fontWeight: "600", color: colors.primary })]));
+  /** Section action: plain 11.5 text, no icon and no accent colour. */
+  function sectionAction(key: string, label: string, _name: string, action: () => unknown, active = true): ComposeNode {
+    return ctx.UI.TextButton({ key, height: 28, enabled: enabled && active, contentPadding: { horizontal: 6, vertical: 2 }, onClick: action as () => Promise<void> }, ctx.UI.Text({ text: label, fontSize: 11.5, color: colors.onSurfaceVariant }));
   }
-  /** Recreates the original outlined settings section without introducing navigation. */
-  /** Recreates the original outlined settings section without introducing navigation. */
-  function section(key: string, title: string, name: string, controls: ComposeNode[], children: ComposeNode[]): ComposeNode {
-    return ctx.UI.Box({ key, fillMaxWidth: true, paddingBottom: 16 }, ctx.UI.Surface({ fillMaxWidth: true, color: colors.surfaceContainer.copy({ alpha: 0.55 }), shape: { cornerRadius: 20 }, modifier: ctx.Modifier.border(1, colors.outlineVariant.copy({ alpha: 0.28 }), { cornerRadius: 20 }) }, ctx.UI.Column({ fillMaxWidth: true, padding: size.width <= 600 ? 14 : 16, spacing: 0 }, [
-      ctx.UI.Row({ fillMaxWidth: true, height: 36, spacing: 10, verticalAlignment: "center" }, [ctx.UI.Icon({ name, size: 22, tint: colors.primary }), ctx.UI.Text({ text: title, fontSize: 16, fontWeight: "700", weight: 1, maxLines: 1 }), ctx.UI.FlowRow({ spacing: 6, runSpacing: 4, itemVerticalAlignment: "center" }, controls)]), ctx.UI.Spacer({ height: 14 }), ...children.flatMap((child, index) => index === 0 ? [child] : [ctx.UI.Spacer({ height: 10 }), child]),
-    ])));
+  /** Settings section: an 11pt caption outside one hairline-bordered block. */
+  function section(key: string, title: string, _name: string, controls: ComposeNode[], children: ComposeNode[]): ComposeNode {
+    const line = colors.outlineVariant.copy({ alpha: 0.4 });
+    return ctx.UI.Box({ key, fillMaxWidth: true, paddingBottom: 4 }, ctx.UI.Column({ fillMaxWidth: true, spacing: 0 }, [
+      ctx.UI.Spacer({ height: 20 }),
+      ctx.UI.Row({ fillMaxWidth: true, paddingHorizontal: 2, paddingBottom: 8, spacing: 8, verticalAlignment: "center" }, [
+        ctx.UI.Text({ text: title, fontSize: 11, color: colors.onSurfaceVariant.copy({ alpha: 0.62 }), weight: 1 }),
+        ctx.UI.FlowRow({ spacing: 4, runSpacing: 2, itemVerticalAlignment: "center" }, controls),
+      ]),
+      ctx.UI.Surface({ fillMaxWidth: true, color: colors.onSurface.copy({ alpha: 0.045 }), shape: { cornerRadius: 16 }, modifier: ctx.Modifier.border(1, line, { cornerRadius: 16 }) },
+        ctx.UI.Column({ fillMaxWidth: true, spacing: 0 }, children.flatMap((child, index) => index === 0 ? [child] : [ctx.UI.Box({ fillMaxWidth: true, height: 1, modifier: ctx.Modifier.background(line) }), child]))),
+    ]));
   }
-  /** Recreates entity portraits, badges, active styling and the original action row. */
+  /** Entity row inside a section block: 30pt portrait, 13/500 title, text actions. */
   function tile(key: string, title: string, subtitle: string, badges: string[], controls: ComposeNode[], active = false, onClick?: () => void, avatar?: string | null, name = "PersonOutline", portraitNode?: ComposeNode): ComposeNode {
-    const portraitImage = portraitNode ?? ctx.UI.Box({ width: 44, height: 44, contentAlignment: "center", modifier: ctx.Modifier.clip({ type: "circle" }).background(active ? colors.primaryContainer : colors.surfaceContainerHighest) }, avatar ? ctx.UI.Image({ uri: avatar, width: 44, height: 44, contentScale: "crop" }) : ctx.UI.Icon({ name, size: 28, tint: active ? colors.primary : colors.onSurfaceVariant }));
-    const portrait = ctx.UI.Box({ width: 44, height: 44 }, [portraitImage, ...(active && onClick ? [ctx.UI.Box({ modifier: ctx.Modifier.align("bottomEnd").clip({ type: "circle" }).background(colors.primary), width: 12, height: 12, contentAlignment: "center" }, ctx.UI.Box({ width: 6, height: 6, modifier: ctx.Modifier.clip({ type: "circle" }).background(colors.onPrimary) }))] : [])]);
-    const content = ctx.UI.Row({ key: key + "-open", ...(size.width > 440 ? { weight: 1 } : { fillMaxWidth: true }), verticalAlignment: "center", spacing: 12, ...(enabled && onClick ? { onClick } : {}) }, [portrait, ctx.UI.Column({ weight: 1, spacing: 4 }, [ctx.UI.Text({ text: title, fontSize: 15, fontWeight: "700", maxLines: 1, overflow: "ellipsis" }), ...(subtitle === "" ? [] : [ctx.UI.Text({ text: subtitle, fontSize: 12, color: colors.onSurfaceVariant, maxLines: 1, overflow: "ellipsis" })]), ctx.UI.FlowRow({ spacing: 6, runSpacing: 5, itemVerticalAlignment: "center" }, badges.map(badge))])]);
-    const actionRow = ctx.UI.FlowRow({ ...(size.width > 440 ? {} : { fillMaxWidth: true }), horizontalArrangement: "end", spacing: 6, runSpacing: 4, itemVerticalAlignment: "center" }, controls);
+    const portrait = portraitNode ?? ctx.UI.Box({ width: 30, height: 30, contentAlignment: "center", modifier: ctx.Modifier.clip({ cornerRadius: 9 }).background(colors.onSurface.copy({ alpha: 0.07 })) }, avatar ? ctx.UI.Image({ uri: avatar, width: 30, height: 30, contentScale: "crop" }) : ctx.UI.Icon({ name, size: 17, tint: colors.onSurfaceVariant }));
+    const content = ctx.UI.Row({ key: key + "-open", weight: 1, verticalAlignment: "center", spacing: 10, ...(enabled && onClick ? { onClick } : {}) }, [
+      portrait,
+      ctx.UI.Column({ weight: 1, spacing: 3 }, [
+        ctx.UI.Text({ text: title, fontSize: 13, fontWeight: "500", maxLines: 1, overflow: "ellipsis" }),
+        ...(subtitle === "" ? [] : [ctx.UI.Text({ text: subtitle, fontSize: 10.5, color: colors.onSurfaceVariant.copy({ alpha: 0.58 }), maxLines: 1, overflow: "ellipsis" })]),
+        ...(badges.length === 0 ? [] : [ctx.UI.FlowRow({ spacing: 8, runSpacing: 3, itemVerticalAlignment: "center" }, badges.map(badge))]),
+      ]),
+    ]);
     const body = size.width > 440
-      ? ctx.UI.Row({ fillMaxWidth: true, paddingHorizontal: 14, paddingVertical: 12, spacing: 10, verticalAlignment: "center" }, [content, actionRow])
-      : ctx.UI.Column({ fillMaxWidth: true, paddingHorizontal: 14, paddingVertical: 12, spacing: 12 }, [content, actionRow]);
-    return ctx.UI.Surface({ key, fillMaxWidth: true, color: active ? colors.primaryContainer.copy({ alpha: 0.18 }) : colors.surfaceContainerHighest.copy({ alpha: 0.35 }), shape: { cornerRadius: 16 }, modifier: ctx.Modifier.border(1, active ? colors.primary.copy({ alpha: 0.45 }) : colors.outlineVariant.copy({ alpha: 0.22 }), { cornerRadius: 16 }) }, body);
+      ? ctx.UI.Row({ fillMaxWidth: true, paddingHorizontal: 15, paddingVertical: 9, spacing: 10, verticalAlignment: "center" }, [content, ctx.UI.Row({ spacing: 4, verticalAlignment: "center" }, controls)])
+      : ctx.UI.Column({ fillMaxWidth: true, paddingHorizontal: 15, paddingVertical: 10, spacing: 8 }, [content, ctx.UI.Row({ horizontalArrangement: "end", spacing: 6 }, controls)]);
+    return ctx.UI.Box({ key, fillMaxWidth: true }, body);
   }
-  /** Gives metadata and current-selection badges matching dimensions and padding. */
+  /** Metadata inside a row degrades to 10.5 grey text; no pill and no accent. */
   function badge(label: string): ComposeNode {
-    const active = label === "当前使用", shape = { cornerRadius: 999 };
-    const modifier = ctx.Modifier.clip(shape).background((active ? colors.primary : colors.onSurfaceVariant).copy({ alpha: active ? 0.14 : 0.08 }));
-    return ctx.UI.Box({ height: 22, paddingHorizontal: 9, contentAlignment: "center", modifier: active ? modifier.border(1, colors.primary.copy({ alpha: 0.38 }), shape) : modifier }, ctx.UI.Text({ text: label, fontSize: 11, fontWeight: active ? "600" : "400", color: active ? colors.primary : colors.onSurfaceVariant, maxLines: 1 }));
+    return ctx.UI.Text({ text: label, fontSize: 10.5, color: colors.onSurfaceVariant.copy({ alpha: 0.58 }), maxLines: 1 });
   }
   /** Marks the current selection with the same compact badge used in metadata rows. */
   function activePill(): ComposeNode { return badge("当前使用"); }
@@ -121,7 +130,7 @@ export function nativeUi(ctx: ComposeDslContext, enabled = true) {
   }
   /** Uses the existing native popup host for compact toolbar menus. */
   function menu(key: string, label: string, name: string, entries: readonly { key: string; label: string; name: string; action: () => unknown; enabled?: boolean }[], iconOnly = false): ComposeNode {
-    return ctx.UI.MenuAnchor({ key, tooltip: label, itemHeight: 40, items: entries.map(entry => ({ enabled: enabled && entry.enabled !== false })), anchor: ctx.UI.Row({ height: 32, paddingHorizontal: iconOnly ? 6 : 8, spacing: 7, verticalAlignment: "center" }, [ctx.UI.Icon({ name, size: 20, tint: colors.primary }), ...(iconOnly ? [] : [ctx.UI.Text({ text: label, fontSize: 13, fontWeight: "600", color: colors.primary }), ctx.UI.Icon({ name: "ArrowDropDown", size: 16, tint: colors.primary })])]), onSelect: async index => { const entry = entries[index]; if (enabled && entry !== undefined && entry.enabled !== false) await entry.action(); } }, entries.map(entry => ctx.UI.Row({ key: entry.key, spacing: 10, verticalAlignment: "center" }, [ctx.UI.Icon({ name: entry.name, size: 20 }), ctx.UI.Text({ text: entry.label, fontSize: 13 })])));
+    return ctx.UI.MenuAnchor({ key, tooltip: label, itemHeight: 40, items: entries.map(entry => ({ enabled: enabled && entry.enabled !== false })), anchor: ctx.UI.Row({ height: 28, paddingHorizontal: 6, spacing: 4, verticalAlignment: "center" }, [ctx.UI.Text({ text: label, fontSize: 11.5, color: colors.onSurfaceVariant }), ctx.UI.Icon({ name: "ExpandMore", size: 14, tint: colors.onSurfaceVariant })]), onSelect: async index => { const entry = entries[index]; if (enabled && entry !== undefined && entry.enabled !== false) await entry.action(); } }, entries.map(entry => ctx.UI.Row({ key: entry.key, spacing: 10, verticalAlignment: "center" }, [ctx.UI.Text({ text: entry.label, fontSize: 13 })])));
   }
   /** Preserves select controls as dropdowns, including their original option order. */
   function choose(key: string, label: string, selected: string, options: readonly { id: string; label: string }[], change: (id: string) => void, compact = false): ComposeNode {
@@ -137,8 +146,8 @@ export function nativeUi(ctx: ComposeDslContext, enabled = true) {
     const phone = size.width <= 600, margin = phone && variant === "graph" ? 0 : phone ? 24 : 48;
     const width = Math.max(0, Math.min(variant === "compact" ? 500 : variant === "graph" ? 1400 : 760, size.width - margin));
     const height = Math.max(0, Math.min(desiredHeight ?? (variant === "compact" ? 240 : variant === "normal" ? 620 : variant === "large" ? 820 : size.height), size.height - margin));
-    return ctx.UI.Dialog({ key, onLoad, closeOnDismissRequest: false, onDismissRequest: () => { if (enabled) close(); }, containerColor: colors.surface.copy({ alpha: 0 }), properties: { fullscreen: true, usePlatformDefaultWidth: false, dismissOnClickOutside: false } }, ctx.UI.Surface({ width, height, color: variant === "graph" ? colors.surface : colors.surfaceContainerHigh, shape: { cornerRadius: phone && variant === "graph" ? 0 : phone ? 20 : 24 } }, ctx.UI.Column({ fillMaxSize: true }, [
-      header ?? ctx.UI.Row({ fillMaxWidth: true, paddingStart: phone ? 18 : 22, paddingTop: phone ? 16 : 18, paddingEnd: 12, paddingBottom: 10, verticalAlignment: "center" }, [ctx.UI.Text({ text: title, fontSize: phone ? 18 : 20, fontWeight: "700", weight: 1 }), iconButton(key + "-close", "关闭", "Close", close)]),
+    return ctx.UI.Dialog({ key, onLoad, closeOnDismissRequest: false, onDismissRequest: () => { if (enabled) close(); }, containerColor: colors.surface.copy({ alpha: 0 }), properties: { fullscreen: true, usePlatformDefaultWidth: false, dismissOnClickOutside: false } }, ctx.UI.Surface({ width, height, color: colors.surface, shape: { cornerRadius: phone && variant === "graph" ? 0 : phone ? 18 : 20 } }, ctx.UI.Column({ fillMaxSize: true }, [
+      header ?? ctx.UI.Row({ fillMaxWidth: true, paddingStart: phone ? 18 : 22, paddingTop: phone ? 16 : 18, paddingEnd: 12, paddingBottom: 10, verticalAlignment: "center" }, [ctx.UI.Text({ text: title, fontSize: 15, fontWeight: "600", weight: 1 }), iconButton(key + "-close", "关闭", "Close", close)]),
       ...(enabled ? [] : [ctx.UI.LinearProgressIndicator({ fillMaxWidth: true })]),
       ctx.UI.Box({ weight: 1, fillMaxWidth: true }, body),
       ...(footer.length === 0 ? [] : [ctx.UI.FlowRow({ fillMaxWidth: true, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 18, horizontalArrangement: "end", spacing: 8, runSpacing: 8 }, footer)]),
