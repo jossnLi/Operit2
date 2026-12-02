@@ -304,74 +304,71 @@ class _MacNoticeCard extends StatelessWidget {
       height: 1.6,
       color: palette.ink2,
     );
-    return Container(
-      decoration: BoxDecoration(
-        color: palette.surfaceAlt,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: palette.line),
-      ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    // The body measures itself with a LayoutBuilder, so the card cannot use
+    // IntrinsicHeight to stretch the left rule; a Positioned rule inside a
+    // Stack gives the same 4px bar without asking for intrinsics.
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: palette.surfaceAlt,
+          border: Border.all(color: palette.line),
+        ),
+        child: Stack(
           children: <Widget>[
-            Container(
-              width: 4,
-              decoration: BoxDecoration(
-                color: palette.ink2,
-                borderRadius: const BorderRadius.horizontal(
-                  left: Radius.circular(12),
-                ),
-              ),
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              child: Container(width: 4, color: palette.ink2),
             ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Expanded(
-                      child: _NoticeBody(
-                        notice: notice,
-                        style: textStyle,
-                        expanded: expanded,
-                        onExpandedChanged: onExpandedChanged,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 6, 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Expanded(
+                    child: _NoticeBody(
+                      notice: notice,
+                      style: textStyle,
+                      expanded: expanded,
+                      onExpandedChanged: onExpandedChanged,
+                    ),
+                  ),
+                  if (notice.actionLabel != null)
+                    TextButton(
+                      onPressed: () {
+                        notice.onAction!.call();
+                        onDismiss();
+                      },
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 30),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        foregroundColor: palette.ink,
+                      ),
+                      child: Text(
+                        notice.actionLabel!,
+                        style: const TextStyle(fontSize: 12),
                       ),
                     ),
-                    if (notice.actionLabel != null)
-                      TextButton(
-                        onPressed: () {
-                          notice.onAction!.call();
-                          onDismiss();
-                        },
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          minimumSize: const Size(0, 30),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          foregroundColor: palette.ink,
-                        ),
-                        child: Text(
-                          notice.actionLabel!,
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ),
-                    IconButton(
-                      onPressed: onDismiss,
-                      icon: const Icon(OperitIcons.close_rounded),
-                      iconSize: 14,
-                      color: palette.ink3,
-                      visualDensity: VisualDensity.compact,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 24,
-                        height: 24,
-                      ),
-                      padding: EdgeInsets.zero,
-                      tooltip: MaterialLocalizations.of(
-                        context,
-                      ).closeButtonTooltip,
+                  IconButton(
+                    onPressed: onDismiss,
+                    icon: const Icon(OperitIcons.close_rounded),
+                    iconSize: 14,
+                    color: palette.ink3,
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 24,
+                      height: 24,
                     ),
-                  ],
-                ),
+                    padding: EdgeInsets.zero,
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).closeButtonTooltip,
+                  ),
+                ],
               ),
             ),
           ],
