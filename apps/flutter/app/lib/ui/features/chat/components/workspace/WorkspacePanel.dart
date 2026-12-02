@@ -46,6 +46,7 @@ import 'terminal/WorkspaceTerminalSessions.dart';
 import 'terminal/WorkspaceTerminalLaunch.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 class WorkspacePanel extends StatefulWidget {
   const WorkspacePanel({
@@ -1337,39 +1338,24 @@ class _WorkspacePanelState extends State<WorkspacePanel> {
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 )
-              : RadioGroup<String>(
-                  groupValue:
-                      '${terminalInfo.terminal}\u0000${terminalInfo.terminalType}',
-                  onChanged: (value) {
-                    final selected = availableTypes.firstWhere(
-                      (item) =>
-                          '${item.terminal}\u0000${item.terminalType}' == value,
-                    );
-                    Navigator.of(dialogContext).pop(selected);
-                  },
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: terminalInfo.types.length,
-                    separatorBuilder: (context, index) =>
-                        const Divider(height: 1),
-                    itemBuilder: (context, index) {
-                      final item = terminalInfo.types[index];
-                      return ListTile(
-                        enabled: item.available,
-                        leading: Radio<String>(
-                          value: '${item.terminal}\u0000${item.terminalType}',
-                          enabled: item.available,
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    for (final item in terminalInfo.types)
+                      _SessionPickRow(
+                        title: TerminalLabels.runtimeName(l10n, item),
+                        subtitle: TerminalLabels.interpreter(
+                          l10n,
+                          item.terminalType,
                         ),
-                        title: Text(TerminalLabels.runtimeName(l10n, item)),
-                        subtitle: Text(
-                          TerminalLabels.interpreter(l10n, item.terminalType),
-                        ),
+                        selected:
+                            item.terminal == terminalInfo.terminal &&
+                            item.terminalType == terminalInfo.terminalType,
                         onTap: item.available
                             ? () => Navigator.of(dialogContext).pop(item)
                             : null,
-                      );
-                    },
-                  ),
+                      ),
+                  ],
                 ),
         );
       },
@@ -1447,50 +1433,47 @@ class _WorkspacePanelState extends State<WorkspacePanel> {
                       )
                     : ConstrainedBox(
                         constraints: const BoxConstraints(maxHeight: 420),
-                        child: ListView.separated(
-                          shrinkWrap: true,
-                          itemCount: dialogSessions.length,
-                          separatorBuilder: (context, index) =>
-                              const Divider(height: 1),
-                          itemBuilder: (context, index) {
-                            final session = dialogSessions[index];
-                            final isClosing = closingSessionIds.contains(
-                              session.sessionId,
-                            );
-                            return ListTile(
-                              dense: true,
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(session.title),
-                              subtitle: Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: Text(
-                                  _terminalSessionSubtitle(session),
-                                  maxLines: 3,
-                                  overflow: TextOverflow.ellipsis,
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              for (final session in dialogSessions)
+                                _SessionPickRow(
+                                  title: session.title,
+                                  subtitle: _terminalSessionSubtitle(session),
+                                  trailing: IconButton(
+                                    tooltip: '结束进程',
+                                    onPressed:
+                                        closingSessionIds.contains(
+                                          session.sessionId,
+                                        )
+                                        ? null
+                                        : () => closeSession(session),
+                                    icon:
+                                        closingSessionIds.contains(
+                                          session.sessionId,
+                                        )
+                                        ? const SizedBox.square(
+                                            dimension: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          )
+                                        : Icon(
+                                            OperitIcons.stop_circle_outlined,
+                                            size: 18,
+                                            color: OperitPalette.of(
+                                              context,
+                                            ).ink3,
+                                          ),
+                                  ),
+                                  onTap: () {
+                                    Navigator.of(context).pop();
+                                    _openTerminalSessionTab(session);
+                                  },
                                 ),
-                              ),
-                              trailing: IconButton(
-                                tooltip: '结束进程',
-                                onPressed: isClosing
-                                    ? null
-                                    : () => closeSession(session),
-                                icon: isClosing
-                                    ? const SizedBox.square(
-                                        dimension: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : const Icon(
-                                        OperitIcons.stop_circle_outlined,
-                                      ),
-                              ),
-                              onTap: () {
-                                Navigator.of(context).pop();
-                                _openTerminalSessionTab(session);
-                              },
-                            );
-                          },
+                            ],
+                          ),
                         ),
                       ),
               ),
@@ -1545,43 +1528,39 @@ class _WorkspacePanelState extends State<WorkspacePanel> {
                       )
                     : ConstrainedBox(
                         constraints: const BoxConstraints(maxHeight: 420),
-                        child: ListView.separated(
-                          shrinkWrap: true,
-                          itemCount: dialogSessions.length,
-                          separatorBuilder: (context, index) =>
-                              const Divider(height: 1),
-                          itemBuilder: (context, index) {
-                            final session = dialogSessions[index];
-                            return ListTile(
-                              dense: true,
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(session.title),
-                              subtitle: Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: Text(
-                                  _browserSessionSubtitle(session),
-                                  maxLines: 3,
-                                  overflow: TextOverflow.ellipsis,
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              for (final session in dialogSessions)
+                                _SessionPickRow(
+                                  title: session.title,
+                                  subtitle: _browserSessionSubtitle(session),
+                                  trailing: IconButton(
+                                    tooltip: '关闭会话',
+                                    onPressed: () {
+                                      unawaited(
+                                        closeSession(session.sessionId),
+                                      );
+                                    },
+                                    icon: Icon(
+                                      OperitIcons.close_rounded,
+                                      size: 18,
+                                      color: OperitPalette.of(context).ink3,
+                                    ),
+                                  ),
+                                  onTap: () async {
+                                    Navigator.of(context).pop();
+                                    final tabState = await _browserViewStore
+                                        .attachSession(session);
+                                    if (!mounted) {
+                                      return;
+                                    }
+                                    _openBrowserSessionTab(tabState);
+                                  },
                                 ),
-                              ),
-                              trailing: IconButton(
-                                tooltip: '关闭会话',
-                                onPressed: () {
-                                  unawaited(closeSession(session.sessionId));
-                                },
-                                icon: const Icon(OperitIcons.close_rounded),
-                              ),
-                              onTap: () async {
-                                Navigator.of(context).pop();
-                                final tabState = await _browserViewStore
-                                    .attachSession(session);
-                                if (!mounted) {
-                                  return;
-                                }
-                                _openBrowserSessionTab(tabState);
-                              },
-                            );
-                          },
+                            ],
+                          ),
                         ),
                       ),
               ),
@@ -2434,6 +2413,81 @@ class _CreateWorkspaceDialogState extends State<_CreateWorkspaceDialog> {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// One flat option row shared by the terminal and browser session pickers.
+class _SessionPickRow extends StatelessWidget {
+  const _SessionPickRow({
+    required this.title,
+    required this.subtitle,
+    this.trailing,
+    this.selected = false,
+    this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final Widget? trailing;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final enabled = onTap != null;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 52),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? palette.surfaceAlt : null,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      height: 1.35,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                      color: enabled ? palette.ink : palette.ink3,
+                    ),
+                  ),
+                  if (subtitle.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.45,
+                        color: palette.ink3,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (trailing != null) ...<Widget>[
+              const SizedBox(width: 8),
+              trailing!,
+            ],
+          ],
+        ),
       ),
     );
   }

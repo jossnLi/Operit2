@@ -55,6 +55,7 @@ Future<ContributionPresentationResult?> showEmbeddedContributionDialog({
   return showDialog<ContributionPresentationResult>(
     context: context,
     barrierDismissible: false,
+    barrierColor: Colors.black.withValues(alpha: 0.28),
     builder: (dialogContext) => PopScope(
       canPop: false,
       child: ToolPkgUiLauncherScreen(

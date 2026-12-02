@@ -10,7 +10,7 @@ import 'package:flutter/foundation.dart'
     show listEquals, debugPrintSynchronously;
 import 'package:flutter/material.dart';
 import 'package:operit_ui/operit_ui.dart'
-    show operitDesignBridgeEnabled, OperitDesignSource;
+    show operitDesignBridgeEnabled, OperitDesignSource, OperitPalette;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -42,6 +42,7 @@ import 'compose_dsl/execution_owner.dart';
 import '../../../common/components/SwipeActions.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import '../../../common/components/OperitDialog.dart';
 part 'compose_dsl/compose_host.dart';
 part 'compose_dsl/dialog_host.dart';
 part 'compose_dsl/dropdown_menu.dart';

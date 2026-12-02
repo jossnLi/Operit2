@@ -65,15 +65,17 @@ class _ComposeHostState extends State<_ComposeHost> {
     if (title == null || (!widget.loading && rootIsDialog)) {
       return content;
     }
-    return AlertDialog(
-      title: Text(title),
-      content: SizedBox(width: 620, height: 420, child: content),
+    return OperitDialogScaffold(
+      title: title,
+      maxWidth: 620,
+      contentPadding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
       actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(MaterialLocalizations.of(context).closeButtonLabel),
+        OperitDialogButton(
+          label: MaterialLocalizations.of(context).closeButtonLabel,
+          onTap: () => Navigator.of(context).pop(),
         ),
       ],
+      child: SizedBox(width: 620, height: 420, child: content),
     );
   }
 

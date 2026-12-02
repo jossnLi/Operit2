@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../viewmodel/ChatMessageLookupRequests.dart';
 import 'ChatMessageLocatorPanel.dart';
 import 'ChatScrollNavigator.dart';
+import 'package:operit2/ui/common/components/OperitDialog.dart';
 
 /// Opens lookup on demand without adding a persistent control to the chat.
 class ChatMessageLocatorHost extends StatefulWidget {
@@ -151,10 +152,12 @@ class _ChatMessageLocatorHostState extends State<ChatMessageLocatorHost> {
       } else {
         final route = DialogRoute<int>(
           context: context,
-          builder: (context) => Dialog(
+          barrierColor: Colors.black.withValues(alpha: 0.28),
+          builder: (context) => OperitDialogSurface(
             key: const ValueKey('message-locator-dialog'),
-            insetPadding: const EdgeInsets.all(24),
-            clipBehavior: Clip.antiAlias,
+            maxWidth: 560,
+            maxHeight: 560,
+            radius: 18,
             child: SizedBox(
               width: 560,
               height: math.min(560, MediaQuery.sizeOf(context).height - 48),

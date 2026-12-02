@@ -6,6 +6,8 @@ import '../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../core/proxy/generated/CoreProxyModels.g.dart' as generated;
 import '../../l10n/generated/app_localizations.dart';
 import 'SpaceJoinWidgets.dart';
+import 'components/OperitDialog.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 /// Application-wide monitoring, below the Navigator. Independent incoming/outgoing
 /// workers prevent a slow applicant sync from blocking someone else's approval.
@@ -122,50 +124,79 @@ class _AppPeerDialogHostState extends State<AppPeerDialogHost> {
             }
             final l10n = AppLocalizations.of(context)!;
             try {
-              await showDialog<void>(
+              await showOperitDialog<void>(
                 context: context,
                 builder: (dialogContext) {
                   _pairingRoutes[prompt.pairingId] = ModalRoute.of<void>(
                     dialogContext,
                   )!;
-                  return AlertDialog(
-                    title: Text(l10n.settingsRuntimePairRemote),
-                    content: Column(
+                  final palette = OperitPalette.of(dialogContext);
+                  return OperitDialogScaffold(
+                    title: l10n.settingsRuntimePairRemote,
+                    maxWidth: 340,
+                    contentPadding: const EdgeInsets.fromLTRB(22, 2, 22, 18),
+                    actions: [
+                      OperitDialogButton(
+                        label: l10n.ok,
+                        primary: true,
+                        onTap: () => Navigator.pop(dialogContext),
+                      ),
+                    ],
+                    child: Column(
                       mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(prompt.displayName),
-                        const SizedBox(height: 16),
-                        Text(l10n.settingsRuntimePairCode),
+                        Text(
+                          prompt.displayName,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            height: 1.3,
+                            color: palette.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          l10n.settingsRuntimePairCode,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            height: 1.3,
+                            color: palette.ink3,
+                          ),
+                        ),
                         const SizedBox(height: 8),
-                        Center(
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: palette.surfaceAlt,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          alignment: Alignment.center,
                           child: SelectableText(
                             prompt.confirmationCode,
-                            style: Theme.of(dialogContext)
-                                .textTheme
-                                .headlineLarge
-                                ?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 8,
-                                  color: Theme.of(
-                                    dialogContext,
-                                  ).colorScheme.primary,
-                                ),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 20,
+                              height: 1.2,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 3,
+                              color: palette.ink,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 12),
                         Text(
                           l10n.settingsPeerCodeInstructions,
-                          style: Theme.of(dialogContext).textTheme.bodySmall,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            height: 1.6,
+                            color: palette.ink3,
+                          ),
                         ),
                       ],
                     ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(dialogContext),
-                        child: Text(l10n.ok),
-                      ),
-                    ],
                   );
                 },
               );

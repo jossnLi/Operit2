@@ -7,6 +7,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../common/components/OperitDialog.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 enum ConversationAction {
   searchMessages,
@@ -279,29 +280,30 @@ class _ConversationActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = danger
-        ? Theme.of(context).colorScheme.error
-        : Theme.of(context).colorScheme.primary;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Material(
-        color: danger
-            ? Theme.of(
-                context,
-              ).colorScheme.errorContainer.withValues(alpha: 0.5)
-            : Theme.of(
-                context,
-              ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(12),
-        child: ListTile(
-          enabled: onTap != null,
-          dense: true,
-          leading: Icon(icon, color: color),
-          title: Text(label),
-          onTap: onTap,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+    final palette = OperitPalette.of(context);
+    final color = onTap == null
+        ? palette.ink3
+        : danger
+        ? palette.bad
+        : palette.ink2;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: SizedBox(
+        height: 44,
+        child: Row(
+          children: <Widget>[
+            Icon(icon, size: 17, color: color),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12.5, height: 1.4, color: color),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -340,23 +342,43 @@ class WorkspacePickerDialog extends StatelessWidget {
           child: ListView.separated(
             shrinkWrap: true,
             itemCount: choices.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
+            separatorBuilder: (_, _) => Divider(
+              height: 1,
+              thickness: 1,
+              color: OperitPalette.of(context).lineSoft,
+            ),
             itemBuilder: (context, index) {
               final workspace = choices[index];
               final folderSummary = workspace.folders
                   .map((folder) => folder.path)
                   .join('\n');
               return ListTile(
-                leading: const Icon(OperitIcons.folder_special_outlined),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                minVerticalPadding: 10,
+                leading: Icon(
+                  OperitIcons.folder_special_outlined,
+                  size: 17,
+                  color: OperitPalette.of(context).ink3,
+                ),
                 title: Text(
                   workspace.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    height: 1.35,
+                    color: OperitPalette.of(context).ink,
+                  ),
                 ),
                 subtitle: Text(
                   folderSummary,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.45,
+                    color: OperitPalette.of(context).ink3,
+                  ),
                 ),
                 onTap: () => Navigator.of(context).pop(workspace.id),
               );

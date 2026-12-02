@@ -13,6 +13,7 @@ import '../../../common/components/OperitDialog.dart';
 import '../../../theme/OperitFormStyles.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 /// Keeps connection settings and their single save action in the same dialog.
 class PeerListenerSettingsDialog extends StatefulWidget {
@@ -309,16 +310,11 @@ class _PeerListenerSettingsState extends State<PeerListenerSettings> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          dense: true,
-          visualDensity: VisualDensity.compact,
-          title: Text(l10n.settingsRuntimeEnableDiscovery),
-          subtitle: Text(
-            _loaded && !_capabilities!.discoveryAdvertisement
-                ? l10n.settingsPeerDiscoveryUnavailable
-                : l10n.settingsRuntimeEnableDiscoveryDescription,
-          ),
+        _PeerSwitchRow(
+          title: l10n.settingsRuntimeEnableDiscovery,
+          subtitle: _loaded && !_capabilities!.discoveryAdvertisement
+              ? l10n.settingsPeerDiscoveryUnavailable
+              : l10n.settingsRuntimeEnableDiscoveryDescription,
           value: _discoverable && _capabilities?.discoveryAdvertisement == true,
           onChanged: enabled && _capabilities!.discoveryAdvertisement
               ? (value) => setState(() => _discoverable = value)
@@ -329,8 +325,19 @@ class _PeerListenerSettingsState extends State<PeerListenerSettings> {
           tilePadding: EdgeInsets.zero,
           shape: const Border(),
           collapsedShape: const Border(),
-          leading: const Icon(OperitIcons.tune_outlined, size: 20),
-          title: Text(l10n.settingsPeerAdvanced),
+          leading: Icon(
+            OperitIcons.tune_outlined,
+            size: 17,
+            color: OperitPalette.of(context).ink3,
+          ),
+          title: Text(
+            l10n.settingsPeerAdvanced,
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.35,
+              color: OperitPalette.of(context).ink,
+            ),
+          ),
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 8, bottom: 12),
@@ -540,18 +547,89 @@ class _PeerListenerSettingsState extends State<PeerListenerSettings> {
             ),
           ],
         ),
-        if (_busy) const LinearProgressIndicator(),
+        if (_busy) const LinearProgressIndicator(minHeight: 2),
         if (_error != null)
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(vertical: 10),
             child: SelectableText(
               _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              style: TextStyle(
+                fontSize: 11.5,
+                height: 1.5,
+                color: OperitPalette.of(context).bad,
+              ),
             ),
           ),
         if (!_loaded && !_busy)
-          TextButton(onPressed: _load, child: Text(l10n.retry)),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: _load,
+              style: TextButton.styleFrom(
+                foregroundColor: OperitPalette.of(context).ink2,
+                visualDensity: VisualDensity.compact,
+              ),
+              child: Text(l10n.retry),
+            ),
+          ),
       ],
+    );
+  }
+}
+
+/// A compact discovery toggle row that stays inside the panel's own padding.
+class _PeerSwitchRow extends StatelessWidget {
+  const _PeerSwitchRow({
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.35,
+                    color: palette.ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.45,
+                    color: palette.ink3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Transform.scale(
+            scale: 0.8,
+            child: Switch(value: value, onChanged: onChanged),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -18,6 +18,7 @@ import 'MarkdownImagePreview.dart';
 import 'MarkdownFileScope.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 class MarkdownRemoteImage extends StatelessWidget {
   /// Creates a Markdown image backed by the runtime file or HTTP service.
@@ -339,7 +340,7 @@ class _MarkdownImageStatus extends StatelessWidget {
   /// Builds the current image loading or failure status.
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+    final color = OperitPalette.of(context).ink3;
     if (icon == null) {
       return const SizedBox(
         height: 72,
@@ -363,9 +364,10 @@ class _MarkdownImageStatus extends StatelessWidget {
               label,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.5,
                 color: color,
-                decoration: TextDecoration.underline,
               ),
             ),
           ),

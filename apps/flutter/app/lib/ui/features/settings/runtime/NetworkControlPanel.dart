@@ -704,20 +704,28 @@ class _CollapsibleSection extends StatelessWidget {
               dense: true,
               minTileHeight: 48,
               controlAffinity: ListTileControlAffinity.leading,
-              title: Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: <Widget>[
-                  Text(
-                    title,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+              title: Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.35,
+                    fontWeight: FontWeight.w600,
+                    color: OperitPalette.of(context).ink,
                   ),
-                  _SmallLabel(label: summary),
-                ],
+                ),
               ),
+              subtitle: summary.isEmpty
+                  ? null
+                  : Text(
+                      summary,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.4,
+                        color: OperitPalette.of(context).ink3,
+                      ),
+                    ),
               trailing: action ?? const SizedBox.shrink(),
               children: <Widget>[child],
             ),
@@ -923,12 +931,11 @@ class _IdentityEditorState extends State<_IdentityEditor> {
           ),
           const SizedBox(height: 12),
           for (final choice in widget.choices)
-            CheckboxListTile(
-              dense: true,
-              value: _selected.contains(choice.value),
-              title: Text(choice.label),
+            _CapabilityCheckRow(
+              label: choice.label,
+              selected: _selected.contains(choice.value),
               onChanged: (value) => setState(() {
-                if (value == true) {
+                if (value) {
                   if (choice.value == '*') {
                     _selected
                       ..clear()
@@ -944,6 +951,55 @@ class _IdentityEditorState extends State<_IdentityEditor> {
               }),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// A flat capability row that keeps the whole line tappable without Material padding.
+class _CapabilityCheckRow extends StatelessWidget {
+  const _CapabilityCheckRow({
+    required this.label,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final String label;
+  final bool selected;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return InkWell(
+      onTap: () => onChanged(!selected),
+      child: SizedBox(
+        height: 44,
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.4,
+                  color: palette.ink2,
+                ),
+              ),
+            ),
+            SizedBox(
+              width: 18,
+              height: 18,
+              child: Checkbox(
+                value: selected,
+                onChanged: (value) => onChanged(value ?? false),
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: VisualDensity.compact,
+                side: BorderSide(color: palette.line, width: 1),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

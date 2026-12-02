@@ -142,22 +142,29 @@ class _ChatMessageLocatorPanelState extends State<ChatMessageLocatorPanel> {
                   children: [
                     Icon(
                       OperitIcons.manage_search_rounded,
-                      size: 20,
-                      color: colors.onSurfaceVariant,
+                      size: 18,
+                      color: OperitPalette.of(context).ink3,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         l10n.messageLocatorTitle,
-                        style: theme.textTheme.titleMedium?.copyWith(
+                        style: TextStyle(
+                          fontSize: 15,
+                          height: 1.3,
                           fontWeight: FontWeight.w600,
+                          color: OperitPalette.of(context).ink,
                         ),
                       ),
                     ),
                     IconButton(
                       tooltip: l10n.close,
                       onPressed: widget.onClose,
-                      icon: const Icon(OperitIcons.close_rounded, size: 19),
+                      icon: Icon(
+                        OperitIcons.close_rounded,
+                        size: 18,
+                        color: OperitPalette.of(context).ink3,
+                      ),
                     ),
                   ],
                 ),

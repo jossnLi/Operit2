@@ -8,6 +8,8 @@ import 'WorkspaceUserscriptStore.dart';
 
 import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit2/ui/theme/OperitInputDecoration.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette, OperitRadii;
 
 class WorkspaceUserscriptSheet extends StatefulWidget {
   const WorkspaceUserscriptSheet({
@@ -63,49 +65,65 @@ class _WorkspaceUserscriptSheetState extends State<WorkspaceUserscriptSheet> {
     final scripts = widget.store.items;
     final logs = widget.store.logs;
     final pageRuns = widget.store.pageRuns;
+    final palette = OperitPalette.of(context);
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Row(
               children: <Widget>[
-                Text('脚本', style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  '脚本',
+                  style: TextStyle(
+                    fontSize: 15,
+                    height: 1.3,
+                    fontWeight: FontWeight.w600,
+                    color: palette.ink,
+                  ),
+                ),
                 const Spacer(),
-                TextButton.icon(
+                TextButton(
                   onPressed: () => setState(() => _showInstall = !_showInstall),
-                  icon: const Icon(OperitIcons.add_rounded),
-                  label: const Text('安装'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: palette.ink2,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  child: Text(_showInstall ? '收起' : '安装'),
                 ),
               ],
             ),
             if (_showInstall) ...<Widget>[
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               TextField(
                 controller: _urlController,
-                decoration: InputDecoration(
-                  hintText: 'https://example.com/script.user.js',
-                  border: const OutlineInputBorder(),
+                style: TextStyle(fontSize: 12.5, color: palette.ink),
+                decoration: operitSettingsFieldDecoration(
+                  hint: 'https://example.com/script.user.js',
                   suffixIcon: IconButton(
                     tooltip: '从 URL 安装',
                     onPressed: _installingFromUrl ? null : _installFromUrl,
                     icon: _installingFromUrl
                         ? const SizedBox(
-                            width: 18,
-                            height: 18,
+                            width: 16,
+                            height: 16,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(OperitIcons.download_outlined),
+                        : Icon(
+                            OperitIcons.download_outlined,
+                            size: 18,
+                            color: palette.ink3,
+                          ),
                   ),
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: _workspacePathController,
-                decoration: InputDecoration(
-                  hintText: 'scripts/example.user.js',
-                  border: const OutlineInputBorder(),
+                style: TextStyle(fontSize: 12.5, color: palette.ink),
+                decoration: operitSettingsFieldDecoration(
+                  hint: 'scripts/example.user.js',
                   suffixIcon: IconButton(
                     tooltip: '从工作区文件安装',
                     onPressed: _installingFromWorkspace
@@ -113,11 +131,15 @@ class _WorkspaceUserscriptSheetState extends State<WorkspaceUserscriptSheet> {
                         : _installFromWorkspaceFile,
                     icon: _installingFromWorkspace
                         ? const SizedBox(
-                            width: 18,
-                            height: 18,
+                            width: 16,
+                            height: 16,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(OperitIcons.file_open_outlined),
+                        : Icon(
+                            OperitIcons.file_open_outlined,
+                            size: 18,
+                            color: palette.ink3,
+                          ),
                   ),
                 ),
               ),
@@ -126,21 +148,22 @@ class _WorkspaceUserscriptSheetState extends State<WorkspaceUserscriptSheet> {
                 controller: _sourceController,
                 minLines: 4,
                 maxLines: 8,
-                decoration: const InputDecoration(
-                  hintText: '粘贴 .user.js 内容',
-                  border: OutlineInputBorder(),
+                style: TextStyle(fontSize: 12.5, color: palette.ink),
+                decoration: operitSettingsFieldDecoration(
+                  hint: '粘贴 .user.js 内容',
                 ),
               ),
               const SizedBox(height: 8),
               Align(
                 alignment: Alignment.centerRight,
-                child: FilledButton(
-                  onPressed: _installFromSource,
-                  child: const Text('安装脚本'),
+                child: OperitDialogButton(
+                  label: '安装脚本',
+                  primary: true,
+                  onTap: _installFromSource,
                 ),
               ),
             ],
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Flexible(
               child: ListView(
                 shrinkWrap: true,
@@ -155,64 +178,47 @@ class _WorkspaceUserscriptSheetState extends State<WorkspaceUserscriptSheet> {
                   ),
                   _UserscriptPageRunSection(pageRuns: pageRuns),
                   if (scripts.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(18),
-                      child: Text('还没有安装脚本'),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 18),
+                      child: Text(
+                        '还没有安装脚本',
+                        style: TextStyle(fontSize: 12.5, color: palette.ink3),
+                      ),
                     )
                   else
                     for (final script in scripts)
-                      SwitchListTile(
-                        value: script.enabled,
-                        onChanged: (value) {
+                      _UserscriptScriptRow(
+                        script: script,
+                        checkingUpdate: _checkingUpdateIds.contains(script.id),
+                        canCheckUpdate: widget.store.hasUpdateSource(script),
+                        onEnabledChanged: (value) {
                           widget.store.setEnabled(script.id, value);
                           widget.onChanged();
                           setState(() {});
                         },
-                        title: Text(script.metadata.name),
-                        subtitle: Text(
-                          [
-                            if (script.metadata.version.isNotEmpty)
-                              script.metadata.version,
-                            if (script.metadata.matches.isNotEmpty)
-                              script.metadata.matches.join(', '),
-                            if (script.knownGrants.isNotEmpty)
-                              script.knownGrants.join(', '),
-                            if (script.unknownGrants.isNotEmpty)
-                              '未知：${script.unknownGrants.join(', ')}',
-                          ].join(' | '),
-                        ),
-                        secondary: _UserscriptItemActions(
-                          checkingUpdate: _checkingUpdateIds.contains(
-                            script.id,
-                          ),
-                          canCheckUpdate: widget.store.hasUpdateSource(script),
-                          onCheckUpdate: () => _checkUpdate(script.id),
-                          onRemove: () {
-                            widget.store.remove(script.id);
-                            widget.onChanged();
-                            setState(() {});
-                          },
-                        ),
+                        onCheckUpdate: () => _checkUpdate(script.id),
+                        onRemove: () {
+                          widget.store.remove(script.id);
+                          widget.onChanged();
+                          setState(() {});
+                        },
                       ),
                   if (logs.isNotEmpty) ...<Widget>[
-                    const Divider(),
+                    const SizedBox(height: 6),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.only(bottom: 4, left: 2),
                       child: Text(
                         '日志',
-                        style: Theme.of(context).textTheme.labelLarge,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          height: 1.4,
+                          fontWeight: FontWeight.w600,
+                          color: palette.ink3,
+                        ),
                       ),
                     ),
                     for (final log in logs.take(20))
-                      ListTile(
-                        dense: true,
-                        leading: const Icon(
-                          OperitIcons.notes_outlined,
-                          size: 18,
-                        ),
-                        title: Text(log.scriptName),
-                        subtitle: Text(log.message),
-                      ),
+                      _UserscriptLogRow(log: log),
                   ],
                 ],
               ),
@@ -318,6 +324,177 @@ class _WorkspaceUserscriptSheetState extends State<WorkspaceUserscriptSheet> {
   }
 }
 
+class _UserscriptSectionCard extends StatelessWidget {
+  const _UserscriptSectionCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        border: Border.all(color: palette.lineSoft),
+        borderRadius: OperitRadii.surfaceBorder,
+      ),
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 8),
+      child: child,
+    );
+  }
+}
+
+class _UserscriptSectionTitle extends StatelessWidget {
+  const _UserscriptSectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: TextStyle(
+        fontSize: 11.5,
+        height: 1.4,
+        fontWeight: FontWeight.w600,
+        color: OperitPalette.of(context).ink3,
+      ),
+    );
+  }
+}
+
+class _UserscriptScriptRow extends StatelessWidget {
+  const _UserscriptScriptRow({
+    required this.script,
+    required this.checkingUpdate,
+    required this.canCheckUpdate,
+    required this.onEnabledChanged,
+    required this.onCheckUpdate,
+    required this.onRemove,
+  });
+
+  final WorkspaceUserscriptItem script;
+  final bool checkingUpdate;
+  final bool canCheckUpdate;
+  final ValueChanged<bool> onEnabledChanged;
+  final VoidCallback onCheckUpdate;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final meta = [
+      if (script.metadata.version.isNotEmpty) script.metadata.version,
+      if (script.metadata.matches.isNotEmpty)
+        script.metadata.matches.join(', '),
+      if (script.knownGrants.isNotEmpty) script.knownGrants.join(', '),
+      if (script.unknownGrants.isNotEmpty)
+        '未知：${script.unknownGrants.join(', ')}',
+    ].join(' · ');
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        border: Border.all(color: palette.lineSoft),
+        borderRadius: OperitRadii.surfaceBorder,
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  script.metadata.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    height: 1.35,
+                    color: palette.ink,
+                  ),
+                ),
+                if (meta.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 3),
+                  Text(
+                    meta,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.45,
+                      color: palette.ink3,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          _UserscriptItemActions(
+            checkingUpdate: checkingUpdate,
+            canCheckUpdate: canCheckUpdate,
+            onCheckUpdate: onCheckUpdate,
+            onRemove: onRemove,
+          ),
+          Transform.scale(
+            scale: 0.8,
+            child: Switch(value: script.enabled, onChanged: onEnabledChanged),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _UserscriptLogRow extends StatelessWidget {
+  const _UserscriptLogRow({required this.log});
+
+  final WorkspaceUserscriptLogItem log;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Icon(OperitIcons.notes_outlined, size: 15, color: palette.ink3),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  log.scriptName,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.4,
+                    color: palette.ink2,
+                  ),
+                ),
+                Text(
+                  log.message,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.45,
+                    color: palette.ink3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _UserscriptItemActions extends StatelessWidget {
   const _UserscriptItemActions({
     required this.checkingUpdate,
@@ -372,48 +549,69 @@ class _UserscriptPageRunSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border.all(color: theme.colorScheme.outlineVariant),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text('页面运行状态', style: theme.textTheme.labelLarge),
-              const SizedBox(height: 6),
-              if (pageRuns.isEmpty)
-                Text(
-                  '当前还没有页面运行记录',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                )
-              else
-                for (final run in pageRuns.take(8))
-                  ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      run.status == 'error'
-                          ? OperitIcons.error_outline_rounded
-                          : OperitIcons.check_circle_outline_rounded,
-                      size: 20,
-                      color: run.status == 'error'
-                          ? theme.colorScheme.error
-                          : theme.colorScheme.primary,
+    final palette = OperitPalette.of(context);
+    return _UserscriptSectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const _UserscriptSectionTitle('页面运行状态'),
+          const SizedBox(height: 6),
+          if (pageRuns.isEmpty)
+            Text(
+              '当前还没有页面运行记录',
+              style: TextStyle(fontSize: 12, height: 1.5, color: palette.ink3),
+            )
+          else
+            for (final run in pageRuns.take(8))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: Icon(
+                        run.status == 'error'
+                            ? OperitIcons.error_outline_rounded
+                            : OperitIcons.check_circle_outline_rounded,
+                        size: 15,
+                        color: run.status == 'error'
+                            ? palette.bad
+                            : palette.ink3,
+                      ),
                     ),
-                    title: Text(run.scriptName),
-                    subtitle: Text(run.message),
-                  ),
-            ],
-          ),
-        ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            run.scriptName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              height: 1.4,
+                              color: palette.ink2,
+                            ),
+                          ),
+                          Text(
+                            run.message,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              height: 1.45,
+                              color: palette.ink3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+        ],
       ),
     );
   }
@@ -434,88 +632,118 @@ class _UserscriptMenuCommandSection extends StatelessWidget {
   /// Renders loading, error, and successful menu query states separately.
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border.all(color: theme.colorScheme.outlineVariant),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final palette = OperitPalette.of(context);
+    return _UserscriptSectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
             children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Text('当前页面菜单', style: theme.textTheme.labelLarge),
-                  const Spacer(),
-                  IconButton(
-                    tooltip: '刷新菜单',
-                    onPressed: onRefresh,
-                    icon: const Icon(OperitIcons.refresh_rounded, size: 18),
-                    visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints.tightFor(
-                      width: 32,
-                      height: 32,
-                    ),
+              const _UserscriptSectionTitle('当前页面菜单'),
+              const Spacer(),
+              SizedBox(
+                width: 28,
+                height: 28,
+                child: IconButton(
+                  tooltip: '刷新菜单',
+                  onPressed: onRefresh,
+                  padding: EdgeInsets.zero,
+                  icon: Icon(
+                    OperitIcons.refresh_rounded,
+                    size: 17,
+                    color: palette.ink3,
                   ),
-                ],
-              ),
-              FutureBuilder<List<WorkspaceUserscriptMenuCommand>>(
-                future: commandsFuture,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState != ConnectionState.done) {
-                    return const Padding(
-                      padding: EdgeInsets.only(bottom: 6),
-                      child: LinearProgressIndicator(),
-                    );
-                  }
-                  if (snapshot.hasError) {
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Text(
-                        '加载脚本菜单失败：${snapshot.error}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.error,
-                        ),
-                      ),
-                    );
-                  }
-                  final commands = snapshot.requireData;
-                  if (commands.isEmpty) {
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Text(
-                        '当前页面没有脚本菜单',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    );
-                  }
-                  return Column(
-                    children: <Widget>[
-                      for (final command in commands)
-                        ListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(
-                            OperitIcons.play_arrow_outlined,
-                            size: 20,
-                          ),
-                          title: Text(command.caption),
-                          subtitle: Text(command.scriptName),
-                          onTap: () => onRun(command),
-                        ),
-                    ],
-                  );
-                },
+                ),
               ),
             ],
           ),
-        ),
+          FutureBuilder<List<WorkspaceUserscriptMenuCommand>>(
+            future: commandsFuture,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Padding(
+                  padding: EdgeInsets.only(bottom: 6, top: 4),
+                  child: LinearProgressIndicator(minHeight: 2),
+                );
+              }
+              if (snapshot.hasError) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    '加载脚本菜单失败：${snapshot.error}',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.5,
+                      color: palette.bad,
+                    ),
+                  ),
+                );
+              }
+              final commands = snapshot.requireData;
+              if (commands.isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 6, top: 2),
+                  child: Text(
+                    '当前页面没有脚本菜单',
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.5,
+                      color: palette.ink3,
+                    ),
+                  ),
+                );
+              }
+              return Column(
+                children: <Widget>[
+                  for (final command in commands)
+                    InkWell(
+                      onTap: () => onRun(command),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 7),
+                        child: Row(
+                          children: <Widget>[
+                            Icon(
+                              OperitIcons.play_arrow_outlined,
+                              size: 16,
+                              color: palette.ink3,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    command.caption,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      height: 1.4,
+                                      color: palette.ink2,
+                                    ),
+                                  ),
+                                  Text(
+                                    command.scriptName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      height: 1.45,
+                                      color: palette.ink3,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
       ),
     );
   }
@@ -528,7 +756,7 @@ class _UserscriptInstallPreviewDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = OperitPalette.of(context);
     final metadata = preview.metadata;
     return OperitDialogScaffold(
       title: '安装脚本',
@@ -552,13 +780,23 @@ class _UserscriptInstallPreviewDialog extends StatelessWidget {
           children: <Widget>[
             Text(
               metadata.name,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+              style: TextStyle(
+                fontSize: 13.5,
+                height: 1.4,
+                fontWeight: FontWeight.w600,
+                color: OperitPalette.of(context).ink,
               ),
             ),
             if (metadata.description.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 6),
-              Text(metadata.description),
+              const SizedBox(height: 5),
+              Text(
+                metadata.description,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.6,
+                  color: OperitPalette.of(context).ink2,
+                ),
+              ),
             ],
             const SizedBox(height: 12),
             _PreviewLine(label: '版本', value: metadata.version),
@@ -578,26 +816,31 @@ class _UserscriptInstallPreviewDialog extends StatelessWidget {
               const SizedBox(height: 10),
               DecoratedBox(
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.errorContainer,
-                  borderRadius: BorderRadius.circular(8),
+                  color: theme.warnSoft,
+                  borderRadius: OperitRadii.controlBorder,
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
                         '需要注意',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: theme.colorScheme.onErrorContainer,
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.4,
+                          fontWeight: FontWeight.w600,
+                          color: theme.warn,
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 5),
                       for (final reason in preview.blockedReasons)
                         Text(
                           reason,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onErrorContainer,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            height: 1.55,
+                            color: theme.ink2,
                           ),
                         ),
                     ],
@@ -623,10 +866,13 @@ class _PreviewLine extends StatelessWidget {
     if (value.isEmpty) {
       return const SizedBox.shrink();
     }
-    final theme = Theme.of(context);
+    final palette = OperitPalette.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
-      child: Text('$label：$value', style: theme.textTheme.bodySmall),
+      child: Text(
+        '$label：$value',
+        style: TextStyle(fontSize: 12, height: 1.55, color: palette.ink2),
+      ),
     );
   }
 }
@@ -642,20 +888,45 @@ class _PreviewChips extends StatelessWidget {
     if (values.isEmpty) {
       return const SizedBox.shrink();
     }
-    final theme = Theme.of(context);
+    final palette = OperitPalette.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(label, style: theme.textTheme.labelMedium),
-          const SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11.5,
+              height: 1.4,
+              fontWeight: FontWeight.w600,
+              color: palette.ink3,
+            ),
+          ),
+          const SizedBox(height: 5),
           Wrap(
             spacing: 6,
             runSpacing: 6,
             children: <Widget>[
               for (final value in values)
-                Chip(label: Text(value), visualDensity: VisualDensity.compact),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: palette.surfaceAlt,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    value,
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.3,
+                      color: palette.ink2,
+                    ),
+                  ),
+                ),
             ],
           ),
         ],

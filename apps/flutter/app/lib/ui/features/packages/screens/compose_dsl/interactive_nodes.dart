@@ -2,6 +2,24 @@
 
 part of '../ToolPkgUiLauncherScreen.dart';
 
+/// Corner radius applied to plugin dialogs that do not declare their own.
+const double _dslDialogRadius = 18;
+
+/// Title typography shared by plugin dialogs without an explicit style.
+TextStyle _dslDialogTitleStyle(BuildContext context) => TextStyle(
+  fontSize: 15,
+  height: 1.4,
+  fontWeight: FontWeight.w600,
+  color: OperitPalette.of(context).ink,
+);
+
+/// Body typography shared by plugin dialogs without an explicit style.
+TextStyle _dslDialogBodyStyle(BuildContext context) => TextStyle(
+  fontSize: 12.5,
+  height: 1.65,
+  color: OperitPalette.of(context).ink2,
+);
+
 /// Renders interactive nodes for Compose DSL nodes.
 extension _ComposeInteractiveNodes on _ComposeProgramExecutorState {
   /// Renders a bounded Material slider through the same cross-platform action bridge.
@@ -150,18 +168,20 @@ extension _ComposeInteractiveNodes on _ComposeProgramExecutorState {
   Widget _timePickerDialog(BuildContext context) {
     final dialog = AlertDialog(
       title: _hasSlot('title') ? _slotColumn('title') : null,
+      titleTextStyle: _dslDialogTitleStyle(context),
       content: _slotOrChildren('content'),
+      contentTextStyle: _dslDialogBodyStyle(context),
       actions: <Widget>[
         ..._slotChildren('modeToggleButton'),
         ..._slotChildren('dismissButton'),
         ..._slotChildren('confirmButton'),
       ],
       backgroundColor: _color(context, props['containerColor']),
-      shape: _borderRadius(props['shape']) == null
-          ? null
-          : RoundedRectangleBorder(
-              borderRadius: _borderRadius(props['shape'])!,
-            ),
+      shape: RoundedRectangleBorder(
+        borderRadius:
+            _borderRadius(props['shape']) ??
+            BorderRadius.circular(_dslDialogRadius),
+      ),
     );
     final dismissActionId = _actionId(props['onDismissRequest']);
     if (dismissActionId == null) {
@@ -326,9 +346,9 @@ extension _ComposeInteractiveNodes on _ComposeProgramExecutorState {
             constraints: constraints,
             backgroundColor: _color(context, props['containerColor']),
             elevation: _number(props['tonalElevation']),
-            shape: shape == null
-                ? null
-                : RoundedRectangleBorder(borderRadius: shape),
+            shape: RoundedRectangleBorder(
+              borderRadius: shape ?? BorderRadius.circular(_dslDialogRadius),
+            ),
             child: content,
           );
         }
@@ -345,9 +365,9 @@ extension _ComposeInteractiveNodes on _ComposeProgramExecutorState {
           constraints: constraints,
           backgroundColor: _color(context, props['containerColor']),
           elevation: _number(props['tonalElevation']),
-          shape: shape == null
-              ? null
-              : RoundedRectangleBorder(borderRadius: shape),
+          shape: RoundedRectangleBorder(
+            borderRadius: shape ?? BorderRadius.circular(_dslDialogRadius),
+          ),
           icon: _hasSlot('icon') ? _slotColumn('icon') : null,
           iconColor: _color(context, props['iconContentColor']),
           title: _hasSlot('title')
@@ -355,16 +375,16 @@ extension _ComposeInteractiveNodes on _ComposeProgramExecutorState {
               : props['title'] is String
               ? Text(props['title'] as String)
               : null,
-          titleTextStyle: plainText
-              ? null
-              : Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: _color(context, props['titleContentColor']),
-                ),
-          contentTextStyle: plainText
-              ? null
-              : Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: _color(context, props['textContentColor']),
-                ),
+          titleTextStyle: _dslDialogTitleStyle(context).copyWith(
+            color:
+                _color(context, props['titleContentColor']) ??
+                _dslDialogTitleStyle(context).color,
+          ),
+          contentTextStyle: _dslDialogBodyStyle(context).copyWith(
+            color:
+                _color(context, props['textContentColor']) ??
+                _dslDialogBodyStyle(context).color,
+          ),
           content: plainText
               ? Text(props['text'] as String)
               : SizedBox(

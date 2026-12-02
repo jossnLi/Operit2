@@ -8,6 +8,8 @@ import '../../../core/bridge/ProxyCoreRuntimeBridge.dart';
 import '../../../core/logging/ClientLogger.dart';
 import '../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../core/proxy/generated/CoreProxyModels.g.dart';
+import '../../common/components/OperitDialog.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 /// Shows an announcement that was fetched on an earlier launch.
 class RemoteAnnouncementHost extends StatefulWidget {
@@ -152,35 +154,48 @@ class _RemoteAnnouncementDialogState extends State<RemoteAnnouncementDialog> {
   @override
   Widget build(BuildContext context) {
     final announcement = widget.announcement;
+    final palette = OperitPalette.of(context);
+    final confirmLabel = _remainingSeconds == 0
+        ? announcement.acknowledgeText
+        : '${announcement.acknowledgeText} (${_remainingSeconds}s)';
     return PopScope(
       canPop: false,
-      child: AlertDialog(
-        title: Text(announcement.title),
-        scrollable: true,
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
+      child: OperitDialogScaffold(
+        title: announcement.title,
+        maxWidth: 340,
+        maxHeight: MediaQuery.sizeOf(context).height * 0.6,
+        contentPadding: const EdgeInsets.fromLTRB(22, 2, 22, 16),
+        actions: [
+          OperitDialogButton(
+            label: confirmLabel,
+            primary: true,
+            onTap: _remainingSeconds == 0 && !_saving ? _acknowledge : null,
+          ),
+        ],
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SelectableText(announcement.body),
+            SelectableText(
+              announcement.body,
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.65,
+                color: palette.ink2,
+              ),
+            ),
             if (_error case final error?) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               Text(
                 error,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  height: 1.5,
+                  color: palette.bad,
+                ),
               ),
             ],
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: _remainingSeconds == 0 && !_saving ? _acknowledge : null,
-            child: Text(
-              _remainingSeconds == 0
-                  ? announcement.acknowledgeText
-                  : '${announcement.acknowledgeText} (${_remainingSeconds}s)',
-            ),
-          ),
-        ],
       ),
     );
   }

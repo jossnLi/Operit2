@@ -64,7 +64,7 @@ class _MarkdownImagePreviewState extends State<MarkdownImagePreview> {
             right: 0,
             child: SafeArea(
               child: ColoredBox(
-                color: Colors.black54,
+                color: Colors.black.withValues(alpha: 0.55),
                 child: Row(
                   children: <Widget>[
                     Expanded(
@@ -76,7 +76,12 @@ class _MarkdownImagePreviewState extends State<MarkdownImagePreview> {
                               : widget.alt.trim(),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white),
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            height: 1.4,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),
@@ -86,7 +91,7 @@ class _MarkdownImagePreviewState extends State<MarkdownImagePreview> {
                         context,
                       ).closeButtonTooltip,
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(OperitIcons.close_rounded),
+                      icon: const Icon(OperitIcons.close_rounded, size: 18),
                     ),
                   ],
                 ),

@@ -217,44 +217,42 @@ class _DrawerContentState extends State<DrawerContent> {
     }
     final choice = await showOperitDialog<_WorkspaceBindingChoice>(
       context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('绑定对话到项目'),
-        children: <Widget>[
-          if (_workspaces.any(
-            (workspace) =>
-                workspace.id.isNotEmpty && workspace.id != history.workspaceId,
-          ))
-            SimpleDialogOption(
-              onPressed: () =>
-                  Navigator.of(context).pop(_WorkspaceBindingChoice.existing),
-              child: const ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(OperitIcons.folder_special_outlined),
-                title: Text('选择已有项目'),
-                subtitle: Text('把当前对话移动到已有项目'),
+      builder: (context) => OperitDialogScaffold(
+        title: '绑定对话到项目',
+        maxWidth: 340,
+        showCloseButton: true,
+        contentPadding: const EdgeInsets.fromLTRB(22, 2, 22, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (_workspaces.any(
+              (workspace) =>
+                  workspace.id.isNotEmpty &&
+                  workspace.id != history.workspaceId,
+            ))
+              _BindChoiceRow(
+                icon: OperitIcons.folder_special_outlined,
+                title: '选择已有项目',
+                subtitle: '把当前对话移动到已有项目',
+                onTap: () =>
+                    Navigator.of(context).pop(_WorkspaceBindingChoice.existing),
               ),
+            _BindChoiceRow(
+              icon: OperitIcons.folder_open_outlined,
+              title: '绑定本地文件夹',
+              subtitle: '无项目时创建项目，有项目时追加文件夹',
+              onTap: () =>
+                  Navigator.of(context).pop(_WorkspaceBindingChoice.folder),
             ),
-          SimpleDialogOption(
-            onPressed: () =>
-                Navigator.of(context).pop(_WorkspaceBindingChoice.folder),
-            child: const ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(OperitIcons.folder_open_outlined),
-              title: Text('绑定本地文件夹'),
-              subtitle: Text('无项目时创建项目，有项目时追加文件夹'),
+            _BindChoiceRow(
+              icon: OperitIcons.create_new_folder_outlined,
+              title: '新建空白项目',
+              subtitle: '创建内部项目并移动当前对话',
+              onTap: () =>
+                  Navigator.of(context).pop(_WorkspaceBindingChoice.create),
             ),
-          ),
-          SimpleDialogOption(
-            onPressed: () =>
-                Navigator.of(context).pop(_WorkspaceBindingChoice.create),
-            child: const ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(OperitIcons.create_new_folder_outlined),
-              title: Text('新建空白项目'),
-              subtitle: Text('创建内部项目并移动当前对话'),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
     if (!mounted || choice == null) return;
@@ -1647,4 +1645,63 @@ class _WorkspaceActionsMenu extends StatelessWidget {
             ),
         ],
       );
+}
+
+/// One flat choice row for the "bind conversation" dialog.
+class _BindChoiceRow extends StatelessWidget {
+  const _BindChoiceRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 56),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+        child: Row(
+          children: <Widget>[
+            Icon(icon, size: 18, color: palette.ink3),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      height: 1.35,
+                      color: palette.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.45,
+                      color: palette.ink3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
