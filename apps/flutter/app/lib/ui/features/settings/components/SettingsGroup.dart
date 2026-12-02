@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
+import '../../../theme/OperitGlassSurface.dart';
+
 /// Section caption used above a [SettingsGroup].
 ///
 /// The caption sits outside the block: an 11pt grey label and, optionally, one
@@ -62,8 +64,10 @@ class SettingsGroupHeader extends StatelessWidget {
 
 /// One grouped settings block: 4.5% ink fill, hairline border, 16 radius.
 ///
-/// Rows are separated by a 1px hairline that starts at the row text inset, so
-/// the block stays a single surface instead of a stack of cards.
+/// It keeps the settings frost contract: the block is an [OperitGlassSurface],
+/// so a wallpaper shows blurred through it exactly like every other settings
+/// card. Rows are separated by a 1px hairline that starts at the row text
+/// inset, so the block stays a single surface instead of a stack of cards.
 class SettingsGroup extends StatelessWidget {
   const SettingsGroup({super.key, required this.children});
 
@@ -85,22 +89,15 @@ class SettingsGroup extends StatelessWidget {
       }
       rows.add(children[index]);
     }
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: palette.ink.withValues(alpha: 0.045),
-        borderRadius: radius,
-        border: Border.all(color: palette.lineSoft),
-      ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: Material(
-          type: MaterialType.transparency,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: rows,
-          ),
-        ),
+    return OperitGlassSurface(
+      color: palette.ink.withValues(alpha: 0.045),
+      borderRadius: radius,
+      border: Border.all(color: palette.lineSoft),
+      material: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: rows,
       ),
     );
   }
