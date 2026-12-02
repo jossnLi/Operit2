@@ -2749,21 +2749,24 @@ class _StoragePathField extends StatelessWidget {
                   ),
                 ),
               ),
-              TextButton(
-                onPressed: enabled ? onBrowse : null,
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(0, 36),
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  foregroundColor: palette.ink2,
-                  disabledForegroundColor: palette.ink3,
-                ),
-                child: Text(
-                  '选择',
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.2,
-                    color: enabled ? palette.ink2 : palette.ink3,
+              Tooltip(
+                message: '选择工作区目录',
+                child: TextButton(
+                  onPressed: enabled ? onBrowse : null,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    foregroundColor: palette.ink2,
+                    disabledForegroundColor: palette.ink3,
+                  ),
+                  child: Text(
+                    '选择',
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.2,
+                      color: enabled ? palette.ink2 : palette.ink3,
+                    ),
                   ),
                 ),
               ),
