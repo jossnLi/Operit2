@@ -9,6 +9,7 @@ import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../../../common/components/OperitDialog.dart';
 import '../../../components/forms/OperitFieldRow.dart';
 import '../../../theme/OperitInputDecoration.dart';
+import '../components/ToolExecutionResultCard.dart';
 import '../utils/MCPCommandRunner.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
@@ -127,7 +128,7 @@ class _MCPToolRunDialogState extends State<MCPToolRunDialog> {
           ],
           if (_result != null) ...<Widget>[
             const SizedBox(height: 6),
-            _ExecutionResultCard(result: _result!),
+            ToolExecutionResultCard(result: _result!),
           ],
         ],
       ),
@@ -223,53 +224,6 @@ class _MCPToolRunDialogState extends State<MCPToolRunDialog> {
       }
     }
   }
-}
-
-class _ExecutionResultCard extends StatelessWidget {
-  const _ExecutionResultCard({required this.result});
-
-  final core_proxy.CoreOperitToolsConversationMarkupManagerToolResult result;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Card(
-      elevation: 0,
-      color: result.success
-          ? colorScheme.primaryContainer.withValues(alpha: 0.35)
-          : colorScheme.errorContainer.withValues(alpha: 0.45),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Icon(
-              result.success
-                  ? OperitIcons.check_circle_outline_rounded
-                  : OperitIcons.error_outline_rounded,
-              color: result.success ? colorScheme.primary : colorScheme.error,
-              size: 20,
-            ),
-            const SizedBox(width: 10),
-            Expanded(child: SelectableText(_toolResultText(result))),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-String _toolResultText(
-  core_proxy.CoreOperitToolsConversationMarkupManagerToolResult result,
-) {
-  if (!result.success) {
-    return result.error ?? '';
-  }
-  final value = result.result.value;
-  if (value is core_proxy.StringResultData) {
-    return value.value;
-  }
-  return const JsonEncoder.withIndent('  ').convert(result.result.toJson());
 }
 
 class _MCPToolParameter {

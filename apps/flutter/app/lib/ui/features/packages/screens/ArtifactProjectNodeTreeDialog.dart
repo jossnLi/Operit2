@@ -1,12 +1,11 @@
 // ignore_for_file: file_names
 
 import 'package:flutter/material.dart';
+import 'package:operit_ui/operit_ui.dart';
 
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../../../common/components/OperitDialog.dart';
 import '../market/ArtifactMarketSupport.dart';
-
-import 'package:operit2/ui/common/icons/operit_icons.dart';
 
 class ArtifactVersionAssetDetail {
   const ArtifactVersionAssetDetail({
@@ -33,95 +32,106 @@ class ArtifactVersionListDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final palette = OperitPalette.of(context);
     final versions = _versionAssets(entry);
     final latestVersionId = entry.latestVersion?.id ?? '';
 
     return OperitDialogScaffold(
       title: entry.title,
-      maxWidth: 560,
+      maxWidth: 340,
       showCloseButton: true,
       contentPadding: EdgeInsets.zero,
       child: SizedBox(
         width: double.maxFinite,
-        height: 520,
+        height: 420,
         child: versions.isEmpty
-            ? Center(child: Text('暂无可用版本', style: textTheme.bodyMedium))
-            : ListView.separated(
-                padding: const EdgeInsets.only(top: 8),
+            ? Center(
+                child: Text(
+                  '暂无可用版本',
+                  style: TextStyle(fontSize: 12.5, color: palette.ink3),
+                ),
+              )
+            : ListView.builder(
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
                 itemCount: versions.length,
-                separatorBuilder: (context, index) =>
-                    const Divider(height: 1, indent: 72),
                 itemBuilder: (context, index) {
                   final version = versions[index];
                   final isLatest =
                       version.versionId == latestVersionId ||
                       (latestVersionId.isEmpty && index == 0);
+                  final meta = <String>[
+                    if (version.publishedAt != null)
+                      formatMarketDate(version.publishedAt!),
+                    if (version.assetKind.trim().isNotEmpty) version.assetKind,
+                  ].join(' · ');
 
-                  return ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 4,
-                    ),
-                    leading: Icon(
-                      isLatest
-                          ? OperitIcons.check_box_rounded
-                          : OperitIcons.check_box_outline_blank_rounded,
-                      color: isLatest
-                          ? colorScheme.primary
-                          : colorScheme.outline,
-                    ),
-                    title: Row(
-                      children: <Widget>[
-                        Text(
-                          version.version.isNotEmpty ? version.version : 'v?',
-                          style: textTheme.titleSmall,
-                        ),
-                        if (isLatest) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colorScheme.primaryContainer,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              '最新',
-                              style: textTheme.labelSmall?.copyWith(
-                                color: colorScheme.onPrimaryContainer,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        if (version.publishedAt != null)
-                          Text(
-                            formatMarketDate(version.publishedAt!),
-                            style: textTheme.labelSmall?.copyWith(
-                              color: colorScheme.outline,
-                            ),
-                          ),
-                        if (version.assetKind.trim().isNotEmpty)
-                          Text(
-                            version.assetKind,
-                            style: textTheme.labelSmall?.copyWith(
-                              color: colorScheme.outline,
-                            ),
-                          ),
-                      ],
-                    ),
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(10),
                     onTap: () {
                       Navigator.of(context).pop(version);
                     },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 11,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isLatest
+                            ? palette.ink.withValues(alpha: 0.08)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  version.version.isNotEmpty
+                                      ? version.version
+                                      : 'v?',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    height: 1.3,
+                                    fontWeight: isLatest
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
+                                    color: palette.ink,
+                                  ),
+                                ),
+                                if (meta.isNotEmpty) ...<Widget>[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    meta,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      height: 1.4,
+                                      color: palette.ink3,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          if (isLatest) ...<Widget>[
+                            const SizedBox(width: 10),
+                            Text(
+                              '最新',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                height: 1.3,
+                                color: palette.ink3,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   );
                 },
               ),

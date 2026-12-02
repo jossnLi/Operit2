@@ -230,8 +230,8 @@ class StoreStatsStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final divider = colorScheme.outlineVariant.withValues(alpha: 0.5);
+    final palette = OperitPalette.of(context);
+    final divider = palette.line;
     return Padding(
       padding: const EdgeInsets.only(top: 20),
       child: DecoratedBox(
@@ -251,11 +251,11 @@ class StoreStatsStrip extends StatelessWidget {
                 ) ...<Widget>[
                   if (index > 0)
                     SizedBox(
-                      height: 36,
+                      height: 30,
                       child: VerticalDivider(
                         width: 1,
                         thickness: 1,
-                        color: divider,
+                        color: palette.lineSoft,
                       ),
                     ),
                   if (fits)
@@ -289,38 +289,34 @@ class _StatCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final icon = stat.icon;
+    final palette = OperitPalette.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         Text(
+          stat.value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 16,
+            height: 1.2,
+            fontWeight: FontWeight.w600,
+            fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            color: palette.ink,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
           stat.label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+          style: TextStyle(
+            fontSize: 11,
+            height: 1.2,
+            fontWeight: FontWeight.w400,
+            color: palette.ink3,
           ),
-        ),
-        const SizedBox(height: 4),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            if (icon != null) ...<Widget>[
-              Icon(icon, size: 15, color: theme.colorScheme.onSurfaceVariant),
-              const SizedBox(width: 4),
-            ],
-            Flexible(
-              child: Text(
-                stat.value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
         ),
       ],
     );

@@ -2010,9 +2010,7 @@ class _AiSetupIntroPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final bodyColor = colorScheme.onSurfaceVariant;
     return ColoredBox(
       color: Colors.transparent,
       child: AnimatedBuilder(
@@ -2057,10 +2055,10 @@ class _AiSetupIntroPage extends StatelessWidget {
                   scaledIntroTitleFontSize * 1.18 +
                   26;
               return SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(16, introContentTop, 16, 16),
+                padding: EdgeInsets.fromLTRB(24, introContentTop, 24, 24),
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 440),
+                    constraints: const BoxConstraints(maxWidth: 420),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: <Widget>[
@@ -2074,7 +2072,7 @@ class _AiSetupIntroPage extends StatelessWidget {
                               18 * (1 - bodyProgress) - 22 * exitProgress,
                             ),
                             child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: <Widget>[
                                 ConstrainedBox(
                                   constraints: const BoxConstraints(
@@ -2084,30 +2082,27 @@ class _AiSetupIntroPage extends StatelessWidget {
                                     '智能驱动的个人工作台 · 随行更高效',
                                     textAlign: TextAlign.center,
                                     maxLines: 1,
-                                    style: textTheme.titleSmall?.copyWith(
-                                      color: bodyColor,
-                                      height: 1.2,
-                                      fontWeight: FontWeight.w600,
-                                      letterSpacing: 0.1,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      height: 1.5,
+                                      fontWeight: FontWeight.w400,
+                                      color: OperitPalette.of(context).ink3,
                                     ),
                                   ),
                                 ),
                                 SizedBox(height: compact ? 16 : 22),
                                 const _ChatGptFeatureCard(
-                                  icon: OperitIcons.psychology_outlined,
                                   title: '智能对话与深度思考',
                                   description:
                                       '支持主流顶尖模型切换，理解长上下文，随时激发创作灵感与分析问题',
                                 ),
                                 SizedBox(height: compact ? 8 : 12),
                                 const _ChatGptFeatureCard(
-                                  icon: OperitIcons.terminal_rounded,
                                   title: '随身运行与本地沙盒',
                                   description: '内置独立安全终端与插件扩展，数据完全保留在本地，私密可控',
                                 ),
                                 SizedBox(height: compact ? 8 : 12),
                                 const _ChatGptFeatureCard(
-                                  icon: OperitIcons.devices_rounded,
                                   title: '多端互联与设备空间',
                                   description: '局域网点对点免密协同配对，模型配置与对话数据多端实时同步',
                                 ),
@@ -2130,69 +2125,39 @@ class _AiSetupIntroPage extends StatelessWidget {
 }
 
 class _ChatGptFeatureCard extends StatelessWidget {
-  const _ChatGptFeatureCard({
-    required this.icon,
-    required this.title,
-    required this.description,
-  });
+  const _ChatGptFeatureCard({required this.title, required this.description});
 
-  final IconData icon;
   final String title;
   final String description;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final palette = OperitPalette.of(context);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.38),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.35),
-          width: 0.8,
-        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: palette.line),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: colorScheme.primary.withValues(alpha: 0.10),
-              shape: BoxShape.circle,
-            ),
-            child: Center(
-              child: Icon(icon, color: colorScheme.primary, size: 20),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 14.5,
+              height: 1.3,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.1,
+              color: palette.ink,
             ),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Text(
-                  title,
-                  style: textTheme.titleSmall?.copyWith(
-                    color: colorScheme.onSurface,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.1,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  description,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                    height: 1.28,
-                  ),
-                ),
-              ],
-            ),
+          const SizedBox(height: 6),
+          Text(
+            description,
+            style: TextStyle(fontSize: 12, height: 1.6, color: palette.ink3),
           ),
         ],
       ),
@@ -2863,31 +2828,68 @@ class OnboardingSnapshotImportPage extends StatelessWidget {
                 description:
                     '请使用最新版 Operit1 导出的快照，将配置、聊天、角色卡、资源等数据迁移到 Operit2。',
               ),
-              const SizedBox(height: 22),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: FilledButton.tonalIcon(
-                  onPressed: reading || importing ? null : onPickSnapshot,
-                  icon: reading
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(OperitIcons.folder_open_rounded, size: 18),
-                  label: Text(reading ? '正在读取快照' : '选择快照文件'),
+              const SizedBox(height: 30),
+              Text(
+                '快照文件',
+                style: TextStyle(
+                  fontSize: 11,
+                  height: 1.4,
+                  color: OperitPalette.of(context).ink3,
                 ),
               ),
-              if (fileName != null) ...<Widget>[
-                const SizedBox(height: 12),
-                Text(
-                  fileName!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+              InkWell(
+                onTap: reading || importing ? null : onPickSnapshot,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: OperitPalette.of(context).line),
+                    ),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          fileName ?? '未选择文件',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'monospace',
+                            fontFamilyFallback: const <String>[
+                              'Menlo',
+                              'Consolas',
+                            ],
+                            fontSize: 12.5,
+                            height: 1.4,
+                            color: fileName == null
+                                ? OperitPalette.of(context).ink3
+                                : OperitPalette.of(context).ink2,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      if (reading)
+                        SizedBox.square(
+                          dimension: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 1.5,
+                            color: OperitPalette.of(context).ink3,
+                          ),
+                        )
+                      else
+                        Text(
+                          '选择',
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.3,
+                            fontWeight: FontWeight.w500,
+                            color: OperitPalette.of(context).ink,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-              ],
+              ),
               if (importProgress != null) ...<Widget>[
                 const SizedBox(height: 18),
                 Semantics(
@@ -2974,15 +2976,21 @@ class OnboardingSnapshotImportPage extends StatelessWidget {
                   liveRegion: true,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: colorScheme.errorContainer,
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: OperitPalette.of(
+                          context,
+                        ).bad.withValues(alpha: 0.35),
+                      ),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Text(
                         '快照导入失败\n$errorText',
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onErrorContainer,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.6,
+                          color: OperitPalette.of(context).bad,
                         ),
                       ),
                     ),

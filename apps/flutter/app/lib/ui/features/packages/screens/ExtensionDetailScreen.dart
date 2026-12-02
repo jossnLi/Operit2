@@ -504,24 +504,23 @@ class _ExtensionDetailScreenState extends State<ExtensionDetailScreen>
     core_proxy.ExtensionCatalogEntry entry,
     bool hasUpdate,
   ) {
-    final colorScheme = Theme.of(context).colorScheme;
     final kind = StoreKind.of(entry.kind);
     return <Widget>[
-      StoreBadge(label: kind.label, icon: kind.icon),
+      StoreBadge(label: kind.label),
       if (entry.version.trim().isNotEmpty)
         StoreBadge(label: 'v${entry.version}'),
-      StoreBadge(
-        label: storeScopeLabel(entry.scope),
-        icon: storeScopeIcon(entry.scope),
-      ),
+      StoreBadge(label: storeScopeLabel(entry.scope)),
       if (entry.isCustomized)
-        const StoreBadge(label: '已自定义', icon: OperitIcons.edit_outlined),
+        const StoreBadge(
+          label: '已自定义',
+          tone: StoreBadgeTone.attention,
+          dot: true,
+        ),
       if (hasUpdate)
-        StoreBadge(
+        const StoreBadge(
           label: '有新版本',
-          icon: OperitIcons.arrow_upward_rounded,
-          color: colorScheme.primaryContainer,
-          foreground: colorScheme.onPrimaryContainer,
+          tone: StoreBadgeTone.attention,
+          dot: true,
         ),
     ];
   }
@@ -1034,7 +1033,6 @@ class _ExtensionDetailScreenState extends State<ExtensionDetailScreen>
 
   List<Widget> _scriptSections(_ScriptDetails data) {
     final package = data.package;
-    final colorScheme = Theme.of(context).colorScheme;
     return <Widget>[
       StoreDetailSection(
         title: '工具',
@@ -1087,10 +1085,9 @@ class _ExtensionDetailScreenState extends State<ExtensionDetailScreen>
                   monospaceTitle: true,
                   subtitle: localizedText(env.description),
                   trailing: env.requiredValue
-                      ? StoreBadge(
+                      ? const StoreBadge(
                           label: '必填',
-                          color: colorScheme.errorContainer,
-                          foreground: colorScheme.onErrorContainer,
+                          tone: StoreBadgeTone.danger,
                         )
                       : null,
                 ),
@@ -1612,13 +1609,10 @@ class _ExtensionDetailScreenState extends State<ExtensionDetailScreen>
           'Operit 官方',
         ].join(' · '),
         badges: <Widget>[
-          StoreBadge(label: kind.label, icon: kind.icon),
+          StoreBadge(label: kind.label),
           if (candidate.version.trim().isNotEmpty)
             StoreBadge(label: 'v${candidate.version}'),
-          const StoreBadge(
-            label: '无需联网',
-            icon: OperitIcons.offline_bolt_outlined,
-          ),
+          const StoreBadge(label: '无需联网'),
         ],
         actions: <Widget>[
           StoreGetButton(
@@ -1648,10 +1642,7 @@ class _ExtensionDetailScreenState extends State<ExtensionDetailScreen>
               ],
             )
           else
-            StoreBadge(
-              label: '只能装在${storeScopeLabel(requiredScope)}',
-              icon: storeScopeIcon(requiredScope),
-            ),
+            StoreBadge(label: '只能装在${storeScopeLabel(requiredScope)}'),
         ],
       ),
       children: <Widget>[

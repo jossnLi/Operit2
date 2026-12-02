@@ -1002,37 +1002,58 @@ class _ShelfArrow extends StatelessWidget {
   }
 }
 
+/// Semantic weight of a [StoreBadge]; colour is reserved for state.
+enum StoreBadgeTone { neutral, attention, danger }
+
 /// Small label used for kind, version and status badges.
 class StoreBadge extends StatelessWidget {
   const StoreBadge({
     super.key,
     required this.label,
     this.icon,
-    this.color,
-    this.foreground,
+    this.tone = StoreBadgeTone.neutral,
+    this.dot = false,
   });
 
   final String label;
   final IconData? icon;
-  final Color? color;
-  final Color? foreground;
+  final StoreBadgeTone tone;
+  final bool dot;
 
   @override
   Widget build(BuildContext context) {
     final palette = OperitPalette.of(context);
-    final fg = foreground ?? palette.ink3;
+    final Color fg;
+    final Color border;
+    switch (tone) {
+      case StoreBadgeTone.neutral:
+        fg = palette.ink3;
+        border = palette.line;
+      case StoreBadgeTone.attention:
+        fg = palette.ink2;
+        border = palette.ink.withValues(alpha: 0.18);
+      case StoreBadgeTone.danger:
+        fg = palette.bad;
+        border = palette.bad.withValues(alpha: 0.35);
+    }
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: color ?? Colors.transparent,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: palette.line),
+        border: Border.all(color: border),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            if (icon != null) ...<Widget>[
+            if (dot) ...<Widget>[
+              Container(
+                width: 4,
+                height: 4,
+                decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 5),
+            ] else if (icon != null) ...<Widget>[
               Icon(icon, size: 12, color: fg),
               const SizedBox(width: 4),
             ],
