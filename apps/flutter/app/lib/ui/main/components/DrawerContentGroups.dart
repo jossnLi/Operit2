@@ -104,29 +104,31 @@ extension _NativeWorkspaceGroups on _DrawerContentState {
     var value = name;
     return showOperitDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: TextFormField(
+      builder: (context) => OperitDialogScaffold(
+        title: title,
+        showCloseButton: true,
+        actions: [
+          OperitDialogButton(
+            label: '取消',
+            onTap: () => Navigator.pop(context),
+          ),
+          OperitDialogButton(
+            label: '确认',
+            primary: true,
+            onTap: () {
+              if (value.trim().isNotEmpty) Navigator.pop(context, value.trim());
+            },
+          ),
+        ],
+        child: TextFormField(
           initialValue: name,
           autofocus: true,
-          decoration: InputDecoration(labelText: labelText),
+          decoration: operitSettingsFieldDecoration(hint: labelText),
           onChanged: (text) => value = text,
           onFieldSubmitted: (text) {
             if (text.trim().isNotEmpty) Navigator.pop(context, text.trim());
           },
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (value.trim().isNotEmpty) Navigator.pop(context, value.trim());
-            },
-            child: const Text('确认'),
-          ),
-        ],
       ),
     );
   }
@@ -225,23 +227,14 @@ extension _NativeWorkspaceGroups on _DrawerContentState {
     }
     final confirmed = await showOperitDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('删除分组'),
-        content: Text('将删除该分组下的 ${members.length} 个对话，删除后无法恢复。'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Theme.of(context).colorScheme.onError,
-            ),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('删除'),
-          ),
-        ],
+      builder: (context) => OperitConfirmDialog(
+        title: '删除分组',
+        message: '将删除该分组下的 ${members.length} 个对话，删除后无法恢复。',
+        confirmLabel: '删除',
+        cancelLabel: '取消',
+        destructive: true,
+        confirmValue: true,
+        cancelValue: false,
       ),
     );
     if (confirmed != true || !mounted) {

@@ -24,7 +24,7 @@ Future<void> showAppUpdateDialog(
   selectedController.markUpdatePrompted();
   _dialogOpen = true;
   try {
-    await showDialog<void>(
+    await showOperitDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (_) => AppUpdateDialog(

@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 import 'package:operit2/ui/components/forms/OperitFieldRow.dart';
 import 'package:operit2/ui/theme/OperitInputDecoration.dart';
@@ -74,7 +75,7 @@ Future<String?> showProviderAccountLoginDialog({
   if (config == null) {
     return Future<String?>.value(null);
   }
-  return showDialog<String>(
+  return showOperitDialog<String>(
     context: context,
     builder: (context) => _ProviderAccountLoginDialog(config: config),
   );
@@ -166,15 +167,28 @@ class _ProviderAccountLoginDialogState extends State<_ProviderAccountLoginDialog
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return AlertDialog(
-      title: Row(
-        children: [
-          const Icon(OperitIcons.verified_user_outlined, size: 22),
-          const SizedBox(width: 8),
-          Text('${widget.config.providerName} 获取授权密钥'),
-        ],
-      ),
-      content: SingleChildScrollView(
+    return OperitDialogScaffold(
+      icon: const Icon(OperitIcons.verified_user_outlined, size: 22),
+      title: '${widget.config.providerName} 获取授权密钥',
+      maxWidth: 520,
+      showCloseButton: true,
+      actions: [
+        OperitDialogButton(
+          label: '取消',
+          onTap: () => Navigator.of(context).pop(),
+        ),
+        OperitDialogButton(
+          label: '完成登录',
+          primary: true,
+          onTap: () {
+            final key = _keyController.text.trim();
+            if (key.isNotEmpty) {
+              Navigator.of(context).pop(key);
+            }
+          },
+        ),
+      ],
+      child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -262,21 +276,6 @@ class _ProviderAccountLoginDialogState extends State<_ProviderAccountLoginDialog
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
-        ),
-        FilledButton(
-          onPressed: () {
-            final key = _keyController.text.trim();
-            if (key.isNotEmpty) {
-              Navigator.of(context).pop(key);
-            }
-          },
-          child: const Text('完成登录'),
-        ),
-      ],
     );
   }
 }

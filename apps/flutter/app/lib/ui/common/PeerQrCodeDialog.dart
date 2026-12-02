@@ -23,7 +23,7 @@ Future<String?> showPeerQrCodeDialog(
   required GeneratedCoreProxyClients clients,
   PeerQrMode mode = PeerQrMode.scan,
   String? onlyNodeId,
-}) => showDialog<String>(
+}) => showOperitDialog<String>(
   context: context,
   builder: (_) => PeerQrCodeDialog(
     clients: clients,

@@ -298,28 +298,16 @@ class _TtsProviderDetailPageState extends State<_TtsProviderDetailPage> {
   ) async {
     final l10n = AppLocalizations.of(context)!;
     final name = configs.first.name;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showOperitDialog<bool>(
       context: context,
-      builder: (context) => _SpeechDialog(
+      builder: (context) => OperitConfirmDialog(
         title: l10n.settingsTtsDeleteProvider,
-        description: l10n.settingsTtsDeleteProviderConfirm(
-          name,
-          configs.length,
-        ),
-        maxHeight: 320,
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            style: TextButton.styleFrom(
-              foregroundColor: ModelAiPalette.of(context).danger,
-            ),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.delete),
-          ),
-        ],
+        message: l10n.settingsTtsDeleteProviderConfirm(name, configs.length),
+        confirmLabel: l10n.delete,
+        cancelLabel: l10n.cancel,
+        destructive: true,
+        confirmValue: true,
+        cancelValue: false,
       ),
     );
     if (confirmed != true) {

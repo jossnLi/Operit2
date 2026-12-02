@@ -11,6 +11,7 @@ import '../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../core/proxy/generated/CoreProxyModels.g.dart' as core;
 import '../../../l10n/generated/app_localizations.dart';
 
+import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 /// One global surface for package loading and the worker's visible large syncs.
 class RuntimeActivityOverlay extends StatefulWidget {
@@ -784,24 +785,27 @@ class _PluginLoadingRow extends StatelessWidget {
   void _showLogs(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     unawaited(
-      showDialog<void>(
+      showOperitDialog<void>(
         context: context,
         builder: (dialogContext) {
-          return AlertDialog(
-            title: Text(item.displayName),
-            content: SingleChildScrollView(
+          return OperitDialogScaffold(
+            title: item.displayName,
+            maxWidth: 560,
+            showCloseButton: true,
+            actions: <Widget>[
+              OperitDialogButton(
+                label: l10n.cancel,
+                primary: true,
+                onTap: () => Navigator.of(dialogContext).pop(),
+              ),
+            ],
+            child: SingleChildScrollView(
               child: SelectableText(
                 item.logText.trim().isEmpty
                     ? l10n.pluginLoadingNoLogs
                     : item.logText,
               ),
             ),
-            actions: <Widget>[
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: Text(l10n.cancel),
-              ),
-            ],
           );
         },
       ),

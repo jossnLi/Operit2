@@ -27,6 +27,7 @@ import '../../main/navigation/StartupRouteStrategy.dart';
 import '../settings/model/ProviderTypePicker.dart';
 import '../../theme/OperitFormStyles.dart';
 
+import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 
 enum _AiSetupPage {
@@ -3263,12 +3264,20 @@ class _AiSetupModelPage extends StatelessWidget {
       return;
     }
     final selectedEndpoint = endpointController.text.trim();
-    await showDialog<void>(
+    await showOperitDialog<void>(
       context: context,
       builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('服务地址'),
-          content: ConstrainedBox(
+        return OperitDialogScaffold(
+          title: '服务地址',
+          maxWidth: 560,
+          showCloseButton: true,
+          actions: <Widget>[
+            OperitDialogButton(
+              label: '取消',
+              onTap: () => Navigator.of(dialogContext).pop(),
+            ),
+          ],
+          child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: ListView.separated(
               shrinkWrap: true,
@@ -3294,12 +3303,6 @@ class _AiSetupModelPage extends StatelessWidget {
               },
             ),
           ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('取消'),
-            ),
-          ],
         );
       },
     );

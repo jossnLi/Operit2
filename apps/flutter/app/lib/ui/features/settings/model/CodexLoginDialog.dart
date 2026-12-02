@@ -10,13 +10,14 @@ import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../../../../l10n/generated/app_localizations.dart';
 import 'CodexLoginCallback.dart';
 
+import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 /// Signs in to ChatGPT Codex through the browser callback or a device code.
 Future<core_proxy.CodexLoginResult?> showCodexLoginDialog({
   required BuildContext context,
   required GeneratedCoreProxyClients clients,
 }) {
-  return showDialog<core_proxy.CodexLoginResult>(
+  return showOperitDialog<core_proxy.CodexLoginResult>(
     context: context,
     barrierDismissible: false,
     builder: (context) => CodexLoginDialog(clients: clients),
@@ -190,18 +191,14 @@ class _CodexLoginDialogState extends State<CodexLoginDialog> {
     final account = status == null
         ? ''
         : (status.email.trim().isEmpty ? status.accountId : status.email);
-    return AlertDialog(
-      title: Row(
-        children: [
-          Expanded(child: Text(l10n.settingsModelCodexLoginTitle)),
-          IconButton(
-            tooltip: l10n.cancel,
-            icon: const Icon(OperitIcons.close_rounded, size: 20),
-            onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          ),
-        ],
-      ),
-      content: SizedBox(
+    return OperitDialogScaffold(
+      title: l10n.settingsModelCodexLoginTitle,
+      maxWidth: 520,
+      showCloseButton: true,
+      closeButtonEnabled: !_busy,
+      onClose: () => Navigator.of(context).pop(),
+      actions: const <Widget>[],
+      child: SizedBox(
         width: 480,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -343,7 +340,6 @@ class _CodexLoginDialogState extends State<CodexLoginDialog> {
           ],
         ),
       ),
-      actions: const <Widget>[],
     );
   }
 }

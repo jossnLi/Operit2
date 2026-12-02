@@ -342,7 +342,7 @@ class _VisualEditor extends StatelessWidget {
     int? index,
     _ParsedMessagePart part,
   ) async {
-    final updated = await showDialog<_ParsedMessagePart>(
+    final updated = await showOperitDialog<_ParsedMessagePart>(
       context: context,
       builder: (context) => _TagEditorDialog(part: part),
     );

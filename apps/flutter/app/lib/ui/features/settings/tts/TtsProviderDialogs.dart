@@ -402,7 +402,7 @@ class _AvailableTtsVoiceDialog extends StatefulWidget {
     required BuildContext context,
     required List<core_proxy.AvailableTtsVoice> voices,
   }) {
-    return showDialog<_AvailableTtsVoiceSelection>(
+    return showOperitDialog<_AvailableTtsVoiceSelection>(
       context: context,
       builder: (context) => _AvailableTtsVoiceDialog(voices: voices),
     );
@@ -511,7 +511,7 @@ class _CustomTtsVoiceDialog extends StatefulWidget {
     required bool requireModel,
     required bool requireVoice,
   }) {
-    return showDialog<_CustomTtsVoiceValues>(
+    return showOperitDialog<_CustomTtsVoiceValues>(
       context: context,
       builder: (context) => _CustomTtsVoiceDialog(
         requireModel: requireModel,

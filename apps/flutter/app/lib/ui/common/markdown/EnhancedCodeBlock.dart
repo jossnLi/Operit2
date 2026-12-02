@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:webview_all/webview_all.dart';
 
+import '../components/OperitDialog.dart';
 import '../interactions/MessagePressShield.dart';
 import 'CanvasMonospaceCodeBlockBody.dart';
 import 'MarkdownCodeTypeface.dart';
@@ -85,7 +86,7 @@ class _EnhancedCodeBlockState extends State<EnhancedCodeBlock> {
 
   /// Presents the preview in a route with finite viewport constraints.
   Future<void> _showFullscreenPreview(CodeBlockPreviewType type) {
-    return showDialog<void>(
+    return showOperitDialog<void>(
       context: context,
       useSafeArea: false,
       builder: (_) => _FullscreenPreviewDialog(type: type, code: _code),

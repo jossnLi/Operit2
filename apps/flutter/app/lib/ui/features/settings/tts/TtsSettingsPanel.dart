@@ -9,6 +9,7 @@ import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../common/components/M3LoadingIndicator.dart';
+import '../../../common/components/OperitDialog.dart';
 import '../../../components/forms/OperitFieldRow.dart';
 import '../../../components/model_ai/ModelAiIcons.dart';
 import '../../../components/model_ai/ModelAiSurfaces.dart';
@@ -288,25 +289,16 @@ class _SttProviderSectionState extends State<SttProviderSection> {
       ).showSnackBar(const SnackBar(content: Text('当前正在使用的 STT 配置不能删除')));
       return;
     }
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showOperitDialog<bool>(
       context: context,
-      builder: (context) => _SpeechDialog(
+      builder: (context) => OperitConfirmDialog(
         title: '删除 STT 供应商',
-        description: '删除“${config.name}”及其识别配置？',
-        maxHeight: 320,
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            style: TextButton.styleFrom(
-              foregroundColor: ModelAiPalette.of(context).danger,
-            ),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('删除'),
-          ),
-        ],
+        message: '删除“${config.name}”及其识别配置？',
+        confirmLabel: '删除',
+        cancelLabel: '取消',
+        destructive: true,
+        confirmValue: true,
+        cancelValue: false,
       ),
     );
     if (confirmed != true) {

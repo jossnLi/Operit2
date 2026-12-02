@@ -566,92 +566,31 @@ class _SpeechDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = ModelAiPalette.of(context);
     final scheme = Theme.of(context).colorScheme;
-    // Dialogs carry text, so they take the card tint already blended onto an
-    // opaque surface: the same grey as every other panel, but nothing of the
-    // page behind it can show through the sentences.
-    final sheet = Color.alphaBlend(
-      OperitSurfaceScrim.panelTint(context),
-      scheme.surfaceContainerHigh,
-    );
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 40),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 520, maxHeight: maxHeight),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: sheet,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: OperitSurfaceScrim.panelBorder(context)),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: _buildBody(context, palette),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBody(BuildContext context, ModelAiPalette palette) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.2,
-                  color: palette.text,
-                ),
+    return OperitDialogScaffold(
+      title: title,
+      maxWidth: 520,
+      maxHeight: maxHeight,
+      showCloseButton: true,
+      actions: actions,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          if (description != null) ...<Widget>[
+            Text(
+              description!,
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.5,
+                color: scheme.onSurfaceVariant,
               ),
-              if (description != null) ...<Widget>[
-                const SizedBox(height: 5),
-                Text(
-                  description!,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    height: 1.45,
-                    color: palette.textTertiary,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        if (content != null)
-          Flexible(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 4),
-              child: content,
             ),
-          ),
-        if (actions.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: <Widget>[
-                for (final action in actions)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4),
-                    child: action,
-                  ),
-              ],
-            ),
-          ),
-      ],
+            const SizedBox(height: 12),
+          ],
+          if (content != null) Flexible(child: content!),
+        ],
+      ),
     );
   }
 }

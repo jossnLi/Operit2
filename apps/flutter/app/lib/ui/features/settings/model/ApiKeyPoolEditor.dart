@@ -8,6 +8,7 @@ import '../../../components/forms/OperitFieldRow.dart';
 import '../../../theme/OperitInputDecoration.dart';
 import '../components/ApiKeyTextField.dart';
 
+import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 
 /// Edits a provider's draft key pool without writing application preferences.
@@ -71,13 +72,26 @@ class _ApiKeyPoolEditorState extends State<ApiKeyPoolEditor> {
     final form = GlobalKey<FormState>();
     final route = DialogRoute<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(
-          entry == null
-              ? l10n.settingsModelAddApiKey
-              : l10n.settingsModelEditApiKey,
-        ),
-        content: SizedBox(
+      builder: (context) => OperitDialogScaffold(
+        title: entry == null
+            ? l10n.settingsModelAddApiKey
+            : l10n.settingsModelEditApiKey,
+        maxWidth: 520,
+        showCloseButton: true,
+        actions: [
+          OperitDialogButton(
+            label: l10n.cancel,
+            onTap: () => Navigator.pop(context, false),
+          ),
+          OperitDialogButton(
+            label: l10n.save,
+            primary: true,
+            onTap: () {
+              if (form.currentState!.validate()) Navigator.pop(context, true);
+            },
+          ),
+        ],
+        child: SizedBox(
           width: 480,
           child: SingleChildScrollView(
             child: Form(
@@ -123,18 +137,6 @@ class _ApiKeyPoolEditorState extends State<ApiKeyPoolEditor> {
             ),
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (form.currentState!.validate()) Navigator.pop(context, true);
-            },
-            child: Text(l10n.save),
-          ),
-        ],
       ),
     );
     final saved = await Navigator.of(context).push(route);
