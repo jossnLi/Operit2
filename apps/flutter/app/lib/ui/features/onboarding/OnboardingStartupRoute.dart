@@ -2750,7 +2750,7 @@ class _StoragePathField extends StatelessWidget {
                 ),
               ),
               Tooltip(
-                message: '选择工作区目录',
+                message: '选择$label',
                 child: TextButton(
                   onPressed: enabled ? onBrowse : null,
                   style: TextButton.styleFrom(
@@ -2841,6 +2841,7 @@ class OnboardingSnapshotImportPage extends StatelessWidget {
                 ),
               ),
               InkWell(
+                key: const ValueKey<String>('onboarding.snapshot.pick'),
                 onTap: reading || importing ? null : onPickSnapshot,
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 12),

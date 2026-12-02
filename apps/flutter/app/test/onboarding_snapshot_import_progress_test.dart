@@ -18,7 +18,7 @@ void main() {
     expect(find.text('snapshot.zip'), findsOneWidget);
     expect(find.text('检测到可迁移内容'), findsNothing);
     expect(_indicator(tester).value, 0.42);
-    expect(_pickButton(tester).onPressed, isNull);
+    expect(_pickButton(tester).onTap, isNull);
     expect(tester.takeException(), isNull);
   });
 
@@ -63,7 +63,7 @@ void main() {
 
     expect(find.text('准备导入'), findsOneWidget);
     expect(_indicator(tester).value, isNull);
-    expect(_pickButton(tester).onPressed, isNull);
+    expect(_pickButton(tester).onTap, isNull);
   });
 
   testWidgets('native migration progress appears above the snapshot metrics', (
@@ -96,7 +96,7 @@ void main() {
 
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(find.text('检测到可迁移内容'), findsOneWidget);
-    expect(_pickButton(tester).onPressed, isNotNull);
+    expect(_pickButton(tester).onTap, isNotNull);
   });
 
   testWidgets('failure hides the busy indicator and allows another selection', (
@@ -110,7 +110,7 @@ void main() {
 
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(find.text('快照导入失败\nInvalid snapshot'), findsOneWidget);
-    expect(_pickButton(tester).onPressed, isNotNull);
+    expect(_pickButton(tester).onTap, isNotNull);
   });
 }
 
@@ -144,8 +144,9 @@ Future<void> _pumpImportPage(
 LinearProgressIndicator _indicator(WidgetTester tester) => tester
     .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator));
 
-FilledButton _pickButton(WidgetTester tester) =>
-    tester.widget<FilledButton>(find.byType(FilledButton));
+InkWell _pickButton(WidgetTester tester) => tester.widget<InkWell>(
+  find.byKey(const ValueKey<String>('onboarding.snapshot.pick')),
+);
 
 core.Operit1SnapshotImportProgress _progress(
   String stage,
