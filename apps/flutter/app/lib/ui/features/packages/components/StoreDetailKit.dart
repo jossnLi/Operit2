@@ -529,7 +529,10 @@ class StoreListRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 12),
+        // Rows keep the same 14 hairline inset the dividers use, so the glyph,
+        // the title column and the trailing control all get air against the
+        // card edge instead of sitting flush on it.
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
           children: <Widget>[
             if (leading != null) ...<Widget>[
