@@ -43,7 +43,7 @@ class SidebarMoreMenuButton<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     final side = compact ? 20.0 : 24.0;
     return SizedBox(
       width: side,
@@ -51,22 +51,17 @@ class SidebarMoreMenuButton<T> extends StatelessWidget {
       child: PopupMenuButton<T>(
         tooltip: tooltip,
         padding: EdgeInsets.zero,
-        borderRadius: BorderRadius.circular(6),
-        color: Color.alphaBlend(
-          colorScheme.surfaceContainerHighest.withValues(alpha: 0.75),
-          colorScheme.surface,
-        ),
+        borderRadius: BorderRadius.circular(8),
+        color: palette.surface,
         elevation: 6,
-        shadowColor: Colors.black.withValues(alpha: 0.45),
+        shadowColor: palette.shadow,
         offset: const Offset(0, 4),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: BorderSide(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.4),
-          ),
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: palette.lineSoft),
         ),
         constraints: const BoxConstraints(minWidth: 118, maxWidth: 156),
-        menuPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        menuPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
         onOpened: () => onMenuOpenChanged?.call(true),
         onCanceled: () => onMenuOpenChanged?.call(false),
         onSelected: (action) {
@@ -90,7 +85,7 @@ Future<T?> showSidebarContextMenu<T>(
   required Offset position,
   required List<SidebarMenuAction<T>> actions,
 }) {
-  final colors = Theme.of(context).colorScheme;
+  final palette = OperitPalette.of(context);
   final overlay =
       Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
   return showMenu<T>(
@@ -104,18 +99,15 @@ Future<T?> showSidebarContextMenu<T>(
       ),
       Offset.zero & overlay.size,
     ),
-    color: Color.alphaBlend(
-      colors.surfaceContainerHighest.withValues(alpha: 0.75),
-      colors.surface,
-    ),
+    color: palette.surface,
     elevation: 6,
-    shadowColor: Colors.black.withValues(alpha: 0.45),
+    shadowColor: palette.shadow,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(10),
-      side: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.4)),
+      borderRadius: BorderRadius.circular(14),
+      side: BorderSide(color: palette.lineSoft),
     ),
     constraints: const BoxConstraints(minWidth: 118, maxWidth: 156),
-    menuPadding: const EdgeInsets.all(4),
+    menuPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
     items: buildSidebarMenuItems(context, actions),
   );
 }
@@ -124,14 +116,14 @@ List<PopupMenuEntry<T>> buildSidebarMenuItems<T>(
   BuildContext context,
   List<SidebarMenuAction<T>> actions,
 ) {
-  final colorScheme = Theme.of(context).colorScheme;
+  final palette = OperitPalette.of(context);
   return [
     for (final action in actions) ...<PopupMenuEntry<T>>[
-      if (action.dividerBefore) const PopupMenuDivider(height: 8),
+      if (action.dividerBefore) const PopupMenuDivider(height: 9),
       PopupMenuItem<T>(
         value: action.value,
         enabled: action.enabled,
-        height: 32,
+        height: 34,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -139,11 +131,9 @@ List<PopupMenuEntry<T>> buildSidebarMenuItems<T>(
             Icon(
               action.icon,
               size: 14.5,
-              color: !action.enabled
-                  ? colorScheme.onSurface.withValues(alpha: 0.38)
-                  : action.danger
-                  ? colorScheme.error.withValues(alpha: 0.90)
-                  : colorScheme.onSurfaceVariant.withValues(alpha: 0.85),
+              color: action.enabled
+                  ? palette.ink3
+                  : palette.ink3.withValues(alpha: 0.45),
             ),
             const SizedBox(width: 9),
             Flexible(
@@ -152,13 +142,11 @@ List<PopupMenuEntry<T>> buildSidebarMenuItems<T>(
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: !action.enabled
-                      ? colorScheme.onSurface.withValues(alpha: 0.38)
-                      : action.danger
-                      ? colorScheme.error.withValues(alpha: 0.90)
-                      : colorScheme.onSurface.withValues(alpha: 0.92),
+                  color: action.enabled
+                      ? palette.ink
+                      : palette.ink3.withValues(alpha: 0.45),
                   letterSpacing: -0.1,
                 ),
               ),

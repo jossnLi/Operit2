@@ -19,6 +19,7 @@ import '../../../../../settings/model/ProviderLogo.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 import 'package:operit2/ui/theme/OperitInputDecoration.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 class AgentModelSelectorPopup extends StatefulWidget {
   const AgentModelSelectorPopup({
@@ -161,9 +162,8 @@ class _AgentModelSelectorPopupState extends State<AgentModelSelectorPopup> {
   /// Builds the model selector popup card.
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final popupContainerColor = colorScheme.surfaceContainer;
+    final palette = OperitPalette.of(context);
+    final popupContainerColor = palette.surface;
     return Material(
       color: Colors.transparent,
       child: Card(
@@ -171,14 +171,11 @@ class _AgentModelSelectorPopupState extends State<AgentModelSelectorPopup> {
         color: popupContainerColor,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: BorderSide(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.35),
-            width: 0.8,
-          ),
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: palette.lineSoft),
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(14),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 300, maxHeight: 420),
             child: FutureBuilder<_AgentModelSelectorData>(
@@ -199,7 +196,7 @@ class _AgentModelSelectorPopupState extends State<AgentModelSelectorPopup> {
                   );
                 }
                 return SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
@@ -374,7 +371,7 @@ class _AgentModelSheetState extends State<AgentModelSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     final data = _data;
     return GestureDetector(
       onVerticalDragUpdate: (details) {
@@ -394,7 +391,7 @@ class _AgentModelSheetState extends State<AgentModelSheet> {
           color: Colors.transparent,
           child: Container(
             decoration: BoxDecoration(
-              color: colorScheme.surface,
+              color: palette.page,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(22),
               ),
@@ -410,7 +407,7 @@ class _AgentModelSheetState extends State<AgentModelSheet> {
                     width: 34,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: colorScheme.onSurface.withValues(alpha: 0.14),
+                      color: palette.line,
                       borderRadius: BorderRadius.circular(999),
                     ),
                   ),
@@ -467,7 +464,7 @@ class _AgentModelSheetHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
       child: SizedBox(
@@ -483,7 +480,7 @@ class _AgentModelSheetHeader extends StatelessWidget {
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.1,
-                  color: colorScheme.onSurface,
+                  color: palette.ink,
                 ),
               ),
             ),
@@ -498,7 +495,7 @@ class _AgentModelSheetHeader extends StatelessWidget {
                 icon: Icon(
                   OperitIcons.close_rounded,
                   size: 18,
-                  color: colorScheme.onSurfaceVariant,
+                  color: OperitPalette.of(context).ink3,
                 ),
               ),
             ),
@@ -609,11 +606,10 @@ class _AgentModelSheetDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       height: 1,
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+      color: OperitPalette.of(context).lineSoft,
     );
   }
 }
@@ -909,14 +905,10 @@ class _AgentModelSheetFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     return Container(
       decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-          ),
-        ),
+        border: Border(top: BorderSide(color: palette.lineSoft)),
       ),
       child: Material(
         color: Colors.transparent,
@@ -930,7 +922,7 @@ class _AgentModelSheetFooter extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: colorScheme.onSurfaceVariant,
+                  color: palette.ink2,
                 ),
               ),
             ),
@@ -1899,8 +1891,7 @@ class _ModelSelectorItem extends StatelessWidget {
   /// Builds the model selector header and inline provider list.
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final palette = OperitPalette.of(context);
     final currentProvider = providers
         .where((provider) => provider.id == currentBinding.providerId)
         .firstOrNull;
@@ -1939,9 +1930,7 @@ class _ModelSelectorItem extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: Text(
                       '没有可用的模型',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
+                      style: TextStyle(fontSize: 12, color: palette.ink3),
                     ),
                   ),
                 for (final provider in providers)
@@ -1967,12 +1956,10 @@ class _ModelSelectorItem extends StatelessWidget {
                     alignment: Alignment.center,
                     child: InkWell(
                       mouseCursor: SystemMouseCursors.click,
-                      borderRadius: BorderRadius.circular(4),
-                      hoverColor: colorScheme.primary.withValues(alpha: 0.08),
-                      splashColor: colorScheme.primary.withValues(alpha: 0.12),
-                      highlightColor: colorScheme.primary.withValues(
-                        alpha: 0.06,
-                      ),
+                      borderRadius: BorderRadius.circular(6),
+                      hoverColor: palette.surfaceAlt,
+                      splashColor: palette.surfaceAlt,
+                      highlightColor: palette.surfaceAlt,
                       onTap: onManageClick,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
@@ -1981,8 +1968,9 @@ class _ModelSelectorItem extends StatelessWidget {
                         ),
                         child: Text(
                           '管理配置',
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colorScheme.primary,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: palette.ink2,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -2034,18 +2022,17 @@ class AgentModelProviderRow extends StatelessWidget {
   /// Builds one flat provider row plus its expandable family sections.
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final palette = OperitPalette.of(context);
     final models = provider.models;
     final hasMultipleModels = models.length > 1;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         InkWell(
-          borderRadius: BorderRadius.circular(6),
-          hoverColor: colorScheme.onSurface.withValues(alpha: 0.08),
-          splashColor: colorScheme.onSurface.withValues(alpha: 0.05),
-          highlightColor: colorScheme.onSurface.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(8),
+          hoverColor: palette.surfaceAlt,
+          splashColor: palette.surfaceAlt,
+          highlightColor: palette.surfaceAlt,
           onTap: () {
             if (hasMultipleModels) {
               onExpandedChanged(expanded ? null : provider.id);
@@ -2059,12 +2046,12 @@ class AgentModelProviderRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: selected
                 ? BoxDecoration(
-                    color: colorScheme.primary.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(6),
+                    color: palette.surfaceAlt,
+                    borderRadius: BorderRadius.circular(8),
                   )
                 : null,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 22),
+              constraints: const BoxConstraints(minHeight: 28),
               child: Row(
                 children: <Widget>[
                   ProviderLogo(
@@ -2078,11 +2065,12 @@ class AgentModelProviderRow extends StatelessWidget {
                       provider.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall!.copyWith(
-                        color: selected
-                            ? colorScheme.primary
-                            : colorScheme.onSurface,
-                        fontWeight: FontWeight.w600,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: palette.ink,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
                       ),
                     ),
                   ),
@@ -2090,9 +2078,7 @@ class AgentModelProviderRow extends StatelessWidget {
                   if (hasMultipleModels) ...<Widget>[
                     Text(
                       '${models.length}',
-                      style: textTheme.labelSmall!.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
+                      style: TextStyle(fontSize: 11, color: palette.ink3),
                     ),
                     const SizedBox(width: 2),
                     Icon(
@@ -2100,7 +2086,7 @@ class AgentModelProviderRow extends StatelessWidget {
                           ? OperitIcons.keyboard_arrow_up_rounded
                           : OperitIcons.keyboard_arrow_down_rounded,
                       size: 14,
-                      color: colorScheme.onSurfaceVariant,
+                      color: palette.ink3,
                     ),
                   ] else ...<Widget>[
                     Flexible(
@@ -2110,17 +2096,18 @@ class AgentModelProviderRow extends StatelessWidget {
                             : models.first.id,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: textTheme.labelSmall!.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
+                        style: TextStyle(fontSize: 11, color: palette.ink3),
                       ),
                     ),
                     if (selected) ...<Widget>[
-                      const SizedBox(width: 4),
-                      Icon(
-                        OperitIcons.check_rounded,
-                        size: 12,
-                        color: colorScheme.primary,
+                      const SizedBox(width: 6),
+                      Text(
+                        '当前',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: palette.ink3,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ],
                   ],
@@ -2223,33 +2210,31 @@ class _ModelFamilyRow extends StatelessWidget {
   /// Builds one indented family row with its model count and chevron.
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final palette = OperitPalette.of(context);
     return InkWell(
       borderRadius: BorderRadius.circular(5),
-      hoverColor: colorScheme.onSurface.withValues(alpha: 0.08),
-      splashColor: colorScheme.onSurface.withValues(alpha: 0.05),
-      highlightColor: colorScheme.onSurface.withValues(alpha: 0.06),
+      hoverColor: palette.surfaceAlt,
+      splashColor: palette.surfaceAlt,
+      highlightColor: palette.surfaceAlt,
       onTap: onToggle,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 20),
+          constraints: const BoxConstraints(minHeight: 22),
           child: Row(
             children: <Widget>[
               Text(
                 label,
-                style: textTheme.labelSmall!.copyWith(
-                  color: colorScheme.onSurface,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: palette.ink,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               const Spacer(),
               Text(
                 '$count',
-                style: textTheme.labelSmall!.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
+                style: TextStyle(fontSize: 11, color: palette.ink3),
               ),
               const SizedBox(width: 2),
               Icon(
@@ -2257,7 +2242,7 @@ class _ModelFamilyRow extends StatelessWidget {
                     ? OperitIcons.keyboard_arrow_up_rounded
                     : OperitIcons.keyboard_arrow_down_rounded,
                 size: 12,
-                color: colorScheme.onSurfaceVariant,
+                color: palette.ink3,
               ),
             ],
           ),
@@ -2317,20 +2302,14 @@ class _CurrentModelLine extends StatelessWidget {
   /// Builds the flat current-model header line with the manage button.
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final palette = OperitPalette.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 30),
+        constraints: const BoxConstraints(minHeight: 34),
         child: Row(
           children: <Widget>[
-            Text(
-              '模型',
-              style: textTheme.labelSmall!.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
+            Text('模型', style: TextStyle(fontSize: 11, color: palette.ink3)),
             const SizedBox(width: 6),
             Expanded(
               child: Row(
@@ -2341,8 +2320,9 @@ class _CurrentModelLine extends StatelessWidget {
                       model.id,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall!.copyWith(
-                        color: colorScheme.primary,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: palette.ink,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -2350,9 +2330,7 @@ class _CurrentModelLine extends StatelessWidget {
                   const SizedBox(width: 4),
                   Text(
                     '·',
-                    style: textTheme.labelSmall!.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
+                    style: TextStyle(fontSize: 11, color: palette.ink3),
                   ),
                   const SizedBox(width: 4),
                   Flexible(
@@ -2361,9 +2339,7 @@ class _CurrentModelLine extends StatelessWidget {
                       provider.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: textTheme.labelSmall!.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
+                      style: TextStyle(fontSize: 11, color: palette.ink3),
                     ),
                   ),
                 ],
@@ -2372,9 +2348,9 @@ class _CurrentModelLine extends StatelessWidget {
             const SizedBox(width: 6),
             InkWell(
               borderRadius: BorderRadius.circular(999),
-              hoverColor: colorScheme.primary.withValues(alpha: 0.18),
-              splashColor: colorScheme.primary.withValues(alpha: 0.14),
-              highlightColor: colorScheme.primary.withValues(alpha: 0.10),
+              hoverColor: palette.surfaceAlt,
+              splashColor: palette.surfaceAlt,
+              highlightColor: palette.surfaceAlt,
               onTap: onManageClick,
               child: Container(
                 padding: const EdgeInsets.symmetric(
@@ -2382,13 +2358,14 @@ class _CurrentModelLine extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: colorScheme.primary.withValues(alpha: 0.10),
+                  color: palette.surfaceAlt,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   '配置管理',
-                  style: textTheme.labelSmall!.copyWith(
-                    color: colorScheme.primary,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: palette.ink2,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -2417,22 +2394,19 @@ class _ModelNameRow extends StatelessWidget {
   /// Builds one flat selectable model row with metadata and hover only.
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final palette = OperitPalette.of(context);
     return InkWell(
       borderRadius: BorderRadius.circular(8),
-      hoverColor: colorScheme.onSurface.withValues(alpha: 0.08),
-      splashColor: colorScheme.onSurface.withValues(alpha: 0.05),
-      highlightColor: colorScheme.onSurface.withValues(alpha: 0.06),
+      hoverColor: palette.surfaceAlt,
+      splashColor: palette.surfaceAlt,
+      highlightColor: palette.surfaceAlt,
       onTap: onTap,
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        constraints: const BoxConstraints(minHeight: 24),
+        constraints: const BoxConstraints(minHeight: 26),
         decoration: BoxDecoration(
-          color: selected
-              ? colorScheme.primary.withValues(alpha: 0.12)
-              : Colors.transparent,
+          color: selected ? palette.surfaceAlt : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
@@ -2442,19 +2416,23 @@ class _ModelNameRow extends StatelessWidget {
                 model.id,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: textTheme.labelSmall!.copyWith(
-                  color: selected ? colorScheme.primary : colorScheme.onSurface,
-                  fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: palette.ink,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                 ),
               ),
             ),
             ..._modelMetaChips(context, summary),
             if (selected) ...<Widget>[
-              const SizedBox(width: 4),
-              Icon(
-                OperitIcons.check_rounded,
-                size: 11,
-                color: colorScheme.primary,
+              const SizedBox(width: 6),
+              Text(
+                '当前',
+                style: TextStyle(
+                  fontSize: 10,
+                  color: palette.ink3,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ],
@@ -2473,14 +2451,14 @@ class _ModelMetaChip extends StatelessWidget {
   /// Builds one compact model metadata chip.
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     final decoration = outlined
         ? BoxDecoration(
             borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: colorScheme.outlineVariant),
+            border: Border.all(color: palette.lineSoft),
           )
         : BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.045),
+            color: palette.surfaceAlt,
             borderRadius: BorderRadius.circular(4),
           );
     return Container(
@@ -2488,11 +2466,7 @@ class _ModelMetaChip extends StatelessWidget {
       decoration: decoration,
       child: Text(
         label,
-        style: Theme.of(context).textTheme.labelSmall!.copyWith(
-          fontSize: 10,
-          letterSpacing: 0.3,
-          color: colorScheme.onSurfaceVariant,
-        ),
+        style: TextStyle(fontSize: 10, letterSpacing: 0.3, color: palette.ink3),
       ),
     );
   }

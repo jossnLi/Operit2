@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/theme/OperitSurfaceScrim.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 import '../../../../../../../l10n/generated/app_localizations.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
@@ -62,8 +63,7 @@ class ChatAttachmentSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final palette = OperitPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
 
@@ -115,12 +115,10 @@ class ChatAttachmentSheet extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: OperitSurfaceScrim.isActive(context)
-            ? scheme.surface.withValues(alpha: 0.94)
-            : scheme.surface,
+            ? palette.page.withValues(alpha: 0.94)
+            : palette.page,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-        border: Border(
-          top: BorderSide(color: OperitSurfaceScrim.panelBorder(context)),
-        ),
+        border: Border(top: BorderSide(color: palette.lineSoft)),
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -135,7 +133,7 @@ class ChatAttachmentSheet extends StatelessWidget {
                   width: 34,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: scheme.outlineVariant.withValues(alpha: 0.7),
+                    color: palette.line,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -145,8 +143,10 @@ class ChatAttachmentSheet extends StatelessWidget {
                 padding: const EdgeInsetsDirectional.only(start: 3),
                 child: Text(
                   l10n.addContent,
-                  style: theme.textTheme.titleSmall?.copyWith(
+                  style: TextStyle(
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w600,
+                    color: palette.ink,
                   ),
                 ),
               ),
@@ -159,11 +159,7 @@ class ChatAttachmentSheet extends StatelessWidget {
                 padding: EdgeInsets.zero,
                 children: tiles,
               ),
-              Divider(
-                height: 1,
-                thickness: 1,
-                color: scheme.outlineVariant.withValues(alpha: 0.35),
-              ),
+              Divider(height: 1, thickness: 1, color: palette.lineSoft),
               _AttachmentRow(
                 icon: OperitIcons.extension_outlined,
                 label: l10n.attachmentSkillPackage,
@@ -192,10 +188,10 @@ class _AttachmentTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     final enabled = onTap != null;
     return Opacity(
-      opacity: enabled ? 1 : 0.4,
+      opacity: enabled ? 1 : 0.38,
       child: InkResponse(
         onTap: onTap,
         radius: 38,
@@ -206,21 +202,18 @@ class _AttachmentTile extends StatelessWidget {
               width: 54,
               height: 54,
               decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                color: palette.surfaceAlt,
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
-              child: Icon(icon, size: 24, color: scheme.onSurfaceVariant),
+              child: Icon(icon, size: 22, color: palette.ink2),
             ),
             const SizedBox(height: 7),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                fontSize: 11,
-                color: scheme.onSurface,
-              ),
+              style: TextStyle(fontSize: 11, color: palette.ink2),
             ),
           ],
         ),
@@ -242,33 +235,26 @@ class _AttachmentRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Opacity(
-        opacity: onTap == null ? 0.4 : 1,
+        opacity: onTap == null ? 0.38 : 1,
         child: SizedBox(
           height: 46,
           child: Row(
             children: <Widget>[
               SizedBox(
                 width: 24,
-                child: Icon(icon, size: 21, color: scheme.onSurfaceVariant),
+                child: Icon(icon, size: 21, color: palette.ink3),
               ),
               const SizedBox(width: 11),
               Expanded(
                 child: Text(
                   label,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(fontSize: 13.5),
+                  style: TextStyle(fontSize: 13.5, color: palette.ink),
                 ),
-              ),
-              Icon(
-                OperitIcons.chevron_right_rounded,
-                size: 16,
-                color: scheme.outlineVariant,
               ),
             ],
           ),

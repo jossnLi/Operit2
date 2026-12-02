@@ -16,6 +16,7 @@ import '../../../../viewmodel/ChatSelectionTransition.dart';
 import '../../../../viewmodel/ChatViewModel.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 class AgentInputMenuPopup extends StatefulWidget {
   /// Creates the shared menu with a lifecycle guard owned by its real composer.
@@ -195,22 +196,19 @@ class _AgentInputMenuPopupState extends State<AgentInputMenuPopup> {
   /// Builds the input menu popup with optional leading entries.
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     return Material(
       color: Colors.transparent,
       child: Card(
         margin: EdgeInsets.zero,
-        color: colorScheme.surfaceContainer,
+        color: palette.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: BorderSide(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.35),
-            width: 0.8,
-          ),
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: palette.lineSoft),
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(14),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 300, maxHeight: 420),
             child: FutureBuilder<_AgentInputMenuData>(
@@ -240,7 +238,7 @@ class _AgentInputMenuPopupState extends State<AgentInputMenuPopup> {
                   );
                 }
                 return SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
@@ -251,7 +249,7 @@ class _AgentInputMenuPopupState extends State<AgentInputMenuPopup> {
                         isChatContextCurrent: widget.isChatContextCurrent,
                         showNativeStatistics: widget.showNativeStatistics,
                       ),
-                      const Divider(height: 1),
+                      Divider(height: 1, thickness: 1, color: palette.lineSoft),
                       ...widget.leadingChildren,
                       ChatInputMenuHost(
                         clients: widget.viewModel.clients,
@@ -572,117 +570,119 @@ class _ChatSessionSummarySectionState
     if (!widget.showNativeStatistics) {
       return _buildContextActions();
     }
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
     return Column(
       mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        _buildContextActions(),
-        _buildNativeStatistics(colorScheme, textTheme),
-      ],
+      children: <Widget>[_buildContextActions(), _buildNativeStatistics()],
     );
   }
 
   /// Reports native statistics failures separately from plugin-owned selectors.
-  Widget _buildNativeStatistics(ColorScheme colorScheme, TextTheme textTheme) =>
-      FutureBuilder<double>(
-        future: _maxContextLengthFuture,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text('统计加载失败：${snapshot.error}'),
-            );
-          }
-          final maxContextLength = snapshot.data;
-          final maxContextTokens = maxContextLength == null
-              ? null
-              : (maxContextLength * 1000).round();
-          final contextUsagePercentage = maxContextTokens == null
-              ? null
-              : _contextUsagePercentage(maxContextTokens);
-          final totalTokenCount = _inputTokenCount + _outputTokenCount;
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              InkWell(
-                onTap: () {
-                  setState(() {
-                    _statsExpanded = !_statsExpanded;
-                  });
-                },
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 40),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(
-                      children: <Widget>[
-                        Icon(
-                          OperitIcons.data_usage_outlined,
-                          size: 17,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 12),
-                        Text('统计', style: textTheme.bodySmall),
-                        const Spacer(),
-                        Text(
-                          contextUsagePercentage == null
-                              ? '加载中...'
-                              : '${contextUsagePercentage.toStringAsFixed(0)}%',
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colorScheme.primary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Icon(
-                          _statsExpanded
-                              ? OperitIcons.keyboard_arrow_up_rounded
-                              : OperitIcons.keyboard_arrow_down_rounded,
-                          size: 20,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ],
+  Widget _buildNativeStatistics() => FutureBuilder<double>(
+    future: _maxContextLengthFuture,
+    builder: (context, snapshot) {
+      final palette = OperitPalette.of(context);
+      if (snapshot.hasError) {
+        return Padding(
+          padding: const EdgeInsets.all(12),
+          child: Text(
+            '统计加载失败：${snapshot.error}',
+            style: TextStyle(fontSize: 11.5, color: palette.ink3),
+          ),
+        );
+      }
+      final maxContextLength = snapshot.data;
+      final maxContextTokens = maxContextLength == null
+          ? null
+          : (maxContextLength * 1000).round();
+      final contextUsagePercentage = maxContextTokens == null
+          ? null
+          : _contextUsagePercentage(maxContextTokens);
+      final totalTokenCount = _inputTokenCount + _outputTokenCount;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          InkWell(
+            onTap: () {
+              setState(() {
+                _statsExpanded = !_statsExpanded;
+              });
+            },
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 34),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: <Widget>[
+                    Icon(
+                      OperitIcons.data_usage_outlined,
+                      size: 16,
+                      color: palette.ink3,
                     ),
-                  ),
+                    const SizedBox(width: 12),
+                    Text(
+                      '统计',
+                      style: TextStyle(fontSize: 13, color: palette.ink),
+                    ),
+                    const Spacer(),
+                    Text(
+                      contextUsagePercentage == null
+                          ? '加载中...'
+                          : '${contextUsagePercentage.toStringAsFixed(0)}%',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: palette.ink2,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      _statsExpanded
+                          ? OperitIcons.keyboard_arrow_up_rounded
+                          : OperitIcons.keyboard_arrow_down_rounded,
+                      size: 18,
+                      color: palette.ink3,
+                    ),
+                  ],
                 ),
               ),
-              if (_statsExpanded)
-                ColoredBox(
-                  color: colorScheme.surface.withValues(alpha: 0.42),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(40, 6, 12, 8),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        _ChatStatValueRow(
-                          label: '上下文窗口',
-                          value: _contextWindowLabel(
-                            currentWindowSize: _currentWindowSize,
-                            maxContextTokens: maxContextTokens,
-                          ),
-                        ),
-                        _ChatStatValueRow(
-                          label: '输入 Token',
-                          value: _formatTokenCount(_inputTokenCount),
-                        ),
-                        _ChatStatValueRow(
-                          label: '输出 Token',
-                          value: _formatTokenCount(_outputTokenCount),
-                        ),
-                        _ChatStatValueRow(
-                          label: '总 Token',
-                          value: _formatTokenCount(totalTokenCount),
-                          highlighted: true,
-                        ),
-                      ],
+            ),
+          ),
+          if (_statsExpanded)
+            ColoredBox(
+              color: palette.surfaceAlt,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(40, 6, 12, 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    _ChatStatValueRow(
+                      label: '上下文窗口',
+                      value: _contextWindowLabel(
+                        currentWindowSize: _currentWindowSize,
+                        maxContextTokens: maxContextTokens,
+                      ),
                     ),
-                  ),
+                    _ChatStatValueRow(
+                      label: '输入 Token',
+                      value: _formatTokenCount(_inputTokenCount),
+                    ),
+                    _ChatStatValueRow(
+                      label: '输出 Token',
+                      value: _formatTokenCount(_outputTokenCount),
+                    ),
+                    _ChatStatValueRow(
+                      label: '总 Token',
+                      value: _formatTokenCount(totalTokenCount),
+                      highlighted: true,
+                    ),
+                  ],
                 ),
-            ],
-          );
-        },
+              ),
+            ),
+        ],
       );
+    },
+  );
 
   /// Calculates the current context usage percentage for the summary row.
   double _contextUsagePercentage(int maxContextTokens) {
@@ -727,20 +727,23 @@ class _ChatStatValueRow extends StatelessWidget {
   /// Builds one value row in the expanded chat statistics section.
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         children: <Widget>[
-          Expanded(child: Text(label, style: textTheme.labelSmall)),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 11.5, color: palette.ink3),
+            ),
+          ),
           Text(
             value,
-            style: textTheme.labelSmall?.copyWith(
-              color: highlighted
-                  ? colorScheme.primary
-                  : colorScheme.onSurfaceVariant,
-              fontWeight: highlighted ? FontWeight.w700 : FontWeight.normal,
+            style: TextStyle(
+              fontSize: 11.5,
+              color: highlighted ? palette.ink : palette.ink2,
+              fontWeight: highlighted ? FontWeight.w600 : FontWeight.w400,
             ),
           ),
         ],
@@ -818,26 +821,25 @@ class _MenuSection extends StatelessWidget {
   /// Builds a compact group without nesting another card inside the menu.
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final palette = OperitPalette.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         InkWell(
           onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 36),
+            constraints: const BoxConstraints(minHeight: 34),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(
                 children: <Widget>[
-                  Icon(
-                    icon,
-                    size: 16,
-                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-                  ),
+                  Icon(icon, size: 16, color: palette.ink3),
                   const SizedBox(width: 12),
-                  Text(title, style: textTheme.bodySmall),
+                  Text(
+                    title,
+                    style: TextStyle(fontSize: 13, color: palette.ink),
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -845,8 +847,9 @@ class _MenuSection extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.end,
-                      style: textTheme.bodySmall!.copyWith(
-                        color: colorScheme.primary,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: palette.ink2,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -856,8 +859,8 @@ class _MenuSection extends StatelessWidget {
                     expanded
                         ? OperitIcons.keyboard_arrow_up_rounded
                         : OperitIcons.keyboard_arrow_down_rounded,
-                    size: 20,
-                    color: colorScheme.onSurfaceVariant,
+                    size: 18,
+                    color: palette.ink3,
                   ),
                 ],
               ),
@@ -896,13 +899,10 @@ class _SwitchRow extends StatelessWidget {
   /// Builds a compact switch row with a layout-sized switch control.
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final iconColor = !enabled
-        ? colorScheme.onSurfaceVariant.withValues(alpha: 0.45)
-        : checked
-        ? colorScheme.primary
-        : colorScheme.onSurfaceVariant;
+    final palette = OperitPalette.of(context);
+    final iconColor = enabled
+        ? palette.ink3
+        : palette.ink3.withValues(alpha: 0.4);
     final iconName = materialIconName?.trim();
     final resolvedIcon = iconName == null || iconName.isEmpty
         ? icon
@@ -916,8 +916,9 @@ class _SwitchRow extends StatelessWidget {
     }
     return InkWell(
       onTap: enabled ? onTap : null,
+      borderRadius: BorderRadius.circular(8),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 32),
+        constraints: const BoxConstraints(minHeight: 34),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
@@ -929,19 +930,21 @@ class _SwitchRow extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodySmall!.copyWith(
+                  style: TextStyle(
+                    fontSize: 13,
                     color: enabled
-                        ? colorScheme.onSurface
-                        : colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
+                        ? palette.ink
+                        : palette.ink3.withValues(alpha: 0.55),
                   ),
                 ),
               ),
               Text(
                 value,
-                style: textTheme.bodySmall!.copyWith(
+                style: TextStyle(
+                  fontSize: 13,
                   color: enabled
-                      ? colorScheme.primary
-                      : colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
+                      ? palette.ink2
+                      : palette.ink3.withValues(alpha: 0.55),
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -977,8 +980,7 @@ class _PermissionModeSelector extends StatelessWidget {
   /// Builds the compact three-way permission mode selector.
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final palette = OperitPalette.of(context);
     return Row(
       children: <Widget>[
         for (final mode in _ToolPermissionMode.values) ...[
@@ -991,25 +993,23 @@ class _PermissionModeSelector extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: mode == selectedMode
-                      ? colorScheme.primary.withValues(alpha: 0.12)
+                      ? palette.surfaceAlt
                       : Colors.transparent,
                   border: Border.all(
                     color: mode == selectedMode
-                        ? colorScheme.primary
-                        : colorScheme.outline.withValues(alpha: 0.25),
-                    width: mode == selectedMode ? 1.2 : 0.8,
+                        ? palette.line
+                        : palette.lineSoft,
                   ),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   mode.label,
-                  style: textTheme.bodySmall!.copyWith(
-                    color: mode == selectedMode
-                        ? colorScheme.onPrimaryContainer
-                        : colorScheme.onSurface,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: mode == selectedMode ? palette.ink : palette.ink2,
                     fontWeight: mode == selectedMode
                         ? FontWeight.w600
-                        : FontWeight.normal,
+                        : FontWeight.w400,
                   ),
                 ),
               ),

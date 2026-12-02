@@ -15,6 +15,7 @@ import '../../../../../../common/icons/MaterialIconNameResolver.dart';
 import '../../../../../../main/navigation/ToolPkgCatalogChangeBus.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 /// Delivers a generic attachment completion to the chat that requested it.
 typedef ChatAttachmentCompletion =
@@ -196,24 +197,25 @@ class _ChatAttachmentMenuPopupState extends State<ChatAttachmentMenuPopup> {
     required VoidCallback? action,
     Key? key,
   }) {
-    final theme = Theme.of(context);
+    final palette = OperitPalette.of(context);
     final enabled = action != null;
-    final color = enabled ? theme.colorScheme.onSurface : theme.disabledColor;
+    final color = enabled ? palette.ink : palette.ink3;
     return InkWell(
       key: key,
       onTap: action,
+      borderRadius: BorderRadius.circular(8),
       child: SizedBox(
-        height: 36,
+        height: 34,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
             children: <Widget>[
-              if (icon != null) Icon(icon, size: 18, color: color),
+              if (icon != null) Icon(icon, size: 18, color: palette.ink3),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   title,
-                  style: theme.textTheme.bodySmall?.copyWith(color: color),
+                  style: TextStyle(fontSize: 13, color: color),
                 ),
               ),
             ],
@@ -227,20 +229,18 @@ class _ChatAttachmentMenuPopupState extends State<ChatAttachmentMenuPopup> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     return Material(
-      color: colorScheme.surfaceContainer,
+      color: palette.surface,
       elevation: 0,
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-        ),
+        side: BorderSide(color: palette.lineSoft),
       ),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(vertical: 6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[

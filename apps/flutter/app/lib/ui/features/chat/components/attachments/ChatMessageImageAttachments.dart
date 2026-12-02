@@ -11,6 +11,7 @@ import '../style/input/common/ChatAttachmentImagePreview.dart';
 import 'AttachmentViewerDialog.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 /// Models an attachment parsed from message markup.
 class AttachmentData {
@@ -282,31 +283,24 @@ class _ChatMessageAttachmentsState extends State<ChatMessageAttachments> {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.72),
+                    color: OperitPalette.of(context).ink.withValues(alpha: 0.9),
                     borderRadius: BorderRadius.circular(10),
-                    boxShadow: const <BoxShadow>[
-                      BoxShadow(
-                        color: Colors.black26,
-                        blurRadius: 4,
-                        offset: Offset(0, 1),
-                      ),
-                    ],
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      const Icon(
+                      Icon(
                         OperitIcons.style_outlined,
                         size: 11,
-                        color: Colors.white,
+                        color: OperitPalette.of(context).page,
                       ),
                       const SizedBox(width: 3),
                       Text(
                         '$count',
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: OperitPalette.of(context).page,
                           fontSize: 10,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
@@ -371,7 +365,7 @@ class _ChatMessageAttachmentsState extends State<ChatMessageAttachments> {
 
   /// Expanded grid: displays all thumbnails with a collapse toggle.
   Widget _buildExpandedGrid() {
-    final theme = Theme.of(context);
+    final palette = OperitPalette.of(context);
     final count = _visualAttachments.length;
 
     return Column(
@@ -386,15 +380,9 @@ class _ChatMessageAttachmentsState extends State<ChatMessageAttachments> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest.withValues(
-                  alpha: 0.7,
-                ),
+                color: palette.surfaceAlt,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: theme.colorScheme.outlineVariant.withValues(
-                    alpha: 0.5,
-                  ),
-                ),
+                border: Border.all(color: palette.lineSoft),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -402,13 +390,14 @@ class _ChatMessageAttachmentsState extends State<ChatMessageAttachments> {
                   Icon(
                     OperitIcons.unfold_less_rounded,
                     size: 13,
-                    color: theme.colorScheme.onSurfaceVariant,
+                    color: palette.ink3,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     '收起 ($count)',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: palette.ink3,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -453,8 +442,7 @@ class _AttachmentThumbnailCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final palette = OperitPalette.of(context);
     final borderRadius = BorderRadius.circular(10);
 
     final Widget cardBody;
@@ -470,24 +458,24 @@ class _AttachmentThumbnailCard extends StatelessWidget {
       final icon = _getAttachmentIcon(attachment);
       final label = _getAttachmentDisplayLabel(attachment);
       cardBody = Container(
-        color: colorScheme.surfaceContainerHighest,
+        color: palette.surfaceAlt,
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: <Widget>[
-            Icon(icon, size: 26, color: colorScheme.primary),
+            Icon(icon, size: 24, color: palette.ink3),
             const SizedBox(height: 4),
             Text(
               label,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: theme.textTheme.labelSmall?.copyWith(
+              style: TextStyle(
                 fontSize: 9.5,
                 height: 1.15,
                 fontWeight: FontWeight.w500,
-                color: colorScheme.onSurface,
+                color: palette.ink2,
               ),
             ),
           ],
@@ -501,21 +489,18 @@ class _AttachmentThumbnailCard extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerHighest,
+          color: palette.surfaceAlt,
           borderRadius: borderRadius,
           boxShadow: <BoxShadow>[
             BoxShadow(
-              color: Colors.black.withValues(
-                alpha: elevation > 2 ? 0.22 : 0.12,
+              color: palette.shadow.withValues(
+                alpha: elevation > 2 ? 0.28 : 0.16,
               ),
               blurRadius: elevation * 2,
               offset: Offset(0, elevation / 2),
             ),
           ],
-          border: Border.all(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-            width: 1,
-          ),
+          border: Border.all(color: palette.lineSoft, width: 1),
         ),
         child: ClipRRect(
           borderRadius: borderRadius,

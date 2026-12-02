@@ -13,6 +13,7 @@ import '../../viewmodel/ChatViewModel.dart';
 import 'MessageHeaderMetadata.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 /// Renders a completed, saved summary with manual inline expansion.
 class SummaryMessageComposable extends StatefulWidget {
@@ -132,8 +133,10 @@ class _SummaryMessageComposableState extends State<SummaryMessageComposable>
     return l10n.historyDialogSummary;
   }
 
-  _BottleColorScheme _resolveBottleColors(ThemeData theme) {
-    final colorScheme = theme.colorScheme;
+  _BottleColorScheme _resolveBottleColors(
+    ThemeData theme,
+    OperitPalette palette,
+  ) {
     final isDark = theme.brightness == Brightness.dark;
     final canvasBg = theme.scaffoldBackgroundColor;
     final canvasLuminance = canvasBg.computeLuminance();
@@ -146,30 +149,16 @@ class _SummaryMessageComposableState extends State<SummaryMessageComposable>
     final double elevation;
 
     if (isDarkSurface) {
-      final baseElevated = Color.alphaBlend(
-        colorScheme.surfaceTint.withValues(alpha: 0.06),
-        colorScheme.surfaceContainerHigh,
-      );
-      final containerLum = baseElevated.computeLuminance();
-      // Ensure safe luminance distance so it never blends into dark canvas
-      if ((containerLum - canvasLuminance).abs() < 0.05) {
-        cardBackground = Color.alphaBlend(
-          Colors.white.withValues(alpha: 0.12),
-          baseElevated,
-        );
-      } else {
-        cardBackground = baseElevated;
-      }
-
-      cardBorder = colorScheme.outlineVariant.withValues(alpha: 0.65);
-      dividerLine = colorScheme.outline.withValues(alpha: 0.35);
-      shadowColor = Colors.black.withValues(alpha: 0.70);
+      cardBackground = palette.surface;
+      cardBorder = palette.lineSoft;
+      dividerLine = palette.lineSoft;
+      shadowColor = palette.shadow.withValues(alpha: 0.6);
       elevation = 4.0;
     } else {
-      cardBackground = colorScheme.surfaceContainerLowest;
-      cardBorder = colorScheme.outline.withValues(alpha: 0.30);
-      dividerLine = colorScheme.outline.withValues(alpha: 0.25);
-      shadowColor = colorScheme.shadow.withValues(alpha: 0.08);
+      cardBackground = palette.surface;
+      cardBorder = palette.lineSoft;
+      dividerLine = palette.lineSoft;
+      shadowColor = palette.shadow.withValues(alpha: 0.12);
       elevation = 2.0;
     }
 
@@ -187,7 +176,8 @@ class _SummaryMessageComposableState extends State<SummaryMessageComposable>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final bottleColors = _resolveBottleColors(theme);
+    final palette = OperitPalette.of(context);
+    final bottleColors = _resolveBottleColors(theme, palette);
 
     return AnimatedBuilder(
       animation: _expandAnimation,
@@ -197,6 +187,7 @@ class _SummaryMessageComposableState extends State<SummaryMessageComposable>
         l10n,
         bottleColors,
         _expandAnimation.value,
+        palette,
       ),
     );
   }
@@ -208,19 +199,17 @@ class _SummaryMessageComposableState extends State<SummaryMessageComposable>
     AppLocalizations l10n,
     _BottleColorScheme bottleColors,
     double expandValue,
+    OperitPalette palette,
   ) {
     final colorScheme = theme.colorScheme;
     final capsuleTitle = _formatSettledCapsuleTitle(context, l10n);
     final details = capsuleTitle.substring(l10n.historyDialogSummary.length);
     final collapsedBackground = bottleColors.isDarkSurface
         ? bottleColors.cardBackground
-        : Color.alphaBlend(
-            colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
-            theme.scaffoldBackgroundColor,
-          );
+        : palette.surfaceAlt;
     final titleStyle = (theme.textTheme.labelSmall ?? const TextStyle())
         .copyWith(
-          color: colorScheme.onSurfaceVariant,
+          color: palette.ink3,
           fontWeight: FontWeight.w500,
           letterSpacing: 0.2,
         );
@@ -380,6 +369,7 @@ class _SummaryMessageComposableState extends State<SummaryMessageComposable>
                                             theme,
                                             l10n,
                                             bottleColors,
+                                            palette,
                                           ),
                                         ),
                                       ),
@@ -404,6 +394,7 @@ class _SummaryMessageComposableState extends State<SummaryMessageComposable>
     ThemeData theme,
     AppLocalizations l10n,
     _BottleColorScheme bottleColors,
+    OperitPalette palette,
   ) {
     final colorScheme = theme.colorScheme;
     final baseTextStyle = theme.textTheme.bodyMedium ?? const TextStyle();
@@ -415,17 +406,8 @@ class _SummaryMessageComposableState extends State<SummaryMessageComposable>
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
           decoration: BoxDecoration(
-            color: colorScheme.surfaceContainerHighest.withValues(
-              alpha: bottleColors.isDarkSurface ? 0.45 : 0.22,
-            ),
-            border: Border(
-              bottom: BorderSide(
-                color: bottleColors.cardBorder.withValues(
-                  alpha: bottleColors.isDarkSurface ? 0.45 : 0.20,
-                ),
-                width: 0.8,
-              ),
-            ),
+            color: palette.surfaceAlt,
+            border: Border(bottom: BorderSide(color: palette.lineSoft)),
           ),
           child: Row(
             children: <Widget>[
@@ -436,9 +418,7 @@ class _SummaryMessageComposableState extends State<SummaryMessageComposable>
                       : 'Context checkpoint',
                   style: TextStyle(
                     fontSize: 11,
-                    color: colorScheme.onSurfaceVariant.withValues(
-                      alpha: bottleColors.isDarkSurface ? 0.88 : 0.70,
-                    ),
+                    color: palette.ink3,
                     fontWeight: FontWeight.w500,
                   ),
                   maxLines: 1,
@@ -450,9 +430,7 @@ class _SummaryMessageComposableState extends State<SummaryMessageComposable>
                   icon: _copied
                       ? OperitIcons.check_rounded
                       : OperitIcons.content_copy_rounded,
-                  iconColor: _copied
-                      ? colorScheme.primary
-                      : colorScheme.onSurfaceVariant,
+                  iconColor: _copied ? palette.ink : palette.ink3,
                   tooltip: _copied
                       ? (Localizations.localeOf(context).languageCode == 'zh'
                             ? '已复制'

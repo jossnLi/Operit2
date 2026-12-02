@@ -818,6 +818,7 @@ class _CodexHoverTooltipCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = OperitPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
     final isUser = entry.sender == 'user';
     final displayName = isUser ? '' : entry.displayName.trim();
@@ -831,14 +832,12 @@ class _CodexHoverTooltipCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHigh.withValues(alpha: 0.95),
+          color: palette.surfaceAlt,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.25),
-          ),
+          border: Border.all(color: palette.lineSoft),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.16),
+              color: palette.shadow.withValues(alpha: 0.35),
               blurRadius: 10,
               offset: const Offset(0, 3),
             ),
@@ -868,9 +867,7 @@ class _CodexHoverTooltipCard extends StatelessWidget {
                     style: theme.textTheme.labelSmall?.copyWith(
                       fontWeight: FontWeight.w600,
                       fontSize: 10,
-                      color: isUser
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.onSurfaceVariant,
+                      color: isUser ? palette.ink : palette.ink3,
                     ),
                   ),
                 ),
@@ -891,7 +888,7 @@ class _CodexHoverTooltipCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(
                 fontSize: 11,
-                color: theme.colorScheme.onSurface,
+                color: palette.ink2,
               ),
             ),
           ],
@@ -908,7 +905,7 @@ class _ScrollToBottomCircleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final palette = OperitPalette.of(context);
     return Material(
       color: Colors.transparent,
       child: Tooltip(
@@ -920,16 +917,12 @@ class _ScrollToBottomCircleButton extends StatelessWidget {
             width: 28,
             height: 28,
             decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerHighest.withValues(
-                alpha: 0.75,
-              ),
+              color: palette.surface,
               shape: BoxShape.circle,
-              border: Border.all(
-                color: theme.colorScheme.outlineVariant.withValues(alpha: 0.22),
-              ),
+              border: Border.all(color: palette.line),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.12),
+                  color: palette.shadow.withValues(alpha: 0.3),
                   blurRadius: 6,
                   offset: const Offset(0, 2),
                 ),
@@ -938,7 +931,7 @@ class _ScrollToBottomCircleButton extends StatelessWidget {
             child: Icon(
               OperitIcons.keyboard_arrow_down_rounded,
               size: 16,
-              color: theme.colorScheme.primary,
+              color: palette.ink2,
             ),
           ),
         ),
