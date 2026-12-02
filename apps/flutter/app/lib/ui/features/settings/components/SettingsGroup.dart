@@ -1,0 +1,245 @@
+// ignore_for_file: file_names
+
+import 'package:flutter/material.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
+
+/// Section caption used above a [SettingsGroup].
+///
+/// The caption sits outside the block: an 11pt grey label and, optionally, one
+/// plain text action on the right. Keeping it out of the block is what makes
+/// the groups read as one table instead of nested cards.
+class SettingsGroupHeader extends StatelessWidget {
+  const SettingsGroupHeader({
+    super.key,
+    required this.label,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final String label;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 22, 2, 8),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.2,
+                letterSpacing: 0.04,
+                color: palette.ink3,
+              ),
+            ),
+          ),
+          if (actionLabel != null)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onAction,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 12),
+                child: Text(
+                  actionLabel!,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.2,
+                    color: palette.ink2,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One grouped settings block: 4.5% ink fill, hairline border, 16 radius.
+///
+/// Rows are separated by a 1px hairline that starts at the row text inset, so
+/// the block stays a single surface instead of a stack of cards.
+class SettingsGroup extends StatelessWidget {
+  const SettingsGroup({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final radius = BorderRadius.circular(16);
+    final rows = <Widget>[];
+    for (var index = 0; index < children.length; index++) {
+      if (index > 0) {
+        rows.add(
+          Padding(
+            padding: const EdgeInsets.only(left: 15),
+            child: Container(height: 1, color: palette.lineSoft),
+          ),
+        );
+      }
+      rows.add(children[index]);
+    }
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: palette.ink.withValues(alpha: 0.045),
+        borderRadius: radius,
+        border: Border.all(color: palette.lineSoft),
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: rows,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One 48pt row inside a [SettingsGroup].
+///
+/// The title is 13/500, the optional subtitle is 10.5 in ink3 and the trailing
+/// slot is meant for a plain value (12) or a text action — never a filled
+/// button, so the block keeps a single visual weight.
+class SettingsGroupRow extends StatelessWidget {
+  const SettingsGroupRow({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.leading,
+    this.trailing,
+    this.onTap,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? leading;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final content = Container(
+      constraints: const BoxConstraints(minHeight: 48),
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+      child: Row(
+        children: <Widget>[
+          if (leading != null) ...<Widget>[leading!, const SizedBox(width: 10)],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.35,
+                    fontWeight: FontWeight.w500,
+                    color: palette.ink,
+                  ),
+                ),
+                if (subtitle != null) ...<Widget>[
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle!,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      height: 1.45,
+                      color: palette.ink3,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (trailing != null) ...<Widget>[
+            const SizedBox(width: 10),
+            trailing!,
+          ],
+        ],
+      ),
+    );
+    if (onTap == null) {
+      return content;
+    }
+    return InkWell(onTap: onTap, child: content);
+  }
+}
+
+/// A 5pt status dot used as the row leading in capability lists.
+class SettingsGroupDot extends StatelessWidget {
+  const SettingsGroupDot({super.key, this.on = true});
+
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return Container(
+      width: 5,
+      height: 5,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: palette.ink.withValues(alpha: on ? 0.36 : 0.13),
+      ),
+    );
+  }
+}
+
+/// The trailing value of a [SettingsGroupRow]: 12pt, tabular, ink3 by default.
+class SettingsGroupValue extends StatelessWidget {
+  const SettingsGroupValue(this.value, {super.key, this.emphasized = false});
+
+  final String value;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return Text(
+      value,
+      style: TextStyle(
+        fontSize: 12,
+        height: 1.2,
+        color: emphasized ? palette.ink2 : palette.ink3,
+        fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+      ),
+    );
+  }
+}
+
+/// A trailing text action inside a [SettingsGroupRow]; no fill, no border.
+class SettingsGroupAction extends StatelessWidget {
+  const SettingsGroupAction(this.label, {super.key, this.onTap});
+
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+        child: Text(
+          label,
+          style: TextStyle(fontSize: 11.5, height: 1.2, color: palette.ink2),
+        ),
+      ),
+    );
+  }
+}
