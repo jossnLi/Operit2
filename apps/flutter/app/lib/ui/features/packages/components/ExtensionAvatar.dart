@@ -12,12 +12,12 @@ import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import 'ExtensionMotion.dart';
 import 'StoreVisuals.dart';
 
-import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart';
 
 /// Corner dot that flags an extension needing attention.
 enum ExtensionAvatarBadge { none, update, error }
 
-/// Theme-harmonized tones of one extension's monogram tile.
+/// Monochrome tones of one extension's monogram tile.
 class ExtensionAvatarPalette {
   const ExtensionAvatarPalette._({
     required this.container,
@@ -29,68 +29,17 @@ class ExtensionAvatarPalette {
   final Color onContainer;
   final Color accent;
 
-  /// Hue slots that stay clean as both light and dark containers.
-  static const List<double> _hues = <double>[
-    0,
-    16,
-    30,
-    148,
-    166,
-    184,
-    200,
-    216,
-    232,
-    250,
-    272,
-    318,
-  ];
-
-  static final Map<String, ExtensionAvatarPalette> _cache =
-      <String, ExtensionAvatarPalette>{};
-
-  /// Tones for [seed] under the ambient theme; the same seed keeps its color.
+  /// Tones for [seed] under the ambient theme; every seed shares the same
+  /// neutral plate so lists stay quiet.
   static ExtensionAvatarPalette of(BuildContext context, String seed) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final slot = _hash(seed) % _hues.length;
-    final key =
-        '$slot|${colorScheme.primary.toARGB32()}|${colorScheme.brightness.name}';
-    return _cache.putIfAbsent(key, () {
-      final hue = _harmonize(_hues[slot], colorScheme.primary);
-      final scheme = ColorScheme.fromSeed(
-        seedColor: HSLColor.fromAHSL(1, hue, 0.62, 0.5).toColor(),
-        brightness: colorScheme.brightness,
-      );
-      return ExtensionAvatarPalette._(
-        container: scheme.primaryContainer,
-        onContainer: scheme.onPrimaryContainer,
-        accent: scheme.primary,
-      );
-    });
-  }
-
-  /// Rotates [hue] toward the theme primary by half the gap, at most 15°.
-  static double _harmonize(double hue, Color primary) {
-    final source = HSLColor.fromColor(primary);
-    if (source.saturation < 0.15) {
-      return hue;
-    }
-    final delta = (source.hue - hue + 540) % 360 - 180;
-    final rotation = math.min(delta.abs() * 0.5, 15.0) * delta.sign;
-    return (hue + rotation + 360) % 360;
-  }
-
-  /// 32-bit FNV-1a that gives the same result on native and web integers.
-  static int _hash(String value) {
-    var hash = 0x811c9dc5;
-    for (final unit in value.codeUnits) {
-      hash = (hash ^ unit) & 0xffffffff;
-      // hash * 16777619, split so every intermediate stays below 2^53.
-      hash = (hash * 403 + ((hash << 24) & 0xffffffff)) & 0xffffffff;
-    }
-    return hash;
+    final palette = OperitPalette.of(context);
+    return ExtensionAvatarPalette._(
+      container: palette.ink.withValues(alpha: 0.08),
+      onContainer: palette.ink2,
+      accent: palette.ink2,
+    );
   }
 }
-
 final RegExp _latinOrDigit = RegExp(r'[A-Za-z0-9]');
 final RegExp _wordBreak = RegExp(r'[\s_\-.]+');
 final RegExp _camelBreak = RegExp(r'(?<=[a-z0-9])(?=[A-Z])');
@@ -157,6 +106,7 @@ class ExtensionAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final uiPalette = OperitPalette.of(context);
     final palette = ExtensionAvatarPalette.of(context, seed);
     final motion = ExtensionMotion.of(context);
     final dark = theme.brightness == Brightness.dark;
@@ -237,7 +187,7 @@ class ExtensionAvatar extends StatelessWidget {
               bottom: -3,
               child: _BusyTrace(
                 radius: size * 0.3 + 3,
-                color: colorScheme.primary,
+                color: uiPalette.ink2,
                 animate: motion.ambient,
               ),
             ),
@@ -252,7 +202,7 @@ class ExtensionAvatar extends StatelessWidget {
                   shape: BoxShape.circle,
                   color: badge == ExtensionAvatarBadge.error
                       ? colorScheme.error
-                      : colorScheme.primary,
+                      : uiPalette.ink2,
                   border: Border.all(color: colorScheme.surface, width: 2),
                 ),
               ),

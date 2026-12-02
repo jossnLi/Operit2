@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:operit_ui/operit_ui.dart';
 
 import '../../../../core/bridge/ProxyCoreRuntimeBridge.dart';
 import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
@@ -23,7 +24,6 @@ import 'ArtifactPublishScreen.dart';
 import 'RepoMarketPublishScreen.dart';
 
 import 'package:operit2/ui/common/components/OperitDialog.dart';
-import 'package:operit2/ui/common/icons/operit_icons.dart';
 import 'package:operit2/ui/theme/OperitInputDecoration.dart';
 
 class MarketEntryDetailScreen extends StatefulWidget {
@@ -492,22 +492,11 @@ class _MarketEntryDetailScreenState extends State<MarketEntryDetailScreen> {
         title: entry.title,
         subtitle: publisher.isEmpty ? '社区市场' : publisher,
         badges: <Widget>[
-          StoreBadge(label: kind.label, icon: kind.icon),
+          StoreBadge(label: kind.label),
           if (latestVersion.isNotEmpty) StoreBadge(label: 'v$latestVersion'),
-          if (entry.featured)
-            StoreBadge(
-              label: '精选',
-              icon: OperitIcons.star_rounded,
-              color: colorScheme.tertiaryContainer,
-              foreground: colorScheme.onTertiaryContainer,
-            ),
+          if (entry.featured) const StoreBadge(label: '精选'),
           if (category.isNotEmpty) StoreBadge(label: category),
-          if (badgeLabel != null)
-            StoreBadge(
-              label: badgeLabel,
-              color: colorScheme.primaryContainer,
-              foreground: colorScheme.onPrimaryContainer,
-            ),
+          if (badgeLabel != null) StoreBadge(label: badgeLabel),
         ],
       ),
       bottomBar: PackageActionBar(
@@ -1037,37 +1026,38 @@ class _ParticipantChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final palette = OperitPalette.of(context);
     return Container(
-      padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
-      decoration: BoxDecoration(
-        color: storeCardColor(theme.colorScheme),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: storeCardBorderColor(theme.colorScheme)),
-      ),
+      padding: const EdgeInsets.fromLTRB(0, 8, 12, 8),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           StoreAvatar(
             name: participant.author.login,
             url: participant.author.avatar,
-            radius: 14,
+            radius: 11,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 9),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Text(
                 participant.author.login,
-                style: theme.textTheme.labelLarge?.copyWith(
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.3,
                   fontWeight: FontWeight.w600,
+                  color: palette.ink,
                 ),
               ),
+              const SizedBox(height: 2),
               Text(
                 participant.role,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  height: 1.3,
+                  color: palette.ink3,
                 ),
               ),
             ],

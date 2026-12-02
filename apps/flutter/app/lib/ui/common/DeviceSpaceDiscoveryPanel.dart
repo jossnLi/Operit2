@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:operit_ui/operit_ui.dart';
 import 'SpaceJoinWidgets.dart';
 import 'PeerQrCodeDialog.dart';
 import 'PairingErrorText.dart';
@@ -18,8 +19,6 @@ import '../theme/OperitFormStyles.dart';
 import 'components/OperitDialog.dart';
 import '../components/forms/OperitFieldRow.dart';
 import '../theme/OperitInputDecoration.dart';
-
-import 'package:operit2/ui/common/icons/operit_icons.dart';
 
 enum _DeviceSpaceAction { requests, settings }
 
@@ -479,36 +478,18 @@ class _AddDeviceDialogState extends State<_AddDeviceDialog> {
 
   /// Builds a compact device card with a single pairing action.
   Widget _buildDeviceCard(BuildContext context, generated.DiscoveredPeer peer) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final radius = BorderRadius.circular(16);
+    final palette = OperitPalette.of(context);
     return Material(
-      color: colors.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: BorderSide(color: colors.outlineVariant.withValues(alpha: .6)),
-      ),
-      clipBehavior: Clip.antiAlias,
+      color: Colors.transparent,
       child: InkWell(
         onTap: _busy ? null : () => _pair(peer),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: palette.lineSoft)),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 14),
           child: Row(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: colors.primaryContainer,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  OperitIcons.devices_rounded,
-                  color: colors.onPrimaryContainer,
-                  size: 24,
-                ),
-              ),
-              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -517,27 +498,31 @@ class _AddDeviceDialogState extends State<_AddDeviceDialog> {
                       peer.displayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        height: 1.3,
                         fontWeight: FontWeight.w600,
+                        color: palette.ink,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 5),
                     Text(
                       peer.address,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 1.5,
+                        color: palette.ink3,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Icon(
-                OperitIcons.chevron_right_rounded,
-                size: 20,
-                color: colors.onSurfaceVariant,
+              const SizedBox(width: 12),
+              Text(
+                AppLocalizations.of(context)!.settingsRuntimeJoinSpace,
+                style: TextStyle(fontSize: 12, height: 1.2, color: palette.ink),
               ),
             ],
           ),
@@ -546,75 +531,77 @@ class _AddDeviceDialogState extends State<_AddDeviceDialog> {
     );
   }
 
-  /// Shows the scan status or empty result without a second section title.
   Widget _buildEmptyState(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final palette = OperitPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: colors.surfaceContainerLow,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                OperitIcons.devices_rounded,
-                size: 30,
-                color: colors.onSurfaceVariant,
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_scanning) ...[
+            Row(
+              children: [
+                SizedBox.square(
+                  dimension: 12,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 1.5,
+                    color: palette.ink3,
+                  ),
+                ),
+                const SizedBox(width: 9),
+                Text(
+                  l10n.settingsRuntimeScanning,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.6,
+                    color: palette.ink3,
+                  ),
+                ),
+              ],
+            ),
+          ] else ...[
+            Text(
+              l10n.devicePickerEmpty,
+              style: TextStyle(
+                fontSize: 13.5,
+                height: 1.5,
+                fontWeight: FontWeight.w600,
+                color: palette.ink,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 6),
             Text(
-              _scanning ? l10n.settingsRuntimeScanning : l10n.devicePickerEmpty,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
+              l10n.devicePickerHint,
+              style: TextStyle(
+                fontSize: 11.5,
+                height: 1.7,
+                color: palette.ink3,
               ),
             ),
           ],
-        ),
+        ],
       ),
     );
   }
 
-  /// Keeps discovery errors readable inside the scrollable device content.
   Widget _buildError(BuildContext context, Object error) {
-    final colors = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.errorContainer,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                OperitIcons.error_outline_rounded,
-                color: colors.onErrorContainer,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: PairingErrorText(
-                  error: error,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colors.onErrorContainer,
-                  ),
-                ),
-              ),
-            ],
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(OperitIcons.error_outline_rounded, size: 16, color: palette.bad),
+          const SizedBox(width: 9),
+          Expanded(
+            child: PairingErrorText(
+              error: error,
+              style: TextStyle(fontSize: 11.5, height: 1.6, color: palette.bad),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

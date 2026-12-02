@@ -872,7 +872,7 @@ class StoreAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     final url = this.url;
     if (url != null && url.trim().isNotEmpty) {
       return CircleAvatar(radius: radius, backgroundImage: NetworkImage(url));
@@ -880,11 +880,11 @@ class StoreAvatar extends StatelessWidget {
     final trimmed = name.trim();
     return CircleAvatar(
       radius: radius,
-      backgroundColor: colorScheme.primaryContainer,
-      foregroundColor: colorScheme.onPrimaryContainer,
+      backgroundColor: palette.ink.withValues(alpha: 0.08),
+      foregroundColor: palette.ink2,
       child: Text(
         trimmed.isEmpty ? '?' : trimmed.characters.first.toUpperCase(),
-        style: TextStyle(fontSize: radius * 0.9, fontWeight: FontWeight.w700),
+        style: TextStyle(fontSize: radius * 0.86, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -980,8 +980,7 @@ class _StoreCommentTileState extends State<StoreCommentTile> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final palette = OperitPalette.of(context);
     final comment = widget.comment;
     final hasParent = comment.parentId?.isNotEmpty ?? false;
     final ancestors = _conversation;
@@ -990,15 +989,8 @@ class _StoreCommentTileState extends State<StoreCommentTile> {
         (ancestors != null && ancestors.length > 1
             ? ancestors[ancestors.length - 2]
             : null);
-    final actionStyle = SettingsControlStyles.sectionTextButton().copyWith(
-      foregroundColor: WidgetStatePropertyAll(colors.onSurfaceVariant),
-      textStyle: WidgetStatePropertyAll(theme.textTheme.labelMedium),
-      padding: const WidgetStatePropertyAll(
-        EdgeInsets.symmetric(horizontal: 6),
-      ),
-      minimumSize: const WidgetStatePropertyAll(Size(0, 32)),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    );
+    final indented = hasParent && (widget.inConversation || _open);
+    final metaStyle = TextStyle(fontSize: 11, height: 1.4, color: palette.ink3);
     return Column(
       key: ValueKey('comment-thread-${comment.id}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1006,11 +998,13 @@ class _StoreCommentTileState extends State<StoreCommentTile> {
         if (_open && ancestors != null) ...[
           if (ancestors.first.parentId?.isNotEmpty ?? false)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              padding: const EdgeInsets.fromLTRB(14, 12, 0, 0),
               child: Text(
                 '原评论已删除或暂不可用',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
+                style: TextStyle(
+                  fontSize: 11,
+                  height: 1.6,
+                  color: palette.ink3,
                 ),
               ),
             ),
@@ -1026,33 +1020,22 @@ class _StoreCommentTileState extends State<StoreCommentTile> {
             ),
         ],
         Container(
-          margin: EdgeInsets.only(
-            left: hasParent && (widget.inConversation || _open) ? 28 : 0,
-          ),
-          decoration: hasParent && (widget.inConversation || _open)
+          margin: EdgeInsets.only(left: indented ? 14 : 0),
+          decoration: indented
               ? BoxDecoration(
-                  border: Border(
-                    left: BorderSide(
-                      color: colors.outlineVariant.withValues(alpha: 0.5),
-                    ),
-                  ),
+                  border: Border(left: BorderSide(color: palette.line)),
                 )
               : null,
-          padding: EdgeInsets.fromLTRB(
-            hasParent && (widget.inConversation || _open) ? 8 : 16,
-            16,
-            16,
-            12,
-          ),
+          padding: EdgeInsets.fromLTRB(indented ? 14 : 0, 13, 0, 13),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               StoreAvatar(
                 name: comment.author.login,
                 url: comment.author.avatar,
-                radius: 14,
+                radius: 11,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 11),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1061,29 +1044,42 @@ class _StoreCommentTileState extends State<StoreCommentTile> {
                       children: [
                         Expanded(
                           child: Wrap(
-                            spacing: 5,
+                            spacing: 6,
+                            runSpacing: 2,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Text(
                                 comment.author.login,
-                                style: theme.textTheme.labelLarge?.copyWith(
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  height: 1.3,
                                   fontWeight: FontWeight.w600,
+                                  color: palette.ink,
                                 ),
                               ),
                               if (hasParent) ...[
                                 Text(
                                   '回复',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: colors.onSurfaceVariant,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    height: 1.3,
+                                    color: palette.ink3,
                                   ),
                                 ),
                                 if (parent != null)
                                   Text(
                                     parent.author.login,
-                                    style: theme.textTheme.labelMedium
-                                        ?.copyWith(color: colors.primary),
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      height: 1.3,
+                                      color: palette.ink3,
+                                    ),
                                   ),
                               ],
+                              Text(
+                                formatMarketDate(comment.createdAt),
+                                style: metaStyle,
+                              ),
                             ],
                           ),
                         ),
@@ -1093,10 +1089,10 @@ class _StoreCommentTileState extends State<StoreCommentTile> {
                             child: PopupMenuButton<String>(
                               tooltip: '评论操作',
                               padding: EdgeInsets.zero,
-                              iconSize: 18,
+                              iconSize: 16,
                               icon: Icon(
                                 OperitIcons.more_horiz_rounded,
-                                color: colors.onSurfaceVariant,
+                                color: palette.ink3,
                               ),
                               onSelected: (value) {
                                 if (value == 'edit') widget.onEdit?.call();
@@ -1118,53 +1114,51 @@ class _StoreCommentTileState extends State<StoreCommentTile> {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 7),
                     StoreExpandableText(
                       key: ValueKey(comment.id),
                       text: comment.body,
                     ),
-                    const SizedBox(height: 4),
-                    Wrap(
-                      spacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          formatMarketDate(comment.createdAt),
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                        if (widget.onReply != null)
-                          TextButton(
-                            key: ValueKey('comment-reply-${comment.id}'),
-                            onPressed: widget.onReply,
-                            style: actionStyle,
-                            child: const Text('回复'),
-                          ),
-                        if (hasParent && widget.loadConversation != null)
-                          TextButton(
-                            key: ValueKey('comment-parent-${comment.id}'),
-                            onPressed: _loading ? null : _toggleConversation,
-                            style: actionStyle.copyWith(
-                              foregroundColor: WidgetStatePropertyAll(
-                                colors.primary,
-                              ),
+                    if (widget.onReply != null ||
+                        (hasParent && widget.loadConversation != null) ||
+                        _loading) ...[
+                      const SizedBox(height: 7),
+                      Row(
+                        children: [
+                          if (widget.onReply != null)
+                            _CommentAction(
+                              key: ValueKey('comment-reply-${comment.id}'),
+                              label: '回复',
+                              onTap: widget.onReply,
                             ),
-                            child: Text(
-                              _open
+                          if (widget.onReply != null &&
+                              hasParent &&
+                              widget.loadConversation != null)
+                            const SizedBox(width: 16),
+                          if (hasParent && widget.loadConversation != null)
+                            _CommentAction(
+                              key: ValueKey('comment-parent-${comment.id}'),
+                              label: _open
                                   ? '收起对话'
                                   : _failed
                                   ? '重试'
-                                  : '查看对话',
+                                  : '展开对话',
+                              emphasis: _open,
+                              onTap: _loading ? null : _toggleConversation,
                             ),
-                          ),
-                        if (_loading)
-                          const SizedBox.square(
-                            dimension: 12,
-                            child: CircularProgressIndicator(strokeWidth: 1.5),
-                          ),
-                      ],
-                    ),
+                          if (_loading) ...[
+                            const SizedBox(width: 10),
+                            SizedBox.square(
+                              dimension: 10,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 1.5,
+                                color: palette.ink3,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -1172,6 +1166,38 @@ class _StoreCommentTileState extends State<StoreCommentTile> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _CommentAction extends StatelessWidget {
+  const _CommentAction({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.emphasis = false,
+  });
+
+  final String label;
+  final VoidCallback? onTap;
+  final bool emphasis;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final enabled = onTap != null;
+    final color = !enabled
+        ? palette.ink3
+        : emphasis
+        ? palette.ink
+        : palette.ink3;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Text(
+        label,
+        style: TextStyle(fontSize: 12, height: 1.2, color: color),
+      ),
     );
   }
 }

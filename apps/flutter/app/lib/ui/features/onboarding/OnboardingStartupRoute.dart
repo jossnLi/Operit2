@@ -3004,15 +3004,14 @@ class _Operit1ImportProgressPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final palette = OperitPalette.of(context);
     final value = progress.progress.clamp(0.0, 1.0).toDouble();
     final indeterminate = const <String>{
       'select',
       'prepare',
       'inspect',
     }.contains(progress.stage);
-
+    final halted = !progress.active;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -3026,10 +3025,12 @@ class _Operit1ImportProgressPanel extends StatelessWidget {
                   key: ValueKey<String>(progress.stage),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: textTheme.labelLarge?.copyWith(
-                    color: colorScheme.onSurface,
-                    fontWeight: FontWeight.w800,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    fontWeight: FontWeight.w600,
                     letterSpacing: 0,
+                    color: palette.ink,
                   ),
                 ),
               ),
@@ -3038,27 +3039,28 @@ class _Operit1ImportProgressPanel extends StatelessWidget {
               const SizedBox(width: 12),
               Text(
                 '${(value * 100).round()}%',
-                style: textTheme.labelMedium?.copyWith(
-                  color: colorScheme.primary,
-                  fontWeight: FontWeight.w800,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.2,
+                  fontWeight: FontWeight.w500,
                   letterSpacing: 0,
+                  color: halted ? palette.bad : palette.ink3,
+                  fontFeatures: const <FontFeature>[
+                    FontFeature.tabularFigures(),
+                  ],
                 ),
               ),
             ],
           ],
         ),
-        const SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: LinearProgressIndicator(
-            value: indeterminate ? null : value,
-            minHeight: 6,
-            backgroundColor: colorScheme.surfaceContainerHighest.withValues(
-              alpha: 0.72,
-            ),
-          ),
+        const SizedBox(height: 10),
+        LinearProgressIndicator(
+          value: indeterminate ? null : value,
+          minHeight: 2,
+          backgroundColor: palette.line,
+          color: halted ? palette.bad : palette.ink,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 180),
           child: Text(
@@ -3066,9 +3068,10 @@ class _Operit1ImportProgressPanel extends StatelessWidget {
             key: ValueKey<String>('${progress.stage}:${progress.detail}'),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-              height: 1.35,
+            style: TextStyle(
+              fontSize: 11.5,
+              height: 1.7,
+              color: halted ? palette.bad : palette.ink3,
             ),
           ),
         ),
@@ -3085,36 +3088,38 @@ class _SnapshotMetricChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    return DecoratedBox(
+    final palette = OperitPalette.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.48),
-        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: palette.line),
+        borderRadius: BorderRadius.circular(12),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(
-              value,
-              style: textTheme.labelLarge?.copyWith(
-                color: colorScheme.primary,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0,
-              ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.2,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0,
+              color: palette.ink,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
             ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: textTheme.labelMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-                letterSpacing: 0,
-              ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              height: 1.2,
+              letterSpacing: 0,
+              color: palette.ink3,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
