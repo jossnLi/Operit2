@@ -1406,7 +1406,7 @@ class _Operit1SnapshotImportProgressPanel extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
           child: LinearProgressIndicator(
             value: value,
-            minHeight: 4,
+            minHeight: 3,
             color: OperitPalette.of(context).ink,
             backgroundColor: OperitPalette.of(context).line,
           ),

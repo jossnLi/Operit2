@@ -7,86 +7,27 @@ import 'package:flutter/material.dart';
 import '../../../../data/preferences/UserPreferencesManager.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../main/layout/NavigationLayoutMetrics.dart';
-import '../../../theme/OperitGlassSurface.dart';
-import '../components/SettingsControlStyles.dart';
-import 'package:operit_ui/operit_ui.dart' show OperitPalette;
+import '../components/SettingsGroup.dart';
 
+/// Global chat input behaviour, expressed as a single grouped block.
 class GlobalBehaviorSettingsPanel extends StatelessWidget {
   const GlobalBehaviorSettingsPanel({super.key});
 
-  /// Builds global chat input behavior settings.
+  /// Builds the chat input group.
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
       children: <Widget>[
-        _GlobalBehaviorSectionCard(
-          title: l10n.settingsGlobalBehaviorChatInputSection,
-          description: '调整聊天界面的键盘回车与文本输入交互',
-          children: const <Widget>[
+        SettingsGroupHeader(label: l10n.settingsGlobalBehaviorChatInputSection),
+        const SettingsGroup(
+          children: <Widget>[
             _EnterSendsMessageControl(),
-            Divider(height: 20, thickness: 0.6),
             _LongPastedTextBehaviorControl(),
           ],
         ),
       ],
-    );
-  }
-}
-
-class _GlobalBehaviorSectionCard extends StatelessWidget {
-  const _GlobalBehaviorSectionCard({
-    required this.title,
-    this.description,
-    required this.children,
-  });
-
-  final String title;
-  final String? description;
-  final List<Widget> children;
-
-  /// Builds a grouped settings card for this page in ChatGPT layout style.
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final palette = OperitPalette.of(context);
-    final radius = BorderRadius.circular(16);
-    return OperitGlassSurface(
-      color: palette.surface,
-      borderRadius: radius,
-      border: Border.all(color: palette.line),
-      material: true,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              title,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                fontSize: 13.5,
-                color: palette.ink,
-                letterSpacing: 0,
-              ),
-            ),
-            if (description != null) ...<Widget>[
-              const SizedBox(height: 3),
-              Text(
-                description!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: palette.ink3,
-                  fontSize: 11.5,
-                  height: 1.35,
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
-            ...children,
-          ],
-        ),
-      ),
     );
   }
 }
@@ -100,13 +41,20 @@ class _EnterSendsMessageControl extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return ValueListenableBuilder<bool?>(
       valueListenable: UserPreferencesManager.enterSendsMessage,
-      builder: (context, enabled, _) => SettingsSwitchRow(
+      builder: (context, enabled, _) => SettingsGroupRow(
         key: const ValueKey('settings.enterSendsMessage'),
         title: l10n.settingsGlobalBehaviorEnterSendsMessage,
         subtitle: l10n.settingsGlobalBehaviorEnterSendsMessageDescription,
-        value: enabled ?? useTabletLayoutForContext(context),
-        onChanged: (value) => unawaited(
-          const UserPreferencesManager().saveEnterSendsMessage(value),
+        trailing: SettingsGroupSwitch(
+          value: enabled ?? useTabletLayoutForContext(context),
+          onChanged: (value) => unawaited(
+            const UserPreferencesManager().saveEnterSendsMessage(value),
+          ),
+        ),
+        onTap: () => unawaited(
+          const UserPreferencesManager().saveEnterSendsMessage(
+            !(enabled ?? useTabletLayoutForContext(context)),
+          ),
         ),
       ),
     );
@@ -161,7 +109,37 @@ class _LongPastedTextBehaviorControlState
     }
   }
 
-  /// Builds the switch and threshold slider for long pasted text conversion.
+  /// Publishes the new value and persists it in one place.
+  void _update({required bool enabled, required int threshold}) {
+    UserPreferencesManager.longPastedTextInputSettings.value =
+        LongPastedTextInputSettings(enabled: enabled, threshold: threshold);
+    unawaited(_saveSettings(enabled: enabled, threshold: threshold));
+  }
+
+  /// Shows the threshold picker as a plain list instead of a long slider.
+  Future<void> _chooseThreshold(int current) async {
+    final l10n = AppLocalizations.of(context)!;
+    final picked = await showOperitThresholdPicker<int>(
+      context: context,
+      title: l10n.settingsGlobalBehaviorLongPastedTextThreshold,
+      current: current,
+      options: _thresholdOptions
+          .map(
+            (threshold) => OperitThresholdOption<int>(
+              value: threshold,
+              label: l10n.settingsGlobalBehaviorLongPastedTextThresholdValue(
+                threshold,
+              ),
+            ),
+          )
+          .toList(),
+    );
+    if (picked != null && picked != current) {
+      _update(enabled: true, threshold: picked);
+    }
+  }
+
+  /// Builds the switch row and, only while enabled, the threshold value row.
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -170,66 +148,32 @@ class _LongPastedTextBehaviorControlState
       builder: (context, settings, _) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            SettingsSwitchRow(
+            SettingsGroupRow(
               title: l10n.settingsGlobalBehaviorLongPastedTextAsAttachment,
-              subtitle: '输入大段内容时自动封装为文件胶囊附件，保持对话流轻盈',
-              value: settings.enabled,
-              onChanged: (enabled) {
-                UserPreferencesManager.longPastedTextInputSettings.value =
-                    LongPastedTextInputSettings(
-                      enabled: enabled,
-                      threshold: settings.threshold,
-                    );
-                unawaited(
-                  _saveSettings(
-                    enabled: enabled,
-                    threshold: settings.threshold,
-                  ),
-                );
-              },
+              subtitle: '超过阈值的内容存成附件，保持对话轻盈',
+              trailing: SettingsGroupSwitch(
+                value: settings.enabled,
+                onChanged: (enabled) =>
+                    _update(enabled: enabled, threshold: settings.threshold),
+              ),
+              onTap: () => _update(
+                enabled: !settings.enabled,
+                threshold: settings.threshold,
+              ),
             ),
             if (settings.enabled) ...<Widget>[
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: SettingsSliderRow(
-                  label: l10n.settingsGlobalBehaviorLongPastedTextThreshold,
-                  value: settings.threshold.toDouble(),
-                  min: UserPreferencesManager
-                      .longPastedTextInputMinimumThreshold
-                      .toDouble(),
-                  max: UserPreferencesManager
-                      .longPastedTextInputMaximumThreshold
-                      .toDouble(),
-                  divisions:
-                      (UserPreferencesManager
-                              .longPastedTextInputMaximumThreshold -
-                          UserPreferencesManager
-                              .longPastedTextInputMinimumThreshold) ~/
-                      UserPreferencesManager.longPastedTextInputThresholdStep,
-                  valueText: l10n
-                      .settingsGlobalBehaviorLongPastedTextThresholdValue(
-                        settings.threshold,
-                      ),
-                  onChanged: (value) {
-                    final threshold = value.round();
-                    UserPreferencesManager.longPastedTextInputSettings.value =
-                        LongPastedTextInputSettings(
-                          enabled: settings.enabled,
-                          threshold: threshold,
-                        );
-                  },
-                  onChangeEnd: (value) {
-                    final threshold = value.round();
-                    unawaited(
-                      _saveSettings(
-                        enabled: settings.enabled,
-                        threshold: threshold,
-                      ),
-                    );
-                  },
+              const SettingsGroupHairline(),
+              SettingsGroupRow(
+                title: l10n.settingsGlobalBehaviorLongPastedTextThreshold,
+                trailing: SettingsGroupValue(
+                  l10n.settingsGlobalBehaviorLongPastedTextThresholdValue(
+                    settings.threshold,
+                  ),
+                  emphasized: true,
                 ),
+                onTap: () => unawaited(_chooseThreshold(settings.threshold)),
               ),
             ],
           ],
@@ -238,3 +182,6 @@ class _LongPastedTextBehaviorControlState
     );
   }
 }
+
+/// Discrete threshold values offered by the picker.
+const List<int> _thresholdOptions = <int>[1200, 2000, 4000, 8000, 12000, 20000];

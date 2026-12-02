@@ -244,6 +244,125 @@ class SettingsGroupAction extends StatelessWidget {
   }
 }
 
+/// The inset hairline between two sibling groups of rows.
+///
+/// Rows rendered by different builders (a switch and its dependent value row)
+/// cannot rely on [SettingsGroup] to separate them, so they insert this line
+/// explicitly with the same 15pt left inset.
+class SettingsGroupHairline extends StatelessWidget {
+  const SettingsGroupHairline({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(left: 15),
+      child: Container(height: 1, color: palette.lineSoft),
+    );
+  }
+}
+
+/// One selectable value in [showOperitThresholdPicker].
+class OperitThresholdOption<T> {
+  const OperitThresholdOption({required this.value, required this.label});
+
+  final T value;
+  final String label;
+}
+
+/// Presents a flat list of discrete values; the current one is marked by text
+/// rather than a check or a filled pill.
+Future<T?> showOperitThresholdPicker<T>({
+  required BuildContext context,
+  required String title,
+  required T current,
+  required List<OperitThresholdOption<T>> options,
+}) {
+  final palette = OperitPalette.of(context);
+  return showDialog<T>(
+    context: context,
+    builder: (dialogContext) => Dialog(
+      backgroundColor: palette.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 340),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: palette.ink,
+                ),
+              ),
+              const SizedBox(height: 14),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: palette.ink.withValues(alpha: 0.035),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: palette.lineSoft),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      for (var index = 0; index < options.length; index++)
+                        InkWell(
+                          onTap: () => Navigator.of(
+                            dialogContext,
+                          ).pop(options[index].value),
+                          child: Container(
+                            constraints: const BoxConstraints(minHeight: 46),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            decoration: BoxDecoration(
+                              border: index == 0
+                                  ? null
+                                  : Border(
+                                      top: BorderSide(color: palette.lineSoft),
+                                    ),
+                            ),
+                            child: Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: Text(
+                                    options[index].label,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: palette.ink2,
+                                    ),
+                                  ),
+                                ),
+                                if (options[index].value == current)
+                                  Text(
+                                    '当前',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: palette.ink3,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 /// The monochrome switch used at the end of a [SettingsGroupRow].
 ///
 /// Material's default switch is too tall for a 48pt row and brings its own
