@@ -30,6 +30,7 @@ import '../../../theme/OperitInputDecoration.dart';
 import '../components/SettingsControlStyles.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 const XTypeGroup _rawSnapshotFileTypeGroup = XTypeGroup(
   label: 'Operit snapshot',
@@ -741,18 +742,63 @@ class _DataSettingsPanelState extends State<DataSettingsPanel> {
     Widget? progress,
   }) {
     final working = _activeTransfer == title;
+    final palette = OperitPalette.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
-          title: Text(title),
-          subtitle: description == null ? null : Text(description),
-          trailing: working
-              ? const M3LoadingIndicator(size: 20)
-              : const Icon(OperitIcons.chevron_right_rounded),
+        InkWell(
+          borderRadius: BorderRadius.circular(10),
           onTap: _busy ? null : onTap,
+          child: SizedBox(
+            height: 46,
+            child: Row(
+              children: <Widget>[
+                Icon(icon, size: 18, color: palette.ink3),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: <Widget>[
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          height: 1.25,
+                          color: palette.ink,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      if (description != null) ...<Widget>[
+                        const SizedBox(height: 2),
+                        Text(
+                          description,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            height: 1.25,
+                            color: palette.ink3,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (working)
+                  const M3LoadingIndicator(size: 18)
+                else
+                  Icon(
+                    OperitIcons.chevron_right_rounded,
+                    size: 16,
+                    color: palette.ink3,
+                  ),
+              ],
+            ),
+          ),
         ),
         if (working && progress != null)
           Padding(padding: const EdgeInsets.only(bottom: 12), child: progress),
@@ -923,28 +969,54 @@ class _StorageLocationLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(
-            OperitIcons.folder_copy_outlined,
-            color: colorScheme.primary,
-          ),
-          title: Text(
-            l10n.settingsDataStorageSection,
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-          subtitle: Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(l10n.settingsDataStorageDescription),
-          ),
-          trailing: FilledButton.tonalIcon(
-            onPressed: onChange,
-            icon: const Icon(OperitIcons.drive_folder_upload_outlined),
-            label: Text(l10n.settingsDataChooseStorageRoots),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: <Widget>[
+              Icon(
+                OperitIcons.folder_copy_outlined,
+                size: 18,
+                color: palette.ink3,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      l10n.settingsDataStorageSection,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        height: 1.25,
+                        color: palette.ink,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.settingsDataStorageDescription,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.3,
+                        color: palette.ink3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              TextButton(
+                onPressed: onChange,
+                style: SettingsControlStyles.sectionTextButton().copyWith(
+                  foregroundColor: WidgetStatePropertyAll(palette.ink2),
+                ),
+                child: Text(l10n.settingsDataChooseStorageRoots),
+              ),
+            ],
           ),
         ),
         _InfoLine(
@@ -968,17 +1040,14 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     final radius = BorderRadius.circular(16);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: OperitGlassSurface(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.36),
+        color: palette.surface,
         borderRadius: radius,
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.25),
-          width: 0.8,
-        ),
+        border: Border.all(color: palette.line),
         material: true,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
@@ -1406,8 +1475,9 @@ class _Operit1SnapshotImportProgressPanel extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: textTheme.labelLarge?.copyWith(
-                  color: colorScheme.onSurface,
-                  fontWeight: FontWeight.w800,
+                  color: OperitPalette.of(context).ink,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
                   letterSpacing: 0,
                 ),
               ),
@@ -1416,8 +1486,8 @@ class _Operit1SnapshotImportProgressPanel extends StatelessWidget {
             Text(
               '${(value * 100).round()}%',
               style: textTheme.labelMedium?.copyWith(
-                color: colorScheme.primary,
-                fontWeight: FontWeight.w800,
+                color: OperitPalette.of(context).ink2,
+                fontWeight: FontWeight.w500,
                 letterSpacing: 0,
               ),
             ),
@@ -1428,10 +1498,9 @@ class _Operit1SnapshotImportProgressPanel extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
           child: LinearProgressIndicator(
             value: value,
-            minHeight: 6,
-            backgroundColor: colorScheme.surfaceContainerHighest.withValues(
-              alpha: 0.72,
-            ),
+            minHeight: 4,
+            color: OperitPalette.of(context).ink,
+            backgroundColor: OperitPalette.of(context).line,
           ),
         ),
         const SizedBox(height: 8),

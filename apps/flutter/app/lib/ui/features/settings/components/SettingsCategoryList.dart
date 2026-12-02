@@ -120,10 +120,7 @@ class SettingsCategoryList extends StatelessWidget {
             ),
             child: Column(
               children: <Widget>[
-                Container(
-                  height: 0.6,
-                  color: colorScheme.outlineVariant.withValues(alpha: 0.4),
-                ),
+                Container(height: 1, color: OperitPalette.of(context).lineSoft),
                 SettingsCategoryTile(
                   spec: SettingsCategorySpec.of(SettingsCategory.about, l10n),
                   selected: selectedCategory == SettingsCategory.about,
@@ -213,24 +210,21 @@ class _CompactGroupColumn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     return OperitGlassSurface(
-      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.28),
+      color: palette.surface,
       layer: OperitGlassSurfaceLayer.control,
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(
-        color: colorScheme.outlineVariant.withValues(alpha: 0.35),
-        width: 0.8,
-      ),
+      border: Border.all(color: palette.line),
       material: true,
       child: Column(
         children: <Widget>[
           for (var i = 0; i < categories.length; i++) ...<Widget>[
             if (i > 0)
               Container(
-                height: 0.6,
+                height: 1,
                 margin: const EdgeInsets.only(left: 46),
-                color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+                color: palette.lineSoft,
               ),
             SettingsCategoryTile(
               spec: SettingsCategorySpec.of(categories[i], l10n),
@@ -261,44 +255,41 @@ class _SettingsGridTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final foreground = hero ? colorScheme.onPrimary : colorScheme.onSurface;
-    final iconColor = hero
-        ? colorScheme.onPrimary
-        : colorScheme.onSurfaceVariant.withValues(alpha: 0.95);
-    final border = hero
-        ? colorScheme.primary
-        : colorScheme.outlineVariant.withValues(alpha: 0.55);
+    final palette = OperitPalette.of(context);
+    final foreground = palette.ink;
+    final iconColor = selected
+        ? palette.ink
+        : palette.ink2.withValues(alpha: 0.9);
+    final border = selected
+        ? palette.ink3
+        : hero
+        ? palette.ink3.withValues(alpha: 0.45)
+        : palette.line;
     return OperitGlassSurface(
-      color: hero
-          ? colorScheme.primary
-          : selected
-          ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.55)
-          : colorScheme.surfaceContainerHighest.withValues(alpha: 0.28),
+      color: selected ? palette.surfaceAlt : palette.surface,
       layer: OperitGlassSurfaceLayer.control,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: border, width: 0.8),
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: border),
       material: true,
       child: InkWell(
         onTap: onTap,
         child: SizedBox(
-          height: 76,
+          height: 72,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 13, 14, 12),
+            padding: const EdgeInsets.fromLTRB(13, 12, 13, 11),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
-                Icon(spec.icon, size: 20, color: iconColor),
+                Icon(spec.icon, size: 18, color: iconColor),
                 Text(
                   spec.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontSize: 13.5,
+                  style: TextStyle(
+                    fontSize: 13,
                     height: 1.1,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     color: foreground,
                   ),
                 ),
@@ -337,72 +328,71 @@ class SettingsCategoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final foreground = selected ? colorScheme.primary : colorScheme.onSurface;
-    final background = selected
-        ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.5)
-        : flat
-        ? Colors.transparent
-        : colorScheme.surfaceContainerHighest.withValues(alpha: 0.35);
+    final palette = OperitPalette.of(context);
+    final foreground = palette.ink;
+    final background = selected ? palette.surfaceAlt : Colors.transparent;
     return Material(
       color: background,
-      borderRadius: BorderRadius.circular(compact ? 10 : 14),
+      borderRadius: BorderRadius.circular(compact ? 10 : 12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: SizedBox(
-          height: compact ? 40 : 46,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              compact ? 10 : 14,
-              0,
-              compact ? 8 : 12,
-              0,
-            ),
-            child: Row(
-              children: <Widget>[
-                Icon(
-                  spec.icon,
-                  size: compact ? 17 : 18,
-                  color: selected
-                      ? colorScheme.primary
-                      : colorScheme.onSurfaceVariant.withValues(alpha: 0.95),
-                ),
-                SizedBox(width: compact ? 10 : 12),
-                Expanded(
-                  child: Text(
-                    spec.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontSize: compact ? 13.5 : 14.5,
-                      color: foreground,
-                      fontWeight: selected || prominent
-                          ? FontWeight.w600
-                          : FontWeight.w400,
-                    ),
+        child: Container(
+          decoration: selected
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(compact ? 10 : 12),
+                  border: Border.all(color: palette.ink3),
+                )
+              : null,
+          child: SizedBox(
+            height: compact ? 40 : 46,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                compact ? 10 : 14,
+                0,
+                compact ? 8 : 12,
+                0,
+              ),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    spec.icon,
+                    size: compact ? 17 : 18,
+                    color: selected
+                        ? palette.ink
+                        : palette.ink2.withValues(alpha: 0.9),
                   ),
-                ),
-                if (trailing != null)
-                  trailing!
-                else if (value != null)
-                  Text(
-                    value!,
-                    maxLines: 1,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontSize: 12.5,
-                      color: colorScheme.onSurfaceVariant.withValues(
-                        alpha: 0.8,
+                  SizedBox(width: compact ? 10 : 12),
+                  Expanded(
+                    child: Text(
+                      spec.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontSize: compact ? 13 : 13.5,
+                        color: foreground,
+                        fontWeight: selected || prominent
+                            ? FontWeight.w600
+                            : FontWeight.w400,
                       ),
                     ),
                   ),
-                const SizedBox(width: 6),
-                Icon(
-                  OperitIcons.chevron_right_rounded,
-                  size: compact ? 15 : 16,
-                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.45),
-                ),
-              ],
+                  if (trailing != null)
+                    trailing!
+                  else if (value != null)
+                    Text(
+                      value!,
+                      maxLines: 1,
+                      style: TextStyle(fontSize: 11.5, color: palette.ink3),
+                    ),
+                  const SizedBox(width: 6),
+                  Icon(
+                    OperitIcons.chevron_right_rounded,
+                    size: compact ? 15 : 16,
+                    color: palette.ink3,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

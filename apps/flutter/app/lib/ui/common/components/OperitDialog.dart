@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 import 'package:operit2/ui/theme/OperitGlassSurface.dart';
 import 'package:operit2/ui/theme/OperitSurfaceScrim.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 /// The one surface every dialog and sheet stands on.
 ///
@@ -159,8 +160,8 @@ class OperitConfirmDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     final l10nCancel = MaterialLocalizations.of(context).cancelButtonLabel;
-    final textTheme = Theme.of(context).textTheme;
     return OperitDialogSurface(
       padding: const EdgeInsets.fromLTRB(22, 20, 22, 16),
       child: Column(
@@ -169,8 +170,11 @@ class OperitConfirmDialog extends StatelessWidget {
         children: <Widget>[
           Text(
             title,
-            style: textTheme.titleMedium?.copyWith(
+            style: TextStyle(
+              fontSize: 15,
+              height: 1.3,
               fontWeight: FontWeight.w600,
+              letterSpacing: 0,
               color: colorScheme.onSurface,
             ),
           ),
@@ -179,33 +183,30 @@ class OperitConfirmDialog extends StatelessWidget {
             child: SingleChildScrollView(
               child: Text(
                 message,
-                style: textTheme.bodySmall?.copyWith(
+                style: TextStyle(
                   fontSize: 12.5,
                   height: 1.6,
-                  color: colorScheme.onSurfaceVariant,
+                  color: palette.ink2,
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           Row(
+            mainAxisAlignment: MainAxisAlignment.end,
             children: <Widget>[
-              Expanded(
-                child: OperitDialogButton(
-                  label: cancelLabel ?? l10nCancel,
-                  onTap: () => Navigator.of(context).pop(cancelValue),
-                ),
+              OperitDialogButton(
+                label: cancelLabel ?? l10nCancel,
+                onTap: () => Navigator.of(context).pop(cancelValue),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OperitDialogButton(
-                  label: confirmLabel,
-                  primary: true,
-                  destructive: destructive,
-                  onTap: confirmEnabled
-                      ? () => Navigator.of(context).pop(confirmValue)
-                      : null,
-                ),
+              const SizedBox(width: 16),
+              OperitDialogButton(
+                label: confirmLabel,
+                primary: true,
+                destructive: destructive,
+                onTap: confirmEnabled
+                    ? () => Navigator.of(context).pop(confirmValue)
+                    : null,
               ),
             ],
           ),
@@ -215,7 +216,10 @@ class OperitConfirmDialog extends StatelessWidget {
   }
 }
 
-/// The paired decision button every dialog and sheet footer shares.
+/// The paired decision every dialog and sheet footer shares.
+///
+/// The primary side is a short pill, the secondary side a bare text action, so
+/// a footer never reads as two equal grey blocks.
 class OperitDialogButton extends StatelessWidget {
   const OperitDialogButton({
     super.key,
@@ -233,40 +237,43 @@ class OperitDialogButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
+    final disabled = onTap == null;
     final Color fill;
     final Color text;
     if (primary && destructive) {
       fill = colorScheme.error;
       text = colorScheme.onError;
     } else if (primary) {
-      fill = colorScheme.onSurface;
-      text = colorScheme.surface;
+      fill = palette.ink;
+      text = palette.page;
     } else {
-      fill = colorScheme.onSurface.withValues(alpha: 0.06);
-      text = colorScheme.onSurfaceVariant;
+      fill = Colors.transparent;
+      text = palette.ink2;
     }
-    final disabled = onTap == null;
+    final effectiveFill = disabled && primary
+        ? fill.withValues(alpha: 0.2)
+        : fill;
+    final effectiveText = disabled ? text.withValues(alpha: 0.35) : text;
     return Material(
-      color: fill,
-      borderRadius: BorderRadius.circular(10),
+      color: effectiveFill,
+      borderRadius: BorderRadius.circular(17),
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(17),
         onTap: onTap,
         child: SizedBox(
-          height: 40,
-          child: ConstrainedBox(
-            // Standalone use in an action bar has no Expanded to give it width.
-            constraints: const BoxConstraints(minWidth: 88),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Center(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: primary ? FontWeight.w600 : FontWeight.w500,
-                    color: disabled ? text.withValues(alpha: 0.4) : text,
-                  ),
+          height: 34,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: primary ? 16 : 10),
+            child: Center(
+              widthFactor: 1,
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  height: 1.2,
+                  fontWeight: FontWeight.w600,
+                  color: effectiveText,
                 ),
               ),
             ),
@@ -317,6 +324,7 @@ class OperitDialogScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final palette = OperitPalette.of(context);
     final dialogTheme = DialogTheme.of(context);
     return OperitDialogSurface(
       maxWidth: maxWidth,
@@ -338,21 +346,23 @@ class OperitDialogScaffold extends StatelessWidget {
               children: <Widget>[
                 if (icon != null) ...<Widget>[
                   IconTheme.merge(
-                    data: IconThemeData(color: colorScheme.primary),
+                    data: IconThemeData(color: palette.ink3),
                     child: icon!,
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                 ],
                 Expanded(
                   child: Text(
                     title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style:
-                        dialogTheme.titleTextStyle ??
-                        theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.3,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0,
+                      color: colorScheme.onSurface,
+                    ),
                   ),
                 ),
                 for (final action in titleActions) action,
@@ -409,9 +419,10 @@ class OperitDialogActionBar extends StatelessWidget {
       child: Align(
         alignment: AlignmentDirectional.centerEnd,
         child: Wrap(
-          spacing: 8,
+          spacing: 12,
           runSpacing: 8,
           alignment: WrapAlignment.end,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: children,
         ),
       ),

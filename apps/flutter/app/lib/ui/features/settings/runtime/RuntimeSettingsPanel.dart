@@ -27,6 +27,7 @@ import 'NetworkControlPanel.dart';
 import 'SpaceIdentityLabels.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 String _deviceInfoName(generated.LinkDeviceInfo info) {
   final parts = [
@@ -1523,9 +1524,7 @@ class _DeviceSpaceOverviewCard extends StatelessWidget {
       child: OperitGlassSurface(
         color: scheme.surface.withValues(alpha: 0.88),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.24),
-        ),
+        border: Border.all(color: OperitPalette.of(context).line),
         material: true,
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -1692,7 +1691,6 @@ class _DeviceSpaceIdentityChipState extends State<_DeviceSpaceIdentityChip> {
     final l10n = AppLocalizations.of(context)!;
     final identity = RuntimeBootstrapManager.instance.activeIdentity;
     final name = runtimeIdentityDisplayName(identity, l10n);
-    final scheme = Theme.of(context).colorScheme;
     final customAvatarUri = OperitTheme.of(
       context,
     ).themePreferenceSnapshot.customUserAvatarUri;
@@ -1712,11 +1710,9 @@ class _DeviceSpaceIdentityChipState extends State<_DeviceSpaceIdentityChip> {
             ),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                color: OperitPalette.of(context).surfaceAlt,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: scheme.outlineVariant.withValues(alpha: 0.4),
-                ),
+                border: Border.all(color: OperitPalette.of(context).line),
               ),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(7, 4, 9, 4),
@@ -1734,8 +1730,8 @@ class _DeviceSpaceIdentityChipState extends State<_DeviceSpaceIdentityChip> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: scheme.primary,
-                          fontWeight: FontWeight.w800,
+                          color: OperitPalette.of(context).ink,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -1747,8 +1743,8 @@ class _DeviceSpaceIdentityChipState extends State<_DeviceSpaceIdentityChip> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: scheme.onSurface,
-                          fontWeight: FontWeight.w700,
+                          color: OperitPalette.of(context).ink2,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
@@ -1779,31 +1775,29 @@ class _IdentityChipAvatar extends StatelessWidget {
       return UserProfileAvatar(storagePath: customPath, size: 40);
     }
     final githubUrl = githubAvatarUrl?.trim();
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     return Container(
       width: 40,
       height: 40,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: colorScheme.surfaceContainerHighest,
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.45),
-        ),
+        color: palette.surfaceAlt,
+        border: Border.all(color: palette.line),
       ),
       child: githubUrl == null || githubUrl.isEmpty
           ? Icon(
               OperitIcons.person_outline_rounded,
-              size: 24,
-              color: colorScheme.primary,
+              size: 22,
+              color: palette.ink3,
             )
           : Image.network(
               githubUrl,
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) => Icon(
                 OperitIcons.person_outline_rounded,
-                size: 24,
-                color: colorScheme.primary,
+                size: 22,
+                color: palette.ink3,
               ),
             ),
     );
@@ -1823,16 +1817,13 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: OperitGlassSurface(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.36),
+        color: palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.25),
-          width: 0.8,
-        ),
+        border: Border.all(color: palette.line),
         material: true,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
@@ -1968,15 +1959,13 @@ class _DeviceSpaceRow extends StatelessWidget {
   /// Builds the row and its tap target for the read-only details.
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
     return Material(
-      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.22),
+      color: palette.surfaceAlt,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.45),
-        ),
+        side: BorderSide(color: palette.line),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -2015,7 +2004,7 @@ class _DeviceSpaceRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.labelSmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
+                        color: palette.ink3,
                       ),
                     ),
                     if (path != null) ...<Widget>[
@@ -2025,7 +2014,7 @@ class _DeviceSpaceRow extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: textTheme.labelSmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+                          color: palette.ink3,
                         ),
                       ),
                     ],
@@ -2112,8 +2101,8 @@ class _InlineStatus extends StatelessWidget {
     return Text(
       message,
       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-        color: failed ? colorScheme.error : colorScheme.primary,
-        fontWeight: FontWeight.w700,
+        color: failed ? colorScheme.error : OperitPalette.of(context).ink2,
+        fontWeight: FontWeight.w500,
       ),
     );
   }

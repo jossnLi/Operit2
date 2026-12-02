@@ -15,6 +15,7 @@ import '../../../theme/OperitInputDecoration.dart';
 import '../components/SettingsControlStyles.dart';
 import 'SpaceAuditLabels.dart';
 import 'SpaceIdentityLabels.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 
@@ -797,17 +798,12 @@ class _FlatList extends StatelessWidget {
 }
 
 BoxDecoration _listDecoration(BuildContext context) => BoxDecoration(
-  border: Border.all(
-    color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.5),
-  ),
+  border: Border.all(color: OperitPalette.of(context).line),
   borderRadius: BorderRadius.circular(8),
 );
 
-Widget _listDivider(BuildContext context) => Divider(
-  height: 1,
-  thickness: 1,
-  color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.35),
-);
+Widget _listDivider(BuildContext context) =>
+    Divider(height: 1, thickness: 1, color: OperitPalette.of(context).lineSoft);
 
 /// Represents the submitted identity definition form.
 class _IdentityDefinition {

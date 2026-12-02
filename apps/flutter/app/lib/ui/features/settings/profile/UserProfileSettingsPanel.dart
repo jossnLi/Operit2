@@ -15,6 +15,7 @@ import '../../../components/forms/OperitFieldRow.dart';
 import '../../../theme/OperitGlassSurface.dart';
 import '../../../theme/OperitInputDecoration.dart';
 import '../../../theme/OperitTheme.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 import '../../../theme/OperitSurfaceScrim.dart';
 import '../../../theme/OperitThemeAssets.dart';
 import '../../packages/screens/GitHubOAuthLoginDialog.dart';
@@ -568,9 +569,7 @@ class _ProfileRow extends StatelessWidget {
         border: last
             ? null
             : Border(
-                bottom: BorderSide(
-                  color: colorScheme.outlineVariant.withValues(alpha: 0.35),
-                ),
+                bottom: BorderSide(color: OperitPalette.of(context).lineSoft),
               ),
       ),
       child: Material(
@@ -665,7 +664,7 @@ class _IdentityTick extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final border = current
         ? colorScheme.onSurface
-        : colorScheme.outlineVariant.withValues(alpha: 0.9);
+        : OperitPalette.of(context).line;
     return Container(
       width: 17,
       height: 17,
@@ -724,7 +723,7 @@ class _GitHubMark extends StatelessWidget {
       decoration: BoxDecoration(
         color: active
             ? colorScheme.onSurface
-            : colorScheme.surfaceContainerHighest,
+            : OperitPalette.of(context).surfaceAlt,
         borderRadius: BorderRadius.circular(9),
       ),
       child: Text(
@@ -771,9 +770,7 @@ class _ProfilePillButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(9),
             border: filled
                 ? null
-                : Border.all(
-                    color: colorScheme.outlineVariant.withValues(alpha: 0.9),
-                  ),
+                : Border.all(color: OperitPalette.of(context).line),
           ),
           child: Text(
             label,

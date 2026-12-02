@@ -13,6 +13,7 @@ import '../components/SettingsControlStyles.dart';
 import 'TerminalProfilesPage.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 class WorkspaceSettingsPanel extends StatefulWidget {
   const WorkspaceSettingsPanel({super.key, GeneratedCoreProxyClients? clients})
@@ -374,9 +375,7 @@ class _RootPathRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.55),
-          ),
+          bottom: BorderSide(color: OperitPalette.of(context).lineSoft),
         ),
       ),
       child: Column(
@@ -418,9 +417,7 @@ class _LinkRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 13),
         decoration: BoxDecoration(
           border: Border(
-            bottom: BorderSide(
-              color: scheme.outlineVariant.withValues(alpha: 0.55),
-            ),
+            bottom: BorderSide(color: OperitPalette.of(context).lineSoft),
           ),
         ),
         child: Row(
@@ -481,10 +478,7 @@ class _UnboundList extends StatelessWidget {
     return OperitGlassSurface(
       color: scheme.surface.withValues(alpha: 0.42),
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(
-        color: scheme.outlineVariant.withValues(alpha: 0.3),
-        width: 0.8,
-      ),
+      border: Border.all(color: OperitPalette.of(context).line, width: 0.8),
       layer: OperitGlassSurfaceLayer.card,
       clip: true,
       child: Padding(
@@ -521,9 +515,7 @@ class _UnboundWorkspaceRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 11),
         decoration: BoxDecoration(
           border: Border(
-            bottom: BorderSide(
-              color: scheme.outlineVariant.withValues(alpha: 0.35),
-            ),
+            bottom: BorderSide(color: OperitPalette.of(context).lineSoft),
           ),
         ),
         child: Row(
@@ -657,12 +649,9 @@ class WorkspaceSectionCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: OperitGlassSurface(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.36),
+        color: OperitPalette.of(context).surface,
         borderRadius: radius,
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.25),
-          width: 0.8,
-        ),
+        border: Border.all(color: OperitPalette.of(context).line),
         material: true,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),

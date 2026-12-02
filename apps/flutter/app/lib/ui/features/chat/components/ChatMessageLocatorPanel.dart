@@ -9,6 +9,7 @@ import '../viewmodel/ChatViewModel.dart';
 import 'ChatMessageLocatorContent.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 /// Searches persisted history independently of the transcript's display window.
 class ChatMessageLocatorPanel extends StatefulWidget {
@@ -193,9 +194,7 @@ class _ChatMessageLocatorPanelState extends State<ChatMessageLocatorPanel> {
                             ),
                           ),
                     filled: true,
-                    fillColor: colors.surfaceContainerHighest.withValues(
-                      alpha: 0.55,
-                    ),
+                    fillColor: OperitPalette.of(context).surfaceAlt,
                     isDense: true,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -248,10 +247,7 @@ class _ChatMessageLocatorPanelState extends State<ChatMessageLocatorPanel> {
                     ),
                   ),
                 ),
-              Divider(
-                height: 1,
-                color: colors.outlineVariant.withValues(alpha: 0.45),
-              ),
+              Divider(height: 1, color: OperitPalette.of(context).lineSoft),
               Expanded(
                 child: _loading
                     ? const Center(
@@ -496,10 +492,8 @@ class _ChatMessageLocatorPanelState extends State<ChatMessageLocatorPanel> {
         TextSpan(
           text: text.substring(match, end),
           style: TextStyle(
-            color: Theme.of(context).colorScheme.primary,
-            backgroundColor: Theme.of(
-              context,
-            ).colorScheme.primary.withValues(alpha: 0.1),
+            color: OperitPalette.of(context).ink,
+            backgroundColor: OperitPalette.of(context).surfaceAlt,
             fontWeight: FontWeight.w600,
           ),
         ),

@@ -9,6 +9,7 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../../../main/layout/NavigationLayoutMetrics.dart';
 import '../../../theme/OperitGlassSurface.dart';
 import '../components/SettingsControlStyles.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 class GlobalBehaviorSettingsPanel extends StatelessWidget {
   const GlobalBehaviorSettingsPanel({super.key});
@@ -49,15 +50,12 @@ class _GlobalBehaviorSectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final palette = OperitPalette.of(context);
     final radius = BorderRadius.circular(16);
     return OperitGlassSurface(
-      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.32),
+      color: palette.surface,
       borderRadius: radius,
-      border: Border.all(
-        color: colorScheme.outlineVariant.withValues(alpha: 0.22),
-        width: 0.8,
-      ),
+      border: Border.all(color: palette.line),
       material: true,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
@@ -67,9 +65,10 @@ class _GlobalBehaviorSectionCard extends StatelessWidget {
             Text(
               title,
               style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: colorScheme.onSurface,
-                letterSpacing: -0.2,
+                fontWeight: FontWeight.w600,
+                fontSize: 13.5,
+                color: palette.ink,
+                letterSpacing: 0,
               ),
             ),
             if (description != null) ...<Widget>[
@@ -77,8 +76,9 @@ class _GlobalBehaviorSectionCard extends StatelessWidget {
               Text(
                 description!,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  fontSize: 12,
+                  color: palette.ink3,
+                  fontSize: 11.5,
+                  height: 1.35,
                 ),
               ),
             ],

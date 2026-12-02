@@ -16,7 +16,8 @@ import 'package:operit_ui/operit_ui.dart'
         ThemeGlassSurfaceGroup,
         themeImageFittedSize,
         themeImageMaxDimension,
-        themeImageMaxPixels;
+        themeImageMaxPixels,
+        OperitPalette;
 
 import '../../../../core/bridge/ProxyCoreRuntimeBridge.dart';
 import '../../../../core/host/AppToastController.dart';
@@ -1396,12 +1397,10 @@ class _ResponsivePreviewSplitTabViewState
           );
         } else {
           pinnedPreviewArea = Material(
-            color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+            color: OperitPalette.of(context).surface,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
-              side: BorderSide(
-                color: colorScheme.outlineVariant.withValues(alpha: 0.22),
-              ),
+              side: BorderSide(color: OperitPalette.of(context).line),
             ),
             child: InkWell(
               borderRadius: BorderRadius.circular(12),
@@ -3615,9 +3614,7 @@ class _ColorPickerPreview extends StatelessWidget {
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.72),
-        ),
+        border: Border.all(color: OperitPalette.of(context).line),
       ),
       child: SizedBox(
         height: 72,
@@ -3755,9 +3752,7 @@ class _EditableColorRow extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: color,
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: colorScheme.outlineVariant.withValues(alpha: 0.72),
-                  ),
+                  border: Border.all(color: OperitPalette.of(context).line),
                 ),
                 child: const SizedBox.square(dimension: 32),
               ),
@@ -4108,7 +4103,7 @@ class _QuietSegments<T> extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        color: OperitPalette.of(context).surfaceAlt,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -4169,7 +4164,7 @@ class _QuietStepper extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        color: OperitPalette.of(context).surfaceAlt,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(

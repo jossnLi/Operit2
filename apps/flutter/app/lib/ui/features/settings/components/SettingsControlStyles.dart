@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 abstract final class SettingsControlStyles {
   static const Size activePillSize = Size(78, 28);
@@ -10,9 +11,12 @@ abstract final class SettingsControlStyles {
   static const Size entityIconButtonSize = Size(32, 32);
 
   static TextStyle sectionTitleTextStyle(BuildContext context) {
-    return Theme.of(
-      context,
-    ).textTheme.titleMedium!.copyWith(fontWeight: FontWeight.w700);
+    return const TextStyle(
+      fontSize: 13.5,
+      height: 1.2,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 0,
+    );
   }
 
   static ButtonStyle sectionTextButton() {
@@ -68,22 +72,13 @@ class SettingsActivePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final palette = OperitPalette.of(context);
     return Container(
       width: SettingsControlStyles.activePillSize.width,
       height: SettingsControlStyles.activePillSize.height,
       decoration: ShapeDecoration(
-        color: Color.alphaBlend(
-          colorScheme.primary.withValues(alpha: isDark ? 0.16 : 0.08),
-          colorScheme.surfaceContainerHigh,
-        ),
-        shape: StadiumBorder(
-          side: BorderSide(
-            color: colorScheme.primary.withValues(alpha: isDark ? 0.30 : 0.32),
-            width: 0.8,
-          ),
-        ),
+        color: palette.surfaceAlt,
+        shape: StadiumBorder(side: BorderSide(color: palette.line)),
       ),
       alignment: Alignment.center,
       child: Row(
@@ -91,21 +86,22 @@ class SettingsActivePill extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
           Container(
-            width: 6,
-            height: 6,
+            width: 5,
+            height: 5,
             decoration: BoxDecoration(
-              color: colorScheme.primary,
+              color: palette.ink,
               shape: BoxShape.circle,
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 5),
           Flexible(
             child: Text(
               label,
-              style: SettingsControlStyles.activeTextStyle(context).copyWith(
-                color: colorScheme.onSurface,
+              style: TextStyle(
+                fontSize: 11.5,
+                height: 1.1,
+                color: palette.ink,
                 fontWeight: FontWeight.w600,
-                fontSize: 11,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -129,8 +125,7 @@ class SettingsSetActiveButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final palette = OperitPalette.of(context);
     return SizedBox(
       width: SettingsControlStyles.activePillSize.width,
       height: SettingsControlStyles.activePillSize.height,
@@ -140,22 +135,20 @@ class SettingsSetActiveButton extends StatelessWidget {
           visualDensity: VisualDensity.compact,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           padding: EdgeInsets.zero,
-          side: BorderSide(
-            color: colorScheme.outlineVariant.withValues(
-              alpha: isDark ? 0.28 : 0.45,
-            ),
-            width: 0.8,
-          ),
+          side: BorderSide(color: palette.line),
           shape: const StadiumBorder(),
-          foregroundColor: colorScheme.onSurfaceVariant,
+          foregroundColor: palette.ink3,
         ),
         child: Text(
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: SettingsControlStyles.activeTextStyle(
-            context,
-          ).copyWith(fontWeight: FontWeight.w500, fontSize: 11),
+          style: TextStyle(
+            fontSize: 11.5,
+            height: 1.1,
+            fontWeight: FontWeight.w500,
+            color: palette.ink3,
+          ),
         ),
       ),
     );
@@ -238,41 +231,32 @@ class SettingsSectionAddButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final palette = OperitPalette.of(context);
 
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: isDark
-            ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.55)
-            : colorScheme.surfaceContainerHigh.withValues(alpha: 0.7),
-        shape: StadiumBorder(
-          side: BorderSide(
-            color: colorScheme.outlineVariant.withValues(
-              alpha: isDark ? 0.35 : 0.45,
-            ),
-            width: 0.8,
-          ),
-        ),
+        color: Colors.transparent,
+        shape: StadiumBorder(side: BorderSide(color: palette.line)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: onPressed,
           child: Container(
             height: 26,
-            padding: const EdgeInsets.fromLTRB(7, 0, 9, 0),
+            padding: const EdgeInsets.fromLTRB(8, 0, 10, 0),
             alignment: Alignment.center,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Icon(icon, size: 13, color: colorScheme.primary),
-                const SizedBox(width: 3),
+                Icon(icon, size: 13, color: palette.ink2),
+                const SizedBox(width: 4),
                 Text(
                   label,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: colorScheme.onSurface,
+                  style: TextStyle(
+                    color: palette.ink2,
                     fontSize: 11,
+                    height: 1.1,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -292,18 +276,20 @@ class SettingsInfoBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: ShapeDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+        color: palette.surfaceAlt,
         shape: const StadiumBorder(),
       ),
       child: Text(
         label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: colorScheme.onSurfaceVariant,
-          fontWeight: FontWeight.w600,
+        style: TextStyle(
+          color: palette.ink3,
+          fontSize: 10.5,
+          height: 1.2,
+          fontWeight: FontWeight.w500,
         ),
       ),
     );
@@ -330,17 +316,17 @@ class SettingsSwitchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final palette = OperitPalette.of(context);
+    final theme = Theme.of(context);
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(10),
       onTap: () => onChanged(!value),
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 8, vertical: dense ? 4 : 8),
+        padding: EdgeInsets.symmetric(horizontal: 4, vertical: dense ? 4 : 7),
         child: Row(
           children: <Widget>[
             if (icon != null) ...<Widget>[
-              Icon(icon, size: 18, color: colorScheme.onSurfaceVariant),
+              Icon(icon, size: 17, color: palette.ink3),
               const SizedBox(width: 10),
             ],
             Expanded(
@@ -350,19 +336,21 @@ class SettingsSwitchRow extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     title,
-                    style: textTheme.bodySmall?.copyWith(
-                      fontSize: 13,
-                      color: colorScheme.onSurface,
-                      fontWeight: FontWeight.w600,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      height: 1.25,
+                      color: palette.ink,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   if (subtitle != null && subtitle!.isNotEmpty) ...<Widget>[
                     const SizedBox(height: 2),
                     Text(
                       subtitle!,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                        fontSize: 12,
+                      style: TextStyle(
+                        color: palette.ink3,
+                        fontSize: 11.5,
+                        height: 1.3,
                       ),
                     ),
                   ],
@@ -370,9 +358,26 @@ class SettingsSwitchRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Transform.scale(
-              scale: 0.82,
-              child: Switch(value: value, onChanged: onChanged),
+            Theme(
+              data: theme.copyWith(
+                switchTheme: SwitchThemeData(
+                  thumbColor: WidgetStateProperty.resolveWith(
+                    (states) => states.contains(WidgetState.selected)
+                        ? palette.page
+                        : palette.ink3,
+                  ),
+                  trackColor: WidgetStateProperty.resolveWith(
+                    (states) => states.contains(WidgetState.selected)
+                        ? palette.ink
+                        : palette.surfaceAlt,
+                  ),
+                  trackOutlineColor: WidgetStateProperty.all(palette.line),
+                ),
+              ),
+              child: Transform.scale(
+                scale: 0.8,
+                child: Switch(value: value, onChanged: onChanged),
+              ),
             ),
           ],
         ),
@@ -411,8 +416,7 @@ class SettingsSliderRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final palette = OperitPalette.of(context);
 
     return Padding(
       padding: EdgeInsets.symmetric(vertical: compact ? 2 : 4),
@@ -423,16 +427,17 @@ class SettingsSliderRow extends StatelessWidget {
           Row(
             children: <Widget>[
               if (icon != null) ...<Widget>[
-                Icon(icon, size: 16, color: colorScheme.onSurfaceVariant),
+                Icon(icon, size: 16, color: palette.ink3),
                 const SizedBox(width: 6),
               ],
               Expanded(
                 child: Text(
                   label,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurface,
-                    fontWeight: FontWeight.w600,
+                  style: TextStyle(
+                    color: palette.ink,
+                    fontWeight: FontWeight.w500,
                     fontSize: 12.5,
+                    height: 1.25,
                   ),
                 ),
               ),
@@ -441,13 +446,12 @@ class SettingsSliderRow extends StatelessWidget {
           ),
           SliderTheme(
             data: SliderTheme.of(context).copyWith(
-              trackHeight: 3.5,
-              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+              trackHeight: 3,
+              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5.5),
               overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-              activeTrackColor: activeColor ?? colorScheme.primary,
-              thumbColor: activeColor ?? colorScheme.primary,
-              inactiveTrackColor: colorScheme.surfaceContainerHighest
-                  .withValues(alpha: 0.6),
+              activeTrackColor: activeColor ?? palette.ink,
+              thumbColor: activeColor ?? palette.ink,
+              inactiveTrackColor: palette.line,
             ),
             child: Slider(
               value: value.clamp(min, max),
@@ -482,24 +486,15 @@ class SettingsToggleChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final palette = OperitPalette.of(context);
 
-    final chipColor = selected
-        ? colorScheme.primary.withValues(alpha: isDark ? 0.20 : 0.10)
-        : (isDark
-              ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.45)
-              : colorScheme.surfaceContainerHigh.withValues(alpha: 0.55));
-    final chipBorderColor = selected
-        ? colorScheme.primary.withValues(alpha: isDark ? 0.60 : 0.40)
-        : colorScheme.outlineVariant.withValues(alpha: isDark ? 0.28 : 0.36);
-    final chipForeground = selected
-        ? colorScheme.primary
-        : colorScheme.onSurfaceVariant;
+    final chipColor = selected ? palette.surfaceAlt : Colors.transparent;
+    final chipBorderColor = selected ? palette.ink3 : palette.line;
+    final chipForeground = selected ? palette.ink : palette.ink2;
 
     final child = Material(
       color: chipColor,
-      shape: StadiumBorder(side: BorderSide(color: chipBorderColor, width: 1)),
+      shape: StadiumBorder(side: BorderSide(color: chipBorderColor)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => onSelected(!selected),
@@ -514,10 +509,11 @@ class SettingsToggleChip extends StatelessWidget {
               ],
               Text(
                 label,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                style: TextStyle(
                   color: chipForeground,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   fontSize: 12,
+                  height: 1.15,
                 ),
               ),
             ],
@@ -572,8 +568,7 @@ class SettingsSegmentedSelector<T> extends StatelessWidget {
             dense: dense,
           );
         }
-        final colorScheme = Theme.of(context).colorScheme;
-        final isDark = Theme.of(context).brightness == Brightness.dark;
+        final palette = OperitPalette.of(context);
         final trackHeight = dense ? 32.0 : 36.0;
         final padding = dense ? 2.5 : 3.0;
         final count = segments.length;
@@ -585,16 +580,9 @@ class SettingsSegmentedSelector<T> extends StatelessWidget {
         return Container(
           height: trackHeight,
           decoration: BoxDecoration(
-            color: isDark
-                ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.34)
-                : colorScheme.onSurface.withValues(alpha: 0.045),
+            color: palette.surfaceAlt,
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: colorScheme.outlineVariant.withValues(
-                alpha: isDark ? 0.24 : 0.34,
-              ),
-              width: 1,
-            ),
+            border: Border.all(color: palette.line),
           ),
           child: Stack(
             children: <Widget>[
@@ -608,16 +596,8 @@ class SettingsSegmentedSelector<T> extends StatelessWidget {
                   height: trackHeight - padding * 2,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: colorScheme.primary.withValues(
-                        alpha: isDark ? 0.22 : 0.11,
-                      ),
+                      color: palette.ink,
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: colorScheme.primary.withValues(
-                          alpha: isDark ? 0.42 : 0.24,
-                        ),
-                        width: 1,
-                      ),
                     ),
                   ),
                 ),
@@ -664,11 +644,9 @@ class _SettingsSegmentButton<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final foreground = selected
-        ? colorScheme.primary
-        : colorScheme.onSurfaceVariant;
+    final foreground = selected ? palette.page : palette.ink2;
     final label = segment.label ?? Text(segment.value.toString());
     final icon = segment.icon;
 
@@ -731,8 +709,7 @@ class _SettingsSegmentedFallback<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final palette = OperitPalette.of(context);
     final lastIndex = segments.length - 1;
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -745,14 +722,12 @@ class _SettingsSegmentedFallback<T> extends StatelessWidget {
               curve: Curves.easeOutCubic,
               decoration: BoxDecoration(
                 color: hasSelection && segments[i].value == value
-                    ? colorScheme.primary.withValues(
-                        alpha: isDark ? 0.22 : 0.11,
-                      )
+                    ? palette.ink
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(999),
                 border: Border.all(
                   color: hasSelection && segments[i].value == value
-                      ? colorScheme.primary.withValues(alpha: 0.24)
+                      ? palette.ink
                       : Colors.transparent,
                 ),
               ),
