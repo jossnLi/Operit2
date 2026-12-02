@@ -692,6 +692,7 @@ class _ModelSelectorIdentity extends StatelessWidget {
     required this.chevronColor,
     required this.expanded,
     this.logoSize = 18,
+    this.showChevron = true,
   });
   final String label;
 
@@ -705,12 +706,16 @@ class _ModelSelectorIdentity extends StatelessWidget {
   /// action row used to.
   final double logoSize;
 
+  /// The composer hides the disclosure arrow: the pill itself is the target.
+  final bool showChevron;
+
   @override
   Widget build(BuildContext context) => ThemeComposerModelIdentity(
     label: label,
     style: style,
     chevronColor: chevronColor,
     chevronSize: 12,
+    showChevron: showChevron,
     expanded: expanded,
     logoSize: logoSize,
     logoBuilder: providerTypeId.isNotEmpty || label.isNotEmpty
@@ -850,207 +855,218 @@ class _InputBody extends StatelessWidget {
           height: 1,
           leadingDistribution: TextLeadingDistribution.even,
         );
-    final inputContent = ThemeAgentComposerBody(
-      attachments: <Widget>[
-        if (attachments.isNotEmpty)
-          _AttachmentStrip(
-            attachments: attachments,
-            onRemoveAttachment: onRemoveAttachment,
-            onPreviewAttachment: onPreviewAttachment,
-          ),
-      ],
-      editor: ChatInputEnterShortcuts(
-        controller: controller,
-        inputExpanded: inputExpanded,
-        canSendMessage: canSendMessage,
-        onSendMessage: onSendMessage,
-        child: ChatPastedImageHandler(
-          focusNode: focusNode,
-          enabled: !isSpeechRecording && !isSpeechTranscribing,
-          onPasteImages: onPasteImages,
-          child: ThemeComposerTextEditor(
-            controller: controller,
+    final inputContent = Padding(
+      // One left axis for the whole column: the provider mark, the draft hint
+      // and the `+` all start 16 from the card edge (12 card + 4 here).
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: ThemeAgentComposerBody(
+        attachments: <Widget>[
+          if (attachments.isNotEmpty)
+            _AttachmentStrip(
+              attachments: attachments,
+              onRemoveAttachment: onRemoveAttachment,
+              onPreviewAttachment: onPreviewAttachment,
+            ),
+        ],
+        editor: ChatInputEnterShortcuts(
+          controller: controller,
+          inputExpanded: inputExpanded,
+          canSendMessage: canSendMessage,
+          onSendMessage: onSendMessage,
+          child: ChatPastedImageHandler(
             focusNode: focusNode,
-            hintText: '${l10n.askOperitHint}$hintSuffix',
-            inputExpanded: inputExpanded,
-            readOnly: isSpeechRecording || isSpeechTranscribing,
-            contentInsertionConfiguration:
-                chatPastedImageContentInsertionConfiguration(
-                  onPasteImages: onPasteImages,
-                ),
-            onToggleExpansion: onToggleInputExpansion,
-            expandTooltip: l10n.expandInput,
-            collapseTooltip: l10n.collapseInput,
+            enabled: !isSpeechRecording && !isSpeechTranscribing,
+            onPasteImages: onPasteImages,
+            child: ThemeComposerTextEditor(
+              controller: controller,
+              focusNode: focusNode,
+              hintText: '${l10n.askOperitHint}$hintSuffix',
+              inputExpanded: inputExpanded,
+              readOnly: isSpeechRecording || isSpeechTranscribing,
+              contentInsertionConfiguration:
+                  chatPastedImageContentInsertionConfiguration(
+                    onPasteImages: onPasteImages,
+                  ),
+              onToggleExpansion: onToggleInputExpansion,
+              expandTooltip: l10n.expandInput,
+              collapseTooltip: l10n.collapseInput,
+            ),
           ),
         ),
-      ),
-      // The model owns the leading edge of the line above the draft and the
-      // thinking level owns the trailing edge: two facts, two ends, no chip
-      // fighting the `+` for width in the action row.
-      modelLine: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: <Widget>[
-          Flexible(
-            child: CompositedTransformTarget(
-              key: modelSelectorKey,
-              link: modelSelectorLink,
-              child: ThemeComposerModelSelector(
-                expanded: modelSelectorOpen,
-                onTap: onModelSelector,
-                height: 24,
-                padding: const EdgeInsetsDirectional.fromSTEB(0, 0, 2, 0),
-                identity: _ModelSelectorIdentity(
-                  label: modelLabel,
-                  style: modelLabelStyle,
-                  providerTypeId: modelProviderTypeId,
-                  fallbackName: modelProviderName.isNotEmpty
-                      ? modelProviderName
-                      : modelLabel,
-                  chevronColor: colorScheme.onSurfaceVariant,
+        // The model owns the leading edge of the line above the draft: its
+        // provider mark, the draft hint and the `+` below all start on one
+        // left axis, so the composer reads as a single column.
+        modelLine: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: <Widget>[
+            Flexible(
+              child: CompositedTransformTarget(
+                key: modelSelectorKey,
+                link: modelSelectorLink,
+                child: ThemeComposerModelSelector(
                   expanded: modelSelectorOpen,
-                  logoSize: 14,
+                  onTap: onModelSelector,
+                  height: 24,
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  identity: _ModelSelectorIdentity(
+                    label: modelLabel,
+                    style: modelLabelStyle,
+                    providerTypeId: modelProviderTypeId,
+                    fallbackName: modelProviderName.isNotEmpty
+                        ? modelProviderName
+                        : modelLabel,
+                    chevronColor: colorScheme.onSurfaceVariant,
+                    expanded: modelSelectorOpen,
+                    logoSize: 14,
+                    showChevron: false,
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-          AgentThinkingSelector(
-            clients: clients,
-            binding: chatBinding,
-            height: 22,
-          ),
-        ],
-      ),
-      settings: null,
-      speech: canSendMessage && !processing && !isSpeechRecording
-          ? _IconTapTarget(
-              icon: OperitIcons.mic_none_rounded,
-              color: colorScheme.onSurfaceVariant,
-              onTap: onSpeechInput,
-              size: 21,
-              targetSize: 34,
-              plateColor: colorScheme.surfaceContainerHighest.withValues(
-                alpha: 0.5,
-              ),
-              plateSize: 30,
-              tooltip: '语音输入',
-            )
-          : null,
-      attachment: CompositedTransformTarget(
-        key: settingsKey,
-        link: settingsLink,
-        child: KeyedSubtree(
-          key: attachmentKey,
-          child: GestureDetector(
-            onLongPress: onSettings,
-            child: _IconTapTarget(
-              icon: OperitIcons.add_rounded,
-              color: attachmentOpen
-                  ? colorScheme.onSurface
-                  : colorScheme.onSurfaceVariant.withValues(alpha: 0.9),
-              onTap: onAttach,
-              imageAsset: OperitTheme.of(
-                context,
-              ).themePreferenceSnapshot.inputAttachmentAsset,
-              imageSize: OperitTheme.of(
-                context,
-              ).themePreferenceSnapshot.inputAttachmentAssetSize,
-              size: 21,
-              targetSize: 34,
-              rotation: attachmentOpen ? 45 : 0,
-              tooltip: l10n.addAttachment,
-            ),
-          ),
+          ],
         ),
-      ),
-      action: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          if (showQueueAction &&
-              onGuideMessage != null &&
-              onInterruptAndSendMessage != null)
-            ChatComposerSendActionMenu(
-              onAction: (action) {
-                if (action == ChatComposerSendAction.queue) {
-                  onQueueMessage();
-                } else if (action == ChatComposerSendAction.guide) {
-                  onGuideMessage!();
-                } else {
-                  onInterruptAndSendMessage!();
-                }
-              },
+        settings: null,
+        speech: canSendMessage && !processing && !isSpeechRecording
+            ? _IconTapTarget(
+                icon: OperitIcons.mic_none_rounded,
+                color: colorScheme.onSurfaceVariant,
+                onTap: onSpeechInput,
+                size: 21,
+                targetSize: 34,
+                plateColor: colorScheme.surfaceContainerHighest.withValues(
+                  alpha: 0.5,
+                ),
+                plateSize: 30,
+                tooltip: '语音输入',
+              )
+            : null,
+        attachment: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            CompositedTransformTarget(
+              key: settingsKey,
+              link: settingsLink,
+              child: KeyedSubtree(
+                key: attachmentKey,
+                child: GestureDetector(
+                  onLongPress: onSettings,
+                  child: _IconTapTarget(
+                    icon: OperitIcons.add_rounded,
+                    color: attachmentOpen
+                        ? colorScheme.onSurface
+                        : colorScheme.onSurfaceVariant.withValues(alpha: 0.9),
+                    onTap: onAttach,
+                    imageAsset: OperitTheme.of(
+                      context,
+                    ).themePreferenceSnapshot.inputAttachmentAsset,
+                    imageSize: OperitTheme.of(
+                      context,
+                    ).themePreferenceSnapshot.inputAttachmentAssetSize,
+                    size: 21,
+                    targetSize: 34,
+                    rotation: attachmentOpen ? 45 : 0,
+                    tooltip: l10n.addAttachment,
+                  ),
+                ),
+              ),
             ),
-          _ActionButton(
-            key: const ValueKey<String>('chat.send'),
-            imageAsset: showMissingHost
-                ? null
-                : resolveThemeInputActionAsset(
-                    OperitTheme.of(context).themePreferenceSnapshot,
-                    isStop: isSpeechRecording || showCancelAction,
-                    isSend: showQueueAction || canSendMessage,
-                  ),
-            imageSize: showMissingHost
-                ? null
-                : resolveThemeInputActionAssetSize(
-                    OperitTheme.of(context).themePreferenceSnapshot,
-                    isStop: isSpeechRecording || showCancelAction,
-                    isSend: showQueueAction || canSendMessage,
-                  ),
-            processing: processing || isSpeechTranscribing,
-            progress: isSpeechTranscribing ? null : _progressFor(inputState),
-            background: isSpeechRecording
-                ? colorScheme.error
-                : _actionBackground(
-                    colorScheme,
-                    showCancelAction: showCancelAction,
-                    showQueueAction: showQueueAction,
-                    canSend: canSendMessage,
-                  ),
-            foreground: isSpeechRecording
-                ? colorScheme.onError
-                : _actionForeground(
-                    colorScheme,
-                    showCancelAction: showCancelAction,
-                    showQueueAction: showQueueAction,
-                    canSend: canSendMessage,
-                  ),
-            icon: isSpeechRecording
-                ? OperitIcons.stop_rounded
-                : isSpeechTranscribing
-                ? OperitIcons.graphic_eq_rounded
-                : showMissingHost
-                ? OperitIcons.device_unknown_rounded
-                : _actionIcon(
-                    showCancelAction: showCancelAction,
-                    showQueueAction: showQueueAction,
-                    canSend: canSendMessage,
-                  ),
-            tooltip: isSpeechRecording
-                ? '停止录音'
-                : isSpeechTranscribing
-                ? '正在识别'
-                : showCancelAction
-                ? l10n.cancel
-                : showQueueAction
-                ? l10n.chatQueueAddMessage
-                : showMissingHost
-                ? l10n.chatRouteClaimHostPrompt
-                : (canSendMessage ? l10n.send : ''),
-            onPressed: isSpeechTranscribing
-                ? null
-                : () {
-                    if (showCancelAction) {
-                      onCancelMessage();
-                    } else if (showQueueAction) {
-                      onQueueMessage();
-                    } else if (showMissingHost || canSendMessage) {
-                      onSendMessage();
-                    } else {
-                      onSpeechInput();
-                    }
-                  },
-          ),
-        ],
+            const SizedBox(width: 6),
+            AgentThinkingSelector(
+              clients: clients,
+              binding: chatBinding,
+              height: 28,
+            ),
+          ],
+        ),
+        action: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (showQueueAction &&
+                onGuideMessage != null &&
+                onInterruptAndSendMessage != null)
+              ChatComposerSendActionMenu(
+                onAction: (action) {
+                  if (action == ChatComposerSendAction.queue) {
+                    onQueueMessage();
+                  } else if (action == ChatComposerSendAction.guide) {
+                    onGuideMessage!();
+                  } else {
+                    onInterruptAndSendMessage!();
+                  }
+                },
+              ),
+            _ActionButton(
+              key: const ValueKey<String>('chat.send'),
+              imageAsset: showMissingHost
+                  ? null
+                  : resolveThemeInputActionAsset(
+                      OperitTheme.of(context).themePreferenceSnapshot,
+                      isStop: isSpeechRecording || showCancelAction,
+                      isSend: showQueueAction || canSendMessage,
+                    ),
+              imageSize: showMissingHost
+                  ? null
+                  : resolveThemeInputActionAssetSize(
+                      OperitTheme.of(context).themePreferenceSnapshot,
+                      isStop: isSpeechRecording || showCancelAction,
+                      isSend: showQueueAction || canSendMessage,
+                    ),
+              processing: processing || isSpeechTranscribing,
+              progress: isSpeechTranscribing ? null : _progressFor(inputState),
+              background: isSpeechRecording
+                  ? colorScheme.error
+                  : _actionBackground(
+                      colorScheme,
+                      showCancelAction: showCancelAction,
+                      showQueueAction: showQueueAction,
+                      canSend: canSendMessage,
+                    ),
+              foreground: isSpeechRecording
+                  ? colorScheme.onError
+                  : _actionForeground(
+                      colorScheme,
+                      showCancelAction: showCancelAction,
+                      showQueueAction: showQueueAction,
+                      canSend: canSendMessage,
+                    ),
+              icon: isSpeechRecording
+                  ? OperitIcons.stop_rounded
+                  : isSpeechTranscribing
+                  ? OperitIcons.graphic_eq_rounded
+                  : showMissingHost
+                  ? OperitIcons.device_unknown_rounded
+                  : _actionIcon(
+                      showCancelAction: showCancelAction,
+                      showQueueAction: showQueueAction,
+                      canSend: canSendMessage,
+                    ),
+              tooltip: isSpeechRecording
+                  ? '停止录音'
+                  : isSpeechTranscribing
+                  ? '正在识别'
+                  : showCancelAction
+                  ? l10n.cancel
+                  : showQueueAction
+                  ? l10n.chatQueueAddMessage
+                  : showMissingHost
+                  ? l10n.chatRouteClaimHostPrompt
+                  : (canSendMessage ? l10n.send : ''),
+              onPressed: isSpeechTranscribing
+                  ? null
+                  : () {
+                      if (showCancelAction) {
+                        onCancelMessage();
+                      } else if (showQueueAction) {
+                        onQueueMessage();
+                      } else if (showMissingHost || canSendMessage) {
+                        onSendMessage();
+                      } else {
+                        onSpeechInput();
+                      }
+                    },
+            ),
+          ],
+        ),
       ),
     );
     return DropTarget(

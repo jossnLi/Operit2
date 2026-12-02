@@ -5,6 +5,7 @@ import '../../../../../../../core/proxy/generated/CoreProxyModels.g.dart'
     as core_proxy;
 import '../../../../../../../l10n/generated/app_localizations.dart';
 import '../../../../../../common/ThinkingLevelText.dart';
+import '../../../../../../common/icons/operit_icons.dart';
 
 /// The chat model's thinking level, one tap away from the composer.
 ///
@@ -152,31 +153,42 @@ class _AgentThinkingSelectorState extends State<AgentThinkingSelector> {
       return const SizedBox.shrink();
     }
     final colorScheme = Theme.of(context).colorScheme;
-    // The level is a plain label: no icon and no chip plate, so the composer
-    // row stays a run of quiet words rather than a strip of pills.
+    // The action row carries the level as a quiet chip: a brain mark says this
+    // is the reasoning dial, the level name says where the dial stands.
     return CompositedTransformTarget(
       link: _link,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.only(end: 2),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(9),
-          onTap: _toggleMenu,
-          child: SizedBox(
-            height: widget.height,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(9),
+        onTap: _toggleMenu,
+        child: SizedBox(
+          height: widget.height,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(9),
+            ),
             child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(4, 0, 4, 0),
-              child: Center(
-                widthFactor: 1,
-                child: Text(
-                  thinkingLevelName(
-                    settings.current ?? settings.levels.first.level,
-                  ),
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(
+                    OperitIcons.psychology_outlined,
+                    size: 15,
                     color: colorScheme.onSurfaceVariant,
                   ),
-                ),
+                  const SizedBox(width: 4),
+                  Text(
+                    thinkingLevelName(
+                      settings.current ?? settings.levels.first.level,
+                    ),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

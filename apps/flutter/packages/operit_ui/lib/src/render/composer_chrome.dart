@@ -214,6 +214,7 @@ class ThemeComposerModelIdentity extends StatelessWidget {
     this.badge,
     this.badgeColor,
     this.avatarBuilder,
+    this.showChevron = true,
   }) : assert(badge == null || badgeColor != null, 'a badge needs a color');
   final String label;
   final TextStyle style;
@@ -238,6 +239,11 @@ class ThemeComposerModelIdentity extends StatelessWidget {
   /// small circular avatar at the leading edge of the action row, so the bar
   /// carries one quiet glyph instead of a label competing with the draft.
   final Widget Function(double size)? avatarBuilder;
+
+  /// Shows the disclosure chevron after the label. The composer's model line
+  /// hides it: there the whole pill is the hit target and the provider mark
+  /// already reads as the entry point.
+  final bool showChevron;
 
   /// A short note after the label, such as the model's thinking level; `null`
   /// shows none.
@@ -322,7 +328,7 @@ class ThemeComposerModelIdentity extends StatelessWidget {
           throw StateError('Composer model selector requires bounded width');
         }
         final logoWidth = logo != null ? logoDim + 6 : 0.0;
-        final chevronWidth = chevronDim + 4;
+        final chevronWidth = showChevron ? chevronDim + 4 : 0.0;
         final textMax =
             (constraints.maxWidth - logoWidth - chevronWidth - 4 - badgeWidth)
                 .clamp(24.0, 240.0)
@@ -404,21 +410,23 @@ class ThemeComposerModelIdentity extends StatelessWidget {
                 ),
               ),
             ],
-            const SizedBox(width: 4),
-            SizedBox(
-              width: chevronDim,
-              height: chevronDim,
-              child: AnimatedRotation(
-                turns: expanded ? 0.5 : 0,
-                duration: const Duration(milliseconds: 160),
-                curve: Curves.easeOutCubic,
-                child: Icon(
-                  OperitIcons.keyboard_arrow_down_rounded,
-                  size: chevronDim,
-                  color: chevronColor,
+            if (showChevron) ...<Widget>[
+              const SizedBox(width: 4),
+              SizedBox(
+                width: chevronDim,
+                height: chevronDim,
+                child: AnimatedRotation(
+                  turns: expanded ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 160),
+                  curve: Curves.easeOutCubic,
+                  child: Icon(
+                    OperitIcons.keyboard_arrow_down_rounded,
+                    size: chevronDim,
+                    color: chevronColor,
+                  ),
                 ),
               ),
-            ),
+            ],
           ],
         );
       },
@@ -544,10 +552,7 @@ class ThemeAgentComposerBody extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     mainAxisSize: MainAxisSize.min,
     children: <Widget>[
-      if (modelLine != null) ...<Widget>[
-        modelLine!,
-        const SizedBox(height: 2),
-      ],
+      if (modelLine != null) ...<Widget>[modelLine!, const SizedBox(height: 2)],
       ...attachments,
       editor,
       const SizedBox(height: 2),
@@ -646,7 +651,7 @@ class ThemeComposerTextEditor extends StatelessWidget {
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
               contentPadding: EdgeInsets.fromLTRB(
-                4,
+                0,
                 1,
                 inputExpanded ? 44 : 4,
                 7,
