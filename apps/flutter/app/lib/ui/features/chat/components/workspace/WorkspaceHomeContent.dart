@@ -10,6 +10,7 @@ import '../../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../common/ChatAvatarImage.dart';
 import '../../../../common/contributions/EmbeddedContributionDialog.dart';
 import '../../../../theme/OperitGlassSurface.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 import 'browser/WorkspaceBrowserViewStore.dart';
 import 'terminal/WorkspaceTerminalSessions.dart';
 import 'WorkspaceOverviewModels.dart';
@@ -173,14 +174,10 @@ class _WorkspaceGlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     return OperitGlassSurface(
-      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.36),
+      color: OperitPalette.of(context).surface,
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(
-        color: colorScheme.outlineVariant.withValues(alpha: 0.25),
-        width: 0.8,
-      ),
+      border: Border.all(color: OperitPalette.of(context).line),
       material: true,
       clip: true,
       child: Padding(padding: padding, child: child),
@@ -295,7 +292,7 @@ class _WorkspaceIconTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: filled
             ? colorScheme.onSurface
-            : colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+            : OperitPalette.of(context).surfaceAlt,
         borderRadius: BorderRadius.circular(radius),
       ),
       child: Icon(
@@ -321,7 +318,7 @@ class _WorkspaceCountChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.7),
+        color: OperitPalette.of(context).surfaceAlt,
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
@@ -606,9 +603,7 @@ class _WorkspaceSecondaryAction extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             borderRadius: radius,
-            border: Border.all(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.8),
-            ),
+            border: Border.all(color: OperitPalette.of(context).line),
           ),
           alignment: Alignment.center,
           child: Text(
@@ -1110,7 +1105,7 @@ class _WorkspaceFoldersCard extends StatelessWidget {
               Divider(
                 height: 0.8,
                 thickness: 0.8,
-                color: colorScheme.outlineVariant.withValues(alpha: 0.35),
+                color: OperitPalette.of(context).lineSoft,
               ),
             _WorkspaceFolderTile(
               folder: folders[index],
@@ -1289,7 +1284,7 @@ class _WorkspaceMenuAnchorState extends State<_WorkspaceMenuAnchor> {
       onClose: () => setState(() => _isOpen = false),
       style: MenuStyle(
         backgroundColor: WidgetStatePropertyAll(
-          colorScheme.surfaceContainerHigh,
+          OperitPalette.of(context).surfaceAlt,
         ),
         padding: const WidgetStatePropertyAll(EdgeInsets.all(4)),
         shape: WidgetStatePropertyAll(
@@ -1348,7 +1343,7 @@ class _WorkspaceMenuButton extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: isOpen
-                  ? colorScheme.surfaceContainerHigh
+                  ? OperitPalette.of(context).surfaceAlt
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(8),
             ),

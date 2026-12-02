@@ -10,6 +10,7 @@ import 'package:operit2/ui/common/code_editor/syntax/CodeSyntaxPalette.dart';
 import 'package:operit2/ui/common/code_editor/syntax/CodeSyntaxToken.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 enum InlineDiffKind { context, add, remove }
 
@@ -871,18 +872,16 @@ class _UnchangedGapBar extends StatelessWidget {
           Expanded(
             child: Divider(
               height: 1,
-              color: scheme.outlineVariant.withValues(alpha: 0.4),
+              color: OperitPalette.of(context).lineSoft,
             ),
           ),
           Container(
             margin: const EdgeInsets.symmetric(horizontal: 10),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
             decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest.withValues(alpha: 0.7),
+              color: OperitPalette.of(context).surfaceAlt,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: scheme.outlineVariant.withValues(alpha: 0.4),
-              ),
+              border: Border.all(color: OperitPalette.of(context).lineSoft),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -908,7 +907,7 @@ class _UnchangedGapBar extends StatelessWidget {
           Expanded(
             child: Divider(
               height: 1,
-              color: scheme.outlineVariant.withValues(alpha: 0.4),
+              color: OperitPalette.of(context).lineSoft,
             ),
           ),
         ],
@@ -1047,7 +1046,6 @@ class _SplitDiffRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     if (wrapLines) {
       return Container(
         constraints: const BoxConstraints(minHeight: _kDiffLineHeight),
@@ -1063,10 +1061,7 @@ class _SplitDiffRow extends StatelessWidget {
                 wrapLines: true,
               ),
             ),
-            Container(
-              width: 1,
-              color: scheme.outlineVariant.withValues(alpha: 0.32),
-            ),
+            Container(width: 1, color: OperitPalette.of(context).lineSoft),
             Expanded(
               child: _SplitDiffCell(
                 row: right,
@@ -1094,10 +1089,7 @@ class _SplitDiffRow extends StatelessWidget {
               wrapLines: false,
             ),
           ),
-          Container(
-            width: 1,
-            color: scheme.outlineVariant.withValues(alpha: 0.32),
-          ),
+          Container(width: 1, color: OperitPalette.of(context).lineSoft),
           Expanded(
             child: _SplitDiffCell(
               row: right,
@@ -1132,12 +1124,9 @@ class _SplitDiffCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final row = this.row;
     if (row == null) {
-      final theme = Theme.of(context);
       final emptyBg = Color.alphaBlend(
-        theme.colorScheme.surfaceContainerHighest.withValues(
-          alpha: theme.brightness == Brightness.dark ? 0.20 : 0.12,
-        ),
-        theme.colorScheme.surface,
+        OperitPalette.of(context).surfaceAlt.withValues(alpha: 0.5),
+        OperitPalette.of(context).surface,
       );
       if (wrapLines) {
         return Container(

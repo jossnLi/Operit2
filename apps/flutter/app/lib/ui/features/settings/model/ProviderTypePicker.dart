@@ -9,6 +9,7 @@ import '../../../theme/OperitSurfaceScrim.dart';
 import 'ProviderLogo.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 /// One provider choice shared by LLM, TTS, and STT configuration pages.
 class ProviderCatalogChoice {
@@ -243,11 +244,9 @@ class _ProviderCatalogChoicePageState extends State<ProviderCatalogChoicePage> {
       color: colorScheme.onSurfaceVariant,
     );
     return OperitGlassSurface(
-      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.34),
+      color: OperitPalette.of(context).surfaceAlt,
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(
-        color: colorScheme.outlineVariant.withValues(alpha: 0.22),
-      ),
+      border: Border.all(color: OperitPalette.of(context).line),
       material: true,
       child: SizedBox(
         height: 40,
@@ -311,10 +310,7 @@ class _ProviderCatalogChoicePageState extends State<ProviderCatalogChoicePage> {
     for (var index = 0; index < choices.length; index++) {
       if (index > 0) {
         rows.add(
-          Container(
-            height: 0.8,
-            color: colorScheme.outlineVariant.withValues(alpha: 0.35),
-          ),
+          Container(height: 0.8, color: OperitPalette.of(context).lineSoft),
         );
       }
       rows.add(_row(context, choices[index]));
@@ -337,12 +333,9 @@ class _ProviderCatalogChoicePageState extends State<ProviderCatalogChoicePage> {
             ),
           ),
           OperitGlassSurface(
-            color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.36),
+            color: OperitPalette.of(context).surface,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.25),
-              width: 0.8,
-            ),
+            border: Border.all(color: OperitPalette.of(context).line),
             material: true,
             clip: true,
             child: Column(children: rows),
@@ -436,9 +429,7 @@ class _ProviderCatalogChoicePageState extends State<ProviderCatalogChoicePage> {
             height: 44,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: colorScheme.surfaceContainerHighest.withValues(
-                alpha: 0.42,
-              ),
+              color: OperitPalette.of(context).surfaceAlt,
             ),
             child: Icon(
               OperitIcons.search_rounded,
@@ -542,12 +533,10 @@ class ProviderTypePickerField extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final selectedEntry = entry;
     return Material(
-      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.34),
+      color: OperitPalette.of(context).surfaceAlt,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.24),
-        ),
+        side: BorderSide(color: OperitPalette.of(context).line),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -649,12 +638,10 @@ class ProviderCatalogChoiceField extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final selected = choice;
     return Material(
-      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.34),
+      color: OperitPalette.of(context).surfaceAlt,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.24),
-        ),
+        side: BorderSide(color: OperitPalette.of(context).line),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

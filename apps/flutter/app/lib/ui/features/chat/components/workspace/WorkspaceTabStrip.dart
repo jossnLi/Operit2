@@ -10,6 +10,7 @@ import 'WorkspaceLayoutMetrics.dart';
 import 'WorkspaceTabModels.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 class WorkspaceTabStrip extends StatelessWidget {
   const WorkspaceTabStrip({
@@ -49,8 +50,8 @@ class WorkspaceTabStrip extends StatelessWidget {
     }
     final isDark = theme.brightness == Brightness.dark;
     final dividerColor = isDark
-        ? const Color(0xFF262626)
-        : theme.colorScheme.outlineVariant.withValues(alpha: 0.35);
+        ? OperitPalette.of(context).lineSoft
+        : OperitPalette.of(context).lineSoft;
 
     return SizedBox(
       height: 38,
@@ -267,11 +268,11 @@ class _TermuxWorkspaceTabStrip extends StatelessWidget {
         ? colorScheme.surface.withValues(alpha: 0.04)
         : colorScheme.surface;
     final selectedBackgroundColor = transparentSurface
-        ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.62)
-        : colorScheme.surfaceContainerHighest;
+        ? OperitPalette.of(context).surfaceAlt.withValues(alpha: 0.62)
+        : OperitPalette.of(context).surfaceAlt;
     final tabBorderColor = transparentSurface
-        ? colorScheme.outlineVariant.withValues(alpha: 0.34)
-        : colorScheme.outlineVariant.withValues(alpha: 0.72);
+        ? OperitPalette.of(context).line
+        : OperitPalette.of(context).line;
     return OperitGlassSurface(
       color: backgroundColor,
       layer: OperitGlassSurfaceLayer.panel,
@@ -284,9 +285,7 @@ class _TermuxWorkspaceTabStrip extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             border: Border(
-              bottom: BorderSide(
-                color: colorScheme.outlineVariant.withValues(alpha: 0.45),
-              ),
+              bottom: BorderSide(color: OperitPalette.of(context).lineSoft),
             ),
           ),
           child: _WorkspaceTabScroller(
@@ -489,7 +488,7 @@ class _WorkspaceTabButton extends StatelessWidget {
         ? theme.colorScheme.onSurface
         : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.75);
     final borderColor = selected
-        ? (isDark ? const Color(0xFF383838) : theme.colorScheme.outlineVariant)
+        ? OperitPalette.of(context).line
         : Colors.transparent;
 
     return Material(

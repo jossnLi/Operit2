@@ -11,6 +11,7 @@ import 'package:operit2/ui/components/model_ai/ModelAiIcons.dart';
 import 'package:operit2/ui/components/model_ai/ModelAiSurfaces.dart';
 import 'package:operit2/ui/features/settings/model/ProviderLogo.dart';
 import 'package:operit2/ui/theme/OperitInputDecoration.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 import 'package:url_launcher/url_launcher.dart';
 
 import 'ProviderLoginCallback.dart';
@@ -456,9 +457,7 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
         decoration: BoxDecoration(
           color: scheme.surface,
           border: Border(
-            top: BorderSide(
-              color: scheme.outlineVariant.withValues(alpha: 0.5),
-            ),
+            top: BorderSide(color: OperitPalette.of(context).line),
           ),
         ),
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
@@ -480,9 +479,9 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
+        color: OperitPalette.of(context).surfaceAlt,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+        border: Border.all(color: OperitPalette.of(context).line),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -578,7 +577,7 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
         ? scheme.primary
         : active
         ? (failed ? scheme.error : scheme.primary)
-        : scheme.surfaceContainerHighest;
+        : OperitPalette.of(context).surfaceAlt;
     final onFill = complete
         ? scheme.onPrimary
         : (failed ? scheme.onError : scheme.onPrimary);
@@ -637,11 +636,9 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
+        color: OperitPalette.of(context).surfaceAlt,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.55),
-        ),
+        border: Border.all(color: OperitPalette.of(context).line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -692,9 +689,7 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
               decoration: BoxDecoration(
                 color: scheme.surface,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: scheme.outlineVariant.withValues(alpha: 0.6),
-                ),
+                border: Border.all(color: OperitPalette.of(context).lineSoft),
               ),
               child: Row(
                 children: <Widget>[

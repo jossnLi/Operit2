@@ -18,6 +18,7 @@ import '../../../components/forms/OperitFieldRow.dart';
 import '../../../theme/OperitGlassSurface.dart';
 import '../../../theme/OperitInputDecoration.dart';
 import '../../../theme/OperitSurfaceScrim.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 part 'LocalModelFileImportDialog.dart';
@@ -890,7 +891,6 @@ class _ModelGroupCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final rows = <Widget>[];
     for (var index = 0; index < children.length; index++) {
       if (index > 0) {
@@ -900,7 +900,7 @@ class _ModelGroupCard extends StatelessWidget {
             thickness: 1,
             indent: 14,
             endIndent: 14,
-            color: colors.outlineVariant.withValues(alpha: 0.22),
+            color: OperitPalette.of(context).lineSoft,
           ),
         );
       }
@@ -1051,7 +1051,6 @@ class _ModelProgressRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     return SizedBox(
       width: 15,
       height: 15,
@@ -1059,7 +1058,7 @@ class _ModelProgressRing extends StatelessWidget {
         painter: _ModelRingPainter(
           progress: value,
           color: color,
-          track: colors.outlineVariant.withValues(alpha: 0.35),
+          track: OperitPalette.of(context).line,
         ),
       ),
     );
@@ -1133,9 +1132,9 @@ Widget _buildTagChip(
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     decoration: BoxDecoration(
-      color: colors.surfaceContainerHigh.withValues(alpha: 0.55),
+      color: OperitPalette.of(context).surfaceAlt,
       borderRadius: BorderRadius.circular(6),
-      border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.2)),
+      border: Border.all(color: OperitPalette.of(context).line),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -1526,9 +1525,7 @@ class _LocalModelHubDialogState extends State<_LocalModelHubDialog> {
                   color: colors.surfaceContainerLow.withValues(alpha: 0.65),
                   layer: OperitGlassSurfaceLayer.control,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: colors.outlineVariant.withValues(alpha: 0.3),
-                  ),
+                  border: Border.all(color: OperitPalette.of(context).line),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -1656,9 +1653,7 @@ class _LocalModelHubDialogState extends State<_LocalModelHubDialog> {
           color: colors.surfaceContainerLow.withValues(alpha: 0.65),
           layer: OperitGlassSurfaceLayer.control,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: colors.outlineVariant.withValues(alpha: 0.25),
-          ),
+          border: Border.all(color: OperitPalette.of(context).line),
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
