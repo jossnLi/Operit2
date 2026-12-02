@@ -1,6 +1,7 @@
 // ignore_for_file: file_names
 
 import 'package:flutter/material.dart';
+import 'package:operit_ui/operit_ui.dart';
 
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../../../theme/OperitGlassSurface.dart';
@@ -9,7 +10,6 @@ import '../market/ArtifactMarketSupport.dart';
 import 'ExtensionMotion.dart';
 import 'StoreVisuals.dart';
 
-import 'package:operit2/ui/common/icons/operit_icons.dart';
 
 const double storeDetailMaxWidth = 880;
 
@@ -529,13 +529,12 @@ class StoreListRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final subtitle = this.subtitle;
     final footer = this.footer;
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 12),
         child: Row(
           children: <Widget>[
             if (leading != null) ...<Widget>[
@@ -548,20 +547,25 @@ class StoreListRow extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     title,
-                    style: theme.textTheme.bodyMedium?.copyWith(
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.3,
                       fontWeight: FontWeight.w600,
+                      color: OperitPalette.of(context).ink,
                       fontFamily: monospaceTitle ? 'monospace' : null,
                     ),
                   ),
                   if (subtitle != null &&
                       subtitle.trim().isNotEmpty) ...<Widget>[
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 4),
                     Text(
                       subtitle,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.6,
+                        color: OperitPalette.of(context).ink3,
                       ),
                     ),
                   ],

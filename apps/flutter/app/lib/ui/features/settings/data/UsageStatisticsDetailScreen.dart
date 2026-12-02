@@ -11,11 +11,10 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../../../common/components/M3LoadingIndicator.dart';
 import '../../../common/components/OperitDialog.dart';
 import '../../../main/TopBarController.dart';
-import '../../../theme/OperitGlassSurface.dart';
 import 'UsageTimeline.dart';
 import 'UsagePricing.dart';
 
-import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart';
 
 const double _dashboardMaxWidth = 1440;
 const double _dashboardCompactPadding = 16;
@@ -292,67 +291,55 @@ class _UsageStatisticsDetailScreenState
                             SizedBox(
                               width: metricWidth,
                               child: _MetricCard(
-                                icon: OperitIcons.bolt_outlined,
                                 label:
                                     l10n.settingsDataDetailedStatsTotalRequests,
                                 value: _formatFullInt(viewData.totalRequests),
-                                accent: Theme.of(context).colorScheme.primary,
                               ),
                             ),
                             SizedBox(
                               width: metricWidth,
                               child: _MetricCard(
-                                icon: OperitIcons.south_west_outlined,
                                 label: l10n.settingsDataInputTokens,
                                 value: _formatFullInt(
                                   viewData.totalInputTokens,
                                 ),
-                                accent: Theme.of(context).colorScheme.secondary,
                               ),
                             ),
                             SizedBox(
                               width: metricWidth,
                               child: _MetricCard(
-                                icon: OperitIcons.north_east_outlined,
                                 label: l10n.settingsDataOutputTokens,
                                 value: _formatFullInt(
                                   viewData.totalOutputTokens,
                                 ),
-                                accent: Theme.of(context).colorScheme.tertiary,
                               ),
                             ),
                             SizedBox(
                               width: metricWidth,
                               child: _MetricCard(
-                                icon: OperitIcons.layers_outlined,
                                 label:
                                     l10n.settingsDataDetailedStatsCachedInput,
                                 value: _formatFullInt(
                                   viewData.totalCachedInputTokens,
                                 ),
-                                accent: Theme.of(context).colorScheme.primary,
                               ),
                             ),
                             SizedBox(
                               width: metricWidth,
                               child: _MetricCard(
-                                icon: OperitIcons.track_changes_outlined,
                                 label: l10n.settingsDataTimelineCacheRate,
                                 value: viewData.totalInputTokens == 0
                                     ? '—'
                                     : '${(viewData.totalCachedInputTokens / viewData.totalInputTokens * 100).toStringAsFixed(1)}%',
-                                accent: Theme.of(context).colorScheme.tertiary,
                               ),
                             ),
                             SizedBox(
                               width: metricWidth,
                               child: _MetricCard(
-                                icon: OperitIcons.payments_outlined,
                                 label: viewData.hasUnpricedRecords
                                     ? l10n.settingsDataTimelineKnownSpend
                                     : l10n.settingsDataTimelineSpend,
                                 value: viewData.spendSummary,
-                                accent: Theme.of(context).colorScheme.secondary,
                               ),
                             ),
                           ],
@@ -549,46 +536,36 @@ class _UsageStatisticsEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
+        constraints: const BoxConstraints(maxWidth: 420),
         child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: OperitGlassSurface(
-            color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.36),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.18),
-            ),
-            material: true,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Icon(
-                    OperitIcons.query_stats_outlined,
-                    size: 42,
-                    color: colorScheme.primary,
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    description,
-                    style: TextStyle(color: colorScheme.onSurfaceVariant),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  height: 1.4,
+                  fontWeight: FontWeight.w600,
+                  color: palette.ink,
+                ),
+                textAlign: TextAlign.center,
               ),
-            ),
+              const SizedBox(height: 8),
+              Text(
+                description,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  height: 1.7,
+                  color: palette.ink3,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
           ),
         ),
       ),
@@ -612,47 +589,29 @@ class _UsageStatisticsHeaderBar extends StatelessWidget {
   /// Builds the dashboard header with a popup-backed date pill.
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    return OperitGlassSurface(
-      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.28),
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(
-        color: colorScheme.outlineVariant.withValues(alpha: 0.16),
-      ),
-      material: true,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final palette = OperitPalette.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          description,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 11.5, height: 1.6, color: palette.ink3),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: <Widget>[
-            Text(
-              description,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
+            _UsageStatisticsMetaPill(
+              label: dateLabel,
+              onTap: onDateRangePressed,
             ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: <Widget>[
-                _UsageStatisticsMetaPill(
-                  icon: OperitIcons.date_range_outlined,
-                  label: dateLabel,
-                  onTap: onDateRangePressed,
-                ),
-                _UsageStatisticsMetaPill(
-                  icon: OperitIcons.storage_outlined,
-                  label: sourceLabel,
-                ),
-              ],
-            ),
+            _UsageStatisticsMetaPill(label: sourceLabel),
           ],
         ),
-      ),
+      ],
     );
   }
 }
@@ -739,10 +698,10 @@ class _DateRangePickerDialogState extends State<_DateRangePickerDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final materialL10n = MaterialLocalizations.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     return OperitDialogScaffold(
       title: l10n.settingsDataDetailedStatsCustomRangePickerTitle,
-      maxWidth: 480,
+      maxWidth: 340,
       showCloseButton: true,
       actions: <Widget>[
         OperitDialogButton(
@@ -751,69 +710,109 @@ class _DateRangePickerDialogState extends State<_DateRangePickerDialog> {
         ),
         OperitDialogButton(label: l10n.save, primary: true, onTap: _submit),
       ],
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            for (final range in _UsageDateRange.values) ...<Widget>[
-              ListTile(
-                dense: true,
-                selected: _range == range,
-                selectedTileColor: colorScheme.primaryContainer.withValues(
-                  alpha: 0.42,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                title: Text(_usageDateRangeLabel(l10n, range)),
-                trailing: _range == range
-                    ? Icon(
-                        OperitIcons.check_circle_outline_rounded,
-                        color: colorScheme.primary,
-                      )
-                    : null,
-                onTap: () => _selectRange(range),
-              ),
-              if (range != _UsageDateRange.custom) const SizedBox(height: 4),
-            ],
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 160),
-              child: _range == _UsageDateRange.custom
-                  ? Padding(
-                      key: const ValueKey<String>('custom-range-fields'),
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Column(
-                        children: <Widget>[
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton.icon(
-                              icon: const Icon(OperitIcons.date_range_outlined),
-                              label: Text(
-                                '${materialL10n.dateRangeStartLabel}: ${_formatDate(_customRange.start)}',
-                              ),
-                              onPressed: () =>
-                                  _pickEndpoint(_DateRangeEndpoint.start),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton.icon(
-                              icon: const Icon(OperitIcons.date_range_outlined),
-                              label: Text(
-                                '${materialL10n.dateRangeEndLabel}: ${_formatDate(_customRange.end)}',
-                              ),
-                              onPressed: () =>
-                                  _pickEndpoint(_DateRangeEndpoint.end),
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  : const SizedBox.shrink(),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          for (final range in _UsageDateRange.values)
+            _rangeOption(context, palette, l10n, range),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 160),
+            child: _range == _UsageDateRange.custom
+                ? Padding(
+                    key: const ValueKey<String>('custom-range-fields'),
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Column(
+                      children: <Widget>[
+                        _endpointField(
+                          context,
+                          palette,
+                          materialL10n.dateRangeStartLabel,
+                          _formatDate(_customRange.start),
+                          () => _pickEndpoint(_DateRangeEndpoint.start),
+                        ),
+                        const SizedBox(height: 8),
+                        _endpointField(
+                          context,
+                          palette,
+                          materialL10n.dateRangeEndLabel,
+                          _formatDate(_customRange.end),
+                          () => _pickEndpoint(_DateRangeEndpoint.end),
+                        ),
+                      ],
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Builds one selectable range row without radio circles or check icons.
+  Widget _rangeOption(
+    BuildContext context,
+    OperitPalette palette,
+    AppLocalizations l10n,
+    _UsageDateRange range,
+  ) {
+    final selected = _range == range;
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => _selectRange(range),
+        child: Container(
+          height: 44,
+          margin: const EdgeInsets.only(bottom: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          alignment: Alignment.centerLeft,
+          decoration: BoxDecoration(
+            color: selected ? palette.surfaceAlt : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            _usageDateRangeLabel(l10n, range),
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+              color: selected ? palette.ink : palette.ink2,
             ),
-          ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Builds one tappable date endpoint field.
+  Widget _endpointField(
+    BuildContext context,
+    OperitPalette palette,
+    String label,
+    String value,
+    VoidCallback onTap,
+  ) {
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            border: Border.all(color: palette.line),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            children: <Widget>[
+              Text(label, style: TextStyle(fontSize: 11, color: palette.ink3)),
+              const Spacer(),
+              Text(
+                value,
+                style: TextStyle(fontSize: 12.5, color: palette.ink2),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -821,49 +820,30 @@ class _DateRangePickerDialogState extends State<_DateRangePickerDialog> {
 }
 
 class _UsageStatisticsMetaPill extends StatelessWidget {
-  const _UsageStatisticsMetaPill({
-    required this.icon,
-    required this.label,
-    this.onTap,
-  });
+  const _UsageStatisticsMetaPill({required this.label, this.onTap});
 
-  final IconData icon;
   final String label;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(999),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
           decoration: BoxDecoration(
-            color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.42),
+            color: palette.surfaceAlt,
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.18),
-            ),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(icon, size: 15, color: colorScheme.primary),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ],
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11, height: 1.3, color: palette.ink2),
           ),
         ),
       ),
@@ -884,115 +864,84 @@ class _UsageStatisticsSectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    return OperitGlassSurface(
-      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.32),
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(
-        color: colorScheme.outlineVariant.withValues(alpha: 0.16),
-      ),
-      material: true,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              subtitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 10),
-            child,
-          ],
+    final palette = OperitPalette.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 13,
+            height: 1.4,
+            fontWeight: FontWeight.w600,
+            color: palette.ink,
+          ),
         ),
-      ),
+        if (subtitle.trim().isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11, height: 1.5, color: palette.ink3),
+          ),
+        ],
+        const SizedBox(height: 12),
+        child,
+      ],
     );
   }
 }
 
 class _MetricCard extends StatelessWidget {
-  const _MetricCard({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.accent,
-  });
+  const _MetricCard({required this.label, required this.value});
 
-  final IconData icon;
   final String label;
   final String value;
-  final Color accent;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return OperitGlassSurface(
-      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.32),
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(
-        color: colorScheme.outlineVariant.withValues(alpha: 0.16),
-      ),
-      material: true,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Icon(icon, size: 18, color: accent),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: colorScheme.onSurfaceVariant),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            SizedBox(
-              width: double.infinity,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  return FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: constraints.maxWidth,
-                      ),
-                      child: Text(
-                        value,
-                        maxLines: 1,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+    final palette = OperitPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          SizedBox(
+            width: double.infinity,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: constraints.maxWidth),
+                    child: Text(
+                      value,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 20,
+                        height: 1.2,
+                        fontWeight: FontWeight.w600,
+                        color: palette.ink,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
-                  );
-                },
-              ),
+                  ),
+                );
+              },
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11, height: 1.4, color: palette.ink3),
+          ),
+        ],
       ),
     );
   }

@@ -6,12 +6,14 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:operit_ui/operit_ui.dart';
 
 import '../../../../core/bridge/ProxyCoreRuntimeBridge.dart';
 import '../../../../core/host/AppToastController.dart';
 import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../common/components/AnimatedLazyIndexedStack.dart';
 import '../../../common/components/PageActivityMixin.dart';
+import '../../../theme/OperitInputDecoration.dart';
 import '../../../main/navigation/AppNavigationModels.dart';
 import '../../../main/screens/OperitScreens.dart';
 import '../../../main/screens/ScreenRouteRegistry.dart';
@@ -751,26 +753,16 @@ class _SearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final contentColor = theme.colorScheme.onSurface;
-    final surface = theme.colorScheme.surfaceContainerHigh.withValues(
-      alpha: 0.50,
-    );
+    final palette = OperitPalette.of(context);
     return Container(
-      height: 36,
-      padding: const EdgeInsetsDirectional.only(start: 12, end: 6),
+      height: 40,
       decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(10),
+        border: Border(bottom: BorderSide(color: palette.line)),
       ),
       child: Row(
         children: [
-          Icon(
-            OperitIcons.search_rounded,
-            size: 18,
-            color: contentColor.withValues(alpha: 0.70),
-          ),
-          const SizedBox(width: 8),
+          Icon(OperitIcons.search_rounded, size: 17, color: palette.ink3),
+          const SizedBox(width: 10),
           Expanded(
             child: TextField(
               controller: controller,
@@ -779,33 +771,26 @@ class _SearchField extends StatelessWidget {
               onChanged: onChanged,
               maxLines: 1,
               textInputAction: TextInputAction.search,
-              cursorColor: contentColor,
-              style: theme.textTheme.bodyMedium?.copyWith(color: contentColor),
-              decoration: InputDecoration(
-                hintText: hintText,
-                hintStyle: theme.textTheme.bodyMedium?.copyWith(
-                  color: contentColor.withValues(alpha: 0.52),
+              cursorColor: palette.ink,
+              style: TextStyle(fontSize: 13, height: 1.3, color: palette.ink),
+              decoration: operitBorderlessInput(
+                InputDecoration(
+                  hintText: hintText,
+                  hintStyle: TextStyle(
+                    fontSize: 13,
+                    height: 1.3,
+                    color: palette.ink3,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
                 ),
-                // The field already paints the shared tonal surface; the app
-                // wide decoration theme would add a second, square-cornered
-                // fill inside the rounded field and split it into two tones.
-                filled: false,
-                border: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                isDense: true,
-                isCollapsed: true,
-                contentPadding: const EdgeInsets.symmetric(vertical: 9),
               ),
             ),
           ),
-          // Inline clear keeps destructive editing inside the field instead of
-          // adding another header button next to the field.
           ValueListenableBuilder<TextEditingValue>(
             valueListenable: controller,
             builder: (context, value, child) {
               if (value.text.isEmpty) {
-                return const SizedBox(width: 6);
+                return const SizedBox(width: 2);
               }
               return _SearchClearButton(
                 onTap: () {
@@ -821,7 +806,6 @@ class _SearchField extends StatelessWidget {
     );
   }
 }
-
 /// Small tonal clear affordance shown only while the query has text.
 class _SearchClearButton extends StatelessWidget {
   const _SearchClearButton({required this.onTap});
@@ -1036,48 +1020,36 @@ class _AddOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final palette = OperitPalette.of(context);
     return InkWell(
       onTap: () => Navigator.of(context).pop(action),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 15),
-        child: Row(
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: palette.lineSoft)),
+        ),
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Icon(
-              kind.icon,
-              size: 20,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    title,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontSize: 11.5,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 13.5,
+                height: 1.25,
+                fontWeight: FontWeight.w600,
+                color: palette.ink,
               ),
             ),
-            const SizedBox(width: 10),
-            Icon(
-              OperitIcons.chevron_right_rounded,
-              size: 18,
-              color: theme.colorScheme.onSurfaceVariant,
+            const SizedBox(height: 5),
+            Text(
+              subtitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                height: 1.6,
+                color: palette.ink3,
+              ),
             ),
           ],
         ),

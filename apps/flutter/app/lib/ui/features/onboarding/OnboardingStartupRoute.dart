@@ -7,6 +7,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:operit_folder_access/operit_folder_access.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:operit_ui/operit_ui.dart';
 
 import '../../../core/bridge/ProxyCoreRuntimeBridge.dart';
 import '../../../core/logging/ClientLogger.dart';
@@ -25,10 +26,8 @@ import '../../common/ChatBackupRestorePanel.dart';
 import '../../common/components/CommonNetworkErrorView.dart';
 import '../../main/navigation/StartupRouteStrategy.dart';
 import '../settings/model/ProviderTypePicker.dart';
-import '../../theme/OperitFormStyles.dart';
 
 import 'package:operit2/ui/common/components/OperitDialog.dart';
-import 'package:operit2/ui/common/icons/operit_icons.dart';
 
 enum _AiSetupPage {
   intro,
@@ -1787,7 +1786,7 @@ class _AiSetupSharedChrome extends StatelessWidget {
           normalButtonWidth,
           chromeProgress,
         )!;
-        const buttonHeight = 46.0;
+        const buttonHeight = 42.0;
         final buttonLeft = lerpDouble(
           (constraints.maxWidth - buttonWidth) * 0.5,
           constraints.maxWidth - buttonWidth,
@@ -2215,59 +2214,29 @@ class _SetupSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: colorScheme.primary.withValues(alpha: 0.10),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: colorScheme.primary, size: 16),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                eyebrow,
-                style: textTheme.labelMedium?.copyWith(
-                  color: colorScheme.primary,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.2,
-                ),
-              ),
-            ],
+    final palette = OperitPalette.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 26,
+            height: 1.2,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.4,
+            color: palette.ink,
           ),
-          const SizedBox(height: 12),
-          Text(
-            title,
-            style: textTheme.headlineSmall?.copyWith(
-              color: colorScheme.onSurface,
-              fontWeight: FontWeight.w700,
-              height: 1.15,
-              letterSpacing: -0.3,
-            ),
+        ),
+        const SizedBox(height: 12),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Text(
+            description,
+            style: TextStyle(fontSize: 14, height: 1.65, color: palette.ink3),
           ),
-          const SizedBox(height: 6),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 500),
-            child: Text(
-              description,
-              style: textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-                height: 1.4,
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -2286,7 +2255,7 @@ class _AiSetupModePage extends StatelessWidget {
     return Align(
       alignment: Alignment.topCenter,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: Column(
@@ -2359,7 +2328,7 @@ class _AiSetupDeviceSpacePage extends StatelessWidget {
     return Align(
       alignment: Alignment.topCenter,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: Column(
@@ -2413,7 +2382,7 @@ class _AiSetupAgreementPage extends StatelessWidget {
     return Align(
       alignment: Alignment.topCenter,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
           child: SelectionArea(
@@ -2662,7 +2631,7 @@ class _AiSetupStoragePage extends StatelessWidget {
     return Align(
       alignment: Alignment.topCenter,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: Column(
@@ -2827,7 +2796,7 @@ class OnboardingSnapshotImportPage extends StatelessWidget {
     return Align(
       alignment: Alignment.topCenter,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: Column(
@@ -3114,85 +3083,43 @@ class _SetupModeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final palette = OperitPalette.of(context);
     return Container(
       decoration: BoxDecoration(
-        color: selected
-            ? colorScheme.primary.withValues(alpha: 0.08)
-            : colorScheme.surfaceContainerHighest.withValues(alpha: 0.25),
-        borderRadius: BorderRadius.circular(16),
+        color: selected ? palette.surfaceAlt : palette.surface,
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: selected
-              ? colorScheme.primary
-              : colorScheme.outlineVariant.withValues(alpha: 0.35),
-          width: selected ? 1.2 : 0.8,
+          color: selected ? palette.ink.withValues(alpha: 0.30) : palette.line,
         ),
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-            child: Row(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: selected
-                        ? colorScheme.primary.withValues(alpha: 0.14)
-                        : colorScheme.surfaceContainerHighest.withValues(
-                            alpha: 0.6,
-                          ),
-                  ),
-                  child: Center(
-                    child: Icon(
-                      icon,
-                      size: 20,
-                      color: selected
-                          ? colorScheme.primary
-                          : colorScheme.onSurfaceVariant,
-                    ),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    height: 1.25,
+                    fontWeight: FontWeight.w600,
+                    color: palette.ink,
                   ),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        title,
-                        style: textTheme.titleMedium?.copyWith(
-                          color: colorScheme.onSurface,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.1,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          height: 1.30,
-                        ),
-                      ),
-                    ],
+                const SizedBox(height: 6),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.55,
+                    color: palette.ink3,
                   ),
-                ),
-                const SizedBox(width: 12),
-                Icon(
-                  selected
-                      ? OperitIcons.check_box_rounded
-                      : OperitIcons.check_box_outline_blank_rounded,
-                  size: 22,
-                  color: selected
-                      ? colorScheme.primary
-                      : colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                 ),
               ],
             ),
@@ -3314,7 +3241,7 @@ class _AiSetupModelPage extends StatelessWidget {
     return Align(
       alignment: Alignment.topCenter,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: Form(
@@ -3518,35 +3445,118 @@ class _OnboardingAvailableModelPickerState
           const SizedBox(height: 12),
           Text(l10n.settingsModelAvailableEmptyFetched),
         ] else ...<Widget>[
-          const SizedBox(height: 12),
+          const SizedBox(height: 18),
           KeyedSubtree(
             key: ValueKey<String>('onboarding-model-scope-$_includeHistory'),
-            child: OperitFormStyles.dropdownButtonFormField<String>(
-              context,
-              initialValue: selectedIsVisible ? widget.selectedModelId : null,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: '默认模型'),
-              items: visibleModels
-                  .map(
-                    (model) => DropdownMenuItem<String>(
-                      value: model.modelId,
-                      child: Text(
-                        _includeHistory &&
-                                model.source ==
-                                    core_proxy
-                                        .AvailableProviderModelSource
-                                        .catalog
-                            ? '${model.modelId} (${l10n.settingsModelAvailableSourceHistory})'
-                            : model.modelId,
-                      ),
-                    ),
-                  )
-                  .toList(growable: false),
-              onChanged: widget.onModelChanged,
+            child: _ModelChoiceCard(
+              models: visibleModels,
+              selectedModelId: selectedIsVisible
+                  ? widget.selectedModelId
+                  : null,
+              includeHistory: _includeHistory,
+              onSelected: widget.onModelChanged,
             ),
           ),
         ],
       ],
+    );
+  }
+}
+
+class _ModelChoiceCard extends StatelessWidget {
+  const _ModelChoiceCard({
+    required this.models,
+    required this.selectedModelId,
+    required this.includeHistory,
+    required this.onSelected,
+  });
+
+  final List<core_proxy.AvailableProviderModel> models;
+  final String? selectedModelId;
+  final bool includeHistory;
+  final ValueChanged<String?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: palette.line),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      padding: const EdgeInsets.all(6),
+      child: Column(
+        children: <Widget>[
+          for (final model in models)
+            _ModelChoiceRow(
+              label:
+                  includeHistory &&
+                      model.source ==
+                          core_proxy.AvailableProviderModelSource.catalog
+                  ? '${model.modelId} (${l10n.settingsModelAvailableSourceHistory})'
+                  : model.modelId,
+              selected: model.modelId == selectedModelId,
+              onTap: () => onSelected(model.modelId),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ModelChoiceRow extends StatelessWidget {
+  const _ModelChoiceRow({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return Material(
+      color: selected
+          ? palette.ink.withValues(alpha: 0.08)
+          : Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.3,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    color: palette.ink,
+                  ),
+                ),
+              ),
+              if (selected)
+                Text(
+                  '默认',
+                  style: TextStyle(
+                    fontSize: 11,
+                    height: 1.2,
+                    color: palette.ink3,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -3573,7 +3583,7 @@ class _AiSetupPermissionPage extends StatelessWidget {
     return Align(
       alignment: Alignment.topCenter,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: Column(

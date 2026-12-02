@@ -9,10 +9,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../../../theme/OperitGlassSurface.dart';
 import '../../../theme/OperitTheme.dart';
-import '../../settings/components/SettingsControlStyles.dart';
 import 'ExtensionMotion.dart';
 
-import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart';
 
 /// Label and icon shared by catalog kinds and marketplace entry types.
 class StoreKind {
@@ -308,81 +307,61 @@ class StoreGetButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final palette = OperitPalette.of(context);
     final motion = ExtensionMotion.of(context);
-    final (background, foreground) = done
-        ? (Colors.transparent, colorScheme.onSurfaceVariant)
-        : prominent
-        ? (colorScheme.primary, colorScheme.onPrimary)
-        : (
-            colorScheme.surfaceContainerHigh.withValues(alpha: 0.6),
-            colorScheme.onSurface,
-          );
-    final glyphSize = large ? 18.0 : 16.0;
+    final active = onPressed != null && !busy && !done;
+    final foreground = done
+        ? palette.ink3
+        : active || busy
+        ? palette.page
+        : palette.ink3;
+    final background = done
+        ? Colors.transparent
+        : active || busy
+        ? palette.ink
+        : palette.ink.withValues(alpha: 0.10);
     final Widget content;
     if (busy) {
       content = SizedBox.square(
         key: const ValueKey<String>('busy'),
-        dimension: glyphSize,
-        child: CircularProgressIndicator(strokeWidth: 2, color: foreground),
+        dimension: 13,
+        child: CircularProgressIndicator(strokeWidth: 2, color: palette.page),
       );
     } else if (done) {
       content = Text(key: ValueKey<String>('done:$doneLabel'), doneLabel);
     } else {
-      content = Row(
-        key: ValueKey<String>('label:$label'),
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          if (icon != null) ...<Widget>[
-            Icon(icon, size: glyphSize, color: foreground),
-            const SizedBox(width: 6),
-          ],
-          Text(label),
-        ],
-      );
+      content = Text(key: ValueKey<String>('label:$label'), label);
     }
-    final enabled = onPressed != null && !busy && !done;
     return AnimatedContainer(
       duration: motion.standard,
       curve: ExtensionMotion.enter,
-      height: large ? 38 : 30,
-      constraints: BoxConstraints(minWidth: large ? 104 : 64),
+      height: large ? 36 : 30,
+      constraints: BoxConstraints(minWidth: large ? 96 : 64),
       decoration: ShapeDecoration(
-        color: onPressed == null && !busy && !done
-            ? background.withValues(alpha: 0.5)
-            : background,
+        color: background,
         shape: const StadiumBorder(),
       ),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
           customBorder: const StadiumBorder(),
-          onTap: enabled ? onPressed : null,
+          onTap: active ? onPressed : null,
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: large ? 18 : 14),
-            child: DefaultTextStyle.merge(
-              style: textTheme.labelLarge?.copyWith(
-                color: foreground,
-                fontWeight: FontWeight.w600,
-              ),
-              child: Center(
-                widthFactor: 1,
+            child: Center(
+              widthFactor: 1,
+              child: DefaultTextStyle.merge(
+                style: TextStyle(
+                  fontSize: large ? 12.5 : 12,
+                  height: 1.2,
+                  fontWeight: FontWeight.w600,
+                  color: foreground,
+                ),
                 child: AnimatedSize(
                   duration: motion.standard,
                   curve: ExtensionMotion.enter,
                   child: AnimatedSwitcher(
                     duration: motion.standard,
-                    transitionBuilder: (child, animation) => FadeTransition(
-                      opacity: animation,
-                      child: ScaleTransition(
-                        scale: Tween<double>(
-                          begin: 0.8,
-                          end: 1,
-                        ).animate(animation),
-                        child: child,
-                      ),
-                    ),
                     child: content,
                   ),
                 ),
@@ -394,7 +373,6 @@ class StoreGetButton extends StatelessWidget {
     );
   }
 }
-
 /// Section title in the settings style, with an optional count and action.
 class StoreSectionHeader extends StatelessWidget {
   const StoreSectionHeader({
@@ -414,20 +392,14 @@ class StoreSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final palette = OperitPalette.of(context);
     final subtitle = this.subtitle;
-    final icon = this.icon;
     final count = this.count;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          if (icon != null) ...<Widget>[
-            Icon(icon, size: 20, color: colorScheme.onSurfaceVariant),
-            const SizedBox(width: 8),
-          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -440,20 +412,27 @@ class StoreSectionHeader extends StatelessWidget {
                         TextSpan(
                           text: '  $count',
                           style: TextStyle(
-                            color: colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w500,
+                            color: palette.ink3,
+                            fontWeight: FontWeight.w400,
                           ),
                         ),
                     ],
                   ),
-                  style: SettingsControlStyles.sectionTitleTextStyle(context),
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.3,
+                    fontWeight: FontWeight.w600,
+                    color: palette.ink,
+                  ),
                 ),
                 if (subtitle != null && subtitle.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 4),
                   Text(
                     subtitle,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.55,
+                      color: palette.ink3,
                     ),
                   ),
                 ],
@@ -466,7 +445,6 @@ class StoreSectionHeader extends StatelessWidget {
     );
   }
 }
-
 /// "查看全部" link used in section headers.
 class StoreSeeAllButton extends StatelessWidget {
   const StoreSeeAllButton({super.key, required this.onPressed});
@@ -475,16 +453,22 @@ class StoreSeeAllButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextButton.icon(
+    final palette = OperitPalette.of(context);
+    return TextButton(
       onPressed: onPressed,
-      style: SettingsControlStyles.sectionTextButton(),
-      iconAlignment: IconAlignment.end,
-      icon: const Icon(OperitIcons.chevron_right_rounded, size: 18),
-      label: const Text('查看全部'),
+      style: TextButton.styleFrom(
+        minimumSize: const Size(0, 32),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        foregroundColor: palette.ink3,
+      ),
+      child: Text(
+        '查看全部',
+        style: TextStyle(fontSize: 12, height: 1.2, color: palette.ink3),
+      ),
     );
   }
 }
-
 /// Compact filter chip with an animated selected state and optional count.
 class StoreFilterChip extends StatelessWidget {
   const StoreFilterChip({
@@ -504,14 +488,11 @@ class StoreFilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final palette = OperitPalette.of(context);
     final motion = ExtensionMotion.of(context);
-    final foreground = selected
-        ? colorScheme.onSecondaryContainer
-        : colorScheme.onSurfaceVariant;
+    final foreground = selected ? palette.ink : palette.ink2;
     final count = this.count;
-    final radius = BorderRadius.circular(20);
+    final radius = BorderRadius.circular(16);
     return Semantics(
       selected: selected,
       button: true,
@@ -520,15 +501,10 @@ class StoreFilterChip extends StatelessWidget {
         curve: ExtensionMotion.enter,
         height: 32,
         decoration: BoxDecoration(
-          color: selected
-              ? colorScheme.secondaryContainer
-              : colorScheme.secondaryContainer.withValues(alpha: 0),
+          color: selected ? palette.ink.withValues(alpha: 0.10) : Colors.transparent,
           borderRadius: radius,
           border: Border.all(
-            color: selected
-                ? colorScheme.secondaryContainer
-                : colorScheme.outlineVariant.withValues(alpha: 0.72),
-            width: 0.8,
+            color: selected ? palette.ink.withValues(alpha: 0.18) : palette.line,
           ),
         ),
         child: Material(
@@ -541,23 +517,23 @@ class StoreFilterChip extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  if (icon != null) ...<Widget>[
-                    Icon(icon, size: 16, color: foreground),
-                    const SizedBox(width: 6),
-                  ],
                   Text(
                     label,
-                    style: theme.textTheme.labelLarge?.copyWith(
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.2,
                       color: foreground,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                     ),
                   ),
                   if (count != null) ...<Widget>[
                     const SizedBox(width: 6),
                     Text(
                       '$count',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: foreground.withValues(alpha: 0.72),
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 1.2,
+                        color: palette.ink3,
                       ),
                     ),
                   ],
@@ -570,7 +546,6 @@ class StoreFilterChip extends StatelessWidget {
     );
   }
 }
-
 /// Segmented switch whose selection block slides on a spring.
 ///
 /// It sizes each segment to its widest label, so it can sit in a row or in
@@ -593,33 +568,17 @@ class StoreSegmentedTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final palette = OperitPalette.of(context);
     final motion = ExtensionMotion.of(context);
-    final dark = theme.brightness == Brightness.dark;
     final count = labels.length;
     final width = segmentWidth * storeTextScale(context);
-    // The same tones as SettingsSegmentedSelector, with a sliding selection.
-    final selectedBackground = dark
-        ? colorScheme.primary.withValues(alpha: 0.22)
-        : colorScheme.primaryContainer.withValues(alpha: 0.70);
-    final selectedForeground = dark
-        ? colorScheme.primary
-        : colorScheme.onPrimaryContainer;
     return Container(
       height: height,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: dark
-            ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.40)
-            : colorScheme.surfaceContainerHigh.withValues(alpha: 0.50),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(
-            alpha: dark ? 0.30 : 0.45,
-          ),
-          width: 0.8,
-        ),
+        color: palette.surfaceAlt,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: palette.line),
       ),
       child: SizedBox(
         width: width * count,
@@ -636,8 +595,8 @@ class StoreSegmentedTabs extends StatelessWidget {
               width: width,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: selectedBackground,
-                  borderRadius: BorderRadius.circular(16),
+                  color: palette.ink.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(15),
                 ),
               ),
             ),
@@ -652,26 +611,27 @@ class StoreSegmentedTabs extends StatelessWidget {
                       child: Material(
                         type: MaterialType.transparency,
                         child: InkWell(
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(15),
                           onTap: () => onSelected(index),
                           child: Center(
                             child: AnimatedDefaultTextStyle(
                               duration: motion.standard,
-                              style:
-                                  (theme.textTheme.labelLarge ??
-                                          const TextStyle())
-                                      .copyWith(
-                                        color: index == selectedIndex
-                                            ? selectedForeground
-                                            : colorScheme.onSurfaceVariant,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                height: 1.2,
+                                color: index == selectedIndex
+                                    ? palette.ink
+                                    : palette.ink3,
+                                fontWeight: index == selectedIndex
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                              ),
                               child: IconTheme.merge(
                                 data: IconThemeData(
-                                  size: 16,
+                                  size: 15,
                                   color: index == selectedIndex
-                                      ? selectedForeground
-                                      : colorScheme.onSurfaceVariant,
+                                      ? palette.ink
+                                      : palette.ink3,
                                 ),
                                 child: labels[index],
                               ),
@@ -689,7 +649,6 @@ class StoreSegmentedTabs extends StatelessWidget {
     );
   }
 }
-
 /// Rise-in entrance played once; [animate] false shows the child at rest.
 ///
 /// It slides and scales but never fades, so glass cards keep their blur.

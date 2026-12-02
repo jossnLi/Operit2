@@ -8,7 +8,7 @@ import '../../../core/update/AppUpdateController.dart';
 import '../../../core/update/AppUpdateModels.dart';
 import '../../common/components/OperitDialog.dart';
 
-import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart';
 
 bool _dialogOpen = false;
 
@@ -75,26 +75,27 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
       final release = controller.release;
       if (release == null) return const SizedBox.shrink();
       if (_awaitingConfirmation) return _buildUpdatePrompt(context, release);
-      final colors = Theme.of(context).colorScheme;
+      final palette = OperitPalette.of(context);
       final phase = controller.phase;
       if (phase == AppUpdatePhase.unavailable) {
         return PopScope(
           canPop: false,
           child: OperitDialogScaffold(
             title: '暂时无法完成更新',
-            icon: const Icon(OperitIcons.info_outline_rounded),
-            maxWidth: 480,
+            maxWidth: 340,
             actions: [
-              FilledButton(
-                onPressed: () {
+              OperitDialogButton(
+                label: '知道了',
+                primary: true,
+                onTap: () {
                   controller.acknowledgeUnavailable();
                   Navigator.of(context).pop();
                 },
-                child: const Text('知道了'),
               ),
             ],
             child: Text(
               '当前无法取得更新所需的安装包，且没有可用的完整包。请自行下载 ${release.version} 的安装包进行安装，或找到上一次安装（版本 ${controller.plan?.baseVersion ?? release.currentVersion}）的原始安装包后再试。',
+              style: TextStyle(fontSize: 12, height: 1.75, color: palette.ink2),
             ),
           ),
         );
@@ -146,77 +147,67 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
         canPop: !preparing && !installing && !validatingBase,
         child: OperitDialogScaffold(
           title: '更新 Operit',
-          icon: Icon(
-            failed
-                ? OperitIcons.error_outline_rounded
-                : OperitIcons.system_update_alt_rounded,
-          ),
-          maxWidth: 480,
+          maxWidth: 340,
           actions: [
             if (needsBase) ...[
-              TextButton(
-                onPressed: () => unawaited(controller.withoutBase()),
-                child: const Text('我没安装包了'),
+              OperitDialogButton(
+                label: '我没安装包了',
+                onTap: () => unawaited(controller.withoutBase()),
               ),
-              FilledButton(
-                onPressed: () => unawaited(controller.selectBase()),
-                child: const Text('选择'),
+              OperitDialogButton(
+                label: '选择安装包',
+                primary: true,
+                onTap: () => unawaited(controller.selectBase()),
               ),
             ],
             if (!needsBase && !validatingBase && !preparing && !installing)
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(
-                  selectingSource || downloading || reconstructing
-                      ? '后台更新'
-                      : '关闭',
-                ),
+              OperitDialogButton(
+                label: selectingSource || downloading || reconstructing
+                    ? '后台更新'
+                    : '关闭',
+                onTap: () => Navigator.of(context).pop(),
               ),
             if (selectingSource || downloading || reconstructing)
-              TextButton(
-                onPressed: controller.cancelDownload,
-                child: const Text('取消更新'),
+              OperitDialogButton(
+                label: '取消更新',
+                onTap: controller.cancelDownload,
               ),
             if (failed)
-              TextButton(
-                onPressed: () => unawaited(_openReleasePage()),
-                child: const Text('前往发布页'),
+              OperitDialogButton(
+                label: '前往发布页',
+                onTap: () => unawaited(_openReleasePage()),
               ),
             if (permission)
-              FilledButton(
-                onPressed: () => unawaited(controller.confirmInstall()),
-                child: const Text('继续安装'),
+              OperitDialogButton(
+                label: '继续安装',
+                primary: true,
+                onTap: () => unawaited(controller.confirmInstall()),
               ),
             if (failed || phase == AppUpdatePhase.available)
-              FilledButton(
-                onPressed: () => unawaited(
+              OperitDialogButton(
+                label: controller.packageReceipt == null ? '重试更新' : '重新安装',
+                primary: true,
+                onTap: () => unawaited(
                   controller.packageReceipt == null
                       ? controller.start()
                       : controller.confirmInstall(),
                 ),
-                child: Text(
-                  controller.packageReceipt == null ? '重试更新' : '重新安装',
-                ),
               ),
             if (awaiting)
-              FilledButton.icon(
-                onPressed: () => unawaited(
+              OperitDialogButton(
+                label: controller.restartRequired ? '重启并安装' : '重新打开安装器',
+                primary: true,
+                onTap: () => unawaited(
                   controller.restartRequired
                       ? controller.restartToInstall()
                       : controller.confirmInstall(),
                 ),
-                icon: Icon(
-                  controller.restartRequired
-                      ? OperitIcons.restart_alt_rounded
-                      : OperitIcons.open_in_new_rounded,
-                ),
-                label: Text(controller.restartRequired ? '重启并安装' : '重新打开安装器'),
               ),
             if (ready)
-              FilledButton.icon(
-                onPressed: () => unawaited(controller.confirmInstall()),
-                icon: const Icon(OperitIcons.system_update_alt_rounded),
-                label: const Text('重启并更新'),
+              OperitDialogButton(
+                label: '重启并更新',
+                primary: true,
+                onTap: () => unawaited(controller.confirmInstall()),
               ),
           ],
           child: Column(
@@ -225,54 +216,64 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
             children: [
               Text(
                 '发现新版本 ${release.version}',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  fontSize: 13.5,
+                  height: 1.35,
+                  fontWeight: FontWeight.w600,
+                  color: palette.ink,
+                ),
               ),
               const SizedBox(height: 6),
               Text(
                 '当前版本 ${release.currentVersion}',
-                style: TextStyle(color: colors.onSurfaceVariant),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  height: 1.5,
+                  color: palette.ink3,
+                ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               if (needsBase || validatingBase) ...[
                 Text(
                   '你还有上一次安装（版本 ${controller.plan!.baseVersion}）的安装包吗？',
-                  style: Theme.of(context).textTheme.titleMedium,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.5,
+                    fontWeight: FontWeight.w600,
+                    color: palette.ink,
+                  ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 Text(
                   '请选择当时安装此应用的原始安装包。校验通过后，将下载增量补丁并合并为新版本安装包。',
-                  style: TextStyle(color: colors.onSurfaceVariant),
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.75,
+                    color: palette.ink2,
+                  ),
                 ),
                 if (controller.plan!.incrementalBytes != null) ...[
                   const SizedBox(height: 8),
                   Text(
                     '增量下载约 ${formatUpdateBytes(controller.plan!.incrementalBytes!)}',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.5,
+                      color: palette.ink3,
+                    ),
                   ),
                 ],
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
               ],
               if (!needsBase)
-                Row(
-                  children: [
-                    Icon(
-                      failed
-                          ? OperitIcons.error_outline_rounded
-                          : awaiting || ready
-                          ? OperitIcons.check_circle_outline_rounded
-                          : OperitIcons.downloading_rounded,
-                      size: 20,
-                      color: failed ? colors.error : colors.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        status,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ],
+                Text(
+                  status,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.5,
+                    fontWeight: FontWeight.w600,
+                    color: failed ? palette.bad : palette.ink,
+                  ),
                 ),
               if (planning ||
                   selectingSource ||
@@ -281,36 +282,40 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
                   reconstructing ||
                   preparing ||
                   installing) ...[
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 LinearProgressIndicator(
                   value: downloading
                       ? controller.progress
                       : reconstructing
                       ? controller.preparation?.fraction
                       : null,
-                  minHeight: 6,
-                  borderRadius: BorderRadius.circular(8),
+                  minHeight: 2,
+                  backgroundColor: palette.line,
+                  color: palette.ink,
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ],
               if (reconstructing) ...[
                 const SizedBox(height: 10),
-                Wrap(
-                  spacing: 16,
-                  runSpacing: 6,
+                Row(
                   children: [
                     if (controller.preparation?.fraction
                         case final double fraction)
                       Text(
                         '当前步骤 ${(fraction * 100).floor()}%',
-                        style: const TextStyle(
-                          fontFeatures: [FontFeature.tabularFigures()],
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: palette.ink2,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
+                    const Spacer(),
                     Text(
                       '已用时 ${formatUpdateDuration(controller.preparationElapsed)}',
                       style: TextStyle(
-                        color: colors.onSurfaceVariant,
-                        fontSize: 12,
+                        fontSize: 11.5,
+                        color: palette.ink3,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -318,8 +323,10 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
                 const SizedBox(height: 10),
                 Text(
                   '正在本机处理更新文件，生成安装包可能需要一些时间。你可以后台更新，稍后点击 Operit 标志查看进度。',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.7,
+                    color: palette.ink3,
                   ),
                 ),
               ],
@@ -333,25 +340,30 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
                             ? '${formatUpdateBytes(controller.receivedBytes)} · 正在获取文件大小'
                             : '${formatUpdateBytes(controller.receivedBytes)} / ${formatUpdateBytes(controller.totalBytes!)}',
                         style: TextStyle(
-                          color: colors.onSurfaceVariant,
-                          fontSize: 12,
+                          fontSize: 11.5,
+                          color: palette.ink3,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ),
                     if (controller.progress != null)
                       Text(
                         '${(controller.progress! * 100).floor()}%',
-                        style: const TextStyle(
-                          fontFeatures: [FontFeature.tabularFigures()],
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: palette.ink2,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Text(
                   '下载完成后会校验并保留安装包，等待你确认更新。你可以关闭此窗口，稍后点击 Operit 标志查看进度。',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.7,
+                    color: palette.ink3,
                   ),
                 ),
               ],
@@ -359,14 +371,22 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
                 const SizedBox(height: 10),
                 Text(
                   controller.installMessage ?? '请完成系统授权，再点击继续安装。安装包已保留。',
-                  style: TextStyle(color: colors.onSurfaceVariant),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.7,
+                    color: palette.ink2,
+                  ),
                 ),
               ],
               if (ready) ...[
                 const SizedBox(height: 10),
                 Text(
                   '点击“重启并更新”后才会开始安装。系统可能要求安装授权。',
-                  style: TextStyle(color: colors.onSurfaceVariant),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.7,
+                    color: palette.ink3,
+                  ),
                 ),
               ],
               if (awaiting) ...[
@@ -375,35 +395,38 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
                   controller.restartRequired
                       ? '点击“重启并安装”后，应用会退出、替换为新版本并重新打开。'
                       : '请在系统安装窗口中完成确认。安装完成后重新打开 Operit；若已关闭安装窗口，可以再次打开。',
-                  style: TextStyle(color: colors.onSurfaceVariant),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.7,
+                    color: palette.ink3,
+                  ),
                 ),
               ],
               if (controller.error != null) ...[
                 const SizedBox(height: 10),
                 SelectableText(
                   controller.error!,
-                  style: TextStyle(color: colors.error),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.6,
+                    color: palette.bad,
+                  ),
                 ),
                 if (controller.packageReceipt != null) ...[
                   const SizedBox(height: 8),
                   Text(
                     '安装包已保留，重试无需重新下载。',
-                    style: TextStyle(color: colors.onSurfaceVariant),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.7,
+                      color: palette.ink3,
+                    ),
                   ),
                 ],
               ],
               if (release.releaseNotes.trim().isNotEmpty) ...[
                 const SizedBox(height: 18),
-                ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  title: const Text('本次更新内容'),
-                  children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: SelectableText(release.releaseNotes),
-                    ),
-                  ],
-                ),
+                _UpdateNotesBlock(notes: release.releaseNotes.trim()),
               ],
             ],
           ),
@@ -413,31 +436,21 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
   );
 
   Widget _buildUpdatePrompt(BuildContext context, AppUpdateRelease release) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final palette = OperitPalette.of(context);
     final ready = widget.controller.phase == AppUpdatePhase.ready;
     final notes = release.releaseNotes.trim();
     return OperitDialogScaffold(
-      title: '发现新版本',
-      icon: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: colors.primaryContainer,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Icon(
-          OperitIcons.system_update_alt_rounded,
-          color: colors.onPrimaryContainer,
-        ),
-      ),
-      maxWidth: 480,
+      title: '更新 Operit',
+      maxWidth: 340,
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+        OperitDialogButton(
+          label: '稍后',
+          onTap: () => Navigator.of(context).pop(),
         ),
-        FilledButton.icon(
-          onPressed: () {
+        OperitDialogButton(
+          label: ready ? '重启并更新' : '立即更新',
+          primary: true,
+          onTap: () {
             setState(() => _awaitingConfirmation = false);
             final controller = widget.controller;
             if (controller.phase == AppUpdatePhase.ready) {
@@ -447,12 +460,6 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
               unawaited(controller.start());
             }
           },
-          icon: Icon(
-            ready
-                ? OperitIcons.restart_alt_rounded
-                : OperitIcons.system_update_alt_rounded,
-          ),
-          label: Text(ready ? '重启并更新' : '立即更新'),
         ),
       ],
       child: Column(
@@ -460,96 +467,35 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Operit 有新版本可用了',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
+            '发现新版本 ${release.version}',
+            style: TextStyle(
+              fontSize: 13.5,
+              height: 1.35,
+              fontWeight: FontWeight.w600,
+              color: palette.ink,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
+          Text(
+            '当前版本 ${release.currentVersion}',
+            style: TextStyle(fontSize: 11.5, height: 1.5, color: palette.ink3),
+          ),
+          const SizedBox(height: 12),
           Text(
             ready ? '更新已准备就绪，确认后将重启应用并安装。' : '更新到最新版本，体验最新功能与改进。',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 20),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: colors.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Wrap(
-              spacing: 16,
-              runSpacing: 12,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                _versionLabel(context, '当前版本', release.currentVersion),
-                Icon(
-                  OperitIcons.arrow_forward_rounded,
-                  color: colors.onSurfaceVariant,
-                  size: 20,
-                ),
-                _versionLabel(context, '最新版本', release.version, latest: true),
-              ],
-            ),
+            style: TextStyle(fontSize: 12, height: 1.75, color: palette.ink2),
           ),
           if (notes.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            Text(
-              '本次更新内容',
-              style: theme.textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 10),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 180),
-              child: SingleChildScrollView(
-                primary: false,
-                child: SelectableText(notes, style: theme.textTheme.bodyMedium),
-              ),
-            ),
+            const SizedBox(height: 18),
+            _UpdateNotesBlock(notes: notes),
           ],
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           Text(
             '也可以稍后点击侧栏的 Operit 标志继续更新。',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
+            style: TextStyle(fontSize: 11, height: 1.6, color: palette.ink3),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _versionLabel(
-    BuildContext context,
-    String label,
-    String version, {
-    bool latest = false,
-  }) {
-    final theme = Theme.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          version,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: latest ? theme.colorScheme.primary : null,
-          ),
-        ),
-      ],
     );
   }
 
@@ -567,6 +513,67 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
         ).showSnackBar(SnackBar(content: Text('$error')));
       }
     }
+  }
+}
+
+class _UpdateNotesBlock extends StatefulWidget {
+  const _UpdateNotesBlock({required this.notes});
+
+  final String notes;
+
+  @override
+  State<_UpdateNotesBlock> createState() => _UpdateNotesBlockState();
+}
+
+class _UpdateNotesBlockState extends State<_UpdateNotesBlock> {
+  bool _expanded = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() => _expanded = !_expanded),
+          child: SizedBox(
+            height: 28,
+            child: Row(
+              children: [
+                Text(
+                  '本次更新内容',
+                  style: TextStyle(fontSize: 11.5, color: palette.ink3),
+                ),
+                const Spacer(),
+                Text(
+                  _expanded ? '收起' : '展开',
+                  style: TextStyle(fontSize: 11.5, color: palette.ink3),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_expanded) ...[
+          const SizedBox(height: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 160),
+            child: SingleChildScrollView(
+              primary: false,
+              child: SelectableText(
+                widget.notes,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.75,
+                  color: palette.ink2,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
   }
 }
 
