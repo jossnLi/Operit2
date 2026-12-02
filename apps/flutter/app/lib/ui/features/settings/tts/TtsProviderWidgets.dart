@@ -360,6 +360,20 @@ class _VoiceDangerRow extends StatelessWidget {
 /// can actually play something, and a destructive action that is not available
 /// is dropped (with its reason shown above) rather than greyed out, because a
 /// dead button explains less than a sentence.
+/// Title style shared by the speech editor routes.
+///
+/// The editors are pushed as full pages, so their app bar titles carry the same
+/// 15 / w600 mark the dialog shell uses instead of the platform headline.
+TextStyle _speechPageTitleStyle(BuildContext context) {
+  return TextStyle(
+    fontSize: 15,
+    height: 1.2,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    color: OperitPalette.of(context).ink,
+  );
+}
+
 class _VoiceActionBar extends StatelessWidget {
   const _VoiceActionBar({
     required this.onSave,
@@ -384,7 +398,6 @@ class _VoiceActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = ModelAiPalette.of(context);
-    final scheme = Theme.of(context).colorScheme;
     return SafeArea(
       top: false,
       // No separator line: the page and the bar share one surface, and the pill
@@ -465,13 +478,13 @@ class _VoiceActionBar extends StatelessWidget {
                       _button(
                         label: '保存',
                         onTap: onSave,
-                        foreground: onSave == null
-                            ? scheme.onPrimary.withValues(alpha: 0.5)
-                            : scheme.onPrimary,
+                        foreground: OperitPalette.of(context).page,
                         borderColor: Colors.transparent,
                         background: onSave == null
-                            ? palette.accent.withValues(alpha: 0.32)
-                            : palette.accent,
+                            ? OperitPalette.of(
+                                context,
+                              ).ink.withValues(alpha: 0.32)
+                            : OperitPalette.of(context).ink,
                       ),
                     ],
                   ),
@@ -540,89 +553,6 @@ class _VoiceActionBar extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// One modal surface for the speech module.
-///
-/// A stock alert dialog painted an opaque Material sheet over the wallpaper and
-/// squeezed its title, content and every action into three separate paddings.
-/// This keeps the card tint and the hairline border the rest of the module uses,
-/// and lets the title carry the sentence that explains the choice.
-class _SpeechDialog extends StatelessWidget {
-  const _SpeechDialog({
-    required this.title,
-    this.description,
-    this.content,
-    this.actions = const <Widget>[],
-    this.maxHeight = 560,
-  });
-
-  final String title;
-  final String? description;
-  final Widget? content;
-  final List<Widget> actions;
-  final double maxHeight;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return OperitDialogScaffold(
-      title: title,
-      maxWidth: 520,
-      maxHeight: maxHeight,
-      showCloseButton: true,
-      actions: actions,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          if (description != null) ...<Widget>[
-            Text(
-              description!,
-              style: TextStyle(
-                fontSize: 12.5,
-                height: 1.5,
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
-          if (content != null) Flexible(child: content!),
-        ],
-      ),
-    );
-  }
-}
-
-/// Hairline-separated rows inside [_SpeechDialog].
-///
-/// The dialog already stands on the frosted sheet, so the rows do not bring a
-/// second card edge of their own; only the dividers between them.
-class _SpeechDialogList extends StatelessWidget {
-  const _SpeechDialogList({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = ModelAiPalette.of(context);
-    final rows = <Widget>[];
-    for (var index = 0; index < children.length; index++) {
-      if (index > 0) {
-        rows.add(
-          Divider(
-            height: 1,
-            thickness: 1,
-            indent: 14,
-            endIndent: 14,
-            color: palette.border.withValues(alpha: 0.3),
-          ),
-        );
-      }
-      rows.add(children[index]);
-    }
-    return Column(mainAxisSize: MainAxisSize.min, children: rows);
   }
 }
 

@@ -22,6 +22,7 @@ import '../components/ApiKeyTextField.dart';
 import '../model/ProviderTypePicker.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 part 'TtsProviderWidgets.dart';
 part 'TtsProviderPages.dart';
 part 'TtsProviderDialogs.dart';
@@ -84,7 +85,7 @@ class _TtsProviderSectionState extends State<TtsProviderSection> {
   Future<void> _createProviderConfig(
     List<core_proxy.TtsProviderCatalogEntry> providerCatalogEntries,
   ) async {
-    final edited = await _TtsConfigDialog.show(
+    final edited = await _TtsConfigPage.show(
       context: context,
       providerCatalogEntries: providerCatalogEntries,
     );
@@ -244,7 +245,7 @@ class _SttProviderSectionState extends State<SttProviderSection> {
   Future<void> _createSttProviderConfig(
     List<core_proxy.SttProviderCatalogEntry> providerCatalogEntries,
   ) async {
-    final result = await _SttConfigDialog.show(
+    final result = await _SttConfigPage.show(
       context: context,
       config: null,
       providerCatalogEntries: providerCatalogEntries,
@@ -261,7 +262,7 @@ class _SttProviderSectionState extends State<SttProviderSection> {
     core_proxy.SttConfig config,
     List<core_proxy.SttProviderCatalogEntry> providerCatalogEntries,
   ) async {
-    final result = await _SttConfigDialog.show(
+    final result = await _SttConfigPage.show(
       context: context,
       config: config,
       providerCatalogEntries: providerCatalogEntries,

@@ -120,7 +120,7 @@ class _TtsProviderDetailPageState extends State<_TtsProviderDetailPage> {
   ) async {
     final l10n = AppLocalizations.of(context)!;
     final current = config.id == _currentConfigId;
-    final result = await _TtsVoiceConfigDialog.show(
+    final result = await _TtsVoiceConfigPage.show(
       context: context,
       config: config,
       isCurrent: current,
@@ -193,7 +193,7 @@ class _TtsProviderDetailPageState extends State<_TtsProviderDetailPage> {
       if (!mounted) {
         return;
       }
-      final selection = await _AvailableTtsVoiceDialog.show(
+      final selection = await _AddTtsVoicePage.show(
         context: context,
         voices: selectableVoices,
       );
@@ -212,7 +212,7 @@ class _TtsProviderDetailPageState extends State<_TtsProviderDetailPage> {
           if (!mounted) {
             return;
           }
-          final custom = await _CustomTtsVoiceDialog.show(
+          final custom = await _CustomTtsVoicePage.show(
             context: context,
             requireModel: _ttsConfigUsesPlaceholder(providerConfig, 'model'),
             requireVoice: _ttsConfigUsesPlaceholder(providerConfig, 'voice'),
@@ -244,7 +244,7 @@ class _TtsProviderDetailPageState extends State<_TtsProviderDetailPage> {
     List<core_proxy.CoreOperitModelTtsConfigTtsConfig> configs,
   ) async {
     final l10n = AppLocalizations.of(context)!;
-    final result = await _TtsProviderDialog.show(
+    final result = await _TtsProviderPage.show(
       context: context,
       config: configs.first,
       providerCatalogEntries: widget.providerCatalogEntries,

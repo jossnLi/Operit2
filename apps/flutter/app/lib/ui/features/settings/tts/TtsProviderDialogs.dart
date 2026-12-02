@@ -40,8 +40,8 @@ class _TtsProviderEditDeleted extends _TtsProviderEditResult {
   const _TtsProviderEditDeleted();
 }
 
-class _TtsProviderDialog extends StatefulWidget {
-  const _TtsProviderDialog({
+class _TtsProviderPage extends StatefulWidget {
+  const _TtsProviderPage({
     required this.config,
     required this.providerCatalogEntries,
     required this.deleteBlockedReason,
@@ -61,7 +61,7 @@ class _TtsProviderDialog extends StatefulWidget {
     return Navigator.of(context).push<_TtsProviderEditResult>(
       MaterialPageRoute<_TtsProviderEditResult>(
         fullscreenDialog: true,
-        builder: (context) => _TtsProviderDialog(
+        builder: (context) => _TtsProviderPage(
           config: config,
           providerCatalogEntries: providerCatalogEntries,
           deleteBlockedReason: deleteBlockedReason,
@@ -71,10 +71,10 @@ class _TtsProviderDialog extends StatefulWidget {
   }
 
   @override
-  State<_TtsProviderDialog> createState() => _TtsProviderDialogState();
+  State<_TtsProviderPage> createState() => _TtsProviderPageState();
 }
 
-class _TtsProviderDialogState extends State<_TtsProviderDialog> {
+class _TtsProviderPageState extends State<_TtsProviderPage> {
   final _formKey = GlobalKey<FormState>();
   late String _providerType;
   late final TextEditingController _nameController;
@@ -195,9 +195,13 @@ class _TtsProviderDialogState extends State<_TtsProviderDialog> {
         leading: IconButton(
           tooltip: '返回',
           onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(OperitIcons.chevron_left_rounded),
+          icon: Icon(
+            OperitIcons.chevron_left_rounded,
+            color: OperitPalette.of(context).ink2,
+          ),
         ),
         title: const Text('编辑 TTS 供应商'),
+        titleTextStyle: _speechPageTitleStyle(context),
       ),
       // Same bar as the other speech editors: the app bar keeps the back
       // button, and the provider's own name and shape stand where the voice
@@ -393,27 +397,29 @@ class _AvailableTtsVoiceCustom extends _AvailableTtsVoiceSelection {
   const _AvailableTtsVoiceCustom();
 }
 
-class _AvailableTtsVoiceDialog extends StatefulWidget {
-  const _AvailableTtsVoiceDialog({required this.voices});
+class _AddTtsVoicePage extends StatefulWidget {
+  const _AddTtsVoicePage({required this.voices});
 
   final List<core_proxy.AvailableTtsVoice> voices;
 
+  /// Opens the full-page voice picker; the result is the picked voice, the
+  /// custom-voice request, or null when the user backs out.
   static Future<_AvailableTtsVoiceSelection?> show({
     required BuildContext context,
     required List<core_proxy.AvailableTtsVoice> voices,
   }) {
-    return showOperitDialog<_AvailableTtsVoiceSelection>(
-      context: context,
-      builder: (context) => _AvailableTtsVoiceDialog(voices: voices),
+    return Navigator.of(context).push<_AvailableTtsVoiceSelection>(
+      MaterialPageRoute<_AvailableTtsVoiceSelection>(
+        builder: (context) => _AddTtsVoicePage(voices: voices),
+      ),
     );
   }
 
   @override
-  State<_AvailableTtsVoiceDialog> createState() =>
-      _AvailableTtsVoiceDialogState();
+  State<_AddTtsVoicePage> createState() => _AddTtsVoicePageState();
 }
 
-class _AvailableTtsVoiceDialogState extends State<_AvailableTtsVoiceDialog> {
+class _AddTtsVoicePageState extends State<_AddTtsVoicePage> {
   final _searchController = TextEditingController();
 
   @override
@@ -439,53 +445,124 @@ class _AvailableTtsVoiceDialogState extends State<_AvailableTtsVoiceDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
     final filteredVoices = _filteredVoices();
-    return _SpeechDialog(
-      title: '添加 TTS 音色',
-      description: '选一个供应商已经列出的音色，或者自己填模型和音色名。',
-      maxHeight: 520,
-      content: Column(
-        children: <Widget>[
-          TextField(
-            controller: _searchController,
-            decoration: const InputDecoration(
-              prefixIcon: Icon(OperitIcons.search_rounded),
-              labelText: '搜索',
-            ),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 6),
-          Flexible(
-            child: SingleChildScrollView(
-              child: _SpeechDialogList(
-                children: <Widget>[
-                  for (final voice in filteredVoices)
-                    _VoiceRow(
-                      title: _availableTtsVoiceTitle(voice),
-                      subtitle: _availableTtsVoiceSubtitle(voice),
-                      onTap: () => Navigator.of(
-                        context,
-                      ).pop(_AvailableTtsVoicePicked(voice)),
-                    ),
-                  _VoiceRow(
-                    title: '自定义音色',
-                    subtitle: '手动填写模型和音色',
-                    onTap: () => Navigator.of(
-                      context,
-                    ).pop(const _AvailableTtsVoiceCustom()),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-      actions: <Widget>[
-        TextButton(
+    return Scaffold(
+      backgroundColor: palette.page,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          tooltip: '返回',
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          icon: Icon(OperitIcons.chevron_left_rounded, color: palette.ink2),
         ),
-      ],
+        title: Text(
+          '添加音色',
+          style: TextStyle(
+            fontSize: 15,
+            height: 1.2,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0,
+            color: palette.ink,
+          ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: palette.line)),
+          ),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  filteredVoices.isEmpty
+                      ? '这个供应商没有列出可用音色'
+                      : '共 ${filteredVoices.length} 个可用音色',
+                  style: TextStyle(fontSize: 11.5, color: palette.ink3),
+                ),
+              ),
+              const SizedBox(width: 12),
+              TextButton(
+                onPressed: () =>
+                    Navigator.of(context).pop(const _AvailableTtsVoiceCustom()),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 34),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  foregroundColor: palette.ink2,
+                  side: BorderSide(color: palette.line),
+                  shape: const StadiumBorder(),
+                ),
+                child: const Text(
+                  '自定义音色',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      body: SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Column(
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                  child: TextField(
+                    controller: _searchController,
+                    style: TextStyle(fontSize: 13.5, color: palette.ink),
+                    decoration: InputDecoration(
+                      hintText: '搜索音色或模型',
+                      hintStyle: TextStyle(fontSize: 13, color: palette.ink3),
+                      prefixIcon: Icon(
+                        OperitIcons.search_rounded,
+                        size: 18,
+                        color: palette.ink3,
+                      ),
+                      isDense: true,
+                      filled: true,
+                      fillColor: palette.surfaceAlt,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: palette.line),
+                      ),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    children: <Widget>[
+                      for (final voice in filteredVoices)
+                        _VoiceRow(
+                          title: _availableTtsVoiceTitle(voice),
+                          subtitle: _availableTtsVoiceSubtitle(voice),
+                          onTap: () => Navigator.of(
+                            context,
+                          ).pop(_AvailableTtsVoicePicked(voice)),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -497,8 +574,8 @@ class _CustomTtsVoiceValues {
   final String voice;
 }
 
-class _CustomTtsVoiceDialog extends StatefulWidget {
-  const _CustomTtsVoiceDialog({
+class _CustomTtsVoicePage extends StatefulWidget {
+  const _CustomTtsVoicePage({
     required this.requireModel,
     required this.requireVoice,
   });
@@ -511,20 +588,21 @@ class _CustomTtsVoiceDialog extends StatefulWidget {
     required bool requireModel,
     required bool requireVoice,
   }) {
-    return showOperitDialog<_CustomTtsVoiceValues>(
-      context: context,
-      builder: (context) => _CustomTtsVoiceDialog(
-        requireModel: requireModel,
-        requireVoice: requireVoice,
+    return Navigator.of(context).push<_CustomTtsVoiceValues>(
+      MaterialPageRoute<_CustomTtsVoiceValues>(
+        builder: (context) => _CustomTtsVoicePage(
+          requireModel: requireModel,
+          requireVoice: requireVoice,
+        ),
       ),
     );
   }
 
   @override
-  State<_CustomTtsVoiceDialog> createState() => _CustomTtsVoiceDialogState();
+  State<_CustomTtsVoicePage> createState() => _CustomTtsVoicePageState();
 }
 
-class _CustomTtsVoiceDialogState extends State<_CustomTtsVoiceDialog> {
+class _CustomTtsVoicePageState extends State<_CustomTtsVoicePage> {
   final _formKey = GlobalKey<FormState>();
   final _modelController = TextEditingController();
   final _voiceController = TextEditingController();
@@ -559,56 +637,120 @@ class _CustomTtsVoiceDialogState extends State<_CustomTtsVoiceDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return _SpeechDialog(
-      title: '自定义 TTS 音色',
-      description: '供应商没有列出这个音色时，手动填它需要的标识。',
-      maxHeight: 420,
-      content: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            OperitFieldRow(
-              label: '模型',
-              child: TextFormField(
-                controller: _modelController,
-                decoration: operitSettingsFieldDecoration(hint: '模型'),
-                validator: (value) {
-                  final text = value?.trim() ?? '';
-                  if (widget.requireModel && text.isEmpty) {
-                    return '模型不能为空';
-                  }
-                  return null;
-                },
-              ),
-            ),
-            const SizedBox(height: 10),
-            OperitFieldRow(
-              label: '音色',
-              errorText: _pairError,
-              child: TextFormField(
-                controller: _voiceController,
-                decoration: operitSettingsFieldDecoration(hint: '音色'),
-                validator: (value) {
-                  final text = value?.trim() ?? '';
-                  if (widget.requireVoice && text.isEmpty) {
-                    return '音色不能为空';
-                  }
-                  return null;
-                },
-              ),
-            ),
-          ],
+    final palette = OperitPalette.of(context);
+    return Scaffold(
+      backgroundColor: palette.page,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          tooltip: '返回',
+          onPressed: () => Navigator.of(context).pop(),
+          icon: Icon(OperitIcons.chevron_left_rounded, color: palette.ink2),
+        ),
+        title: Text(
+          '自定义音色',
+          style: TextStyle(
+            fontSize: 15,
+            height: 1.2,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0,
+            color: palette.ink,
+          ),
         ),
       ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: palette.line)),
+          ),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  '保存后回到供应商详情',
+                  style: TextStyle(fontSize: 11.5, color: palette.ink3),
+                ),
+              ),
+              const SizedBox(width: 12),
+              FilledButton(
+                onPressed: _save,
+                style: FilledButton.styleFrom(
+                  backgroundColor: palette.ink,
+                  foregroundColor: palette.page,
+                  minimumSize: const Size(0, 34),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  shape: const StadiumBorder(),
+                  textStyle: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                child: const Text('保存'),
+              ),
+            ],
+          ),
         ),
-        FilledButton(onPressed: _save, child: const Text('保存')),
-      ],
+      ),
+      body: SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Form(
+              key: _formKey,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                children: <Widget>[
+                  OperitFieldRow(
+                    label: '模型',
+                    child: TextFormField(
+                      controller: _modelController,
+                      decoration: operitSettingsFieldDecoration(hint: '模型'),
+                      validator: (value) {
+                        final text = value?.trim() ?? '';
+                        if (widget.requireModel && text.isEmpty) {
+                          return '模型不能为空';
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  OperitFieldRow(
+                    label: '音色',
+                    errorText: _pairError,
+                    child: TextFormField(
+                      controller: _voiceController,
+                      decoration: operitSettingsFieldDecoration(hint: '音色'),
+                      validator: (value) {
+                        final text = value?.trim() ?? '';
+                        if (widget.requireVoice && text.isEmpty) {
+                          return '音色不能为空';
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    '写进配置后可在详情页继续改，不会重复添加同名音色。',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.5,
+                      color: palette.ink3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -627,8 +769,8 @@ class _TtsVoiceEditDeleted extends _TtsVoiceEditResult {
   const _TtsVoiceEditDeleted();
 }
 
-class _TtsVoiceConfigDialog extends StatefulWidget {
-  const _TtsVoiceConfigDialog({
+class _TtsVoiceConfigPage extends StatefulWidget {
+  const _TtsVoiceConfigPage({
     required this.config,
     required this.isCurrent,
     required this.deleteBlockedReason,
@@ -659,7 +801,7 @@ class _TtsVoiceConfigDialog extends StatefulWidget {
     return Navigator.of(context).push<_TtsVoiceEditResult>(
       MaterialPageRoute<_TtsVoiceEditResult>(
         fullscreenDialog: true,
-        builder: (context) => _TtsVoiceConfigDialog(
+        builder: (context) => _TtsVoiceConfigPage(
           config: config,
           isCurrent: isCurrent,
           deleteBlockedReason: deleteBlockedReason,
@@ -671,10 +813,10 @@ class _TtsVoiceConfigDialog extends StatefulWidget {
   }
 
   @override
-  State<_TtsVoiceConfigDialog> createState() => _TtsVoiceConfigDialogState();
+  State<_TtsVoiceConfigPage> createState() => _TtsVoiceConfigPageState();
 }
 
-class _TtsVoiceConfigDialogState extends State<_TtsVoiceConfigDialog> {
+class _TtsVoiceConfigPageState extends State<_TtsVoiceConfigPage> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _modelController;
   late final TextEditingController _voiceController;
@@ -763,9 +905,13 @@ class _TtsVoiceConfigDialogState extends State<_TtsVoiceConfigDialog> {
         leading: IconButton(
           tooltip: '返回',
           onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(OperitIcons.chevron_left_rounded),
+          icon: Icon(
+            OperitIcons.chevron_left_rounded,
+            color: OperitPalette.of(context).ink2,
+          ),
         ),
         title: const Text('编辑 TTS 音色'),
+        titleTextStyle: _speechPageTitleStyle(context),
       ),
       // Every action of this page lives in the bar: the app bar keeps the back
       // button only, so saving stays under the thumb on tall phones.
@@ -913,8 +1059,8 @@ class _TtsVoiceConfigDialogState extends State<_TtsVoiceConfigDialog> {
   }
 }
 
-class _TtsConfigDialog extends StatefulWidget {
-  const _TtsConfigDialog({required this.providerCatalogEntries});
+class _TtsConfigPage extends StatefulWidget {
+  const _TtsConfigPage({required this.providerCatalogEntries});
 
   final List<core_proxy.TtsProviderCatalogEntry> providerCatalogEntries;
 
@@ -928,16 +1074,16 @@ class _TtsConfigDialog extends StatefulWidget {
       MaterialPageRoute<core_proxy.CoreOperitModelTtsConfigTtsConfig>(
         fullscreenDialog: true,
         builder: (context) =>
-            _TtsConfigDialog(providerCatalogEntries: providerCatalogEntries),
+            _TtsConfigPage(providerCatalogEntries: providerCatalogEntries),
       ),
     );
   }
 
   @override
-  State<_TtsConfigDialog> createState() => _TtsConfigDialogState();
+  State<_TtsConfigPage> createState() => _TtsConfigPageState();
 }
 
-class _TtsConfigDialogState extends State<_TtsConfigDialog> {
+class _TtsConfigPageState extends State<_TtsConfigPage> {
   final _formKey = GlobalKey<FormState>();
   late String _providerType;
   late final TextEditingController _nameController;
@@ -1092,9 +1238,13 @@ class _TtsConfigDialogState extends State<_TtsConfigDialog> {
         leading: IconButton(
           tooltip: '返回',
           onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(OperitIcons.chevron_left_rounded),
+          icon: Icon(
+            OperitIcons.chevron_left_rounded,
+            color: OperitPalette.of(context).ink2,
+          ),
         ),
         title: const Text('新建 TTS 供应商'),
+        titleTextStyle: _speechPageTitleStyle(context),
       ),
       bottomNavigationBar: _VoiceActionBar(
         label:

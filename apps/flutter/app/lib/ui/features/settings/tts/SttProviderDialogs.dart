@@ -18,8 +18,8 @@ class _SttConfigRemoved extends _SttConfigEditResult {
   const _SttConfigRemoved();
 }
 
-class _SttConfigDialog extends StatefulWidget {
-  const _SttConfigDialog({
+class _SttConfigPage extends StatefulWidget {
+  const _SttConfigPage({
     required this.config,
     required this.providerCatalogEntries,
     required this.loadModels,
@@ -45,7 +45,7 @@ class _SttConfigDialog extends StatefulWidget {
     return Navigator.of(context).push<_SttConfigEditResult>(
       MaterialPageRoute<_SttConfigEditResult>(
         fullscreenDialog: true,
-        builder: (context) => _SttConfigDialog(
+        builder: (context) => _SttConfigPage(
           config: config,
           providerCatalogEntries: providerCatalogEntries,
           loadModels: loadModels,
@@ -56,10 +56,10 @@ class _SttConfigDialog extends StatefulWidget {
 
   /// Creates mutable STT provider dialog state.
   @override
-  State<_SttConfigDialog> createState() => _SttConfigDialogState();
+  State<_SttConfigPage> createState() => _SttConfigPageState();
 }
 
-class _SttConfigDialogState extends State<_SttConfigDialog> {
+class _SttConfigPageState extends State<_SttConfigPage> {
   final _formKey = GlobalKey<FormState>();
   late String _providerType;
   late final TextEditingController _nameController;
@@ -244,9 +244,13 @@ class _SttConfigDialogState extends State<_SttConfigDialog> {
         leading: IconButton(
           tooltip: '返回',
           onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(OperitIcons.chevron_left_rounded),
+          icon: Icon(
+            OperitIcons.chevron_left_rounded,
+            color: OperitPalette.of(context).ink2,
+          ),
         ),
         title: Text(editing ? '编辑 STT 供应商' : '新建 STT 供应商'),
+        titleTextStyle: _speechPageTitleStyle(context),
       ),
       // Same bar as the voice editor: the app bar keeps the back button, and
       // saving stays under the thumb below a form that scrolls two screens.
