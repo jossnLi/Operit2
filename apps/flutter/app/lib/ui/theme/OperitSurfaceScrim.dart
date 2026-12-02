@@ -18,8 +18,16 @@ abstract final class OperitSurfaceScrim {
   static const double alpha = 0.72;
 
   /// Reports whether a custom background image is currently visible.
+  ///
+  /// Returns false outside an [OperitTheme] scope instead of throwing: shared
+  /// dialog surfaces are also mounted in tests and rescue routes that never
+  /// install the theme controller, and they simply have no wallpaper there.
   static bool isActive(BuildContext context) {
-    final snapshot = OperitTheme.of(context).themePreferenceSnapshot;
+    final controller = OperitTheme.maybeOf(context);
+    if (controller == null) {
+      return false;
+    }
+    final snapshot = controller.themePreferenceSnapshot;
     return snapshot.useBackgroundImage &&
         (snapshot.backgroundImageUri?.isNotEmpty ?? false);
   }

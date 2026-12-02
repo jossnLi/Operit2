@@ -49,13 +49,24 @@ class OperitTheme extends StatefulWidget {
   final bool hostInteractionHostsEnabled;
   final bool unconfiguredChildEnabled;
 
-  static OperitThemeController of(BuildContext context) {
+  /// Returns the controller, or null when no theme scope is above [context].
+  ///
+  /// Dialogs and sheets can be hosted by subtrees that were never mounted
+  /// under [OperitTheme] — widget tests and rescue surfaces, for example.
+  /// Those callers only need the wallpaper state, so they fall back to the
+  /// inactive default instead of crashing the whole route.
+  static OperitThemeController? maybeOf(BuildContext context) {
     final scope = context
         .dependOnInheritedWidgetOfExactType<_OperitThemeScope>();
-    if (scope == null) {
+    return scope?.controller;
+  }
+
+  static OperitThemeController of(BuildContext context) {
+    final controller = maybeOf(context);
+    if (controller == null) {
       throw StateError('OperitTheme scope not found');
     }
-    return scope.controller;
+    return controller;
   }
 
   @override
