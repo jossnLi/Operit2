@@ -57,6 +57,9 @@ pub fn begin_browser_login(
     let state = random_value()?;
     let code_verifier = random_value()?;
     let challenge = pkce_challenge(&code_verifier);
+    let is_xai = provider.provider_type_id == ProviderAuthRegistry::XAI_PROVIDER_TYPE_ID;
+    // xAI's console also expects a nonce and its own plan/referrer markers.
+    let nonce = if is_xai { Some(random_value()?) } else { None };
     let mut url = url::Url::parse(
         provider
             .authorization_endpoint
@@ -80,6 +83,12 @@ pub fn begin_browser_login(
                 .append_pair("state", &state)
                 .append_pair("code_challenge", &challenge)
                 .append_pair("code_challenge_method", "S256");
+            if let Some(nonce) = nonce.as_deref() {
+                query
+                    .append_pair("nonce", nonce)
+                    .append_pair("plan", "generic")
+                    .append_pair("referrer", "operit");
+            }
         }
     }
     Ok(ProviderBrowserAuthorization {
@@ -206,7 +215,7 @@ pub async fn complete_browser_login(
     provider_type_id: &str,
     code: &str,
     code_verifier: &str,
-    _redirect_uri: &str,
+    redirect_uri: &str,
 ) -> Result<ProviderCredential, ProviderAuthError> {
     let provider = ProviderAuthRegistry::provider(provider_type_id)?;
     if provider.login_style != ProviderLoginStyle::Loopback {
@@ -238,11 +247,26 @@ pub async fn complete_browser_login(
         });
     }
 
-    let body = serde_json::json!({
-        "code": code,
-        "code_verifier": code_verifier,
-        "code_challenge_method": "S256",
-    });
+    let body = if provider.provider_type_id == ProviderAuthRegistry::XAI_PROVIDER_TYPE_ID {
+        // xAI repeats the PKCE challenge with the verifier and needs the full
+        // authorization-code grant form, unlike the bare exchange other
+        // loopback providers accept.
+        serde_json::json!({
+            "grant_type": "authorization_code",
+            "client_id": provider.client_id,
+            "code": code,
+            "redirect_uri": provider.fixed_redirect_uri.unwrap_or(redirect_uri),
+            "code_verifier": code_verifier,
+            "code_challenge": pkce_challenge(code_verifier),
+            "code_challenge_method": "S256",
+        })
+    } else {
+        serde_json::json!({
+            "code": code,
+            "code_verifier": code_verifier,
+            "code_challenge_method": "S256",
+        })
+    };
     let (status, response) =
         ProviderHttp::auth_post_json(provider.token_endpoint, &body, &[]).await
             .map_err(|_| ProviderAuthError::request_failed(0))?;
@@ -641,9 +665,6 @@ fn validate_device_url(
     let url = url::Url::parse(value).map_err(|_| ProviderAuthError::invalid_response())?;
     let host = url.host_str().unwrap_or_default();
     let allowed = match provider.provider_type_id {
-        ProviderAuthRegistry::XAI_PROVIDER_TYPE_ID => {
-            matches!(host, "auth.x.ai" | "accounts.x.ai" | "grok.com" | "www.grok.com")
-        }
         ProviderAuthRegistry::KIMI_PROVIDER_TYPE_ID => {
             matches!(host, "auth.kimi.com" | "kimi.com" | "www.kimi.com")
         }

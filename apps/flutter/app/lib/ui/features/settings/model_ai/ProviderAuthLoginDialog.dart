@@ -16,6 +16,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'ProviderLoginCallback.dart';
 
+/// Loopback redirects a provider pins in its allow-list. The local listener
+/// must reuse the exact port and path or the provider rejects the request.
+const Map<String, String> _fixedRedirectUris = <String, String>{
+  'XAI': 'http://127.0.0.1:56121/callback',
+};
+
 /// Starts and completes one account authorization for a provider.
 ///
 /// This is a full page rather than a modal: the flow can stay open for browser
@@ -108,7 +114,18 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
   }
 
   Future<void> _startBrowserLogin() async {
-    _listener = await ProviderLoginCallbackListener.bind();
+    final fixedRedirect =
+        _fixedRedirectUris[widget.provider.providerTypeId.toUpperCase()] ?? '';
+    try {
+      _listener = await ProviderLoginCallbackListener.bind(
+        fixedRedirectUri: fixedRedirect,
+      );
+    } catch (error) {
+      if (fixedRedirect.isEmpty) {
+        rethrow;
+      }
+      throw StateError('本地回调端口被占用或不可用，回调链接为 $fixedRedirect，请释放该端口后重试');
+    }
     _activeProviderTypeId = widget.provider.providerTypeId;
     final start = await widget.clients.servicesProviderAuthService
         .startBrowserLogin(

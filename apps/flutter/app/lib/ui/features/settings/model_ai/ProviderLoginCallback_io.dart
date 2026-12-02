@@ -11,21 +11,40 @@ class ProviderLoginCallback {
   final String state;
 }
 
-/// Listens for a browser authorization callback on an OS-assigned port.
+/// Listens for a browser authorization callback on an OS-assigned port, or on
+/// the fixed loopback redirect some providers pin in their allow-list.
 class ProviderLoginCallbackListener {
-  ProviderLoginCallbackListener._(this._server, this.redirectUri) {
+  ProviderLoginCallbackListener._(this._server, this.redirectUri, this._path) {
     _server.listen(_handleRequest, onError: _handleServerError);
   }
 
-  /// Binds IPv4 loopback; the redirect host is explicit so the browser and
-  /// provider both use the same address family.
-  static Future<ProviderLoginCallbackListener> bind() async {
-    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    final redirectUri = 'http://127.0.0.1:${server.port}/auth/callback';
-    return ProviderLoginCallbackListener._(server, redirectUri);
+  /// Binds IPv4 loopback. When [fixedRedirectUri] is given, its port and path
+  /// are reused verbatim so the provider's registered redirect still resolves.
+  static Future<ProviderLoginCallbackListener> bind({
+    String fixedRedirectUri = '',
+  }) async {
+    final fixed = Uri.tryParse(fixedRedirectUri.trim());
+    final hasFixed =
+        fixed != null &&
+        fixed.hasPort &&
+        fixed.port > 0 &&
+        fixed.path.isNotEmpty;
+    final server = await HttpServer.bind(
+      InternetAddress.loopbackIPv4,
+      hasFixed ? fixed.port : 0,
+    );
+    final redirectUri = hasFixed
+        ? fixedRedirectUri.trim()
+        : 'http://127.0.0.1:${server.port}/auth/callback';
+    return ProviderLoginCallbackListener._(
+      server,
+      redirectUri,
+      hasFixed ? fixed.path : '/auth/callback',
+    );
   }
 
   final HttpServer _server;
+  final String _path;
   final String redirectUri;
   final Completer<ProviderLoginCallback?> _completion =
       Completer<ProviderLoginCallback?>();
@@ -45,13 +64,14 @@ class ProviderLoginCallbackListener {
   }
 
   Future<void> _handleRequest(HttpRequest request) async {
-    if (request.uri.path != '/auth/callback') {
+    if (request.uri.path != _path) {
       request.response.statusCode = HttpStatus.notFound;
       await request.response.close();
       return;
     }
     final code = request.uri.queryParameters['code'] ?? '';
     final state = request.uri.queryParameters['state'] ?? '';
+    final denied = request.uri.queryParameters['error'] ?? '';
     request.response
       ..statusCode = HttpStatus.ok
       ..headers.contentType = ContentType.html
@@ -61,8 +81,14 @@ class ProviderLoginCallbackListener {
     await request.response.close();
     if (code.isEmpty) {
       if (!_completion.isCompleted) {
+        final reason =
+            request.uri.queryParameters['error_description'] ?? denied;
         _completion.completeError(
-          StateError('Authorization callback did not include a code'),
+          StateError(
+            reason.isEmpty
+                ? 'Authorization callback did not include a code'
+                : 'Authorization failed: $reason',
+          ),
         );
       }
       await close();

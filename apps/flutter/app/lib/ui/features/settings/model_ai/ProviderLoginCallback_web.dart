@@ -2,7 +2,9 @@
 
 /// Browser builds cannot bind a loopback callback port.
 class ProviderLoginCallbackListener {
-  static Future<ProviderLoginCallbackListener> bind() {
+  static Future<ProviderLoginCallbackListener> bind({
+    String fixedRedirectUri = '',
+  }) {
     throw UnsupportedError(
       'Account authorization requires the desktop or mobile app.',
     );
