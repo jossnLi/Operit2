@@ -178,7 +178,7 @@ class _ToolSettingsPanelState extends State<ToolSettingsPanel>
         );
         final capabilities = _capabilitiesFor(data.permissionMode);
         return ListView(
-          padding: const EdgeInsets.fromLTRB(28, 12, 28, 28),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
           children: <Widget>[
             OperitSegmented(
               labels: <String>[for (final item in modes) item.label],
