@@ -632,7 +632,7 @@ class _ClassicInputBody extends StatelessWidget {
                   ).themePreferenceSnapshot.inputAttachmentAsset?.isNotEmpty ??
                   false)
               ? Colors.transparent
-              : colorScheme.surfaceContainerHighest,
+              : OperitPalette.of(context).ink.withValues(alpha: 0.06),
           shape:
               (OperitTheme.of(
                     context,
@@ -1074,9 +1074,9 @@ class _ClassicAttachmentChip extends StatelessWidget {
             children: <Widget>[
               Positioned.fill(
                 child: Material(
-                  color: colorScheme.surfaceContainerHighest.withValues(
-                    alpha: 0.7,
-                  ),
+                  color: OperitPalette.of(
+                    context,
+                  ).ink.withValues(alpha: 0.06),
                   borderRadius: BorderRadius.circular(12),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
@@ -1109,10 +1109,10 @@ class _ClassicAttachmentChip extends StatelessWidget {
     return Tooltip(
       message: attachment.fileName,
       child: Material(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.7),
+        color: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(13),
-          side: BorderSide(color: colorScheme.outline.withValues(alpha: 0.5)),
+          side: BorderSide(color: OperitPalette.of(context).line),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -1129,7 +1129,7 @@ class _ClassicAttachmentChip extends StatelessWidget {
                   child: Icon(
                     _classicAttachmentIcon(attachment.mimeType),
                     size: 14,
-                    color: colorScheme.primary,
+                    color: OperitPalette.of(context).ink3,
                   ),
                 ),
                 const SizedBox(width: 4),

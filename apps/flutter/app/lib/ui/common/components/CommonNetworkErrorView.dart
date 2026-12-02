@@ -1,11 +1,10 @@
 // ignore_for_file: file_names
 
 import 'package:flutter/material.dart';
+import 'package:operit_ui/operit_ui.dart';
 
 import '../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../ApiErrorText.dart';
-
-import 'package:operit2/ui/common/icons/operit_icons.dart';
 
 class CommonNetworkErrorView extends StatelessWidget {
   /// Creates a model configuration error with its original details.
@@ -17,54 +16,58 @@ class CommonNetworkErrorView extends StatelessWidget {
   /// Builds a readable explanation followed by selectable original error text.
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final textTheme = theme.textTheme;
+    final palette = OperitPalette.of(context);
     final summary = NetworkErrorSummary.fromDetails(errorDetails, errorText);
 
     return Semantics(
       liveRegion: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: colorScheme.errorContainer.withValues(alpha: 0.34),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: colorScheme.error.withValues(alpha: 0.18)),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: palette.bad.withValues(alpha: 0.35)),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Icon(summary.icon, size: 20, color: colorScheme.error),
-              const SizedBox(width: 10),
+              Icon(summary.icon, size: 14, color: palette.bad),
+              const SizedBox(width: 9),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
                       summary.title,
-                      style: textTheme.titleSmall?.copyWith(
-                        color: colorScheme.onErrorContainer,
-                        fontWeight: FontWeight.w700,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.35,
+                        fontWeight: FontWeight.w600,
+                        color: palette.bad,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 5),
                     Text(
                       summary.message,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onErrorContainer,
-                        height: 1.35,
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.65,
+                        color: palette.ink3,
                       ),
                     ),
                     if (summary.detail != null) ...<Widget>[
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 8),
                       SelectableText(
                         '原始错误：\n${summary.detail!}',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onErrorContainer.withValues(
-                            alpha: 0.74,
-                          ),
-                          height: 1.35,
+                        style: TextStyle(
+                          fontFamily: 'monospace',
+                          fontFamilyFallback: const <String>[
+                            'Menlo',
+                            'Consolas',
+                          ],
+                          fontSize: 11.5,
+                          height: 1.6,
+                          color: palette.ink3,
                         ),
                       ),
                     ],

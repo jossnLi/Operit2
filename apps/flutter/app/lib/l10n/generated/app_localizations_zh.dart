@@ -3251,13 +3251,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsAppearanceMessageColorsTheme => '跟随主题';
 
   @override
-  String get settingsAppearanceMessageColorsSky => '清爽蓝';
+  String get settingsAppearanceMessageColorsSky => '浅灰';
 
   @override
-  String get settingsAppearanceMessageColorsMatcha => '抹茶';
+  String get settingsAppearanceMessageColorsMatcha => '中灰';
 
   @override
-  String get settingsAppearanceMessageColorsInk => '深色';
+  String get settingsAppearanceMessageColorsInk => '深灰';
 
   @override
   String get settingsAppearanceMessageColorsCustom => '自定义消息颜色';

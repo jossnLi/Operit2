@@ -2,7 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:operit_ui/operit_ui.dart'
-    show PreparedThemeVisual, ThemeAssetResolver;
+    show OperitPalette, PreparedThemeVisual, ThemeAssetResolver;
 
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core;
 import '../../../../data/preferences/UserPreferencesManager.dart';
@@ -251,6 +251,7 @@ class _ThemeCreationDialogState extends State<ThemeCreationDialog> {
     }) {
       final selected = _source == source;
       final scheme = Theme.of(context).colorScheme;
+      final palette = OperitPalette.of(context);
       return Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Semantics(
@@ -258,13 +259,11 @@ class _ThemeCreationDialogState extends State<ThemeCreationDialog> {
           button: true,
           child: Material(
             color: selected
-                ? scheme.primaryContainer.withValues(alpha: 0.35)
-                : scheme.surfaceContainerLow,
+                ? palette.ink.withValues(alpha: 0.08)
+                : Colors.transparent,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
-              side: BorderSide(
-                color: selected ? scheme.primary : scheme.outlineVariant,
-              ),
+              side: BorderSide(color: selected ? palette.ink : palette.line),
             ),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -309,12 +308,21 @@ class _ThemeCreationDialogState extends State<ThemeCreationDialog> {
                         ],
                       ],
                     );
-                    final selectedIcon = Icon(
-                      selected
-                          ? OperitIcons.check_box_rounded
-                          : OperitIcons.check_box_outline_blank_rounded,
-                      size: 18,
-                      color: selected ? scheme.primary : scheme.outline,
+                    final selectedIcon = SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: Center(
+                        child: selected
+                            ? Container(
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: palette.ink2,
+                                  shape: BoxShape.circle,
+                                ),
+                              )
+                            : null,
+                      ),
                     );
                     if (compact) {
                       return Column(

@@ -1,14 +1,13 @@
 // ignore_for_file: file_names
 
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 import '../../core/host/AppToastController.dart';
 import '../../l10n/generated/app_localizations.dart';
-import 'OperitLogoMark.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 
@@ -299,122 +298,83 @@ class _MacNoticeCard extends StatelessWidget {
   /// Builds the macOS-style notice card.
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final brightness = theme.brightness;
-    final onSurface = theme.colorScheme.onSurface;
-    final fill = brightness == Brightness.dark
-        ? const Color(0xF22A2A2C)
-        : const Color(0xF2F6F6F7);
-    final border = brightness == Brightness.dark
-        ? const Color(0x33FFFFFF)
-        : const Color(0x66FFFFFF);
-    final iconWell = brightness == Brightness.dark
-        ? const Color(0xFF1C1C1E)
-        : Colors.white;
-    final bodyStyle = theme.textTheme.bodyMedium?.copyWith(
-      color: onSurface,
-      fontSize: 13,
-      height: 1.3,
+    final palette = OperitPalette.of(context);
+    final textStyle = TextStyle(
+      fontSize: 12.5,
+      height: 1.6,
+      color: palette.ink2,
     );
-    return DecoratedBox(
+    return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x33000000),
-            blurRadius: 28,
-            offset: Offset(0, 12),
-          ),
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 3,
-            offset: Offset(0, 1),
-          ),
-        ],
+        color: palette.surfaceAlt,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: palette.line),
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: fill,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: border),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: iconWell,
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    child: const SizedBox.square(
-                      dimension: 36,
-                      child: Center(child: OperitLogoMark(size: 22)),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          'Operit',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: onSurface.withValues(alpha: 0.62),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            height: 1.2,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        _NoticeBody(
-                          notice: notice,
-                          style: bodyStyle,
-                          expanded: expanded,
-                          onExpandedChanged: onExpandedChanged,
-                        ),
-                        if (notice.actionLabel != null)
-                          TextButton(
-                            onPressed: () {
-                              notice.onAction!.call();
-                              onDismiss();
-                            },
-                            style: TextButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                              ),
-                              minimumSize: const Size(0, 32),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            child: Text(notice.actionLabel!),
-                          ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: onDismiss,
-                    icon: const Icon(OperitIcons.close_rounded),
-                    iconSize: 14,
-                    visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints.tightFor(
-                      width: 22,
-                      height: 22,
-                    ),
-                    padding: EdgeInsets.zero,
-                    tooltip: MaterialLocalizations.of(
-                      context,
-                    ).closeButtonTooltip,
-                  ),
-                ],
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Container(
+              width: 4,
+              decoration: BoxDecoration(
+                color: palette.ink2,
+                borderRadius: const BorderRadius.horizontal(
+                  left: Radius.circular(12),
+                ),
               ),
             ),
-          ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(
+                      child: _NoticeBody(
+                        notice: notice,
+                        style: textStyle,
+                        expanded: expanded,
+                        onExpandedChanged: onExpandedChanged,
+                      ),
+                    ),
+                    if (notice.actionLabel != null)
+                      TextButton(
+                        onPressed: () {
+                          notice.onAction!.call();
+                          onDismiss();
+                        },
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          minimumSize: const Size(0, 30),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          foregroundColor: palette.ink,
+                        ),
+                        child: Text(
+                          notice.actionLabel!,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    IconButton(
+                      onPressed: onDismiss,
+                      icon: const Icon(OperitIcons.close_rounded),
+                      iconSize: 14,
+                      color: palette.ink3,
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 24,
+                        height: 24,
+                      ),
+                      padding: EdgeInsets.zero,
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).closeButtonTooltip,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

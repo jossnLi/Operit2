@@ -929,7 +929,9 @@ class _InputBody extends StatelessWidget {
               onTap: onSpeechInput,
               size: 21,
               targetSize: 34,
-              plateColor: colorScheme.surfaceContainerHighest,
+              plateColor: colorScheme.surfaceContainerHighest.withValues(
+                alpha: 0.5,
+              ),
               plateSize: 30,
               tooltip: '语音输入',
             )

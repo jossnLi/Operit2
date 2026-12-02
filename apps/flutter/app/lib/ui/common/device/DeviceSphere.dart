@@ -59,48 +59,45 @@ class DeviceSpherePalette {
   final ColorScheme scheme;
 
   bool get dark => scheme.brightness == Brightness.dark;
-  Color get accent => scheme.primary;
+  Color get accent => ink;
   Color get ink => scheme.onSurface;
 
   Color sphereBase({required bool current, required bool online}) {
     final wash = current
-        ? (dark ? 0.38 : 0.22)
+        ? (dark ? 0.18 : 0.10)
         : online
-        ? (dark ? 0.20 : 0.13)
-        : (dark ? 0.12 : 0.14);
+        ? (dark ? 0.10 : 0.06)
+        : (dark ? 0.05 : 0.04);
     final ground = current
-        ? scheme.primaryContainer
-        : dark
         ? scheme.surfaceContainerHigh
         : scheme.surfaceContainerHighest;
-    return Color.alphaBlend(accent.withValues(alpha: wash), ground);
+    return Color.alphaBlend(ink.withValues(alpha: wash), ground);
   }
 
   Color sphereLit(Color base, {required bool current}) => Color.lerp(
     base,
     Colors.white,
-    current ? (dark ? 0.56 : 0.20) : (dark ? 0.40 : 0.10),
+    current ? (dark ? 0.26 : 0.16) : (dark ? 0.16 : 0.08),
   )!;
 
   Color sphereShade(Color base) =>
       Color.lerp(base, Colors.black, dark ? 0.72 : 0.52)!;
 
-  double get contactShadow => dark ? 0.45 : 0.22;
-  double get aura => dark ? 1 : 1.45;
-  double get glint => dark ? 0.62 : 0.22;
-  double get rimWhite => dark ? 0.68 : 0.12;
-  double get rimArc => dark ? 0.32 : 0.20;
-  double get glyphHighlight => dark ? 0.70 : 0.18;
+  double get contactShadow => dark ? 0.30 : 0.16;
+  double get aura => dark ? 0.6 : 0.9;
+  double get glint => dark ? 0.34 : 0.16;
+  double get rimWhite => dark ? 0.30 : 0.10;
+  double get rimArc => dark ? 0.22 : 0.14;
+  double get glyphHighlight => dark ? 0.62 : 0.16;
   double get glyphShadow => dark ? 0.18 : 0.10;
 
-  Color glyphCurrent() => dark
-      ? Color.lerp(accent, Colors.white, 0.86)!
-      : scheme.onPrimaryContainer;
+  Color glyphCurrent() =>
+      dark ? Color.lerp(ink, Colors.white, 0.62)! : scheme.onSurface;
 
   Color glyphRemote({required bool online}) => Color.lerp(
     ink,
-    accent,
-    online ? (dark ? 0.20 : 0.34) : (dark ? 0.08 : 0.18),
+    scheme.surface,
+    online ? (dark ? 0.12 : 0.22) : (dark ? 0.30 : 0.42),
   )!;
 
   Color glyphEdge(Color accentColor) =>

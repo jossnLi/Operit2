@@ -3232,7 +3232,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppearanceColorSky => 'Sky';
 
   @override
-  String get settingsAppearanceColorMatcha => 'Matcha';
+  String get settingsAppearanceColorMatcha => 'Medium gray';
 
   @override
   String get settingsAppearanceColorEmber => 'Ember';
@@ -3387,13 +3387,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppearanceMessageColorsTheme => 'Follow theme';
 
   @override
-  String get settingsAppearanceMessageColorsSky => 'Clean blue';
+  String get settingsAppearanceMessageColorsSky => 'Light gray';
 
   @override
-  String get settingsAppearanceMessageColorsMatcha => 'Matcha';
+  String get settingsAppearanceMessageColorsMatcha => 'Medium gray';
 
   @override
-  String get settingsAppearanceMessageColorsInk => 'Dark';
+  String get settingsAppearanceMessageColorsInk => 'Deep gray';
 
   @override
   String get settingsAppearanceMessageColorsCustom => 'Custom message colors';

@@ -3100,25 +3100,25 @@ class _MessageColorPresetValues {
 const Map<_MessageColorPreset, _MessageColorPresetValues>
 _messageColorPresetValues = <_MessageColorPreset, _MessageColorPresetValues>{
   _MessageColorPreset.sky: _MessageColorPresetValues(
-    cursorUserBubbleColor: 0xFFE3F2FD,
-    bubbleUserBubbleColor: 0xFFE3F2FD,
-    bubbleAiBubbleColor: 0xFFF4F8FF,
-    bubbleUserTextColor: 0xFF0F2F43,
-    bubbleAiTextColor: 0xFF17212F,
+    cursorUserBubbleColor: 0xFF232328,
+    bubbleUserBubbleColor: 0xFF232328,
+    bubbleAiBubbleColor: 0xFF1A1A1E,
+    bubbleUserTextColor: 0xFFF2F2F3,
+    bubbleAiTextColor: 0xFFF2F2F3,
   ),
   _MessageColorPreset.matcha: _MessageColorPresetValues(
-    cursorUserBubbleColor: 0xFFE7F5E9,
-    bubbleUserBubbleColor: 0xFFE7F5E9,
-    bubbleAiBubbleColor: 0xFFFFF7E6,
-    bubbleUserTextColor: 0xFF17351F,
-    bubbleAiTextColor: 0xFF2F2718,
+    cursorUserBubbleColor: 0xFF2E2E33,
+    bubbleUserBubbleColor: 0xFF2E2E33,
+    bubbleAiBubbleColor: 0xFF202025,
+    bubbleUserTextColor: 0xFFF2F2F3,
+    bubbleAiTextColor: 0xFFF2F2F3,
   ),
   _MessageColorPreset.ink: _MessageColorPresetValues(
-    cursorUserBubbleColor: 0xFF253142,
-    bubbleUserBubbleColor: 0xFF253142,
-    bubbleAiBubbleColor: 0xFF111827,
-    bubbleUserTextColor: 0xFFF8FAFC,
-    bubbleAiTextColor: 0xFFF8FAFC,
+    cursorUserBubbleColor: 0xFF3A3A40,
+    bubbleUserBubbleColor: 0xFF3A3A40,
+    bubbleAiBubbleColor: 0xFF26262B,
+    bubbleUserTextColor: 0xFFF2F2F3,
+    bubbleAiTextColor: 0xFFF2F2F3,
   ),
 };
 
@@ -3178,10 +3178,16 @@ Color _messagePresetPrimaryColor(
   BuildContext context,
   _MessageColorPreset preset,
 ) {
-  final colorScheme = Theme.of(context).colorScheme;
+  final palette = OperitPalette.of(context);
   return switch (preset) {
-    _MessageColorPreset.theme => colorScheme.primaryContainer,
-    _MessageColorPreset.custom => _customPresetPrimaryPreviewColor,
+    _MessageColorPreset.theme => Color.alphaBlend(
+      palette.ink.withValues(alpha: palette.isDark ? 0.08 : 0.06),
+      palette.surface,
+    ),
+    _MessageColorPreset.custom => Color.alphaBlend(
+      palette.ink.withValues(alpha: 0.14),
+      palette.surface,
+    ),
     _ => Color(_messageColorPresetValues[preset]!.bubbleUserBubbleColor),
   };
 }
@@ -3190,10 +3196,10 @@ Color _messagePresetSecondaryColor(
   BuildContext context,
   _MessageColorPreset preset,
 ) {
-  final colorScheme = Theme.of(context).colorScheme;
+  final palette = OperitPalette.of(context);
   return switch (preset) {
-    _MessageColorPreset.theme => colorScheme.surfaceContainerHighest,
-    _MessageColorPreset.custom => _customPresetSecondaryPreviewColor,
+    _MessageColorPreset.theme => palette.surfaceAlt,
+    _MessageColorPreset.custom => palette.surfaceAlt,
     _ => Color(_messageColorPresetValues[preset]!.bubbleAiBubbleColor),
   };
 }

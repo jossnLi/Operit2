@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 import '../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../core/proxy/generated/CoreProxyModels.g.dart' as generated;
@@ -181,13 +182,12 @@ class _PeerQrCodeDialogState extends State<PeerQrCodeDialog> {
   }
 
   Widget _status(IconData icon, String text) {
-    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 36, color: colors.onSurfaceVariant),
+          Icon(icon, size: 28, color: OperitPalette.of(context).ink3),
           const SizedBox(height: 12),
           Text(text, textAlign: TextAlign.center),
         ],
@@ -215,9 +215,9 @@ class _PeerQrCodeDialogState extends State<PeerQrCodeDialog> {
               return Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(12),
                 child: QrImageView(
                   data: code,
                   version: QrVersions.auto,
@@ -287,15 +287,16 @@ class _PeerQrCodeDialogState extends State<PeerQrCodeDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            padding: const EdgeInsets.all(18),
+            width: 68,
+            height: 68,
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primaryContainer,
-              shape: BoxShape.circle,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: OperitPalette.of(context).line),
             ),
             child: Icon(
               OperitIcons.devices_rounded,
-              size: 36,
-              color: Theme.of(context).colorScheme.onPrimaryContainer,
+              size: 26,
+              color: OperitPalette.of(context).ink2,
             ),
           ),
           const SizedBox(height: 18),
@@ -404,7 +405,6 @@ class _PeerQrCodeDialogState extends State<PeerQrCodeDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colors = Theme.of(context).colorScheme;
     return OperitDialogScaffold(
       title: l10n.peerQrTitle,
       maxWidth: 440,
@@ -489,12 +489,20 @@ class _PeerQrCodeDialogState extends State<PeerQrCodeDialog> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: colors.errorContainer,
                     borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: OperitPalette.of(
+                        context,
+                      ).bad.withValues(alpha: 0.35),
+                    ),
                   ),
                   child: PairingErrorText(
                     error: _error!,
-                    style: TextStyle(color: colors.onErrorContainer),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.6,
+                      color: OperitPalette.of(context).bad,
+                    ),
                   ),
                 ),
               ),

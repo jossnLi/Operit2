@@ -143,7 +143,7 @@ ChatMessageThemeColors resolveChatMessageThemeColors(
     userMessageColor:
         _optionalColor(snapshot.bubbleUserBubbleColor) ??
         Color.alphaBlend(
-          palette.accent.withValues(alpha: palette.isDark ? 0.16 : 0.10),
+          palette.ink.withValues(alpha: palette.isDark ? 0.08 : 0.06),
           palette.surface,
         ),
     aiMessageColor:

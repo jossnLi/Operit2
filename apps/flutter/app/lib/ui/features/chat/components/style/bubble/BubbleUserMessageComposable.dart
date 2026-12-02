@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:operit_ui/operit_ui.dart'
     show
+        OperitPalette,
         resolveThemeBubbleMaxWidth,
         themeBubbleAvatarGap,
         themeBubbleAvatarSize;
@@ -604,18 +605,14 @@ class _MessageAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     final square = avatarShape == UserPreferencesManager.AVATAR_SHAPE_SQUARE;
     final avatarImagePath = imagePath;
     final icon = isProxySender
         ? OperitIcons.smart_toy_outlined
         : OperitIcons.person_outline_rounded;
-    final backgroundColor = isProxySender
-        ? colorScheme.secondaryContainer
-        : colorScheme.primaryContainer;
-    final tint = isProxySender
-        ? colorScheme.onSecondaryContainer
-        : colorScheme.onPrimaryContainer;
+    final backgroundColor = palette.ink.withValues(alpha: 0.08);
+    final tint = palette.ink2;
     return Container(
       width: themeBubbleAvatarSize,
       height: themeBubbleAvatarSize,
@@ -926,10 +923,10 @@ class _ReplyInfoView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final palette = OperitPalette.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
+        color: palette.ink.withValues(alpha: 0.06),
         borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(8),
           topRight: Radius.circular(8),
@@ -941,20 +938,14 @@ class _ReplyInfoView extends StatelessWidget {
         padding: const EdgeInsets.all(8),
         child: Row(
           children: <Widget>[
-            Icon(
-              OperitIcons.reply_rounded,
-              size: 12,
-              color: theme.colorScheme.primary,
-            ),
+            Icon(OperitIcons.reply_rounded, size: 12, color: palette.ink3),
             const SizedBox(width: 4),
             Flexible(
               child: Text(
                 '${replyInfo.sender}: ${replyInfo.content}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+                style: TextStyle(fontSize: 11.5, color: palette.ink3),
               ),
             ),
           ],

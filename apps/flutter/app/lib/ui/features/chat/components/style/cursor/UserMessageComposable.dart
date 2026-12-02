@@ -3,6 +3,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 import '../../../../../../core/runtime/RuntimeBootstrapManager.dart';
 import '../../../../../../util/ChatMarkupRegex.dart';
@@ -43,8 +44,8 @@ class _UserMessageComposableState extends State<UserMessageComposable> {
   /// Builds user content with the configured name or explicit proxy author.
   Widget _buildMessage(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final textColor = colorScheme.onPrimaryContainer;
+    final palette = OperitPalette.of(context);
+    final textColor = palette.ink;
     if (widget.message.isHiddenUserPlaceholder) {
       return CursorMessageLayout(
         verticalPadding: 0,
@@ -70,13 +71,16 @@ class _UserMessageComposableState extends State<UserMessageComposable> {
         displayName.isNotEmpty;
     final bubbleColor =
         _optionalColor(themePreferenceSnapshot.cursorUserBubbleColor) ??
-        colorScheme.primaryContainer;
+        Color.alphaBlend(
+          palette.ink.withValues(alpha: palette.isDark ? 0.08 : 0.06),
+          palette.surface,
+        );
     final effectiveTextColor =
         _optionalColor(themePreferenceSnapshot.bubbleUserTextColor) ??
         textColor;
-    final contentPadding = const EdgeInsets.fromLTRB(16, 16, 16, 16);
+    final contentPadding = const EdgeInsets.fromLTRB(14, 11, 14, 11);
     final bubbleBorderRadius = BorderRadius.circular(
-      themePreferenceSnapshot.bubbleUserRoundedCornersEnabled ? 12 : 4,
+      themePreferenceSnapshot.bubbleUserRoundedCornersEnabled ? 18 : 4,
     );
     final transparentSurface =
         themePreferenceSnapshot.transparentSurfaceEnabled;
@@ -93,9 +97,7 @@ class _UserMessageComposableState extends State<UserMessageComposable> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: isProxySender
-                      ? colorScheme.primary
-                      : colorScheme.onSurfaceVariant,
+                  color: isProxySender ? palette.ink2 : palette.ink3,
                 ),
               ),
             ),
