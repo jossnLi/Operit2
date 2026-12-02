@@ -11,6 +11,7 @@ import '../../../../core/update/AppUpdateController.dart';
 import '../../../../core/update/AppUpdateModels.dart';
 import '../../update/AppUpdateBadge.dart';
 import '../../update/AppUpdateDialog.dart';
+import '../../../theme/OperitGlassSurface.dart';
 
 import 'package:operit_ui/operit_ui.dart' show OperitPalette, OperitRadii;
 
@@ -131,22 +132,15 @@ class _AboutGroup extends StatelessWidget {
       }
       rows.add(children[index]);
     }
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: OperitRadii.surfaceBorder,
-      ),
-      child: ClipRRect(
-        borderRadius: OperitRadii.surfaceBorder,
-        // Rows paint ink ripples, so the plain group still owes them a sheet.
-        child: Material(
-          type: MaterialType.transparency,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: rows,
-          ),
-        ),
+    return OperitGlassSurface(
+      color: palette.surface,
+      borderRadius: OperitRadii.surfaceBorder,
+      material: true,
+      clip: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: rows,
       ),
     );
   }
