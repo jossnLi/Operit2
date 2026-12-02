@@ -234,9 +234,8 @@ PlatformException _termuxError() => PlatformException(
       'with authority com.termux.documents is unsupported by this plugin.',
 );
 
-Finder _pathField(String label) => find.byWidgetPredicate(
-  (widget) => widget is TextField && widget.decoration?.labelText == label,
-);
+Finder _pathField(String label) =>
+    find.byKey(ValueKey<String>('onboarding.storage.path.$label'));
 
 Future<AppLocalizations> _pumpStoragePage(WidgetTester tester) async {
   final decision = await const OnboardingStartupRouteStrategy().resolve();

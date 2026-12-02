@@ -2725,6 +2725,7 @@ class _StoragePathField extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: TextField(
+                  key: ValueKey<String>('onboarding.storage.path.$label'),
                   controller: controller,
                   enabled: enabled,
                   onChanged: onChanged,
