@@ -242,34 +242,10 @@ class _PackageManagerScreenState extends State<PackageManagerScreen>
             onPressed: _showAddSheet,
             icon: OperitIcons.add_rounded,
           ),
-          PopupMenuButton<_MoreAction>(
+          _TopBarIconAction(
             tooltip: '更多',
-            splashRadius: 18,
-            icon: const Icon(OperitIcons.more_horiz_rounded, size: 20),
-            onSelected: _onMoreSelected,
-            itemBuilder: (context) => <PopupMenuEntry<_MoreAction>>[
-              const PopupMenuItem<_MoreAction>(
-                value: _MoreAction.checkUpdates,
-                child: ListTile(
-                  leading: Icon(OperitIcons.system_update_alt_rounded),
-                  title: Text('检查更新'),
-                ),
-              ),
-              const PopupMenuItem<_MoreAction>(
-                value: _MoreAction.environment,
-                child: ListTile(
-                  leading: Icon(OperitIcons.key_outlined),
-                  title: Text('环境变量'),
-                ),
-              ),
-              const PopupMenuItem<_MoreAction>(
-                value: _MoreAction.refresh,
-                child: ListTile(
-                  leading: Icon(OperitIcons.refresh_rounded),
-                  title: Text('重新加载目录'),
-                ),
-              ),
-            ],
+            onPressed: _showMoreSheet,
+            icon: OperitIcons.more_horiz_rounded,
           ),
         ];
       },
@@ -336,6 +312,41 @@ class _PackageManagerScreenState extends State<PackageManagerScreen>
         ),
       ),
     );
+  }
+
+  /// Opens the overflow actions on the themed sheet instead of a platform menu.
+  Future<void> _showMoreSheet() async {
+    final action = await showOperitSheet<_MoreAction>(
+      context: context,
+      builder: (sheetContext) => OperitSheetSurface(
+        title: '更多操作',
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            OperitSheetAction(
+              label: '检查更新',
+              icon: OperitIcons.system_update_alt_rounded,
+              onTap: () =>
+                  Navigator.of(sheetContext).pop(_MoreAction.checkUpdates),
+            ),
+            OperitSheetAction(
+              label: '环境变量',
+              icon: OperitIcons.key_outlined,
+              onTap: () =>
+                  Navigator.of(sheetContext).pop(_MoreAction.environment),
+            ),
+            OperitSheetAction(
+              label: '重新加载目录',
+              icon: OperitIcons.refresh_rounded,
+              showDivider: false,
+              onTap: () => Navigator.of(sheetContext).pop(_MoreAction.refresh),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (action == null || !mounted) return;
+    await _onMoreSelected(action);
   }
 
   Future<void> _onMoreSelected(_MoreAction action) async {
@@ -937,69 +948,74 @@ class _AddExtensionSheet extends StatelessWidget {
     ];
     return OperitSheetSurface(
       title: '添加扩展',
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Text(
-            '新扩展默认装在本机，ToolPkg 的固定安装范围遵从插件声明。桌面端也可以直接把文件拖进来。',
-            style: theme.textTheme.bodySmall?.copyWith(
-              fontSize: 11,
-              height: 1.45,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 10),
-          for (var index = 0; index < options.length; index += 1) ...<Widget>[
-            if (index > 0)
-              Container(
-                height: 1,
-                color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(22, 6, 22, 18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              '新扩展默认装在本机，ToolPkg 的固定安装范围遵从插件声明。桌面端也可以直接把文件拖进来。',
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontSize: 11.5,
+                height: 1.5,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
-            options[index],
-          ],
-          Container(
-            height: 1,
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
-          ),
-          InkWell(
-            onTap: () => Navigator.of(context).pop(_AddAction.create),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          '用 AI 创作插件',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
+            ),
+            const SizedBox(height: 14),
+            for (var index = 0; index < options.length; index += 1) ...<Widget>[
+              if (index > 0)
+                Container(
+                  height: 1,
+                  color: theme.colorScheme.outlineVariant.withValues(
+                    alpha: 0.4,
+                  ),
+                ),
+              options[index],
+            ],
+            Container(
+              height: 1,
+              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
+            ),
+            InkWell(
+              onTap: () => Navigator.of(context).pop(_AddAction.create),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            '用 AI 创作插件',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          '描述你想要的功能，在对话里生成并安装',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontSize: 11,
-                            color: theme.colorScheme.onSurfaceVariant,
+                          const SizedBox(height: 4),
+                          Text(
+                            '描述你想要的功能，在对话里生成并安装',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontSize: 11.5,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  Icon(
-                    OperitIcons.arrow_forward_rounded,
-                    size: 16,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ],
+                    Icon(
+                      OperitIcons.arrow_forward_rounded,
+                      size: 18,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1024,15 +1040,15 @@ class _AddOption extends StatelessWidget {
     return InkWell(
       onTap: () => Navigator.of(context).pop(action),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14),
+        padding: const EdgeInsets.symmetric(vertical: 15),
         child: Row(
           children: <Widget>[
             Icon(
               kind.icon,
-              size: 18,
+              size: 20,
               color: theme.colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1044,22 +1060,23 @@ class _AddOption extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 4),
                   Text(
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      fontSize: 11,
+                      fontSize: 11.5,
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
             ),
+            const SizedBox(width: 10),
             Icon(
               OperitIcons.chevron_right_rounded,
-              size: 16,
+              size: 18,
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ],
