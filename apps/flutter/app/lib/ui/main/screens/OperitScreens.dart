@@ -269,8 +269,9 @@ class SettingsScreenRoute extends OperitScreen {
         keepAlive: true,
         centerTopBarTitle: true,
         // Settings is reached from the drawer, so its leading control reads as
-        // a step out rather than another way into the drawer.
-        rootNavigationIcon: OperitIcons.arrow_back_rounded,
+        // a step out rather than another way into the drawer. It uses the same
+        // bare chevron as every pushed page's back control, not arrow-back.
+        rootNavigationIcon: OperitIcons.chevron_left_rounded,
       );
 
   final SettingsCategory? category;
