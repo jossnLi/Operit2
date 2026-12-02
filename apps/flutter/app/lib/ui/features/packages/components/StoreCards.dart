@@ -3,6 +3,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:operit_ui/operit_ui.dart';
 
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../market/MarketInstallStateStore.dart';
@@ -10,7 +11,6 @@ import 'ExtensionAvatar.dart';
 import 'ExtensionNavigation.dart';
 import 'StoreVisuals.dart';
 
-import 'package:operit2/ui/common/icons/operit_icons.dart';
 
 /// "获取" pill bound to the shared marketplace installation state.
 class StoreMarketGetButton extends StatelessWidget {
@@ -60,17 +60,22 @@ class _MarketStats extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final foreground = color ?? theme.colorScheme.onSurfaceVariant;
-    final style = theme.textTheme.labelSmall?.copyWith(color: foreground);
+    final palette = OperitPalette.of(context);
+    final foreground = color ?? palette.ink3;
+    final style = TextStyle(
+      fontSize: 11,
+      height: 1.2,
+      color: foreground,
+      fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Icon(OperitIcons.download_rounded, size: 14, color: foreground),
+        Icon(OperitIcons.download_rounded, size: 13, color: foreground),
         const SizedBox(width: 3),
         Text(storeCompactCount(marketEntryDownloads(entry)), style: style),
         const SizedBox(width: 10),
-        Icon(OperitIcons.favorite_rounded, size: 13, color: foreground),
+        Icon(OperitIcons.favorite_rounded, size: 12, color: foreground),
         const SizedBox(width: 3),
         Text(storeCompactCount(marketEntryLikes(entry)), style: style),
       ],
@@ -202,13 +207,13 @@ class StoreMarketCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final palette = OperitPalette.of(context);
     final kind = StoreKind.of(entry.type);
     final publisher = marketEntryPublisher(entry);
     return StorePressable(
       onTap: () => openMarketEntryDetail(entry),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -217,36 +222,38 @@ class StoreMarketCard extends StatelessWidget {
               children: <Widget>[
                 _MarketAvatar(entry: entry),
                 const Spacer(),
-                StoreBadge(label: kind.label, icon: kind.icon),
+                StoreBadge(label: kind.label),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Text(
               entry.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleSmall?.copyWith(
+              style: TextStyle(
+                fontSize: 13.5,
+                height: 1.3,
                 fontWeight: FontWeight.w600,
+                color: palette.ink,
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 4),
             Text(
               publisher.isEmpty ? '社区市场' : publisher,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+              style: TextStyle(fontSize: 11, height: 1.3, color: palette.ink3),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Expanded(
               child: Text(
                 entry.description,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  height: 1.45,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  height: 1.6,
+                  color: palette.ink3,
                 ),
               ),
             ),

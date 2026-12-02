@@ -20,6 +20,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../common/StorageDirectorySelectionError.dart';
 import '../../common/DeviceSpaceDiscoveryPanel.dart';
 import '../../common/OperitLogoMark.dart';
+import '../../theme/OperitInputDecoration.dart';
 import '../../common/RuntimeBootstrapScreen.dart';
 import '../../common/ChatBackupDirectoryPanel.dart';
 import '../../common/ChatBackupRestorePanel.dart';
@@ -2363,18 +2364,23 @@ class _AiSetupAgreementPage extends StatelessWidget {
   /// Builds the user agreement and privacy policy reading view.
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final bodyStyle = textTheme.bodyMedium?.copyWith(
-      color: colorScheme.onSurfaceVariant,
-      height: 1.5,
+    final palette = OperitPalette.of(context);
+    final bodyStyle = TextStyle(
+      fontSize: 12.5,
+      height: 1.8,
+      color: palette.ink2,
     );
-    final headingStyle = textTheme.titleMedium?.copyWith(
-      color: colorScheme.onSurface,
-      fontWeight: FontWeight.w800,
+    final headingStyle = TextStyle(
+      fontSize: 13,
+      height: 1.4,
+      fontWeight: FontWeight.w600,
       letterSpacing: 0,
+      color: palette.ink,
     );
-    final boldBodyStyle = bodyStyle?.copyWith(fontWeight: FontWeight.w700);
+    final boldBodyStyle = bodyStyle.copyWith(
+      fontWeight: FontWeight.w600,
+      color: palette.ink,
+    );
 
     final l10n = AppLocalizations.of(context)!;
     final isEnglish = l10n.localeName.startsWith('en');
@@ -2399,14 +2405,16 @@ class _AiSetupAgreementPage extends StatelessWidget {
                       ? 'Please read this agreement. Confirming agreement is required to continue device setup.'
                       : '请阅读本协议。确认同意后，才能继续完成设备设置。',
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 Text(
                   isEnglish
                       ? 'Version: ${OnboardingStartupRouteStrategy._currentAgreementVersion}'
                       : '版本：${OnboardingStartupRouteStrategy._currentAgreementVersion}',
-                  style: textTheme.labelMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+                  style: TextStyle(
+                    fontSize: 11,
+                    height: 1.4,
                     letterSpacing: 0,
+                    color: palette.ink3,
                   ),
                 ),
                 if (waitSeconds > 0) ...<Widget>[
@@ -2415,21 +2423,20 @@ class _AiSetupAgreementPage extends StatelessWidget {
                     isEnglish
                         ? 'Confirmation will be available in $waitSeconds seconds.'
                         : '阅读确认将在 $waitSeconds 秒后开放。',
-                    style: textTheme.labelMedium?.copyWith(
-                      color: colorScheme.primary,
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.4,
                       letterSpacing: 0,
+                      color: palette.ink2,
                     ),
                   ),
                 ],
-                const SizedBox(height: 20),
+                const SizedBox(height: 24),
                 Container(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
                   decoration: BoxDecoration(
-                    color: colorScheme.surfaceContainerLow,
-                    border: Border.all(
-                      color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-                    ),
-                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: palette.line),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -2626,8 +2633,7 @@ class _AiSetupStoragePage extends StatelessWidget {
   /// Builds the storage-location confirmation page.
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final palette = OperitPalette.of(context);
     return Align(
       alignment: Alignment.topCenter,
       child: SingleChildScrollView(
@@ -2643,7 +2649,7 @@ class _AiSetupStoragePage extends StatelessWidget {
                 title: '确认本地存储位置',
                 description: '运行时数据和工作区数据相互独立，可以直接输入路径或分别选择目录。',
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 30),
               _StoragePathField(
                 controller: runtimeRootController,
                 label: '运行时目录',
@@ -2652,7 +2658,7 @@ class _AiSetupStoragePage extends StatelessWidget {
                 onChanged: onPathChanged,
                 onBrowse: onChooseRuntimeRoot,
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 20),
               _StoragePathField(
                 controller: workspaceRootController,
                 label: '工作区目录',
@@ -2662,30 +2668,36 @@ class _AiSetupStoragePage extends StatelessWidget {
                 onBrowse: onChooseWorkspaceRoot,
               ),
               if (loading) ...<Widget>[
-                const SizedBox(height: 18),
+                const SizedBox(height: 20),
                 Row(
                   children: <Widget>[
-                    const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                    SizedBox.square(
+                      dimension: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: palette.ink3,
+                      ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
                     Text(
                       '正在读取存储路径',
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.6,
+                        color: palette.ink3,
                       ),
                     ),
                   ],
                 ),
               ],
               if (!loading) ...<Widget>[
-                const SizedBox(height: 18),
+                const SizedBox(height: 20),
                 Text(
                   '这两个目录会分别保存运行时状态和用户工作区，确认后由本机 Host 直接挂载。',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                    height: 1.4,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.7,
+                    color: palette.ink3,
                   ),
                 ),
               ],
@@ -2695,8 +2707,10 @@ class _AiSetupStoragePage extends StatelessWidget {
                   liveRegion: true,
                   child: Text(
                     errorText!,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colorScheme.error,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.6,
+                      color: palette.bad,
                     ),
                   ),
                 ),
@@ -2729,29 +2743,69 @@ class _StoragePathField extends StatelessWidget {
   /// Builds one editable storage path field with a directory picker.
   @override
   Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      enabled: enabled,
-      onChanged: onChanged,
-      decoration: InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon),
-        suffixIcon: IconButton(
-          onPressed: enabled ? onBrowse : null,
-          tooltip: '选择$label',
-          icon: const Icon(OperitIcons.folder_open_rounded),
+    final palette = OperitPalette.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          label,
+          style: TextStyle(fontSize: 11, height: 1.4, color: palette.ink3),
         ),
-        border: const OutlineInputBorder(),
-      ),
-      autocorrect: false,
-      enableSuggestions: false,
-      keyboardType: TextInputType.text,
-      textInputAction: TextInputAction.done,
-      style: const TextStyle(
-        fontFamily: 'monospace',
-        fontSize: 13,
-        letterSpacing: 0,
-      ),
+        const SizedBox(height: 8),
+        Container(
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: palette.line)),
+          ),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  enabled: enabled,
+                  onChanged: onChanged,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  keyboardType: TextInputType.text,
+                  textInputAction: TextInputAction.done,
+                  cursorColor: palette.ink,
+                  style: TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 12.5,
+                    height: 1.4,
+                    letterSpacing: 0,
+                    color: palette.ink,
+                  ),
+                  decoration: operitBorderlessInput(
+                    const InputDecoration(
+                      isDense: true,
+                      isCollapsed: true,
+                      contentPadding: EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: enabled ? onBrowse : null,
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  foregroundColor: palette.ink2,
+                  disabledForegroundColor: palette.ink3,
+                ),
+                child: Text(
+                  '选择',
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.2,
+                    color: enabled ? palette.ink2 : palette.ink3,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -3578,8 +3632,6 @@ class _AiSetupPermissionPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
     return Align(
       alignment: Alignment.topCenter,
       child: SingleChildScrollView(
@@ -3595,15 +3647,15 @@ class _AiSetupPermissionPage extends StatelessWidget {
                 title: '按需授予系统权限',
                 description: '权限可按您要使用的功能选择授予。您可以不授予任何一项并继续；未授予权限对应的功能将无法使用。',
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 30),
               if (requirements.isEmpty)
-                Card(
-                  elevation: 0,
-                  color: colorScheme.surfaceContainerHighest,
-                  child: const ListTile(
-                    leading: Icon(OperitIcons.check_circle_rounded),
-                    title: Text('当前设备没有需要处理的授权项'),
-                    subtitle: Text('当前运行环境没有需要在欢迎页处理的系统授权。'),
+                Text(
+                  '当前设备没有需要处理的授权项',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    height: 1.5,
+                    fontWeight: FontWeight.w600,
+                    color: OperitPalette.of(context).ink,
                   ),
                 ),
               for (final requirement in requirements)
@@ -3612,16 +3664,34 @@ class _AiSetupPermissionPage extends StatelessWidget {
                   requesting: requesting,
                   onTap: () => onRequest(requirement.id),
                 ),
-              TextButton.icon(
-                onPressed: requesting ? null : onRefresh,
-                icon: const Icon(OperitIcons.refresh_rounded),
-                label: const Text('刷新授权状态'),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: requesting ? null : onRefresh,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 36),
+                    padding: EdgeInsets.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    foregroundColor: OperitPalette.of(context).ink2,
+                  ),
+                  child: Text(
+                    '刷新授权状态',
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.2,
+                      color: OperitPalette.of(context).ink2,
+                    ),
+                  ),
+                ),
               ),
               if (errorText != null)
                 Text(
                   errorText!,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colorScheme.error,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.6,
+                    color: OperitPalette.of(context).bad,
                   ),
                 ),
             ],
@@ -3645,45 +3715,84 @@ class _PermissionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     final granted = requirement.status == 'Satisfied';
     final canRequest =
         requirement.status != 'Unavailable' &&
         (requirement.action == 'RuntimePermission' ||
             requirement.action == 'OpenSystemSettings' ||
             requirement.action == 'HostManaged');
-    return Card(
-      elevation: 0,
-      color: granted
-          ? colorScheme.primaryContainer
-          : colorScheme.surfaceContainerHighest,
-      margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-        leading: Icon(
-          granted
-              ? OperitIcons.check_box_rounded
-              : OperitIcons.check_box_outline_blank_rounded,
-          color: granted ? colorScheme.primary : colorScheme.onSurfaceVariant,
-        ),
-        title: Row(
-          children: <Widget>[
-            Expanded(child: Text(requirement.title)),
-            if (!requirement.isRequired) ...<Widget>[
-              const SizedBox(width: 8),
-              Text(
-                '可选',
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
+    final actionEnabled = !granted && !requesting && canRequest;
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: palette.lineSoft)),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Flexible(
+                      child: Text(
+                        requirement.title,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          height: 1.3,
+                          fontWeight: FontWeight.w600,
+                          color: palette.ink,
+                        ),
+                      ),
+                    ),
+                    if (!requirement.isRequired) ...<Widget>[
+                      const SizedBox(width: 8),
+                      Text(
+                        '可选',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          height: 1.2,
+                          color: palette.ink3,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
+                const SizedBox(height: 5),
+                Text(
+                  requirement.description,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.6,
+                    color: palette.ink3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          TextButton(
+            onPressed: actionEnabled ? onTap : null,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 32),
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              foregroundColor: palette.ink,
+              disabledForegroundColor: palette.ink3,
+            ),
+            child: Text(
+              _requirementButtonLabel(requirement),
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.2,
+                color: actionEnabled ? palette.ink : palette.ink3,
               ),
-            ],
-          ],
-        ),
-        subtitle: Text(requirement.description),
-        trailing: TextButton(
-          onPressed: granted || requesting || !canRequest ? null : onTap,
-          child: Text(_requirementButtonLabel(requirement)),
-        ),
+            ),
+          ),
+        ],
       ),
     );
   }

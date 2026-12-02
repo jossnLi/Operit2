@@ -373,6 +373,7 @@ class StoreGetButton extends StatelessWidget {
     );
   }
 }
+
 /// Section title in the settings style, with an optional count and action.
 class StoreSectionHeader extends StatelessWidget {
   const StoreSectionHeader({
@@ -445,6 +446,7 @@ class StoreSectionHeader extends StatelessWidget {
     );
   }
 }
+
 /// "查看全部" link used in section headers.
 class StoreSeeAllButton extends StatelessWidget {
   const StoreSeeAllButton({super.key, required this.onPressed});
@@ -469,6 +471,7 @@ class StoreSeeAllButton extends StatelessWidget {
     );
   }
 }
+
 /// Compact filter chip with an animated selected state and optional count.
 class StoreFilterChip extends StatelessWidget {
   const StoreFilterChip({
@@ -501,10 +504,14 @@ class StoreFilterChip extends StatelessWidget {
         curve: ExtensionMotion.enter,
         height: 32,
         decoration: BoxDecoration(
-          color: selected ? palette.ink.withValues(alpha: 0.10) : Colors.transparent,
+          color: selected
+              ? palette.ink.withValues(alpha: 0.10)
+              : Colors.transparent,
           borderRadius: radius,
           border: Border.all(
-            color: selected ? palette.ink.withValues(alpha: 0.18) : palette.line,
+            color: selected
+                ? palette.ink.withValues(alpha: 0.18)
+                : palette.line,
           ),
         ),
         child: Material(
@@ -546,6 +553,7 @@ class StoreFilterChip extends StatelessWidget {
     );
   }
 }
+
 /// Segmented switch whose selection block slides on a spring.
 ///
 /// It sizes each segment to its widest label, so it can sit in a row or in
@@ -649,6 +657,7 @@ class StoreSegmentedTabs extends StatelessWidget {
     );
   }
 }
+
 /// Rise-in entrance played once; [animate] false shows the child at rest.
 ///
 /// It slides and scales but never fades, so glass cards keep their blur.
@@ -812,7 +821,7 @@ class StoreSkeletonBox extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        color: OperitPalette.of(context).ink.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(radius),
       ),
     );
@@ -955,6 +964,7 @@ class _ShelfArrow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
     final motion = ExtensionMotion.of(context);
     return Positioned.fill(
       child: Align(
@@ -965,13 +975,23 @@ class _ShelfArrow extends StatelessWidget {
             opacity: visible ? 1 : 0,
             duration: motion.fast,
             child: AnimatedScale(
-              scale: visible ? 1 : 0.8,
+              scale: visible ? 1 : 0.9,
               duration: motion.fast,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: IconButton.filledTonal(
-                  onPressed: onPressed,
-                  icon: Icon(icon),
+                child: Material(
+                  color: palette.page,
+                  shape: CircleBorder(side: BorderSide(color: palette.line)),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: onPressed,
+                    child: SizedBox.square(
+                      dimension: 32,
+                      child: Center(
+                        child: Icon(icon, size: 16, color: palette.ink2),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -999,14 +1019,13 @@ class StoreBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final fg = foreground ?? colorScheme.onSurfaceVariant;
+    final palette = OperitPalette.of(context);
+    final fg = foreground ?? palette.ink3;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color:
-            color ?? colorScheme.surfaceContainerHighest.withValues(alpha: 0.8),
+        color: color ?? Colors.transparent,
         borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: palette.line),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -1014,14 +1033,16 @@ class StoreBadge extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             if (icon != null) ...<Widget>[
-              Icon(icon, size: 13, color: fg),
+              Icon(icon, size: 12, color: fg),
               const SizedBox(width: 4),
             ],
             Text(
               label,
-              style: theme.textTheme.labelSmall?.copyWith(
+              style: TextStyle(
+                fontSize: 10.5,
+                height: 1.3,
+                fontWeight: FontWeight.w500,
                 color: fg,
-                fontWeight: FontWeight.w600,
               ),
             ),
           ],

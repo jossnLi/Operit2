@@ -10,7 +10,6 @@ import '../market/ArtifactMarketSupport.dart';
 import 'ExtensionMotion.dart';
 import 'StoreVisuals.dart';
 
-
 const double storeDetailMaxWidth = 880;
 
 /// Scrolling body of a detail route; the shell top bar owns title and back.
@@ -744,13 +743,13 @@ class StoreInfoTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final palette = OperitPalette.of(context);
     final rows = items.where((item) => item.value.trim().isNotEmpty);
     return StoreGroupedList(
       children: <Widget>[
         for (final item in rows)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 11),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -758,15 +757,21 @@ class StoreInfoTable extends StatelessWidget {
                   width: 92,
                   child: Text(
                     item.label,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.6,
+                      color: palette.ink3,
                     ),
                   ),
                 ),
                 Expanded(
                   child: SelectableText(
                     item.value,
-                    style: theme.textTheme.bodySmall,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.6,
+                      color: palette.ink2,
+                    ),
                   ),
                 ),
               ],
@@ -798,26 +803,16 @@ class StoreNoticeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final (background, foreground) = switch (tone) {
-      StoreNoticeTone.info => (
-        colorScheme.secondaryContainer,
-        colorScheme.onSecondaryContainer,
-      ),
-      StoreNoticeTone.warning => (
-        colorScheme.tertiaryContainer,
-        colorScheme.onTertiaryContainer,
-      ),
-      StoreNoticeTone.error => (
-        colorScheme.errorContainer,
-        colorScheme.onErrorContainer,
-      ),
+    final palette = OperitPalette.of(context);
+    final foreground = switch (tone) {
+      StoreNoticeTone.info => palette.ink2,
+      StoreNoticeTone.warning => palette.warn,
+      StoreNoticeTone.error => palette.bad,
     };
     final message = this.message;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: background.withValues(alpha: 0.72),
+        border: Border.all(color: palette.line),
         borderRadius: storeCardRadius,
       ),
       child: Padding(
@@ -825,7 +820,7 @@ class StoreNoticeCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Icon(icon, color: foreground, size: 20),
+            Icon(icon, color: foreground, size: 16),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -833,17 +828,21 @@ class StoreNoticeCard extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     title,
-                    style: theme.textTheme.titleSmall?.copyWith(
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.4,
                       color: foreground,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   if (message != null && message.trim().isNotEmpty) ...<Widget>[
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 5),
                     SelectableText(
                       message,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: foreground.withValues(alpha: 0.86),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.7,
+                        color: palette.ink3,
                       ),
                     ),
                   ],
