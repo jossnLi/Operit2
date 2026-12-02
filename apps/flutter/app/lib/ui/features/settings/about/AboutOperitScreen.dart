@@ -138,10 +138,14 @@ class _AboutGroup extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: OperitRadii.surfaceBorder,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: rows,
+        // Rows paint ink ripples, so the plain group still owes them a sheet.
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: rows,
+          ),
         ),
       ),
     );
