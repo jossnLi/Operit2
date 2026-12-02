@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../common/interactions/MessagePressShield.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class CanvasExpandableHeaderRow extends StatelessWidget {
   const CanvasExpandableHeaderRow({
     super.key,
@@ -96,10 +97,7 @@ class CanvasFontTextBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final content = Text(
-      text,
-      style: style.copyWith(color: textColor),
-    );
+    final content = Text(text, style: style.copyWith(color: textColor));
     if (backgroundColor == Colors.transparent) {
       return content;
     }

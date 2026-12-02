@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../../../../l10n/generated/app_localizations.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// Delivery choices for a draft submitted while the current turn is still busy.
 enum ChatComposerSendAction { queue, guide, sendNow }
 

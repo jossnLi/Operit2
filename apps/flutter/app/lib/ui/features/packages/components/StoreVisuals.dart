@@ -13,6 +13,7 @@ import '../../settings/components/SettingsControlStyles.dart';
 import 'ExtensionMotion.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// Label and icon shared by catalog kinds and marketplace entry types.
 class StoreKind {
   const StoreKind._({
@@ -314,7 +315,10 @@ class StoreGetButton extends StatelessWidget {
         ? (Colors.transparent, colorScheme.onSurfaceVariant)
         : prominent
         ? (colorScheme.primary, colorScheme.onPrimary)
-        : (colorScheme.surfaceContainerHigh.withValues(alpha: 0.6), colorScheme.onSurface);
+        : (
+            colorScheme.surfaceContainerHigh.withValues(alpha: 0.6),
+            colorScheme.onSurface,
+          );
     final glyphSize = large ? 18.0 : 16.0;
     final Widget content;
     if (busy) {
@@ -324,10 +328,7 @@ class StoreGetButton extends StatelessWidget {
         child: CircularProgressIndicator(strokeWidth: 2, color: foreground),
       );
     } else if (done) {
-      content = Text(
-        key: ValueKey<String>('done:$doneLabel'),
-        doneLabel,
-      );
+      content = Text(key: ValueKey<String>('done:$doneLabel'), doneLabel);
     } else {
       content = Row(
         key: ValueKey<String>('label:$label'),

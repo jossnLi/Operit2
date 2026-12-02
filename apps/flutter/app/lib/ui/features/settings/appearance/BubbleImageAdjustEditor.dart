@@ -7,6 +7,7 @@ import '../../chat/components/style/bubble/BubbleSurface.dart';
 import '../components/SettingsControlStyles.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// Shows the zoomable original and live bubble preview while editing.
 class BubbleImageAdjustEditor extends StatefulWidget {
   /// Creates an editor with a pinned side-by-side comparison.

@@ -67,7 +67,8 @@ class _OperitFieldRowState extends State<OperitFieldRow> {
     final scheme = theme.colorScheme;
     final error = widget.errorText;
     final errorColor = widget.errorColor ?? scheme.error;
-    final accent = widget.accentColor ?? scheme.onSurface.withValues(alpha: 0.55);
+    final accent =
+        widget.accentColor ?? scheme.onSurface.withValues(alpha: 0.55);
     final restingBorder =
         widget.borderColor ?? scheme.outlineVariant.withValues(alpha: 0.5);
     final borderColor = error != null
@@ -143,7 +144,7 @@ class _OperitFieldRowState extends State<OperitFieldRow> {
                   )
                 : Row(
                     children: <Widget>[
-                      if (fieldLabel != null) fieldLabel,
+                      ?fieldLabel,
                       Expanded(child: widget.child),
                     ],
                   ),

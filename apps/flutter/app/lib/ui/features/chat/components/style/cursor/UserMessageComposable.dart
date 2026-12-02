@@ -454,7 +454,11 @@ class _ReplyInfoView extends StatelessWidget {
       ),
       child: Row(
         children: <Widget>[
-          Icon(OperitIcons.reply_rounded, size: 12, color: theme.colorScheme.primary),
+          Icon(
+            OperitIcons.reply_rounded,
+            size: 12,
+            color: theme.colorScheme.primary,
+          ),
           const SizedBox(width: 4),
           Expanded(
             child: Text(

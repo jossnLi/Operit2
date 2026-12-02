@@ -7,6 +7,7 @@ import '../../../common/components/OperitDialog.dart';
 import '../../../theme/DeviceFontService.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// Opens device font access from a user gesture, including browser permission requests.
 Future<PreparedDeviceFont?> showDeviceFontPicker(
   BuildContext context, {

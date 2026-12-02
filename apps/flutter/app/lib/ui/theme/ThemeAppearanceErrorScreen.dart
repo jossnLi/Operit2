@@ -88,10 +88,7 @@ class _ThemeAppearanceErrorScreenState
                 SelectableText(widget.error.toString(), style: errorStyle),
                 if (_actionError != null) ...<Widget>[
                   const SizedBox(height: 12),
-                  SelectableText(
-                    _actionError.toString(),
-                    style: errorStyle,
-                  ),
+                  SelectableText(_actionError.toString(), style: errorStyle),
                 ],
                 const SizedBox(height: 20),
                 Wrap(

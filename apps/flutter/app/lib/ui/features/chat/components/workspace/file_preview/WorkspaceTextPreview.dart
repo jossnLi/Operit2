@@ -16,6 +16,7 @@ import 'package:operit2/ui/common/code_editor/CodeEditorInput.dart';
 import 'package:operit2/ui/common/code_editor/CodeEditor.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// Edits workspace text through the shared file API without browser chrome.
 class WorkspaceTextPreview extends StatefulWidget {
   /// Creates an editor for a text or Markdown workspace tab.
@@ -272,7 +273,9 @@ class _WorkspaceTextPreviewState extends State<WorkspaceTextPreview> {
               _buildToolbarButton(
                 tooltip: l10n.save,
                 onPressed: _document.isDirty ? _save : null,
-                icon: _document.isDirty ? OperitIcons.save_outlined : OperitIcons.save_outlined,
+                icon: _document.isDirty
+                    ? OperitIcons.save_outlined
+                    : OperitIcons.save_outlined,
               ),
           ],
         ),

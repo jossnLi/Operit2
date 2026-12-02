@@ -105,12 +105,7 @@ class _BubbleUserMessageComposableState
     final paddingH = widget.bubbleContentPaddingLeft == 8
         ? 14.0
         : widget.bubbleContentPaddingLeft;
-    final contentPadding = EdgeInsets.fromLTRB(
-      paddingH,
-      11,
-      paddingH,
-      11,
-    );
+    final contentPadding = EdgeInsets.fromLTRB(paddingH, 11, paddingH, 11);
 
     return Theme(
       data: theme.copyWith(
@@ -612,7 +607,9 @@ class _MessageAvatar extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final square = avatarShape == UserPreferencesManager.AVATAR_SHAPE_SQUARE;
     final avatarImagePath = imagePath;
-    final icon = isProxySender ? OperitIcons.smart_toy_outlined : OperitIcons.person_outline_rounded;
+    final icon = isProxySender
+        ? OperitIcons.smart_toy_outlined
+        : OperitIcons.person_outline_rounded;
     final backgroundColor = isProxySender
         ? colorScheme.secondaryContainer
         : colorScheme.primaryContainer;
@@ -944,7 +941,11 @@ class _ReplyInfoView extends StatelessWidget {
         padding: const EdgeInsets.all(8),
         child: Row(
           children: <Widget>[
-            Icon(OperitIcons.reply_rounded, size: 12, color: theme.colorScheme.primary),
+            Icon(
+              OperitIcons.reply_rounded,
+              size: 12,
+              color: theme.colorScheme.primary,
+            ),
             const SizedBox(width: 4),
             Flexible(
               child: Text(

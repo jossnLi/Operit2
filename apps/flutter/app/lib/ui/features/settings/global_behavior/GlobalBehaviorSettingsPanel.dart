@@ -196,12 +196,15 @@ class _LongPastedTextBehaviorControlState
                 child: SettingsSliderRow(
                   label: l10n.settingsGlobalBehaviorLongPastedTextThreshold,
                   value: settings.threshold.toDouble(),
-                  min: UserPreferencesManager.longPastedTextInputMinimumThreshold
+                  min: UserPreferencesManager
+                      .longPastedTextInputMinimumThreshold
                       .toDouble(),
-                  max: UserPreferencesManager.longPastedTextInputMaximumThreshold
+                  max: UserPreferencesManager
+                      .longPastedTextInputMaximumThreshold
                       .toDouble(),
                   divisions:
-                      (UserPreferencesManager.longPastedTextInputMaximumThreshold -
+                      (UserPreferencesManager
+                              .longPastedTextInputMaximumThreshold -
                           UserPreferencesManager
                               .longPastedTextInputMinimumThreshold) ~/
                       UserPreferencesManager.longPastedTextInputThresholdStep,

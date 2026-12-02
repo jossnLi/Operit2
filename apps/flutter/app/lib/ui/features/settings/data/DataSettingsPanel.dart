@@ -15,7 +15,6 @@ import '../../../../core/bridge/PlatformCoreProxy.dart';
 import '../../../../core/logging/ClientLogger.dart';
 import '../../../../core/logging/DiagnosticLogExporter.dart';
 import '../../../../core/host/FileSaveService.dart';
-import '../../../../core/host/SelectedFileInput.dart' show SelectedFileInput;
 import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart';
 import '../../../../core/runtime/RuntimeBootstrapManager.dart';
@@ -31,6 +30,7 @@ import '../../../theme/OperitInputDecoration.dart';
 import '../components/SettingsControlStyles.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 const XTypeGroup _rawSnapshotFileTypeGroup = XTypeGroup(
   label: 'Operit snapshot',
   extensions: <String>['opsnapshot', 'zip'],
@@ -263,8 +263,9 @@ class _DataSettingsPanelState extends State<DataSettingsPanel> {
             name: suggestedName,
             acceptedTypeGroups: const <XTypeGroup>[_rawSnapshotFileTypeGroup],
           );
-          if (savedPath != null && mounted)
+          if (savedPath != null && mounted) {
             _showMessage(l10n.savedTo(savedPath));
+          }
         } finally {
           final file = exported;
           if (file != null) {
@@ -581,10 +582,11 @@ class _DataSettingsPanelState extends State<DataSettingsPanel> {
       final (added, updated, skipped) = chat
           ? await _importChatJson(jsonText)
           : await _importModelJson(jsonText);
-      if (mounted)
+      if (mounted) {
         _showMessage(
           l10n.settingsDataBackupImportResult(added, updated, skipped),
         );
+      }
     });
   }
 
@@ -927,7 +929,10 @@ class _StorageLocationLine extends StatelessWidget {
       children: <Widget>[
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: Icon(OperitIcons.folder_copy_outlined, color: colorScheme.primary),
+          leading: Icon(
+            OperitIcons.folder_copy_outlined,
+            color: colorScheme.primary,
+          ),
           title: Text(
             l10n.settingsDataStorageSection,
             style: const TextStyle(fontWeight: FontWeight.w700),

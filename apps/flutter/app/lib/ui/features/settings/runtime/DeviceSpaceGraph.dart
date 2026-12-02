@@ -274,10 +274,7 @@ class _DeviceSpaceGraphState extends State<DeviceSpaceGraph>
                     final layout = _GraphLayout.create(
                       viewport,
                       widget.topology,
-                      metrics: _GraphNodeMetrics.of(
-                        viewport,
-                        compact: compact,
-                      ),
+                      metrics: _GraphNodeMetrics.of(viewport, compact: compact),
                     );
                     return SizedBox(
                       height: viewport.height,
@@ -405,7 +402,10 @@ class _DeviceSpaceGraphState extends State<DeviceSpaceGraph>
     return Positioned(
       key: ValueKey(id),
       left: frame.center.dx - metrics.extent / 2,
-      top: frame.center.dy - metrics.extent / 2 + (1 - entry) * 18 * metrics.scale,
+      top:
+          frame.center.dy -
+          metrics.extent / 2 +
+          (1 - entry) * 18 * metrics.scale,
       width: metrics.extent,
       height: metrics.extent,
       child: Opacity(
@@ -760,15 +760,14 @@ class _GraphFooter extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Divider(
-            height: 1,
-            color: _GraphPalette(scheme).divider,
-          ),
+          Divider(height: 1, color: _GraphPalette(scheme).divider),
           SizedBox(height: compact ? 8 : 12),
           Row(
             children: <Widget>[
               Icon(
-                topologyMode ? OperitIcons.route_outlined : OperitIcons.touch_app_outlined,
+                topologyMode
+                    ? OperitIcons.route_outlined
+                    : OperitIcons.touch_app_outlined,
                 size: 15,
                 color: scheme.primary,
               ),
@@ -911,11 +910,7 @@ class _GraphDeviceDetails extends StatelessWidget {
                     ),
                     if ((device.relayPath ?? const <String>[]).isNotEmpty)
                       Text(
-                        '${l10n.deviceSpaceRelayPath}: ${[
-                          l10n.deviceSpaceLocalDevice,
-                          for (final hop in device.relayPath!)
-                            peers[hop]?.deviceName ?? hop,
-                        ].join(' → ')}',
+                        '${l10n.deviceSpaceRelayPath}: ${[l10n.deviceSpaceLocalDevice, for (final hop in device.relayPath!) peers[hop]?.deviceName ?? hop].join(' → ')}',
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
@@ -1008,8 +1003,9 @@ class _GraphCopy {
   String get compactRelationshipsHint => zh
       ? '点击查看设备 · 点击中心展开拓扑'
       : 'Tap a device for details · Tap the center for connections';
-  String get compactTopologyHint =>
-      zh ? '实线直连在线 · 点击当前设备返回' : 'Solid: direct online · Select your device to return';
+  String get compactTopologyHint => zh
+      ? '实线直连在线 · 点击当前设备返回'
+      : 'Solid: direct online · Select your device to return';
   String get noConnections => zh ? '尚无连接记录' : 'No recorded connections';
 
   String connectionStatus(

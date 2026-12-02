@@ -45,7 +45,6 @@ _ComposeProgramNode _composeInlineProgram(
 }
 
 /// Converts explicit widget-test input into the production program protocol outside measured execution.
-@visibleForTesting
 _ComposeProgramNode _composeProgramFixture(Map<String, Object?> root) {
   final instructions = <compose_buffer.ToolPkgComposeDslInstruction>[];
 

@@ -74,11 +74,7 @@ ApiErrorExplanation? apiErrorExplanation(int? status) {
       'API 服务器不接受当前内容类型，请检查供应商协议、媒体格式和自定义请求头。',
       ApiErrorCategory.request,
     ),
-    407 => (
-      '代理验证失败',
-      '网络代理要求身份验证，请检查代理账号和认证配置。',
-      ApiErrorCategory.key,
-    ),
+    407 => ('代理验证失败', '网络代理要求身份验证，请检查代理账号和认证配置。', ApiErrorCategory.key),
     408 || 504 || 522 || 524 => (
       'API 请求超时',
       'API 请求或服务器之间的连接等待超时，请检查网络和 API 服务商状态后重试。',
@@ -104,11 +100,7 @@ ApiErrorExplanation? apiErrorExplanation(int? status) {
       'API 服务器暂时锁定了请求的资源，请稍后重试或联系 API 服务商。',
       ApiErrorCategory.access,
     ),
-    425 => (
-      '服务器暂不接受此请求',
-      'API 服务器认为请求发送过早，请稍后重试。',
-      ApiErrorCategory.limit,
-    ),
+    425 => ('服务器暂不接受此请求', 'API 服务器认为请求发送过早，请稍后重试。', ApiErrorCategory.limit),
     426 => (
       '接口协议需要升级',
       'API 服务器要求使用其他协议版本，请检查服务地址与供应商协议配置。',

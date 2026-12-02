@@ -8,6 +8,7 @@ import '../../../../../../../l10n/generated/app_localizations.dart';
 import 'WorkspaceBrowserPopupWidgets.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class WorkspaceBrowserSiteDataSheet extends StatefulWidget {
   const WorkspaceBrowserSiteDataSheet({
     super.key,

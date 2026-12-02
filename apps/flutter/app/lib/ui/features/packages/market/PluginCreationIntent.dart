@@ -18,7 +18,8 @@ class FreshPluginCreationIntent extends PluginCreationIntent {
   @override
   String toPrompt() {
     return _buildCreationPrompt(
-      taskLine: '请你使用 Operit 插件开发套件（PackageBuilder）Skill 和 operit_editor 包，开发新的沙盒包。',
+      taskLine:
+          '请你使用 Operit 插件开发套件（PackageBuilder）Skill 和 operit_editor 包，开发新的沙盒包。',
       packageRuleLine: '先确定新的沙盒包 id，后续不要改名。',
       requirement: requirement,
     );

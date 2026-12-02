@@ -14,6 +14,7 @@ import '../../../theme/ThemeTemplateService.dart';
 import 'ThemeAppearancePreview.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class ThemeCreationChoice {
   const ThemeCreationChoice(this.name, this.source);
   final String name;

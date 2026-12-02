@@ -876,7 +876,11 @@ class _CodexHoverTooltipCard extends StatelessWidget {
                 ),
                 if (entry.isFavorite) ...[
                   const SizedBox(width: 4),
-                  const Icon(OperitIcons.star_outline_rounded, size: 11, color: Colors.amber),
+                  const Icon(
+                    OperitIcons.star_outline_rounded,
+                    size: 11,
+                    color: Colors.amber,
+                  ),
                 ],
               ],
             ),

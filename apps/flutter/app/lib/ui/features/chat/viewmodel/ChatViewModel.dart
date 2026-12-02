@@ -197,8 +197,7 @@ class ChatViewModel {
     );
     // A queued send carries its own captured attachments; Core consumed those
     // records from the composer when the draft entered the queue.
-    final attachments =
-        attachmentsOverride ?? await _chat.attachments();
+    final attachments = attachmentsOverride ?? await _chat.attachments();
     await _chat.sendUserMessage(
       promptFunctionType: core_proxy.PromptFunctionType.chat,
       participantId: null,

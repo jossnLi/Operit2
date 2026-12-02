@@ -14,6 +14,7 @@ import 'MarkdownImageRenderer.dart';
 import 'MarkdownLink.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 const Set<String> _markdownVideoExtensions = <String>{
   'mp4',
   'webm',

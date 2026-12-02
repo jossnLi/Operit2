@@ -108,10 +108,7 @@ extension _NativeWorkspaceGroups on _DrawerContentState {
         title: title,
         showCloseButton: true,
         actions: [
-          OperitDialogButton(
-            label: '取消',
-            onTap: () => Navigator.pop(context),
-          ),
+          OperitDialogButton(label: '取消', onTap: () => Navigator.pop(context)),
           OperitDialogButton(
             label: '确认',
             primary: true,

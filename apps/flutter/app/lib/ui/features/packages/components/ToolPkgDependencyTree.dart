@@ -12,6 +12,7 @@ import 'StoreDetailKit.dart';
 
 import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// A compact, bounded-width tree. Shared prerequisites become links after their
 /// first appearance; totals count unique plugins, rather than tree rows.
 class ToolPkgDependencyTree extends StatelessWidget {
@@ -225,46 +226,44 @@ class _DependencyTreeRow extends StatelessWidget {
       builder: (context) => OperitSheetSurface(
         title: node.entry?.displayName ?? node.id,
         child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 8),
-              Text(node.state.label),
-              if (node.entry != null) Text('已安装 v${node.entry!.version}'),
-              for (final source in node.sources)
-                Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        '${sourceNames[source.parentId]}${source.optional ? '（可选）' : '需要'}',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontSize: 13,
-                          height: 1.2,
-                          letterSpacing: 0,
-                          fontWeight: FontWeight.w600,
-                        ),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 8),
+            Text(node.state.label),
+            if (node.entry != null) Text('已安装 v${node.entry!.version}'),
+            for (final source in node.sources)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      '${sourceNames[source.parentId]}${source.optional ? '（可选）' : '需要'}',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontSize: 13,
+                        height: 1.2,
+                        letterSpacing: 0,
+                        fontWeight: FontWeight.w600,
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        [
-                          source.requirement.description,
-                          _range(source),
-                        ].where((s) => s.isNotEmpty).join(' · '),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          fontSize: 11,
-                          height: 1.3,
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onSurfaceVariant,
-                        ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      [
+                        source.requirement.description,
+                        _range(source),
+                      ].where((s) => s.isNotEmpty).join(' · '),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontSize: 11,
+                        height: 1.3,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-            ],
-          ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -276,8 +275,10 @@ class _DependencyTreeRow extends StatelessWidget {
     final satisfied = node.state == ToolPkgDependencyState.satisfied;
     final statusIcon = switch (node.state) {
       ToolPkgDependencyState.satisfied => OperitIcons.check_circle_rounded,
-      ToolPkgDependencyState.disabled => OperitIcons.pause_circle_outline_rounded,
-      ToolPkgDependencyState.missing => OperitIcons.download_for_offline_outlined,
+      ToolPkgDependencyState.disabled =>
+        OperitIcons.pause_circle_outline_rounded,
+      ToolPkgDependencyState.missing =>
+        OperitIcons.download_for_offline_outlined,
       ToolPkgDependencyState.cycle => OperitIcons.loop_rounded,
       _ => OperitIcons.error_outline_rounded,
     };

@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 abstract final class SettingsControlStyles {
   static const Size activePillSize = Size(78, 28);
   static const Size sectionIconButtonSize = Size(32, 32);
@@ -152,10 +153,9 @@ class SettingsSetActiveButton extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: SettingsControlStyles.activeTextStyle(context).copyWith(
-            fontWeight: FontWeight.w500,
-            fontSize: 11,
-          ),
+          style: SettingsControlStyles.activeTextStyle(
+            context,
+          ).copyWith(fontWeight: FontWeight.w500, fontSize: 11),
         ),
       ),
     );
@@ -266,11 +266,7 @@ class SettingsSectionAddButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Icon(
-                  icon,
-                  size: 13,
-                  color: colorScheme.primary,
-                ),
+                Icon(icon, size: 13, color: colorScheme.primary),
                 const SizedBox(width: 3),
                 Text(
                   label,
@@ -314,7 +310,6 @@ class SettingsInfoBadge extends StatelessWidget {
   }
 }
 
-
 class SettingsSwitchRow extends StatelessWidget {
   const SettingsSwitchRow({
     super.key,
@@ -341,10 +336,7 @@ class SettingsSwitchRow extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       onTap: () => onChanged(!value),
       child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: 8,
-          vertical: dense ? 4 : 8,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: 8, vertical: dense ? 4 : 8),
         child: Row(
           children: <Widget>[
             if (icon != null) ...<Widget>[
@@ -380,10 +372,7 @@ class SettingsSwitchRow extends StatelessWidget {
             const SizedBox(width: 8),
             Transform.scale(
               scale: 0.82,
-              child: Switch(
-                value: value,
-                onChanged: onChanged,
-              ),
+              child: Switch(value: value, onChanged: onChanged),
             ),
           ],
         ),
@@ -457,8 +446,8 @@ class SettingsSliderRow extends StatelessWidget {
               overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
               activeTrackColor: activeColor ?? colorScheme.primary,
               thumbColor: activeColor ?? colorScheme.primary,
-              inactiveTrackColor:
-                  colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+              inactiveTrackColor: colorScheme.surfaceContainerHighest
+                  .withValues(alpha: 0.6),
             ),
             child: Slider(
               value: value.clamp(min, max),
@@ -510,9 +499,7 @@ class SettingsToggleChip extends StatelessWidget {
 
     final child = Material(
       color: chipColor,
-      shape: StadiumBorder(
-        side: BorderSide(color: chipBorderColor, width: 1),
-      ),
+      shape: StadiumBorder(side: BorderSide(color: chipBorderColor, width: 1)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => onSelected(!selected),
@@ -545,7 +532,6 @@ class SettingsToggleChip extends StatelessWidget {
     return child;
   }
 }
-
 
 class SettingsSegmentedSelector<T> extends StatelessWidget {
   const SettingsSegmentedSelector({

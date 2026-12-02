@@ -8,6 +8,7 @@ import '../chrome/WorkspaceBrowserPopupWidgets.dart';
 import 'WorkspaceBrowserPermissionStore.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class WorkspaceBrowserPermissionSheet extends StatelessWidget {
   const WorkspaceBrowserPermissionSheet({super.key, required this.store});
 

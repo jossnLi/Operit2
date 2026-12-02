@@ -248,7 +248,8 @@ class _BubbleAiMessageComposableState extends State<BubbleAiMessageComposable> {
     // bubble alive; the indicator configured in the appearance page explains
     // why the bubble is blank.
     final typingStyle = AiTypingStyle.fromStorageName(snapshot.aiTypingStyle);
-    final typingActive = typingStyle != AiTypingStyle.none && widget.isStreaming;
+    final typingActive =
+        typingStyle != AiTypingStyle.none && widget.isStreaming;
     final awaitingFirstToken =
         typingActive &&
         !_liveContentStarted &&
@@ -332,9 +333,7 @@ class _BubbleAiMessageComposableState extends State<BubbleAiMessageComposable> {
                   child: AiTypingIndicator(
                     style: AiTypingStyle.dots,
                     color: textColor,
-                    label: l10n == null
-                        ? null
-                        : l10n.settingsAppearanceTypingLabelGenerating,
+                    label: l10n?.settingsAppearanceTypingLabelGenerating,
                     showLabel: snapshot.aiTypingShowText,
                     respectReduceMotion: snapshot.aiTypingRespectReduceMotion,
                     scale: 0.82,

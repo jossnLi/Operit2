@@ -56,8 +56,6 @@ abstract final class OperitSurfaceScrim {
 
   /// Hairline that matches [panelTint].
   static Color panelBorder(BuildContext context) {
-    return Theme.of(
-      context,
-    ).colorScheme.outlineVariant.withValues(alpha: 0.35);
+    return Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.35);
   }
 }

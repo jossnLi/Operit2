@@ -11,6 +11,7 @@ import '../model/ExtensionCatalogController.dart';
 
 import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 enum ExtensionGrouping { kind, location, status }
 
 /// "我的扩展": what needs attention first, then every installed extension
@@ -419,44 +420,44 @@ class _ExtensionsPaneState extends State<ExtensionsPane> {
             title: '加载诊断',
             maxWidth: 720,
             child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    '查看加载错误和重复安装警告。',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  '查看加载错误和重复安装警告。',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
-                  const SizedBox(height: 14),
-                  if (diagnostics.isEmpty)
-                    Text('已经全部处理完了。', style: theme.textTheme.bodyMedium)
-                  else
-                    Flexible(
-                      child: SingleChildScrollView(
-                        child: StoreGroupedList(
-                          children: <Widget>[
-                            for (final diagnostic in diagnostics)
-                              StoreListRow(
-                                leading: StoreRowGlyph(
-                                  icon: diagnostic.code == 'duplicate_scope'
-                                      ? OperitIcons.warning_amber_rounded
-                                      : OperitIcons.error_outline_rounded,
-                                  color: diagnostic.code == 'duplicate_scope'
-                                      ? theme.colorScheme.tertiary
-                                      : theme.colorScheme.error,
-                                ),
-                                title: diagnostic.displayName,
-                                subtitle:
-                                    '${diagnostic.message}\n${diagnostic.sourcePath}',
-                                trailing: _diagnosticAction(diagnostic),
+                ),
+                const SizedBox(height: 14),
+                if (diagnostics.isEmpty)
+                  Text('已经全部处理完了。', style: theme.textTheme.bodyMedium)
+                else
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: StoreGroupedList(
+                        children: <Widget>[
+                          for (final diagnostic in diagnostics)
+                            StoreListRow(
+                              leading: StoreRowGlyph(
+                                icon: diagnostic.code == 'duplicate_scope'
+                                    ? OperitIcons.warning_amber_rounded
+                                    : OperitIcons.error_outline_rounded,
+                                color: diagnostic.code == 'duplicate_scope'
+                                    ? theme.colorScheme.tertiary
+                                    : theme.colorScheme.error,
                               ),
-                          ],
-                        ),
+                              title: diagnostic.displayName,
+                              subtitle:
+                                  '${diagnostic.message}\n${diagnostic.sourcePath}',
+                              trailing: _diagnosticAction(diagnostic),
+                            ),
+                        ],
                       ),
                     ),
-                ],
-              ),
+                  ),
+              ],
+            ),
           );
         },
       ),
@@ -621,14 +622,12 @@ class _AttentionBlock extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         if (attentionRows.isNotEmpty) ...<Widget>[
-          StoreSectionHeader(
-            title: '需要处理',
-            count: attentionRows.length,
-          ),
-          for (var index = 0; index < attentionRows.length; index += 1) ...<Widget>[
-            if (index > 0) hairline(),
-            attentionRows[index],
-          ],
+          StoreSectionHeader(title: '需要处理', count: attentionRows.length),
+          for (
+            var index = 0;
+            index < attentionRows.length;
+            index += 1
+          ) ...<Widget>[if (index > 0) hairline(), attentionRows[index]],
         ],
         if (updates.isNotEmpty) ...<Widget>[
           if (attentionRows.isNotEmpty) const SizedBox(height: 22),
@@ -655,13 +654,17 @@ class _AttentionBlock extends StatelessWidget {
                   controller: controller,
                   entry: entry,
                   trailing: OutlinedButton(
-                    onPressed: busy ? null : () => run(() => controller.update(entry)),
+                    onPressed: busy
+                        ? null
+                        : () => run(() => controller.update(entry)),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, 32),
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       visualDensity: VisualDensity.compact,
                       side: BorderSide(
-                        color: colorScheme.outlineVariant.withValues(alpha: 0.9),
+                        color: colorScheme.outlineVariant.withValues(
+                          alpha: 0.9,
+                        ),
                       ),
                       foregroundColor: colorScheme.onSurface,
                       textStyle: theme.textTheme.labelMedium?.copyWith(
@@ -700,7 +703,9 @@ class _EmptyLibrary extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Icon(
-            query.isEmpty ? OperitIcons.extension_outlined : OperitIcons.search_off_rounded,
+            query.isEmpty
+                ? OperitIcons.extension_outlined
+                : OperitIcons.search_off_rounded,
             size: 40,
             color: theme.colorScheme.onSurfaceVariant,
           ),

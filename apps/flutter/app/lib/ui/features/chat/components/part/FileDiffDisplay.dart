@@ -8,6 +8,7 @@ import '../workspace/WorkspaceInlineDiff.dart';
 import 'ToolDisplayComponents.dart' show cleanToolPath;
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class FileDiff {
   const FileDiff({
     required this.path,
@@ -77,7 +78,8 @@ class FileDiffDisplay extends StatelessWidget {
                       children: <Widget>[
                         buildWorkspaceFileIcon(fileName, size: 14),
                         const SizedBox(width: 8),
-                        if (actionTitle != null && actionTitle!.isNotEmpty) ...<Widget>[
+                        if (actionTitle != null &&
+                            actionTitle!.isNotEmpty) ...<Widget>[
                           Text(
                             actionTitle!,
                             style: theme.textTheme.labelMedium?.copyWith(
@@ -171,8 +173,9 @@ class FileDiffDisplay extends StatelessWidget {
                 Divider(
                   height: 1,
                   thickness: 1,
-                  color: theme.colorScheme.outlineVariant
-                      .withValues(alpha: 0.25),
+                  color: theme.colorScheme.outlineVariant.withValues(
+                    alpha: 0.25,
+                  ),
                 ),
               WorkspaceInlineDiff(
                 diff: diff.diffContent,
@@ -194,10 +197,7 @@ class FileDiffDisplay extends StatelessWidget {
   if (slash == -1) {
     return (normalized, '');
   }
-  return (
-    normalized.substring(slash + 1),
-    normalized.substring(0, slash),
-  );
+  return (normalized.substring(slash + 1), normalized.substring(0, slash));
 }
 
 List<FileDiff> extractFileDiffs(String resultContent) {

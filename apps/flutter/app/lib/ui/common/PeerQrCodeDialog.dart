@@ -15,6 +15,7 @@ import 'components/OperitDialog.dart';
 import 'PairingErrorText.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 enum PeerQrMode { scan, show }
 
 /// Returns a validated, explicitly confirmed code. Pairing remains owned by the caller.
@@ -260,7 +261,9 @@ class _PeerQrCodeDialogState extends State<PeerQrCodeDialog> {
                       if (mounted) setState(() => _copied = true);
                     },
               icon: Icon(
-                _copied ? OperitIcons.check_rounded : OperitIcons.content_copy_outlined,
+                _copied
+                    ? OperitIcons.check_rounded
+                    : OperitIcons.content_copy_outlined,
                 size: 18,
               ),
               label: Text(_copied ? l10n.peerQrCopied : l10n.peerQrCopy),
@@ -445,7 +448,10 @@ class _PeerQrCodeDialogState extends State<PeerQrCodeDialog> {
                       ),
                       ChoiceChip(
                         label: Text(l10n.peerQrShow),
-                        avatar: const Icon(OperitIcons.qr_code_rounded, size: 18),
+                        avatar: const Icon(
+                          OperitIcons.qr_code_rounded,
+                          size: 18,
+                        ),
                         selected: _mode == PeerQrMode.show,
                         onSelected: (_) => _switch(PeerQrMode.show),
                       ),

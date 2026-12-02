@@ -13,6 +13,7 @@ import 'ExtensionMotion.dart';
 import 'StoreVisuals.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// Corner dot that flags an extension needing attention.
 enum ExtensionAvatarBadge { none, update, error }
 

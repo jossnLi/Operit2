@@ -223,10 +223,7 @@ class _PackageEnvironmentVariablesDialogState
               const SizedBox(height: 12),
               Text(
                 _error.toString(),
-                style: TextStyle(
-                  fontSize: 12,
-                  color: theme.colorScheme.error,
-                ),
+                style: TextStyle(fontSize: 12, color: theme.colorScheme.error),
               ),
             ],
           ],

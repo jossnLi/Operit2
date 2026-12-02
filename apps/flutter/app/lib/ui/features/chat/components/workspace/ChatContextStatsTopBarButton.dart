@@ -16,6 +16,7 @@ import '../../../settings/models/SettingsModels.dart';
 import '../../viewmodel/ChatViewModel.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// Shows context usage with one compact statistics and device menu.
 class ChatContextStatsTopBarButton extends StatefulWidget {
   /// Creates the context menu for the current conversation.
@@ -332,7 +333,10 @@ class _ChatContextStatsTopBarButtonState
                           IconButton(
                             tooltip: AppLocalizations.of(context)!.refresh,
                             onPressed: _pollingSummary ? null : _loadAllData,
-                            icon: const Icon(OperitIcons.refresh_rounded, size: 16),
+                            icon: const Icon(
+                              OperitIcons.refresh_rounded,
+                              size: 16,
+                            ),
                             visualDensity: VisualDensity.compact,
                           ),
                         ],

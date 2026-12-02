@@ -97,8 +97,7 @@ Future<String> showWorkspaceBrowserPromptDialog(
                 autofocus: true,
                 textInputAction: TextInputAction.done,
                 decoration: operitSettingsFieldDecoration(),
-                onSubmitted: (value) =>
-                    Navigator.of(dialogContext).pop(value),
+                onSubmitted: (value) => Navigator.of(dialogContext).pop(value),
               ),
             ),
           ],

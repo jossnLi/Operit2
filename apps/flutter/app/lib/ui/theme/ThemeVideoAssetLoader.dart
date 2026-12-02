@@ -71,7 +71,8 @@ class ThemeVideoAssetLoader with WidgetsBindingObserver {
   }) async {
     try {
       _checkCurrent();
-      final Uint8List bytes = _sourceBytes ??
+      final Uint8List bytes =
+          _sourceBytes ??
           await _bounded<Uint8List>(_resolver!.readBytes(reference));
       _checkCurrent();
       _byteLength = bytes.length;
@@ -106,7 +107,8 @@ class ThemeVideoAssetLoader with WidgetsBindingObserver {
       controller.addListener(_handlePlayerValue);
       return controller;
     } catch (error, stack) {
-      final failure = _asynchronousFailure ??
+      final failure =
+          _asynchronousFailure ??
           (error is FvpCreateCancelledException
               ? error
               : _failure(error, stack));
@@ -124,9 +126,11 @@ class ThemeVideoAssetLoader with WidgetsBindingObserver {
     () => _configure(
       muted: muted,
       loop: loop,
-      autoplay: autoplay ?? (_foreground && _lifecyclePending == 0
-          ? _controller?.value.isPlaying == true
-          : _resumePlayback),
+      autoplay:
+          autoplay ??
+          (_foreground && _lifecyclePending == 0
+              ? _controller?.value.isPlaying == true
+              : _resumePlayback),
     ),
   );
 
@@ -144,7 +148,9 @@ class ThemeVideoAssetLoader with WidgetsBindingObserver {
       _checkCurrent();
       await _bounded(controller.setVolume(muted ? 0 : 1));
       _checkCurrent();
-      await _bounded(_foreground && autoplay ? controller.play() : controller.pause());
+      await _bounded(
+        _foreground && autoplay ? controller.play() : controller.pause(),
+      );
       _checkCurrent();
       _checkReady();
     } catch (error, stack) {
@@ -163,8 +169,10 @@ class ThemeVideoAssetLoader with WidgetsBindingObserver {
       );
     }
     if (!value.isInitialized ||
-        !value.size.width.isFinite || !value.size.height.isFinite ||
-        value.size.width <= 0 || value.size.height <= 0) {
+        !value.size.width.isFinite ||
+        !value.size.height.isFinite ||
+        value.size.width <= 0 ||
+        value.size.height <= 0) {
       throw StateError('Theme video has no usable dimensions');
     }
   }
@@ -198,7 +206,11 @@ class ThemeVideoAssetLoader with WidgetsBindingObserver {
         _stage = ThemeAssetStage.playback;
         _checkCurrent();
         final controller = _controller!;
-        await _bounded(_foreground && _resumePlayback ? controller.play() : controller.pause());
+        await _bounded(
+          _foreground && _resumePlayback
+              ? controller.play()
+              : controller.pause(),
+        );
         _checkCurrent();
         _checkReady();
       });
@@ -252,11 +264,13 @@ class ThemeVideoAssetLoader with WidgetsBindingObserver {
   void _handlePlayerValue() {
     final value = _controller!.value;
     if (!value.hasError || _asynchronousFailure != null) return;
-    _handlePlaybackFailure(_failure(
-      StateError('Video player reported: ${value.errorDescription}'),
-      StackTrace.empty,
-      stage: ThemeAssetStage.playback,
-    ));
+    _handlePlaybackFailure(
+      _failure(
+        StateError('Video player reported: ${value.errorDescription}'),
+        StackTrace.empty,
+        stage: ThemeAssetStage.playback,
+      ),
+    );
   }
 
   void _handlePlaybackFailure(ThemeAssetFailure failure) {
@@ -271,21 +285,25 @@ class ThemeVideoAssetLoader with WidgetsBindingObserver {
     }
   }
 
-  Future<T> _bounded<T>(Future<T> operation) => Future.any<T>([
-    operation,
-    _creationCancellation.whenCancelled.then<T>((_) => throw (_asynchronousFailure ?? FvpCreateCancelledException())),
-  ]).timeout(
-    timeout,
-    onTimeout: () {
-      _creationCancellation.cancel();
-      throw TimeoutException('Theme video operation timed out', timeout);
-    },
-  );
+  Future<T> _bounded<T>(Future<T> operation) =>
+      Future.any<T>([
+        operation,
+        _creationCancellation.whenCancelled.then<T>(
+          (_) => throw (_asynchronousFailure ?? FvpCreateCancelledException()),
+        ),
+      ]).timeout(
+        timeout,
+        onTimeout: () {
+          _creationCancellation.cancel();
+          throw TimeoutException('Theme video operation timed out', timeout);
+        },
+      );
 
   void _checkCurrent() {
     final failure = _asynchronousFailure;
     if (failure != null) throw failure;
-    if (_creationCancellation.isCancelled || _disposed) throw FvpCreateCancelledException();
+    if (_creationCancellation.isCancelled || _disposed)
+      throw FvpCreateCancelledException();
   }
 
   /// Invalidates a request without calling it a damaged or unsupported file.
@@ -319,11 +337,7 @@ class ThemeVideoAssetLoader with WidgetsBindingObserver {
       await controller.dispose().timeout(timeout);
       return null;
     } catch (error, stack) {
-      final failure = _failure(
-        error,
-        stack,
-        stage: ThemeAssetStage.dispose,
-      );
+      final failure = _failure(error, stack, stage: ThemeAssetStage.dispose);
       _logCleanupFailure(failure);
       return failure;
     }
@@ -338,7 +352,8 @@ class ThemeVideoAssetLoader with WidgetsBindingObserver {
     reference: reference,
     purpose: ThemeAssetPurpose.background,
     stage: stage ?? _stage,
-    kind: kind ??
+    kind:
+        kind ??
         (cause is TimeoutException
             ? ThemeAssetFailureKind.timeout
             : _stage == ThemeAssetStage.read

@@ -1958,77 +1958,77 @@ class _LocalChatInferenceDialogState extends State<_LocalChatInferenceDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-              Text(l10n.localModelsCpuBackend),
-              const SizedBox(height: 16),
-              OperitFieldRow(
-                label: l10n.localModelsThreads,
-                child: TextField(
-                  controller: _threads,
-                  enabled: !_busy && !_loading,
-                  keyboardType: TextInputType.number,
-                  decoration: operitSettingsFieldDecoration(
-                    hint: l10n.localModelsThreads,
-                  ),
+          Text(l10n.localModelsCpuBackend),
+          const SizedBox(height: 16),
+          OperitFieldRow(
+            label: l10n.localModelsThreads,
+            child: TextField(
+              controller: _threads,
+              enabled: !_busy && !_loading,
+              keyboardType: TextInputType.number,
+              decoration: operitSettingsFieldDecoration(
+                hint: l10n.localModelsThreads,
+              ),
+            ),
+          ),
+          if (!_isMnn) ...<Widget>[
+            const SizedBox(height: 12),
+            OperitFieldRow(
+              label: l10n.localModelsContextSize,
+              child: TextField(
+                controller: _context,
+                enabled: !_busy && !_loading,
+                keyboardType: TextInputType.number,
+                decoration: operitSettingsFieldDecoration(
+                  hint: l10n.localModelsContextSize,
                 ),
               ),
-              if (!_isMnn) ...<Widget>[
-                const SizedBox(height: 12),
-                OperitFieldRow(
-                  label: l10n.localModelsContextSize,
-                  child: TextField(
-                    controller: _context,
-                    enabled: !_busy && !_loading,
-                    keyboardType: TextInputType.number,
-                    decoration: operitSettingsFieldDecoration(
-                      hint: l10n.localModelsContextSize,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                OperitFieldRow(
-                  label: l10n.localModelsBatchSize,
-                  child: TextField(
-                    controller: _batch,
-                    enabled: !_busy && !_loading,
-                    keyboardType: TextInputType.number,
-                    decoration: operitSettingsFieldDecoration(
-                      hint: l10n.localModelsBatchSize,
-                    ),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              OperitFieldRow(
-                label: l10n.localModelsPrompt,
-                multiLine: true,
-                child: TextField(
-                  key: const ValueKey('local-model-test-prompt'),
-                  controller: _prompt,
-                  enabled: !_busy && !_loading,
-                  minLines: 3,
-                  maxLines: 6,
-                  decoration: operitSettingsFieldDecoration(
-                    hint: l10n.localModelsPrompt,
-                  ),
+            ),
+            const SizedBox(height: 12),
+            OperitFieldRow(
+              label: l10n.localModelsBatchSize,
+              child: TextField(
+                controller: _batch,
+                enabled: !_busy && !_loading,
+                keyboardType: TextInputType.number,
+                decoration: operitSettingsFieldDecoration(
+                  hint: l10n.localModelsBatchSize,
                 ),
               ),
-              if (_busy || _loading) ...<Widget>[
-                const SizedBox(height: 16),
-                const LinearProgressIndicator(),
-                const SizedBox(height: 8),
-                Text(l10n.localModelsGenerating),
-              ],
-              if (_error != null) ...<Widget>[
-                const SizedBox(height: 16),
-                SelectableText(
-                  _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ],
-              if (_output != null) ...<Widget>[
-                const SizedBox(height: 16),
-                SelectableText(_output!),
-              ],
+            ),
+          ],
+          const SizedBox(height: 16),
+          OperitFieldRow(
+            label: l10n.localModelsPrompt,
+            multiLine: true,
+            child: TextField(
+              key: const ValueKey('local-model-test-prompt'),
+              controller: _prompt,
+              enabled: !_busy && !_loading,
+              minLines: 3,
+              maxLines: 6,
+              decoration: operitSettingsFieldDecoration(
+                hint: l10n.localModelsPrompt,
+              ),
+            ),
+          ),
+          if (_busy || _loading) ...<Widget>[
+            const SizedBox(height: 16),
+            const LinearProgressIndicator(),
+            const SizedBox(height: 8),
+            Text(l10n.localModelsGenerating),
+          ],
+          if (_error != null) ...<Widget>[
+            const SizedBox(height: 16),
+            SelectableText(
+              _error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
+          if (_output != null) ...<Widget>[
+            const SizedBox(height: 16),
+            SelectableText(_output!),
+          ],
         ],
       ),
     );

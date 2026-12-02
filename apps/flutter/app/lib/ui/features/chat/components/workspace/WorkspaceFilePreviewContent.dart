@@ -17,6 +17,7 @@ import 'html_preview/WorkspaceHtmlPreviewWidget.dart';
 import 'WorkspaceTabModels.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class WorkspaceFilePreviewContent extends StatelessWidget {
   /// Creates a file view with shared workspace read and write capabilities.
   const WorkspaceFilePreviewContent({
@@ -182,8 +183,7 @@ class _WorkspaceBytesPreviewState extends State<_WorkspaceBytesPreview> {
                   filePath,
                   tab.absolutePath,
                 ),
-                onOpenWorkspaceFile: () =>
-                    widget.onOpenWorkspaceFile(filePath),
+                onOpenWorkspaceFile: () => widget.onOpenWorkspaceFile(filePath),
               ),
               Expanded(
                 child: KeyedSubtree(

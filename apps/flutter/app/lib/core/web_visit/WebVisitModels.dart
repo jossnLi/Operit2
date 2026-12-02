@@ -41,10 +41,7 @@ class WebVisitRequest {
       url: payload.url,
       headers: payload.headers
           .map(
-            (header) => WebVisitHeader(
-              name: header.name,
-              value: header.value,
-            ),
+            (header) => WebVisitHeader(name: header.name, value: header.value),
           )
           .toList(growable: false),
       userAgent: payload.userAgent,

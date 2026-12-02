@@ -2777,7 +2777,8 @@ class _AIChatSurfaceState extends State<_AIChatSurface> {
             viewModel: _viewModel,
             currentChatId: _currentChatId,
           ),
-        if (_workspaceOpen || (_currentWorkspacePath?.trim().isNotEmpty == true))
+        if (_workspaceOpen ||
+            (_currentWorkspacePath?.trim().isNotEmpty == true))
           WorkspaceTopBarButton(
             open: _workspaceOpen,
             hasBoundWorkspace: _currentWorkspacePath?.trim().isNotEmpty == true,

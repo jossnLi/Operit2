@@ -9,6 +9,7 @@ import '../../../../common/components/OperitDialog.dart';
 import 'ChatShareImageGenerator.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class ChatShareImagePreviewDialog extends StatefulWidget {
   const ChatShareImagePreviewDialog({
     super.key,

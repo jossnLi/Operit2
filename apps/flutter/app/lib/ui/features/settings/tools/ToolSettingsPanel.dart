@@ -145,12 +145,10 @@ class _ToolSettingsPanelState extends State<ToolSettingsPanel>
   /// One sentence describing what the selected tier actually allows.
   String _permissionSummary(core_proxy.AiPermissionMode mode) {
     return switch (mode) {
-      core_proxy.AiPermissionMode.readOnly =>
-        '只能读取工作区文件；写入与命令都需要你逐次确认。',
+      core_proxy.AiPermissionMode.readOnly => '只能读取工作区文件；写入与命令都需要你逐次确认。',
       core_proxy.AiPermissionMode.workspaceWrite =>
         '工作区内可读写；工作区外的路径与命令，仍需逐次确认。',
-      core_proxy.AiPermissionMode.full =>
-        '可读写任意路径并执行命令，只有危险操作会再问你一次。',
+      core_proxy.AiPermissionMode.full => '可读写任意路径并执行命令，只有危险操作会再问你一次。',
     };
   }
 
@@ -241,7 +239,11 @@ class _ToolSettingsPanelState extends State<ToolSettingsPanel>
               trailing: total == 0 ? '无需授权' : '$granted / $total',
               surfaceColor: panelTint,
               borderColor: panelBorder,
-              children: _authorizationRows(data, granted: granted, total: total),
+              children: _authorizationRows(
+                data,
+                granted: granted,
+                total: total,
+              ),
             ),
             const SizedBox(height: 14),
             OperitDisclosureCard(
@@ -407,11 +409,7 @@ class _CapabilityHeader extends StatelessWidget {
         const SizedBox(height: 12),
         Text(
           summary,
-          style: TextStyle(
-            fontSize: 12.5,
-            height: 1.68,
-            color: palette.ink2,
-          ),
+          style: TextStyle(fontSize: 12.5, height: 1.68, color: palette.ink2),
         ),
       ],
     );
@@ -556,11 +554,7 @@ class _PermissionChain extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 10),
           child: Text(
             '自上而下逐层收紧，任一层不通过就不会执行。',
-            style: TextStyle(
-              fontSize: 11.5,
-              height: 1.5,
-              color: palette.ink3,
-            ),
+            style: TextStyle(fontSize: 11.5, height: 1.5, color: palette.ink3),
           ),
         ),
         OperitChainStep(
@@ -607,17 +601,16 @@ class _AdvancedHostSummary extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 2),
           child: Text(
             '运行环境',
-            style: TextStyle(
-              fontSize: 11.5,
-              height: 1.4,
-              color: palette.ink3,
-            ),
+            style: TextStyle(fontSize: 11.5, height: 1.4, color: palette.ink3),
           ),
         ),
         OperitInfoRow(label: '当前运行环境', value: host.displayName),
         OperitInfoRow(label: '平台', value: '${host.platform}'),
         OperitInfoRow(label: '外层隔离', value: _hostIsolationDescription(host)),
-        OperitInfoRow(label: '文件能力', value: host.fileSystemHost ? '已注册' : '未注册'),
+        OperitInfoRow(
+          label: '文件能力',
+          value: host.fileSystemHost ? '已注册' : '未注册',
+        ),
         OperitInfoRow(label: '终端能力', value: host.terminalHost ? '已注册' : '未注册'),
         OperitInfoRow(
           label: '授权项',
@@ -800,4 +793,3 @@ class _NumberInputDialogState extends State<_NumberInputDialog> {
     );
   }
 }
-

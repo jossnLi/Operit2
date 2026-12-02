@@ -12,6 +12,7 @@ import '../../../theme/OperitInputDecoration.dart';
 import '../utils/PackageDisplayUtils.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class PackageToolRunDialog extends StatefulWidget {
   const PackageToolRunDialog({
     super.key,
@@ -87,7 +88,9 @@ class _PackageToolRunDialogState extends State<PackageToolRunDialog> {
               color: colorScheme.onSurfaceVariant,
             ),
           ),
-          if (localizedText(widget.tool.description).trim().isNotEmpty) ...<Widget>[
+          if (localizedText(
+            widget.tool.description,
+          ).trim().isNotEmpty) ...<Widget>[
             const SizedBox(height: 6),
             Text(
               localizedText(widget.tool.description),
@@ -221,7 +224,9 @@ class _ExecutionResultCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Icon(
-              result.success ? OperitIcons.check_circle_outline_rounded : OperitIcons.error_outline_rounded,
+              result.success
+                  ? OperitIcons.check_circle_outline_rounded
+                  : OperitIcons.error_outline_rounded,
               color: result.success ? colorScheme.primary : colorScheme.error,
               size: 20,
             ),

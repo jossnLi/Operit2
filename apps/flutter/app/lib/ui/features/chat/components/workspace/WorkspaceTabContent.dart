@@ -24,6 +24,7 @@ import '../../../../main/screens/OperitScreens.dart';
 import '../../../../common/contributions/PluginWorkspacePageHost.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class WorkspaceTabContent extends StatelessWidget {
   const WorkspaceTabContent({
     super.key,

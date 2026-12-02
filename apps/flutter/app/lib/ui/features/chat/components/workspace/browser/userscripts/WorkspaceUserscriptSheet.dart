@@ -8,6 +8,7 @@ import 'WorkspaceUserscriptStore.dart';
 
 import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class WorkspaceUserscriptSheet extends StatefulWidget {
   const WorkspaceUserscriptSheet({
     super.key,
@@ -205,7 +206,10 @@ class _WorkspaceUserscriptSheetState extends State<WorkspaceUserscriptSheet> {
                     for (final log in logs.take(20))
                       ListTile(
                         dense: true,
-                        leading: const Icon(OperitIcons.notes_outlined, size: 18),
+                        leading: const Icon(
+                          OperitIcons.notes_outlined,
+                          size: 18,
+                        ),
                         title: Text(log.scriptName),
                         subtitle: Text(log.message),
                       ),
@@ -543,67 +547,67 @@ class _UserscriptInstallPreviewDialog extends StatelessWidget {
       ],
       child: SingleChildScrollView(
         child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                metadata.name,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              metadata.name,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
               ),
-              if (metadata.description.isNotEmpty) ...<Widget>[
-                const SizedBox(height: 6),
-                Text(metadata.description),
-              ],
-              const SizedBox(height: 12),
-              _PreviewLine(label: '版本', value: metadata.version),
-              _PreviewLine(label: '命名空间', value: metadata.namespace),
-              if (metadata.author.isNotEmpty)
-                _PreviewLine(label: '作者', value: metadata.author),
-              if (preview.sourceUrl != null)
-                _PreviewLine(label: '来源', value: preview.sourceUrl!),
-              const SizedBox(height: 12),
-              _PreviewChips(label: '匹配', values: metadata.matches),
-              _PreviewChips(label: '包含', values: metadata.includes),
-              _PreviewChips(label: '排除', values: metadata.excludes),
-              _PreviewChips(label: '连接', values: metadata.connects),
-              _PreviewChips(label: '能力', values: preview.knownGrants),
-              _PreviewChips(label: '未知能力', values: preview.unknownGrants),
-              if (preview.blockedReasons.isNotEmpty) ...<Widget>[
-                const SizedBox(height: 10),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.errorContainer,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
+            ),
+            if (metadata.description.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 6),
+              Text(metadata.description),
+            ],
+            const SizedBox(height: 12),
+            _PreviewLine(label: '版本', value: metadata.version),
+            _PreviewLine(label: '命名空间', value: metadata.namespace),
+            if (metadata.author.isNotEmpty)
+              _PreviewLine(label: '作者', value: metadata.author),
+            if (preview.sourceUrl != null)
+              _PreviewLine(label: '来源', value: preview.sourceUrl!),
+            const SizedBox(height: 12),
+            _PreviewChips(label: '匹配', values: metadata.matches),
+            _PreviewChips(label: '包含', values: metadata.includes),
+            _PreviewChips(label: '排除', values: metadata.excludes),
+            _PreviewChips(label: '连接', values: metadata.connects),
+            _PreviewChips(label: '能力', values: preview.knownGrants),
+            _PreviewChips(label: '未知能力', values: preview.unknownGrants),
+            if (preview.blockedReasons.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 10),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.errorContainer,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        '需要注意',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: theme.colorScheme.onErrorContainer,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      for (final reason in preview.blockedReasons)
                         Text(
-                          '需要注意',
-                          style: theme.textTheme.labelLarge?.copyWith(
+                          reason,
+                          style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onErrorContainer,
                           ),
                         ),
-                        const SizedBox(height: 6),
-                        for (final reason in preview.blockedReasons)
-                          Text(
-                            reason,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onErrorContainer,
-                            ),
-                          ),
-                      ],
-                    ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ],
-          ),
+          ],
         ),
+      ),
     );
   }
 }

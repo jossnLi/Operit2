@@ -11,6 +11,7 @@ import 'ExtensionNavigation.dart';
 
 import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 enum _QuickAction { open, toggle, update, copyId }
 
 /// Quick actions for one extension: a menu at the pointer for right-clicks,
@@ -33,10 +34,10 @@ Future<void> showExtensionQuickActions(
     (_QuickAction.open, OperitIcons.open_in_new_rounded, '打开详情'),
     (
       _QuickAction.toggle,
-      enabled ? OperitIcons.toggle_off_outlined : OperitIcons.toggle_on_outlined,
-      skill
-          ? (enabled ? '对 AI 隐藏' : '让 AI 可见')
-          : (enabled ? '停用' : '启用'),
+      enabled
+          ? OperitIcons.toggle_off_outlined
+          : OperitIcons.toggle_on_outlined,
+      skill ? (enabled ? '对 AI 隐藏' : '让 AI 可见') : (enabled ? '停用' : '启用'),
     ),
     if (controller.hasUpdate(entry))
       (_QuickAction.update, OperitIcons.arrow_circle_up_rounded, '更新'),

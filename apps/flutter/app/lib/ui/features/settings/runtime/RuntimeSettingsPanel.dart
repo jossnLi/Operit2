@@ -27,6 +27,7 @@ import 'NetworkControlPanel.dart';
 import 'SpaceIdentityLabels.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 String _deviceInfoName(generated.LinkDeviceInfo info) {
   final parts = [
     info.platform.trim(),
@@ -338,10 +339,7 @@ class _RuntimeSettingsPanelState extends State<RuntimeSettingsPanel>
   /// visible here even though this device never paired with it.
   List<Widget> _deviceRows(AppLocalizations l10n) {
     final names = _deviceNames();
-    return <Widget>[
-      ..._pairedRows(l10n, names),
-      ..._memberRows(l10n, names),
-    ];
+    return <Widget>[..._pairedRows(l10n, names), ..._memberRows(l10n, names)];
   }
 
   /// Renders the device section content, or the empty hint without any device.
@@ -369,8 +367,7 @@ class _RuntimeSettingsPanelState extends State<RuntimeSettingsPanel>
   Map<String, String> _deviceNames() {
     return <String, String>{
       for (final device
-          in _topology?.devices ??
-              const <generated.RuntimeDeviceSpaceDevice>[])
+          in _topology?.devices ?? const <generated.RuntimeDeviceSpaceDevice>[])
         device.deviceId: device.deviceName,
     };
   }
@@ -389,7 +386,8 @@ class _RuntimeSettingsPanelState extends State<RuntimeSettingsPanel>
   /// Builds one row per device with a local pairing record.
   List<Widget> _pairedRows(AppLocalizations l10n, Map<String, String> names) {
     return <Widget>[
-      for (final device in _pairedDevices.values) _pairedRow(l10n, names, device),
+      for (final device in _pairedDevices.values)
+        _pairedRow(l10n, names, device),
     ];
   }
 
@@ -540,7 +538,9 @@ class _RuntimeSettingsPanelState extends State<RuntimeSettingsPanel>
     generated.RuntimeDeviceSpaceDevice device,
   ) {
     final scheme = Theme.of(context).colorScheme;
-    final icon = device.online ? OperitIcons.lan_outlined : OperitIcons.link_off_outlined;
+    final icon = device.online
+        ? OperitIcons.lan_outlined
+        : OperitIcons.link_off_outlined;
     final incompatible = deviceSpaceVersionMismatch(_topology, device);
     final status = incompatible
         ? deviceCompatibilityLabel(context)
@@ -702,7 +702,9 @@ class _RuntimeSettingsPanelState extends State<RuntimeSettingsPanel>
           if (identityLabel != null)
             Text(
               '${l10n.settingsRuntimeControlCurrentIdentity}: $identityLabel',
-              style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+              style: textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
           if (capabilityLabels.isNotEmpty)
             Text(
@@ -713,7 +715,9 @@ class _RuntimeSettingsPanelState extends State<RuntimeSettingsPanel>
             ),
           Text(
             statusText,
-            style: textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            style: textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
           if (pathText != null)
             Text(
@@ -731,7 +735,9 @@ class _RuntimeSettingsPanelState extends State<RuntimeSettingsPanel>
             ),
           Text(
             '${l10n.settingsRuntimeControlDeviceId}: $deviceId',
-            style: textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            style: textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
         ];
         return OperitDialogScaffold(
@@ -744,10 +750,7 @@ class _RuntimeSettingsPanelState extends State<RuntimeSettingsPanel>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               for (final line in lines)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: line,
-                ),
+                Padding(padding: const EdgeInsets.only(bottom: 6), child: line),
             ],
           ),
         );
@@ -782,10 +785,7 @@ class _RuntimeSettingsPanelState extends State<RuntimeSettingsPanel>
     if (path.isEmpty) {
       return null;
     }
-    return '${l10n.deviceSpaceRelayPath}: ${[
-      l10n.deviceSpaceLocalDevice,
-      for (final hop in path) names[hop] ?? hop,
-    ].join(' → ')}';
+    return '${l10n.deviceSpaceRelayPath}: ${[l10n.deviceSpaceLocalDevice, for (final hop in path) names[hop] ?? hop].join(' → ')}';
   }
 
   /// Names the Space identity of one member, when the projection carries it.
@@ -808,9 +808,9 @@ class _RuntimeSettingsPanelState extends State<RuntimeSettingsPanel>
     if (identity == null) {
       return const <String>[];
     }
-    return spaceCapabilityValues(identity.capabilities)
-        .map((value) => spaceCapabilityLabel(value, l10n))
-        .toList(growable: false);
+    return spaceCapabilityValues(
+      identity.capabilities,
+    ).map((value) => spaceCapabilityLabel(value, l10n)).toList(growable: false);
   }
 
   /// Describes platform and Core version of one device for the details view.
@@ -821,9 +821,7 @@ class _RuntimeSettingsPanelState extends State<RuntimeSettingsPanel>
     final values = device != null
         ? <String>[device.platform, device.coreVersion ?? '']
         : <String>[fallback?.platform ?? '', fallback?.model ?? ''];
-    final text = values
-        .where((value) => value.trim().isNotEmpty)
-        .join(' · ');
+    final text = values.where((value) => value.trim().isNotEmpty).join(' · ');
     return text.isEmpty ? null : text;
   }
 
@@ -870,9 +868,8 @@ class _RuntimeSettingsPanelState extends State<RuntimeSettingsPanel>
     }
     return control.roles.values
         .where(
-          (role) => _capabilityValues(
-            role.capabilities,
-          ).every(_localHasCapability),
+          (role) =>
+              _capabilityValues(role.capabilities).every(_localHasCapability),
         )
         .toList(growable: false);
   }
@@ -1219,8 +1216,7 @@ class _RuntimeSettingsPanelState extends State<RuntimeSettingsPanel>
     }
     setState(() => _busy = true);
     try {
-      await _clients.server.runtimeRemoteLinkService
-          .updatePairedDeviceEndpoint(
+      await _clients.server.runtimeRemoteLinkService.updatePairedDeviceEndpoint(
         deviceId: device.deviceId,
         endpoint: address,
         transport: null,
@@ -1318,9 +1314,7 @@ class _RuntimeSettingsPanelState extends State<RuntimeSettingsPanel>
           onBusyChanged: _handleDiscoveryBusyChanged,
           onRequestsChanged: _applySpaceJoins,
         ),
-        children: <Widget>[
-          ..._deviceSectionChildren(l10n),
-        ],
+        children: <Widget>[..._deviceSectionChildren(l10n)],
       ),
       _SectionCard(
         title: l10n.settingsRuntimeIdentitiesAndPermissions,
@@ -1569,7 +1563,9 @@ class _DeviceSpaceOverviewCard extends StatelessWidget {
                                 enabled: !busy,
                                 child: ListTile(
                                   contentPadding: EdgeInsets.zero,
-                                  leading: const Icon(OperitIcons.edit_outlined),
+                                  leading: const Icon(
+                                    OperitIcons.edit_outlined,
+                                  ),
                                   title: Text(l10n.settingsRuntimeRenameSpace),
                                 ),
                               ),
@@ -1578,8 +1574,12 @@ class _DeviceSpaceOverviewCard extends StatelessWidget {
                                 enabled: !busy,
                                 child: ListTile(
                                   contentPadding: EdgeInsets.zero,
-                                  leading: const Icon(OperitIcons.restart_alt_rounded),
-                                  title: Text(l10n.settingsRuntimeResetTransactions),
+                                  leading: const Icon(
+                                    OperitIcons.restart_alt_rounded,
+                                  ),
+                                  title: Text(
+                                    l10n.settingsRuntimeResetTransactions,
+                                  ),
                                 ),
                               ),
                               PopupMenuItem<_DeviceSpaceMenuAction>(
@@ -1587,7 +1587,9 @@ class _DeviceSpaceOverviewCard extends StatelessWidget {
                                 enabled: !busy,
                                 child: ListTile(
                                   contentPadding: EdgeInsets.zero,
-                                  leading: const Icon(OperitIcons.logout_outlined),
+                                  leading: const Icon(
+                                    OperitIcons.logout_outlined,
+                                  ),
                                   title: Text(l10n.settingsRuntimeLeaveSpace),
                                 ),
                               ),
@@ -1790,7 +1792,11 @@ class _IdentityChipAvatar extends StatelessWidget {
         ),
       ),
       child: githubUrl == null || githubUrl.isEmpty
-          ? Icon(OperitIcons.person_outline_rounded, size: 24, color: colorScheme.primary)
+          ? Icon(
+              OperitIcons.person_outline_rounded,
+              size: 24,
+              color: colorScheme.primary,
+            )
           : Image.network(
               githubUrl,
               fit: BoxFit.cover,
@@ -2121,7 +2127,8 @@ IconData _remoteProbeIconData(_PairedRemoteProbeState state) {
     _PairedRemoteProbeState.offline => OperitIcons.cloud_off_outlined,
     _PairedRemoteProbeState.invalid => OperitIcons.link_off_outlined,
     _PairedRemoteProbeState.error => OperitIcons.error_outline_rounded,
-    _PairedRemoteProbeState.removedFromSpace => OperitIcons.person_remove_outlined,
+    _PairedRemoteProbeState.removedFromSpace =>
+      OperitIcons.person_remove_outlined,
   };
 }
 

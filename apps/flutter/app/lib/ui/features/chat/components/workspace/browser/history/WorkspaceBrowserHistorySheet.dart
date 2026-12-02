@@ -7,6 +7,7 @@ import '../chrome/WorkspaceBrowserPopupWidgets.dart';
 import 'WorkspaceBrowserHistoryStore.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class WorkspaceBrowserHistorySheet extends StatefulWidget {
   const WorkspaceBrowserHistorySheet({
     super.key,
@@ -81,7 +82,10 @@ class _WorkspaceBrowserHistorySheetState
           ),
         ),
         if (items.isEmpty)
-          WorkspaceBrowserPopupEmpty(icon: OperitIcons.history_rounded, text: l10n.history)
+          WorkspaceBrowserPopupEmpty(
+            icon: OperitIcons.history_rounded,
+            text: l10n.history,
+          )
         else
           for (final item in items)
             WorkspaceBrowserPopupRow(

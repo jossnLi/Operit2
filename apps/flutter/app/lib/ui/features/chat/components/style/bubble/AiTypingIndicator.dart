@@ -97,7 +97,8 @@ class _AiTypingIndicatorState extends State<AiTypingIndicator>
     if (widget.style == AiTypingStyle.none) {
       return const SizedBox.shrink();
     }
-    final reduceMotion = widget.respectReduceMotion &&
+    final reduceMotion =
+        widget.respectReduceMotion &&
         (MediaQuery.maybeOf(context)?.disableAnimations ?? false);
     final Widget motion = reduceMotion
         ? _motion(enter: false)
@@ -294,9 +295,13 @@ class _AiTypingIndicatorState extends State<AiTypingIndicator>
               child: Container(
                 width: 2.6 * widget.scale,
                 height:
-                    (4 + 8 * (0.5 + 0.5 * math.sin(
-                          (t + index * 0.18) * math.pi * 2,
-                        ))) *
+                    (4 +
+                        8 *
+                            (0.5 +
+                                0.5 *
+                                    math.sin(
+                                      (t + index * 0.18) * math.pi * 2,
+                                    ))) *
                     widget.scale,
                 decoration: BoxDecoration(
                   color: widget.color.withValues(alpha: 0.72),
@@ -361,8 +366,7 @@ class _SparklePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SparklePainter oldDelegate) =>
-      oldDelegate.color != color;
+  bool shouldRepaint(_SparklePainter oldDelegate) => oldDelegate.color != color;
 }
 
 /// Draws the orbit ring plus a dot with a fading trail behind it.
@@ -392,7 +396,9 @@ class _OrbitPainter extends CustomPainter {
         dot,
         index == 0 ? 2.6 : 1.8 - index * 0.4,
         Paint()
-          ..color = color.withValues(alpha: index == 0 ? 0.85 : 0.32 - index * 0.09),
+          ..color = color.withValues(
+            alpha: index == 0 ? 0.85 : 0.32 - index * 0.09,
+          ),
       );
     }
   }

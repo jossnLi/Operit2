@@ -10,13 +10,13 @@ import 'package:flutter/services.dart';
 
 import '../../../../../l10n/generated/app_localizations.dart';
 import '../../../../common/interactions/ChainedScrollController.dart';
-import '../../../../common/markdown/StreamMarkdownRenderer.dart';
 import 'ChatActivityDisclosure.dart';
 import 'ChatActivityRowStyle.dart';
 import 'FileDiffDisplay.dart';
 import 'ToolCallTimingRegistry.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class CompactToolDisplay extends StatelessWidget {
   const CompactToolDisplay({
     super.key,
@@ -303,7 +303,9 @@ class ToolPresentation {
 /// an icon that matches what they actually do instead of the wrench fallback.
 IconData toolDisplayIcon(String? icon, {String? toolName}) {
   final resolved = _declaredToolDisplayIcon(icon);
-  return resolved ?? _inferredToolDisplayIcon(toolName) ?? OperitIcons.build_outlined;
+  return resolved ??
+      _inferredToolDisplayIcon(toolName) ??
+      OperitIcons.build_outlined;
 }
 
 IconData? _declaredToolDisplayIcon(String? icon) => switch (icon) {
@@ -781,11 +783,7 @@ class _ToolRowStatusState extends State<_ToolRowStatus>
             const SizedBox(width: 5),
             Text(
               '运行中',
-              style: TextStyle(
-                fontSize: 11,
-                height: 1.2,
-                color: widget.accent,
-              ),
+              style: TextStyle(fontSize: 11, height: 1.2, color: widget.accent),
             ),
           ],
         ),
@@ -1000,7 +998,11 @@ class _ToolInlineDetailSurfaceState extends State<ToolInlineDetailSurface> {
               style: IconButton.styleFrom(
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              icon: Icon(OperitIcons.content_copy_outlined, size: 14, color: color),
+              icon: Icon(
+                OperitIcons.content_copy_outlined,
+                size: 14,
+                color: color,
+              ),
               onPressed: () => Clipboard.setData(ClipboardData(text: _text)),
             ),
           ],
@@ -1229,4 +1231,3 @@ List<String> extractParamPayloadsForSize(String params) {
       ? payloads
       : <String>[normalizeEscapedTextForDisplay(params)];
 }
-

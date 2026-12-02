@@ -13,6 +13,7 @@ import '../../viewmodel/ChatViewModel.dart';
 import 'MessageHeaderMetadata.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// Renders a completed, saved summary with manual inline expansion.
 class SummaryMessageComposable extends StatefulWidget {
   const SummaryMessageComposable({
@@ -122,9 +123,9 @@ class _SummaryMessageComposableState extends State<SummaryMessageComposable>
     final outputStr = formatCompactTokenCount(widget.message.outputTokens);
 
     if (hasTiming && hasTokens) {
-      return '${l10n.historyDialogSummary} · 用时 ${durationSeconds}秒 输入$inputStr 输出$outputStr';
+      return '${l10n.historyDialogSummary} · 用时 $durationSeconds秒 输入$inputStr 输出$outputStr';
     } else if (hasTiming) {
-      return '${l10n.historyDialogSummary} · 用时 ${durationSeconds}秒';
+      return '${l10n.historyDialogSummary} · 用时 $durationSeconds秒';
     } else if (hasTokens) {
       return '${l10n.historyDialogSummary} · 输入$inputStr 输出$outputStr';
     }
@@ -344,7 +345,8 @@ class _SummaryMessageComposableState extends State<SummaryMessageComposable>
                                           Transform.rotate(
                                             angle: math.pi * expandValue,
                                             child: Icon(
-                                              OperitIcons.keyboard_arrow_down_rounded,
+                                              OperitIcons
+                                                  .keyboard_arrow_down_rounded,
                                               size: 14,
                                               color:
                                                   colorScheme.onSurfaceVariant,

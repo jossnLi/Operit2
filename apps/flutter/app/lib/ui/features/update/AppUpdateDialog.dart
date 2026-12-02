@@ -9,6 +9,7 @@ import '../../../core/update/AppUpdateModels.dart';
 import '../../common/components/OperitDialog.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 bool _dialogOpen = false;
 
 /// One dialog per application, even if the sidebar switches layout mid-download.
@@ -447,7 +448,9 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
             }
           },
           icon: Icon(
-            ready ? OperitIcons.restart_alt_rounded : OperitIcons.system_update_alt_rounded,
+            ready
+                ? OperitIcons.restart_alt_rounded
+                : OperitIcons.system_update_alt_rounded,
           ),
           label: Text(ready ? '重启并更新' : '立即更新'),
         ),

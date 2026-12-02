@@ -270,10 +270,7 @@ class _A2AImportDialogState extends State<A2AImportDialog> {
               padding: const EdgeInsets.only(top: 12),
               child: SelectableText(
                 _error!,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: theme.colorScheme.error,
-                ),
+                style: TextStyle(fontSize: 12, color: theme.colorScheme.error),
               ),
             ),
         ],

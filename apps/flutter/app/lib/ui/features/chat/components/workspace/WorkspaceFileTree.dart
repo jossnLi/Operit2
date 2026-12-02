@@ -14,6 +14,7 @@ import 'WorkspaceFileRenameDialog.dart';
 import '../../../../main/components/SidebarMoreMenu.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// A lazily loaded explorer. Only visible rows are built and collapsed folders
 /// keep their cached children until the user refreshes the listing.
 class WorkspaceFileTree extends StatefulWidget {
@@ -505,11 +506,17 @@ class _WorkspaceFileTreeState extends State<WorkspaceFileTree> {
                 children: [
                   const SizedBox(width: 6),
                   Icon(
-                    _rootExpanded ? OperitIcons.expand_more_rounded : OperitIcons.chevron_right_rounded,
+                    _rootExpanded
+                        ? OperitIcons.expand_more_rounded
+                        : OperitIcons.chevron_right_rounded,
                     size: 18,
                   ),
                   const SizedBox(width: 4),
-                  Icon(OperitIcons.folder_outlined, size: 16, color: colors.primary),
+                  Icon(
+                    OperitIcons.folder_outlined,
+                    size: 16,
+                    color: colors.primary,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(

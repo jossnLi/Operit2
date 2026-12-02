@@ -182,8 +182,8 @@ class _ImageLightboxViewerState extends State<_ImageLightboxViewer>
     } else {
       final position = _doubleTapDetails?.localPosition ?? Offset.zero;
       endMatrix = Matrix4.identity()
-        ..translate(-position.dx * 1.5, -position.dy * 1.5)
-        ..scale(2.5);
+        ..translateByDouble(-position.dx * 1.5, -position.dy * 1.5, 0, 1)
+        ..scaleByDouble(2.5, 2.5, 2.5, 1);
     }
 
     _zoomAnimation =

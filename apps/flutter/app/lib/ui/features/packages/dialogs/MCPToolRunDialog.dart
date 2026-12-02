@@ -12,6 +12,7 @@ import '../../../theme/OperitInputDecoration.dart';
 import '../utils/MCPCommandRunner.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class MCPToolRunDialog extends StatefulWidget {
   const MCPToolRunDialog({
     super.key,
@@ -243,7 +244,9 @@ class _ExecutionResultCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Icon(
-              result.success ? OperitIcons.check_circle_outline_rounded : OperitIcons.error_outline_rounded,
+              result.success
+                  ? OperitIcons.check_circle_outline_rounded
+                  : OperitIcons.error_outline_rounded,
               color: result.success ? colorScheme.primary : colorScheme.error,
               size: 20,
             ),

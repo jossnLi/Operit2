@@ -105,11 +105,7 @@ class AppNotificationService with WidgetsBindingObserver {
       final title = payload.notificationType == 'ai_message_completed'
           ? '${payload.title} · ${_localizations().completed}'
           : payload.title;
-      await _sendWhenBackground(
-        title,
-        payload.message,
-        chatId: payload.chatId,
-      );
+      await _sendWhenBackground(title, payload.message, chatId: payload.chatId);
     } catch (error, stackTrace) {
       ClientLogger.e(
         'application notification delivery failed requestId=${request.requestId}',

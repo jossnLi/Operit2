@@ -13,6 +13,7 @@ import '../../../l10n/generated/app_localizations.dart';
 
 import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// One global surface for package loading and the worker's visible large syncs.
 class RuntimeActivityOverlay extends StatefulWidget {
   const RuntimeActivityOverlay({
@@ -325,7 +326,8 @@ class _RuntimeActivityOverlayState extends State<RuntimeActivityOverlay> {
         : _Activity(
             icon: OperitIcons.inventory_2_outlined,
             title: l10n.runtimeActivityLoadingPackages,
-            compactDetail: '${packages.pluginsStarted}/${packages.pluginsTotal}',
+            compactDetail:
+                '${packages.pluginsStarted}/${packages.pluginsTotal}',
             detail:
                 '${packages.pluginsStarted}/${packages.pluginsTotal} · ${packages.currentTask.isEmpty ? l10n.pluginLoadingWaiting : packages.currentTask}',
             value: packages.progress.clamp(0.0, 1.0),
@@ -392,7 +394,8 @@ class _RuntimeActivityOverlayState extends State<RuntimeActivityOverlay> {
                                               () => _expanded = false,
                                             ),
                                             icon: const Icon(
-                                              OperitIcons.keyboard_arrow_up_rounded,
+                                              OperitIcons
+                                                  .keyboard_arrow_up_rounded,
                                               size: 20,
                                             ),
                                           ),
@@ -418,7 +421,8 @@ class _RuntimeActivityOverlayState extends State<RuntimeActivityOverlay> {
                                                 item,
                                                 l10n,
                                               ),
-                                              identity: '${item.peerNodeId}:${item.startedAt}:${item.stage}',
+                                              identity:
+                                                  '${item.peerNodeId}:${item.startedAt}:${item.stage}',
                                               title:
                                                   '${_peerName(item, l10n)} · ${_syncActivity(item, l10n).title}',
                                             ),
@@ -443,7 +447,10 @@ class _RuntimeActivityOverlayState extends State<RuntimeActivityOverlay> {
                                                     ),
                                               ),
                                             if (item.fileSize > 0 &&
-                                                item.status != core.SpaceSyncStatus.completed)
+                                                item.status !=
+                                                    core
+                                                        .SpaceSyncStatus
+                                                        .completed)
                                               Text(
                                                 l10n.deviceSpaceSyncCurrentFile(
                                                   _bytes(item.fileBytes),
@@ -492,21 +499,24 @@ class _RuntimeActivityOverlayState extends State<RuntimeActivityOverlay> {
                                     child: SizedBox(
                                       height: height,
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
                                         children: [
                                           Expanded(
                                             child: Padding(
-                                              padding: const EdgeInsets.symmetric(
-                                                horizontal: 8,
-                                              ),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                  ),
                                               child: Row(
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
                                                   Icon(
                                                     primary.icon,
                                                     size: 14,
-                                                    color: Theme.of(context)
-                                                        .colorScheme.primary,
+                                                    color: Theme.of(
+                                                      context,
+                                                    ).colorScheme.primary,
                                                   ),
                                                   const SizedBox(width: 4),
                                                   Flexible(
@@ -515,22 +525,26 @@ class _RuntimeActivityOverlayState extends State<RuntimeActivityOverlay> {
                                                       maxLines: 1,
                                                       overflow:
                                                           TextOverflow.ellipsis,
-                                                      style: Theme.of(context)
-                                                          .textTheme.labelMedium,
+                                                      style: Theme.of(
+                                                        context,
+                                                      ).textTheme.labelMedium,
                                                     ),
                                                   ),
-                                                  if (primary.compactDetail != null)
+                                                  if (primary.compactDetail !=
+                                                      null)
                                                     Flexible(
                                                       child: Text(
                                                         ' ${primary.compactDetail!}',
                                                         maxLines: 1,
-                                                        overflow:
-                                                            TextOverflow.ellipsis,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
                                                         style: Theme.of(context)
-                                                            .textTheme.labelSmall
+                                                            .textTheme
+                                                            .labelSmall
                                                             ?.copyWith(
                                                               color: Theme.of(context)
-                                                                  .colorScheme.onSurfaceVariant,
+                                                                  .colorScheme
+                                                                  .onSurfaceVariant,
                                                             ),
                                                       ),
                                                     ),
@@ -620,7 +634,12 @@ class _ActivitySurface extends StatelessWidget {
 }
 
 class _ActivityProgress extends StatelessWidget {
-  const _ActivityProgress({required this.activity, this.title, this.trailing, this.identity});
+  const _ActivityProgress({
+    required this.activity,
+    this.title,
+    this.trailing,
+    this.identity,
+  });
   final String? identity;
   final _Activity activity;
   final String? title;
@@ -646,7 +665,11 @@ class _ActivityProgress extends StatelessWidget {
         Text(activity.detail, style: Theme.of(context).textTheme.bodySmall),
         if (!activity.paused) ...[
           const SizedBox(height: 8),
-          _SmoothProgress(value: activity.value, minHeight: 3, identity: identity),
+          _SmoothProgress(
+            value: activity.value,
+            minHeight: 3,
+            identity: identity,
+          ),
         ],
       ],
     ),
@@ -655,7 +678,11 @@ class _ActivityProgress extends StatelessWidget {
 
 /// Animate only confirmed progress; a new phase starts from its own real value.
 class _SmoothProgress extends StatelessWidget {
-  const _SmoothProgress({required this.value, required this.minHeight, this.identity});
+  const _SmoothProgress({
+    required this.value,
+    required this.minHeight,
+    this.identity,
+  });
   final double? value;
   final double minHeight;
   final String? identity;
@@ -670,10 +697,8 @@ class _SmoothProgress extends StatelessWidget {
           ? Duration.zero
           : const Duration(milliseconds: 300),
       curve: Curves.easeOutCubic,
-      builder: (context, value, child) => LinearProgressIndicator(
-        value: value,
-        minHeight: minHeight,
-      ),
+      builder: (context, value, child) =>
+          LinearProgressIndicator(value: value, minHeight: minHeight),
     );
   }
 }
@@ -753,7 +778,11 @@ class _PluginLoadingRow extends StatelessWidget {
         size: 22,
         color: colorScheme.primary,
       ),
-      'failed' => Icon(OperitIcons.error_outline_rounded, size: 22, color: colorScheme.error),
+      'failed' => Icon(
+        OperitIcons.error_outline_rounded,
+        size: 22,
+        color: colorScheme.error,
+      ),
       _ => Container(
         width: 10,
         height: 10,

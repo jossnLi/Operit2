@@ -207,7 +207,10 @@ class _ToolPkgDesktopWidgetViewState extends State<ToolPkgDesktopWidgetView>
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(_error!),
-          IconButton(onPressed: _refresh, icon: const Icon(OperitIcons.refresh_rounded)),
+          IconButton(
+            onPressed: _refresh,
+            icon: const Icon(OperitIcons.refresh_rounded),
+          ),
         ],
       );
     }

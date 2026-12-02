@@ -6,6 +6,7 @@ import '../../../../../../../l10n/generated/app_localizations.dart';
 import '../userscripts/WorkspaceUserscriptModels.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class WorkspaceBrowserMenuSheet extends StatefulWidget {
   const WorkspaceBrowserMenuSheet({
     super.key,

@@ -11,6 +11,7 @@ import 'UsagePricing.dart';
 import 'UsageTimelineCurve.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// One request, kept at its original timestamp until a chart window is chosen.
 class UsageTimelineRecord {
   const UsageTimelineRecord({

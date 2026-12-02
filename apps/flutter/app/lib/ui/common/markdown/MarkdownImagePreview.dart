@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:operit2/l10n/generated/app_localizations.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// Full-screen image inspection, independent of external link navigation.
 class MarkdownImagePreview extends StatefulWidget {
   const MarkdownImagePreview({super.key, required this.image, this.alt = ''});

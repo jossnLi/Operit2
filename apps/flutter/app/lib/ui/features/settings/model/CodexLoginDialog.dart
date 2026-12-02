@@ -12,6 +12,7 @@ import 'CodexLoginCallback.dart';
 
 import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// Signs in to ChatGPT Codex through the browser callback or a device code.
 Future<core_proxy.CodexLoginResult?> showCodexLoginDialog({
   required BuildContext context,
@@ -343,4 +344,3 @@ class _CodexLoginDialogState extends State<CodexLoginDialog> {
     );
   }
 }
-

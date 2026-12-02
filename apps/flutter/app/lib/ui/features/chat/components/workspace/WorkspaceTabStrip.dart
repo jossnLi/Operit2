@@ -10,6 +10,7 @@ import 'WorkspaceLayoutMetrics.dart';
 import 'WorkspaceTabModels.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class WorkspaceTabStrip extends StatelessWidget {
   const WorkspaceTabStrip({
     super.key,

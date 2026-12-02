@@ -225,9 +225,7 @@ String _ttsProviderKindLabel(String providerType) {
 ///
 /// The live voice is stated once, by the row's own pill, so this line never
 /// repeats the state.
-String _ttsVoiceSubtitle(
-  core_proxy.CoreOperitModelTtsConfigTtsConfig config,
-) {
+String _ttsVoiceSubtitle(core_proxy.CoreOperitModelTtsConfigTtsConfig config) {
   final parts = <String>[
     if (config.responseFormat.trim().isNotEmpty) config.responseFormat.trim(),
     '${config.speed.toStringAsFixed(2)}×',

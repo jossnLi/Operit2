@@ -11,8 +11,15 @@ import 'StoreDetailKit.dart';
 import 'StoreVisuals.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// Where a submission stands in the market's review.
-enum CreatorReviewState { pending, approved, changesRequested, rejected, withdrawn }
+enum CreatorReviewState {
+  pending,
+  approved,
+  changesRequested,
+  rejected,
+  withdrawn,
+}
 
 /// Resolves the market's state code, including the codes older servers sent.
 CreatorReviewState creatorReviewState(String stateCode) =>
@@ -143,8 +150,11 @@ class CreatorReviewFlow extends StatelessWidget {
       tween: Tween<double>(begin: 0, end: 1),
       duration: motion.emphasized * 2,
       builder: (context, progress, child) {
-        double part(double begin, double end) =>
-            Interval(begin, end, curve: ExtensionMotion.enter).transform(progress);
+        double part(double begin, double end) => Interval(
+          begin,
+          end,
+          curve: ExtensionMotion.enter,
+        ).transform(progress);
         return Row(
           children: <Widget>[
             _FlowStep(
@@ -557,8 +567,7 @@ class _StatusBadge extends StatelessWidget {
         fontSize: 11,
         height: 1.2,
         fontWeight: FontWeight.w600,
-        color: state == CreatorReviewState.approved &&
-                !access.pendingListing
+        color: state == CreatorReviewState.approved && !access.pendingListing
             ? colorScheme.onSurface
             : state.color(colorScheme).withValues(alpha: 0.9),
       ),

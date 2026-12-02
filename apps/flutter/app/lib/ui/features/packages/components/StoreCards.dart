@@ -11,6 +11,7 @@ import 'ExtensionNavigation.dart';
 import 'StoreVisuals.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// "获取" pill bound to the shared marketplace installation state.
 class StoreMarketGetButton extends StatelessWidget {
   const StoreMarketGetButton({

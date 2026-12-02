@@ -13,14 +13,8 @@ extension _ComposeMaterialControls on _ComposeProgramExecutorState {
     );
     final child = contentChildren.isNotEmpty
         ? Row(mainAxisSize: MainAxisSize.min, children: contentChildren)
-        : Text(
-            _string(props['text']).isEmpty
-                ? type
-                : _string(props['text']),
-          );
-    final onPressed = _enabled()
-        ? () => _invokeAction(props['onClick'])
-        : null;
+        : Text(_string(props['text']).isEmpty ? type : _string(props['text']));
+    final onPressed = _enabled() ? () => _invokeAction(props['onClick']) : null;
     final style = _buttonStyle(context);
     switch (type) {
       case 'OutlinedButton':
@@ -131,9 +125,7 @@ extension _ComposeMaterialControls on _ComposeProgramExecutorState {
         ? child
         : InkWell(
             borderRadius: radius,
-            onTap: _enabled()
-                ? () => _invokeAction(props['onClick'])
-                : null,
+            onTap: _enabled() ? () => _invokeAction(props['onClick']) : null,
             child: child,
           );
     return Material(
@@ -220,10 +212,7 @@ extension _ComposeMaterialControls on _ComposeProgramExecutorState {
       context,
       props['disabledContainerColor'],
     );
-    final disabledContentColor = _color(
-      context,
-      props['disabledContentColor'],
-    );
+    final disabledContentColor = _color(context, props['disabledContentColor']);
     final radius = _borderRadius(props['shape']);
     final padding = props['contentPadding'];
     final borderSide = _borderSide(context, props['border']);
@@ -271,8 +260,7 @@ extension _ComposeMaterialControls on _ComposeProgramExecutorState {
 
   /// Builds chip for the Compose DSL renderer.
   Widget _chip(BuildContext context, String type) {
-    final selected =
-        _bool(props['selected']) || _bool(props['checked']);
+    final selected = _bool(props['selected']) || _bool(props['checked']);
     final label = _chipLabel(type);
     final onPressed = _enabled()
         ? () => _invokeAction(props['onClick'] ?? props['onSelected'])
@@ -300,9 +288,7 @@ extension _ComposeMaterialControls on _ComposeProgramExecutorState {
         shape: shape,
         elevation: elevation,
         onSelected: _enabled()
-            ? (_) => _invokeAction(
-                props['onClick'] ?? props['onSelected'],
-              )
+            ? (_) => _invokeAction(props['onClick'] ?? props['onSelected'])
             : null,
       );
     }
@@ -500,17 +486,14 @@ extension _ComposeMaterialControls on _ComposeProgramExecutorState {
 
   ButtonStyle? _iconButtonStyle(String type) {
     final hasExplicitSize =
-        _number(props['width']) != null ||
-        _number(props['height']) != null;
+        _number(props['width']) != null || _number(props['height']) != null;
     final shape = _shapeBorder(
       props['shape'],
       defaultBorderRadius: type.contains('Outlined')
           ? BorderRadius.circular(12)
           : null,
     );
-    if (!hasExplicitSize &&
-        shape == null &&
-        props['contentPadding'] == null) {
+    if (!hasExplicitSize && shape == null && props['contentPadding'] == null) {
       return null;
     }
     return IconButton.styleFrom(
@@ -534,9 +517,7 @@ extension _ComposeMaterialControls on _ComposeProgramExecutorState {
 
   /// Builds floating action button for the Compose DSL renderer.
   Widget _floatingActionButton(BuildContext context, String type) {
-    final onPressed = _enabled()
-        ? () => _invokeAction(props['onClick'])
-        : null;
+    final onPressed = _enabled() ? () => _invokeAction(props['onClick']) : null;
     final backgroundColor = _color(context, props['containerColor']);
     final foregroundColor = _color(context, props['contentColor']);
     final shape = _shapeBorder(
@@ -640,10 +621,7 @@ extension _ComposeMaterialControls on _ComposeProgramExecutorState {
     ];
     final actionOnNewLine = _bool(props['actionOnNewLine']);
     final shape =
-        _shapeBorder(
-              props['shape'],
-              defaultBorderRadius: BorderRadius.zero,
-            )
+        _shapeBorder(props['shape'], defaultBorderRadius: BorderRadius.zero)
             as RoundedRectangleBorder?;
     final child = actionOnNewLine
         ? Column(

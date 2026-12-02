@@ -7,6 +7,7 @@ import '../../../../../../../l10n/generated/app_localizations.dart';
 
 import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class WorkspaceBrowserPermissionDialog extends StatelessWidget {
   const WorkspaceBrowserPermissionDialog({
     super.key,

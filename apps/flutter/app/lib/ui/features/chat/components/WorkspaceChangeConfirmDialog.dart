@@ -6,6 +6,7 @@ import '../../../common/components/OperitDialog.dart';
 import '../viewmodel/ChatViewModel.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 enum WorkspaceChangeConfirmMode { rollback, editAndResend }
 
 class WorkspaceChangeConfirmDialog extends StatelessWidget {

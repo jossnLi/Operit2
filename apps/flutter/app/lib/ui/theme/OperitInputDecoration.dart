@@ -50,4 +50,3 @@ InputDecoration operitSettingsFieldDecoration({
     ),
   );
 }
-

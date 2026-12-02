@@ -8,6 +8,7 @@ import '../../../core/update/AppUpdateModels.dart';
 import 'AppUpdateDialog.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// Allows one controller to follow all sidebar presentations, including previews.
 class AppUpdateScope extends InheritedWidget {
   const AppUpdateScope({

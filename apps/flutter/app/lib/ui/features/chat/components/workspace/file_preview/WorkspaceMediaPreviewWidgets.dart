@@ -9,6 +9,7 @@ import 'package:video_player/video_player.dart';
 import 'WorkspaceVideoControllerFactory.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class WorkspaceAudioPreview extends StatefulWidget {
   const WorkspaceAudioPreview({
     super.key,
@@ -111,7 +112,11 @@ class _WorkspaceAudioPreviewState extends State<WorkspaceAudioPreview> {
                         _player.resume();
                       }
                     },
-                    icon: Icon(playing ? OperitIcons.pause_rounded : OperitIcons.play_arrow_rounded),
+                    icon: Icon(
+                      playing
+                          ? OperitIcons.pause_rounded
+                          : OperitIcons.play_arrow_rounded,
+                    ),
                   ),
                   const SizedBox(width: 14),
                   Text(_formatDuration(_duration)),

@@ -94,9 +94,7 @@ class WorkspaceBrowserBookmarkStore {
   }
 
   void _persist() {
-    unawaited(
-      _persistAsync(),
-    );
+    unawaited(_persistAsync());
   }
 
   Future<void> _persistAsync() async {

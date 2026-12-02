@@ -218,7 +218,9 @@ class _PluginRuntimeNotice extends StatelessWidget {
         decoration: BoxDecoration(
           color: scheme.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+          border: Border.all(
+            color: scheme.outlineVariant.withValues(alpha: 0.6),
+          ),
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),

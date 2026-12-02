@@ -14,6 +14,7 @@ import 'ExtensionNavigation.dart';
 import 'StoreVisuals.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// Runtime wording shared by rows and cards. [restatesSwitch] marks wording
 /// that only repeats the enabled state, which tiles beside a switch leave out.
 ({String label, bool restatesSwitch}) extensionRuntimeStatus(

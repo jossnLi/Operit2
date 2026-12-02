@@ -68,7 +68,8 @@ class _ComposeStableImageState extends State<_ComposeStableImage> {
     child: FutureBuilder<ImageProvider>(
       future: _provider,
       builder: (context, snapshot) {
-        if (snapshot.hasError) return const Icon(OperitIcons.broken_image_outlined);
+        if (snapshot.hasError)
+          return const Icon(OperitIcons.broken_image_outlined);
         if (!snapshot.hasData) return const SizedBox.shrink();
         return Image(
           key: ValueKey(widget.animationKey),

@@ -7,6 +7,7 @@ import '../chrome/WorkspaceBrowserPopupWidgets.dart';
 import 'WorkspaceBrowserBookmarkStore.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class WorkspaceBrowserBookmarkSheet extends StatelessWidget {
   const WorkspaceBrowserBookmarkSheet({
     super.key,

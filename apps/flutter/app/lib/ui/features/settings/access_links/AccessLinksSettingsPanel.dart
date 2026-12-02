@@ -7,6 +7,7 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../runtime/RuntimeSettingsPanel.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class AccessLinksSettingsPanel extends StatelessWidget {
   const AccessLinksSettingsPanel({super.key, required this.onOpenProfile});
 
@@ -42,9 +43,9 @@ class AccessLinksSettingsPanel extends StatelessWidget {
           // 无可用浏览器时保留可复制的网页地址；不启动本地替代服务。
         }
         if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: SelectableText(uri.toString())),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: SelectableText(uri.toString())));
       },
     );
   }

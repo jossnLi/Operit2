@@ -41,12 +41,12 @@ import 'WorkspaceTabStrip.dart';
 import 'WorkspaceTopBarButton.dart';
 import 'browser/WorkspaceBrowserViewStore.dart';
 import 'browser/automation/WorkspaceWebVisitSessionRegistry.dart';
-import 'browser/tabs/WorkspaceBrowserTabModels.dart';
 import 'file_preview/WorkspaceTextCloseDialog.dart';
 import 'terminal/WorkspaceTerminalSessions.dart';
 import 'terminal/WorkspaceTerminalLaunch.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class WorkspacePanel extends StatefulWidget {
   const WorkspacePanel({
     super.key,
@@ -1481,7 +1481,9 @@ class _WorkspacePanelState extends State<WorkspacePanel> {
                                           strokeWidth: 2,
                                         ),
                                       )
-                                    : const Icon(OperitIcons.stop_circle_outlined),
+                                    : const Icon(
+                                        OperitIcons.stop_circle_outlined,
+                                      ),
                               ),
                               onTap: () {
                                 Navigator.of(context).pop();
@@ -1690,35 +1692,6 @@ class _WorkspacePanelState extends State<WorkspacePanel> {
         _collapseEmptyPane();
       });
     }
-  }
-
-  /// Removes closed browser sessions from both tab groups.
-  void _removeBrowserTabsForSession(String sessionId) {
-    final selectedTab = _session.tabs[_session.selectedIndex];
-    setState(() {
-      _session.tabs.removeWhere((tab) => tab.browserSessionId == sessionId);
-      final secondarySelected = _session.secondaryTabs.isEmpty
-          ? null
-          : _session.secondaryTabs[_session.secondarySelectedIndex];
-      _session.secondaryTabs.removeWhere(
-        (tab) => tab.browserSessionId == sessionId,
-      );
-      _session.secondarySelectedIndex = _clampSelectedIndex(
-        secondarySelected == null
-            ? 0
-            : _session.secondaryTabs.indexOf(secondarySelected),
-        _session.secondaryTabs,
-      );
-      _collapseEmptyPane();
-      final preservedIndex = _session.tabs.indexOf(selectedTab);
-      if (preservedIndex >= 0) {
-        _session.selectedIndex = preservedIndex;
-      } else {
-        _session.selectedIndex = _session.selectedIndex
-            .clamp(0, _session.tabs.length - 1)
-            .toInt();
-      }
-    });
   }
 
   /// Removes closed terminal sessions from both tab groups.
@@ -2199,8 +2172,9 @@ class _WorkspacePanelState extends State<WorkspacePanel> {
       final openers = await _fileOpeners(tab.absolutePath ?? path, path);
       if (!mounted ||
           !_containsWorkspaceTab(tab) ||
-          chatId != widget.currentChatId)
+          chatId != widget.currentChatId) {
         return;
+      }
       final current = tab.pluginPresentation?.identity;
       final selected = await showOperitSheet<int>(
         context: context,
@@ -2234,13 +2208,15 @@ class _WorkspacePanelState extends State<WorkspacePanel> {
       if (!mounted ||
           selected == null ||
           chatId != widget.currentChatId ||
-          !_containsWorkspaceTab(tab))
+          !_containsWorkspaceTab(tab)) {
         return;
+      }
       final opener = selected == 0 ? null : openers[selected - 1];
       if (opener?.identity == current) return;
       if (_session.dirtyPluginFiles.contains(tab) &&
-          (!await _confirmDiscardPluginFile() || !mounted))
+          (!await _confirmDiscardPluginFile() || !mounted)) {
         return;
+      }
       var document = tab.textDocument;
       if (opener != null &&
           document != null &&
@@ -2274,10 +2250,11 @@ class _WorkspacePanelState extends State<WorkspacePanel> {
         _setSelectedIndexForPane(pane, index);
       });
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.maybeOf(
           context,
         )?.showSnackBar(SnackBar(content: Text('$error')));
+      }
     }
   }
 

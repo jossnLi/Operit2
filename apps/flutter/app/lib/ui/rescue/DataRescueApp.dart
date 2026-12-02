@@ -8,6 +8,7 @@ import '../../core/bridge/PlatformCoreProxy.dart';
 import '../../core/host/FileSaveService.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 typedef DataRescueRequest =
     Future<Object?> Function(Map<String, Object?> request);
 

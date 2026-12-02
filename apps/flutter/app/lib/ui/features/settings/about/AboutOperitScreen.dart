@@ -14,6 +14,7 @@ import '../../update/AppUpdateBadge.dart';
 import '../../update/AppUpdateDialog.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 final Uri _projectUri = Uri.parse('https://github.com/jossnLi/Operit2');
 final Uri _documentationUri = Uri.parse(
   'https://github.com/jossnLi/Operit2#readme',
@@ -190,7 +191,10 @@ class _AboutUpdateAction extends StatelessWidget {
             : '点击检查最新版本';
         return ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: Icon(OperitIcons.system_update_alt_rounded, color: colors.primary),
+          leading: Icon(
+            OperitIcons.system_update_alt_rounded,
+            color: colors.primary,
+          ),
           title: const Text('检查更新'),
           subtitle: Text(subtitle),
           trailing: checking
@@ -198,7 +202,10 @@ class _AboutUpdateAction extends StatelessWidget {
                   dimension: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : Icon(OperitIcons.chevron_right_rounded, color: colors.onSurfaceVariant),
+              : Icon(
+                  OperitIcons.chevron_right_rounded,
+                  color: colors.onSurfaceVariant,
+                ),
           onTap: checking ? null : () => _openUpdates(context, controller),
         );
       },

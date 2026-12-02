@@ -20,6 +20,7 @@ import '../components/forms/OperitFieldRow.dart';
 import '../theme/OperitInputDecoration.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 enum _DeviceSpaceAction { requests, settings }
 
 /// One primary action; technical controls and history live in secondary dialogs.
@@ -598,7 +599,10 @@ class _AddDeviceDialogState extends State<_AddDeviceDialog> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(OperitIcons.error_outline_rounded, color: colors.onErrorContainer),
+              Icon(
+                OperitIcons.error_outline_rounded,
+                color: colors.onErrorContainer,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: PairingErrorText(

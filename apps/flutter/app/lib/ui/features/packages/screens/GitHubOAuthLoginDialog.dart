@@ -13,6 +13,7 @@ import '../market/ArtifactMarketSupport.dart';
 import 'GitHubOAuthLoginCallback.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// Selects whether GitHub authentication is rendered in Operit or externally.
 enum GitHubOAuthLoginMode { embedded, external }
 

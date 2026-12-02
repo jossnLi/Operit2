@@ -8,6 +8,7 @@ import '../../../../common/contributions/PluginWorkspacePresentation.dart';
 import '../../../../common/icons/MaterialIconNameResolver.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// Describes the orientation of the two workspace panes.
 enum WorkspaceSplitAxis { horizontal, vertical }
 

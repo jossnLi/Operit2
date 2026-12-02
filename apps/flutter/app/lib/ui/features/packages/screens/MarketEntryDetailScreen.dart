@@ -515,7 +515,9 @@ class _MarketEntryDetailScreenState extends State<MarketEntryDetailScreen> {
             ? PackageActionButton(
                 label: '其他版本',
                 tone: PackageActionTone.neutral,
-                onPressed: _installing ? null : () => _installOtherVersion(entry),
+                onPressed: _installing
+                    ? null
+                    : () => _installOtherVersion(entry),
               )
             : _canPublishVersion(entry)
             ? PackageActionButton(

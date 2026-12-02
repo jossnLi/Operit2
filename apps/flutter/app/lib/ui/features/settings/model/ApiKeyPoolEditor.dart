@@ -127,7 +127,8 @@ class _ApiKeyPoolEditorState extends State<ApiKeyPoolEditor> {
                       minLines: entry == null ? 3 : 1,
                       maxLines: entry == null ? 6 : 1,
                       decoration: operitSettingsFieldDecoration(),
-                      validator: (value) => value == null || value.trim().isEmpty
+                      validator: (value) =>
+                          value == null || value.trim().isEmpty
                           ? l10n.settingsModelApiKey
                           : null,
                     ),

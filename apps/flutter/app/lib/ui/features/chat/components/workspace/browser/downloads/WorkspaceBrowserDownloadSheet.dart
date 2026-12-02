@@ -11,6 +11,7 @@ import '../chrome/WorkspaceBrowserPopupWidgets.dart';
 import 'WorkspaceBrowserDownloadStore.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 enum _DownloadFilter { all, inProgress, completed, failed }
 
 enum _DownloadAction { open, location, save, cancel, retry, remove }
@@ -350,7 +351,10 @@ class _DownloadCard extends StatelessWidget {
                   if (completed) ...<Widget>[
                     FilledButton.tonalIcon(
                       onPressed: onOpen,
-                      icon: const Icon(OperitIcons.open_in_new_rounded, size: 18),
+                      icon: const Icon(
+                        OperitIcons.open_in_new_rounded,
+                        size: 18,
+                      ),
                       label: Text(l10n.openFile),
                     ),
                     OutlinedButton(

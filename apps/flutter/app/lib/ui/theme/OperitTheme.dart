@@ -125,7 +125,9 @@ class _OperitThemeState extends State<OperitTheme> {
 
   void _syncAssetContext() {
     final snapshot = _controller.themePreferenceSnapshot;
-    if (_assetSnapshot != null && mapEquals(_assetSnapshot!.toJson(), snapshot.toJson())) return;
+    if (_assetSnapshot != null &&
+        mapEquals(_assetSnapshot!.toJson(), snapshot.toJson()))
+      return;
     _assetSnapshot = snapshot;
     _assetDiagnostics.updateContext(
       themeRevision: ++_assetRevision,
@@ -539,7 +541,9 @@ class _ThemeAssetNoticeHostState extends State<ThemeAssetNoticeHost> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _scheduled = false;
       if (!mounted) return;
-      final l10n = AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'));
+      final l10n =
+          AppLocalizations.of(context) ??
+          lookupAppLocalizations(const Locale('en'));
       final failures = widget.diagnostics.failures;
       final current = failures.map(_noticeKey).toSet();
       _shown.retainAll(current);
@@ -587,7 +591,9 @@ class _ThemeAssetNoticeHostState extends State<ThemeAssetNoticeHost> {
   Widget build(BuildContext context) {
     final failures = widget.diagnostics.failures;
     final failure = failures.isEmpty ? null : failures.first;
-    final l10n = AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'));
+    final l10n =
+        AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('en'));
     final colors = Theme.of(context).colorScheme;
     // This parent is stable even as notices appear, disappear, or are retried.
     return Stack(
@@ -602,15 +608,25 @@ class _ThemeAssetNoticeHostState extends State<ThemeAssetNoticeHost> {
               color: colors.errorContainer,
               borderRadius: BorderRadius.circular(8),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
                 child: Row(
                   children: [
-                    Expanded(child: Text(
-                      _themeAssetFailureMessage(l10n, failure, widget.diagnostics),
-                      style: TextStyle(color: colors.onErrorContainer),
-                    )),
+                    Expanded(
+                      child: Text(
+                        _themeAssetFailureMessage(
+                          l10n,
+                          failure,
+                          widget.diagnostics,
+                        ),
+                        style: TextStyle(color: colors.onErrorContainer),
+                      ),
+                    ),
                     TextButton(
-                      onPressed: () => widget.diagnostics.retry(failure.reference),
+                      onPressed: () =>
+                          widget.diagnostics.retry(failure.reference),
                       child: Text(l10n.settingsAppearanceAssetRetry),
                     ),
                   ],
@@ -628,10 +644,12 @@ String _themeAssetFailureMessage(
   ThemeAssetFailure failure,
   ThemeAssetDiagnostics diagnostics,
 ) {
-  final reference = ThemeAssetFailure.safeReference(failure.reference)
-      .replaceAll('\\', '/').split('/').last;
+  final reference = ThemeAssetFailure.safeReference(
+    failure.reference,
+  ).replaceAll('\\', '/').split('/').last;
   final extension = reference.split('.').last.toLowerCase();
-  final video = failure.stage == ThemeAssetStage.videoOpen ||
+  final video =
+      failure.stage == ThemeAssetStage.videoOpen ||
       failure.stage == ThemeAssetStage.playback ||
       const {'mp4', 'mov', 'm4v', 'webm', 'mkv', 'avi'}.contains(extension);
   final message = failure.retainedPrevious
@@ -651,6 +669,7 @@ Set<String> _themeAssetReferences(ThemePreferenceSnapshot snapshot) {
   void add(String? reference) {
     if (reference != null && reference.isNotEmpty) references.add(reference);
   }
+
   if (snapshot.useBackgroundImage) add(snapshot.backgroundImageUri);
   if (snapshot.bubbleUserUseImage) add(snapshot.bubbleUserImageUri);
   if (snapshot.bubbleAiUseImage) add(snapshot.bubbleAiImageUri);
@@ -1146,7 +1165,8 @@ class _OperitThemePreviewState extends State<OperitThemePreview> {
     final visual = widget.visual;
     final runtime = widget.assets ?? _assets;
     if (_boundRuntime == null ||
-        !identical(_boundVisual, visual) || !identical(_boundRuntime, runtime)) {
+        !identical(_boundVisual, visual) ||
+        !identical(_boundRuntime, runtime)) {
       _resolver = visual == null
           ? runtime
           : _PreviewAssetResolver(visual: visual.resources, runtime: runtime);
@@ -1232,7 +1252,9 @@ class _OperitThemePreviewState extends State<OperitThemePreview> {
                   inline: true,
                   child: DefaultTextStyle(
                     style: Theme.of(context).textTheme.bodyMedium!,
-                    child: IgnorePointer(child: ExcludeFocus(child: widget.child)),
+                    child: IgnorePointer(
+                      child: ExcludeFocus(child: widget.child),
+                    ),
                   ),
                 ),
               ),
@@ -1544,7 +1566,8 @@ class _VideoThemeBackgroundState extends State<_VideoThemeBackground> {
       if (failure != null && failure.reference == widget.mediaPath) {
         widget.diagnostics?.report(failure, owner: this);
       }
-      if (_boundReference == widget.mediaPath && identical(_boundResolver, widget.resolver)) {
+      if (_boundReference == widget.mediaPath &&
+          identical(_boundResolver, widget.resolver)) {
         // Keep a successful player and pending request; only the diagnostic
         // owner moves. Its retry epoch now belongs to the new scope.
         _retryEpoch = epoch;
@@ -1581,10 +1604,7 @@ class _VideoThemeBackgroundState extends State<_VideoThemeBackground> {
   /// Keeps the active video until the candidate is completely ready.
   Future<void> _loadController(ThemeVideoAssetLoader loader) async {
     try {
-      await loader.initialize(
-        muted: widget.muted,
-        loop: widget.loop,
-      );
+      await loader.initialize(muted: widget.muted, loop: widget.loop);
       if (!_current(loader)) {
         await loader.dispose();
         return;
@@ -1616,7 +1636,9 @@ class _VideoThemeBackgroundState extends State<_VideoThemeBackground> {
     } on ThemeAssetFailure catch (failure) {
       if (!_current(loader)) return;
       _pendingLoader = null;
-      _reportFailure(failure.withContext(retainedPrevious: _activeLoader != null));
+      _reportFailure(
+        failure.withContext(retainedPrevious: _activeLoader != null),
+      );
     } on FvpCreateCancelledException {
       // Superseded requests are cancellation, not a damaged resource.
     } finally {

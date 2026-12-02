@@ -17,6 +17,7 @@ import '../../../theme/OperitInputDecoration.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 import 'WorkspaceSettingsPanel.dart';
+
 /// Edits device-owned profiles using fields registered by the active Core host.
 class TerminalProfilesSettings extends StatefulWidget {
   /// Creates a terminal settings section backed by the selected Core connection.
@@ -229,10 +230,8 @@ class _TerminalProfilesSettingsState extends State<TerminalProfilesSettings> {
     final profile = await Navigator.of(context).push<TerminalProfile>(
       MaterialPageRoute<TerminalProfile>(
         fullscreenDialog: true,
-        builder: (context) => _TerminalProfileEditorPage(
-          profile: existing,
-          support: _support,
-        ),
+        builder: (context) =>
+            _TerminalProfileEditorPage(profile: existing, support: _support),
       ),
     );
     if (!mounted || profile == null) return;
@@ -300,16 +299,13 @@ class _TerminalProfilesSettingsState extends State<TerminalProfilesSettings> {
           children: [
             Text(
               l10n.terminalProfilesDescription,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
             ),
             if (_error != null) ...[
               const SizedBox(height: 10),
-              SelectableText(
-                '$_error',
-                style: TextStyle(color: scheme.error),
-              ),
+              SelectableText('$_error', style: TextStyle(color: scheme.error)),
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton(onPressed: _load, child: Text(l10n.retry)),
@@ -409,105 +405,6 @@ class _TerminalProfilesSettingsState extends State<TerminalProfilesSettings> {
                 ),
             ],
           ),
-      ],
-    );
-  }
-}
-
-/// Section title block shared by the terminal settings surfaces.
-class _TerminalSectionHeader extends StatelessWidget {
-  const _TerminalSectionHeader({
-    required this.icon,
-    required this.title,
-    required this.description,
-  });
-
-  final IconData icon;
-  final String title;
-  final String description;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: scheme.primary.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(11),
-          ),
-          child: Icon(icon, size: 19, color: scheme.primary),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                description,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  height: 1.4,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Smaller heading used for the Linux distribution catalog.
-class _TerminalSubHeader extends StatelessWidget {
-  const _TerminalSubHeader({
-    required this.icon,
-    required this.title,
-    required this.description,
-  });
-
-  final IconData icon;
-  final String title;
-  final String description;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(icon, size: 16, color: scheme.onSurfaceVariant),
-            const SizedBox(width: 6),
-            Text(
-              title,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 3),
-        Text(
-          description,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-            height: 1.4,
-          ),
-        ),
       ],
     );
   }
@@ -747,7 +644,6 @@ class _TerminalInstallTile extends StatelessWidget {
   }
 }
 
-
 /// One saved terminal profile as a selectable card with inline actions.
 class _TerminalProfileCard extends StatelessWidget {
   const _TerminalProfileCard({
@@ -899,7 +795,8 @@ class _TerminalProfileEditorPage extends StatefulWidget {
       _TerminalProfileEditorPageState();
 }
 
-class _TerminalProfileEditorPageState extends State<_TerminalProfileEditorPage> {
+class _TerminalProfileEditorPageState
+    extends State<_TerminalProfileEditorPage> {
   final _form = GlobalKey<FormState>();
   late final TextEditingController _name;
   String? _initialDisplayName;
@@ -1030,10 +927,7 @@ class _TerminalProfileEditorPageState extends State<_TerminalProfileEditorPage> 
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 10),
-            child: TextButton(
-              onPressed: _submit,
-              child: Text(l10n.save),
-            ),
+            child: TextButton(onPressed: _submit, child: Text(l10n.save)),
           ),
         ],
       ),
@@ -1054,67 +948,67 @@ class _TerminalProfileEditorPageState extends State<_TerminalProfileEditorPage> 
                 child: Form(
                   key: _form,
                   child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    OperitFieldRow(
-                      label: l10n.terminalProfileName,
-                      child: TextFormField(
-                        controller: _name,
-                        textInputAction: TextInputAction.next,
-                        decoration: operitSettingsFieldDecoration(
-                          hint: l10n.terminalProfileName,
-                        ),
-                        validator: (value) =>
-                            value == null || value.trim().isEmpty
-                            ? l10n.terminalProfileNameRequired
-                            : null,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    _TerminalImplementationSelector(
-                      label: l10n.terminalProfileImplementation,
-                      options: widget.support,
-                      selected: _implementation,
-                      onSelected: (entry) =>
-                          setState(() => _implementation = entry),
-                    ),
-                    if (_implementation.fields.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 16),
-                        child: Text(
-                          l10n.terminalProfileNoOptions,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      OperitFieldRow(
+                        label: l10n.terminalProfileName,
+                        child: TextFormField(
+                          controller: _name,
+                          textInputAction: TextInputAction.next,
+                          decoration: operitSettingsFieldDecoration(
+                            hint: l10n.terminalProfileName,
                           ),
+                          validator: (value) =>
+                              value == null || value.trim().isEmpty
+                              ? l10n.terminalProfileNameRequired
+                              : null,
                         ),
                       ),
-                    for (final field in _implementation.fields)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 16),
-                        child: OperitFieldRow(
-                          label: _label(l10n, field),
-                          multiLine: field == 'arguments',
-                          helperText: switch (field) {
-                            'rootfs' => l10n.terminalProfileRootfsHelp,
-                            'arguments' => l10n.terminalProfileArgumentsHelp,
-                            'wslDistribution' => l10n.terminalProfileWslHelp,
-                            _ => null,
-                          },
-                          child: TextFormField(
-                            controller: _options[field],
-                            minLines: 1,
-                            maxLines: field == 'arguments' ? 4 : 2,
-                            decoration: operitSettingsFieldDecoration(
-                              hint: _label(l10n, field),
+                      const SizedBox(height: 18),
+                      _TerminalImplementationSelector(
+                        label: l10n.terminalProfileImplementation,
+                        options: widget.support,
+                        selected: _implementation,
+                        onSelected: (entry) =>
+                            setState(() => _implementation = entry),
+                      ),
+                      if (_implementation.fields.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 16),
+                          child: Text(
+                            l10n.terminalProfileNoOptions,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
                             ),
-                            validator: (value) =>
-                                _validateOption(field, value),
                           ),
                         ),
-                      ),
-                  ],
+                      for (final field in _implementation.fields)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 16),
+                          child: OperitFieldRow(
+                            label: _label(l10n, field),
+                            multiLine: field == 'arguments',
+                            helperText: switch (field) {
+                              'rootfs' => l10n.terminalProfileRootfsHelp,
+                              'arguments' => l10n.terminalProfileArgumentsHelp,
+                              'wslDistribution' => l10n.terminalProfileWslHelp,
+                              _ => null,
+                            },
+                            child: TextFormField(
+                              controller: _options[field],
+                              minLines: 1,
+                              maxLines: field == 'arguments' ? 4 : 2,
+                              decoration: operitSettingsFieldDecoration(
+                                hint: _label(l10n, field),
+                              ),
+                              validator: (value) =>
+                                  _validateOption(field, value),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
               ),
             ),
           ],

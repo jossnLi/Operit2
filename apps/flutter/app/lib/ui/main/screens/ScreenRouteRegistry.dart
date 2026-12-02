@@ -1,7 +1,5 @@
 // ignore_for_file: file_names
 
-import 'package:flutter/material.dart';
-
 import '../../../l10n/generated/app_localizations.dart';
 import '../../features/packages/components/PackageTab.dart';
 import '../../features/packages/market/MarketStatsSupport.dart';
@@ -10,6 +8,7 @@ import '../navigation/AppNavigationModels.dart';
 import 'OperitScreens.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 const String _internalNativeScreenKey = '__native_screen';
 
 typedef _ScreenFactory = OperitScreen Function(Map<String, Object?> args);
@@ -218,9 +217,7 @@ class ScreenRouteRegistry {
     );
   }
 
-  static OperitScreen _buildMarketEntryDetailScreen(
-    Map<String, Object?> args,
-  ) {
+  static OperitScreen _buildMarketEntryDetailScreen(Map<String, Object?> args) {
     return MarketEntryDetailScreenRoute(
       entryId: _requiredString(args, 'entryId'),
     );

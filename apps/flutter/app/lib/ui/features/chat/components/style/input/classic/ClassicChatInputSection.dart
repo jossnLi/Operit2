@@ -1214,7 +1214,11 @@ class _ClassicAttachmentImageRemoveButton extends StatelessWidget {
           child: const SizedBox(
             width: 18,
             height: 18,
-            child: Icon(OperitIcons.close_rounded, size: 10, color: Colors.white),
+            child: Icon(
+              OperitIcons.close_rounded,
+              size: 10,
+              color: Colors.white,
+            ),
           ),
         ),
       ),

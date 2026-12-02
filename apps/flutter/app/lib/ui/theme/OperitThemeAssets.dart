@@ -155,7 +155,11 @@ class ThemeAssetStore implements ThemeAssetResolver {
         path: storagePath,
         base64Content: base64Encode(bytes),
       );
-      return ThemeAssetImport(storagePath: storagePath, bytes: bytes, fileName: fileName);
+      return ThemeAssetImport(
+        storagePath: storagePath,
+        bytes: bytes,
+        fileName: fileName,
+      );
     } catch (error, stack) {
       throw ThemeAssetFailure.capture(
         reference: reference,

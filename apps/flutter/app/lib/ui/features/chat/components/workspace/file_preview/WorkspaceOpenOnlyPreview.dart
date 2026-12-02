@@ -7,6 +7,7 @@ import '../WorkspaceTabModels.dart';
 import 'WorkspaceExternalOpenAction.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class WorkspaceOpenOnlyPreview extends StatelessWidget {
   const WorkspaceOpenOnlyPreview({
     super.key,

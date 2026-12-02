@@ -17,6 +17,7 @@ import 'SpaceAuditLabels.dart';
 import 'SpaceIdentityLabels.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// Shows the local identity and the administrator controls it unlocks.
 ///
 /// The panel owns identity definitions and audit only: devices and their

@@ -13,6 +13,7 @@ import 'WorkspacePtyProcess.dart';
 import 'TerminalPinchZoom.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class WorkspaceTerminalContent extends StatefulWidget {
   const WorkspaceTerminalContent({
     super.key,

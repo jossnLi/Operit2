@@ -13,6 +13,7 @@ import '../../../theme/OperitTheme.dart';
 import '../../../theme/OperitThemeAssets.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class UserProfileSummaryTile extends StatefulWidget {
   const UserProfileSummaryTile({
     super.key,

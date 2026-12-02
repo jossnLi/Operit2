@@ -15,6 +15,7 @@ import '../utils/MCPCommandRunner.dart';
 import '../components/ExtensionScopeControls.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class MCPImportResult {
   const MCPImportResult({required this.message});
 
@@ -211,10 +212,7 @@ class _MCPImportDialogState extends State<MCPImportDialog> {
           ),
           if (_busy) ...<Widget>[
             const SizedBox(height: 16),
-            LinearProgressIndicator(
-              minHeight: 2,
-              color: colorScheme.primary,
-            ),
+            LinearProgressIndicator(minHeight: 2, color: colorScheme.primary),
           ],
         ],
       ),
@@ -712,7 +710,9 @@ class _FormConfigPane extends StatelessWidget {
             child: TextFormField(
               controller: urlController,
               enabled: enabled,
-              decoration: operitSettingsFieldDecoration(hint: 'https://example.com'),
+              decoration: operitSettingsFieldDecoration(
+                hint: 'https://example.com',
+              ),
               validator: _required,
             ),
           ),

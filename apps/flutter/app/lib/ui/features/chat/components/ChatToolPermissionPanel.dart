@@ -274,7 +274,8 @@ class _ChatToolPermissionPanelState extends State<ChatToolPermissionPanel> {
                 palette: palette,
                 busy: _submitting,
                 sessionAllowed: assessment.sessionAllowed,
-                onSession: () => _respond(ChatToolPermissionResult.allowSession),
+                onSession: () =>
+                    _respond(ChatToolPermissionResult.allowSession),
                 onDeny: () => _respond(ChatToolPermissionResult.deny),
                 denyColor: assessment.risk == ToolPermissionRisk.high
                     ? palette.bad
@@ -573,4 +574,3 @@ class _ChatToolPermissionParameters extends StatelessWidget {
     );
   }
 }
-

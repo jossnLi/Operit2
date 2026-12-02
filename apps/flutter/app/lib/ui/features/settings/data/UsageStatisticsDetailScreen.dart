@@ -16,6 +16,7 @@ import 'UsageTimeline.dart';
 import 'UsagePricing.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 const double _dashboardMaxWidth = 1440;
 const double _dashboardCompactPadding = 16;
 const double _dashboardWidePadding = 24;
@@ -226,169 +227,161 @@ class _UsageStatisticsDetailScreenState
   Widget _buildReport(AppLocalizations l10n) {
     return FutureBuilder<_UsageStatisticsSnapshot>(
       future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            Error.throwWithStackTrace(snapshot.error!, snapshot.stackTrace!);
-          }
-          final loaded = snapshot.data;
-          if (loaded == null) {
-            return const M3LoadingPane();
-          }
-          final allViewData = _UsageStatisticsViewData.fromRequestRecords(
-            loaded.records,
-            l10n,
-            loaded.pricing,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          Error.throwWithStackTrace(snapshot.error!, snapshot.stackTrace!);
+        }
+        final loaded = snapshot.data;
+        if (loaded == null) {
+          return const M3LoadingPane();
+        }
+        final allViewData = _UsageStatisticsViewData.fromRequestRecords(
+          loaded.records,
+          l10n,
+          loaded.pricing,
+        );
+        if (allViewData.records.isEmpty) {
+          return _UsageStatisticsEmptyState(
+            title: l10n.settingsDataDetailedStatsEmpty,
+            description: l10n.settingsDataDetailedStatsDescription,
           );
-          if (allViewData.records.isEmpty) {
-            return _UsageStatisticsEmptyState(
-              title: l10n.settingsDataDetailedStatsEmpty,
-              description: l10n.settingsDataDetailedStatsDescription,
+        }
+        final selectedWindow = _timelineDateRange();
+        final viewData = allViewData.selectTimeRange(selectedWindow);
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final pagePadding = _dashboardPagePadding(constraints.maxWidth);
+            final contentWidth = math.min(
+              constraints.maxWidth - pagePadding * 2,
+              _dashboardMaxWidth,
             );
-          }
-          final selectedWindow = _timelineDateRange();
-          final viewData = allViewData.selectTimeRange(selectedWindow);
-          return LayoutBuilder(
-            builder: (context, constraints) {
-              final pagePadding = _dashboardPagePadding(constraints.maxWidth);
-              final contentWidth = math.min(
-                constraints.maxWidth - pagePadding * 2,
-                _dashboardMaxWidth,
-              );
-              final metricWidth = _responsiveCardWidth(
-                maxWidth: contentWidth,
-                minWidth: 132,
-                maxColumns: 6,
-              );
-              return ListView(
-                padding: EdgeInsets.fromLTRB(pagePadding, 0, pagePadding, 20),
-                children: <Widget>[
-                  Align(
-                    alignment: Alignment.topCenter,
-                    child: SizedBox(
-                      width: contentWidth,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          _UsageStatisticsHeaderBar(
-                            description:
-                                l10n.settingsDataDetailedStatsDescription,
-                            dateLabel: _usageDateRangeSummary(
-                              l10n,
-                              viewData,
-                              _selectedDateRange,
-                              _customDateRange,
+            final metricWidth = _responsiveCardWidth(
+              maxWidth: contentWidth,
+              minWidth: 132,
+              maxColumns: 6,
+            );
+            return ListView(
+              padding: EdgeInsets.fromLTRB(pagePadding, 0, pagePadding, 20),
+              children: <Widget>[
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: SizedBox(
+                    width: contentWidth,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        _UsageStatisticsHeaderBar(
+                          description:
+                              l10n.settingsDataDetailedStatsDescription,
+                          dateLabel: _usageDateRangeSummary(
+                            l10n,
+                            viewData,
+                            _selectedDateRange,
+                            _customDateRange,
+                          ),
+                          sourceLabel:
+                              l10n.settingsDataDetailedStatsSourceLabel,
+                          onDateRangePressed: () =>
+                              _openDateRangeDialog(allViewData),
+                        ),
+                        const SizedBox(height: _dashboardSectionSpacing),
+                        Wrap(
+                          spacing: _dashboardSectionSpacing,
+                          runSpacing: _dashboardSectionSpacing,
+                          children: <Widget>[
+                            SizedBox(
+                              width: metricWidth,
+                              child: _MetricCard(
+                                icon: OperitIcons.bolt_outlined,
+                                label:
+                                    l10n.settingsDataDetailedStatsTotalRequests,
+                                value: _formatFullInt(viewData.totalRequests),
+                                accent: Theme.of(context).colorScheme.primary,
+                              ),
                             ),
-                            sourceLabel:
-                                l10n.settingsDataDetailedStatsSourceLabel,
-                            onDateRangePressed: () =>
-                                _openDateRangeDialog(allViewData),
-                          ),
-                          const SizedBox(height: _dashboardSectionSpacing),
-                          Wrap(
-                            spacing: _dashboardSectionSpacing,
-                            runSpacing: _dashboardSectionSpacing,
-                            children: <Widget>[
-                              SizedBox(
-                                width: metricWidth,
-                                child: _MetricCard(
-                                  icon: OperitIcons.bolt_outlined,
-                                  label: l10n
-                                      .settingsDataDetailedStatsTotalRequests,
-                                  value: _formatFullInt(viewData.totalRequests),
-                                  accent: Theme.of(context).colorScheme.primary,
+                            SizedBox(
+                              width: metricWidth,
+                              child: _MetricCard(
+                                icon: OperitIcons.south_west_outlined,
+                                label: l10n.settingsDataInputTokens,
+                                value: _formatFullInt(
+                                  viewData.totalInputTokens,
                                 ),
+                                accent: Theme.of(context).colorScheme.secondary,
                               ),
-                              SizedBox(
-                                width: metricWidth,
-                                child: _MetricCard(
-                                  icon: OperitIcons.south_west_outlined,
-                                  label: l10n.settingsDataInputTokens,
-                                  value: _formatFullInt(
-                                    viewData.totalInputTokens,
-                                  ),
-                                  accent: Theme.of(
-                                    context,
-                                  ).colorScheme.secondary,
+                            ),
+                            SizedBox(
+                              width: metricWidth,
+                              child: _MetricCard(
+                                icon: OperitIcons.north_east_outlined,
+                                label: l10n.settingsDataOutputTokens,
+                                value: _formatFullInt(
+                                  viewData.totalOutputTokens,
                                 ),
+                                accent: Theme.of(context).colorScheme.tertiary,
                               ),
-                              SizedBox(
-                                width: metricWidth,
-                                child: _MetricCard(
-                                  icon: OperitIcons.north_east_outlined,
-                                  label: l10n.settingsDataOutputTokens,
-                                  value: _formatFullInt(
-                                    viewData.totalOutputTokens,
-                                  ),
-                                  accent: Theme.of(
-                                    context,
-                                  ).colorScheme.tertiary,
+                            ),
+                            SizedBox(
+                              width: metricWidth,
+                              child: _MetricCard(
+                                icon: OperitIcons.layers_outlined,
+                                label:
+                                    l10n.settingsDataDetailedStatsCachedInput,
+                                value: _formatFullInt(
+                                  viewData.totalCachedInputTokens,
                                 ),
+                                accent: Theme.of(context).colorScheme.primary,
                               ),
-                              SizedBox(
-                                width: metricWidth,
-                                child: _MetricCard(
-                                  icon: OperitIcons.layers_outlined,
-                                  label:
-                                      l10n.settingsDataDetailedStatsCachedInput,
-                                  value: _formatFullInt(
-                                    viewData.totalCachedInputTokens,
-                                  ),
-                                  accent: Theme.of(context).colorScheme.primary,
-                                ),
+                            ),
+                            SizedBox(
+                              width: metricWidth,
+                              child: _MetricCard(
+                                icon: OperitIcons.track_changes_outlined,
+                                label: l10n.settingsDataTimelineCacheRate,
+                                value: viewData.totalInputTokens == 0
+                                    ? '—'
+                                    : '${(viewData.totalCachedInputTokens / viewData.totalInputTokens * 100).toStringAsFixed(1)}%',
+                                accent: Theme.of(context).colorScheme.tertiary,
                               ),
-                              SizedBox(
-                                width: metricWidth,
-                                child: _MetricCard(
-                                  icon: OperitIcons.track_changes_outlined,
-                                  label: l10n.settingsDataTimelineCacheRate,
-                                  value: viewData.totalInputTokens == 0
-                                      ? '—'
-                                      : '${(viewData.totalCachedInputTokens / viewData.totalInputTokens * 100).toStringAsFixed(1)}%',
-                                  accent: Theme.of(
-                                    context,
-                                  ).colorScheme.tertiary,
-                                ),
+                            ),
+                            SizedBox(
+                              width: metricWidth,
+                              child: _MetricCard(
+                                icon: OperitIcons.payments_outlined,
+                                label: viewData.hasUnpricedRecords
+                                    ? l10n.settingsDataTimelineKnownSpend
+                                    : l10n.settingsDataTimelineSpend,
+                                value: viewData.spendSummary,
+                                accent: Theme.of(context).colorScheme.secondary,
                               ),
-                              SizedBox(
-                                width: metricWidth,
-                                child: _MetricCard(
-                                  icon: OperitIcons.payments_outlined,
-                                  label: viewData.hasUnpricedRecords
-                                      ? l10n.settingsDataTimelineKnownSpend
-                                      : l10n.settingsDataTimelineSpend,
-                                  value: viewData.spendSummary,
-                                  accent: Theme.of(
-                                    context,
-                                  ).colorScheme.secondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: _dashboardSectionSpacing),
-                          _UsageHeatmapCard(
-                            title: l10n.settingsDataDetailedStatsHeatmapTitle,
-                            subtitle:
-                                l10n.settingsDataDetailedStatsHeatmapSubtitle,
-                            emptyLabel:
-                                l10n.settingsDataDetailedStatsNoDataInRange,
-                            days: viewData.heatmapDays,
-                          ),
-                          const SizedBox(height: _dashboardSectionSpacing),
-                          UsageTimeline(
-                            records: viewData.records,
-                            dateRange: selectedWindow,
-                            pricingLoadFailed: loaded.pricingLoadFailed,
-                          ),
-                        ],
-                      ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: _dashboardSectionSpacing),
+                        _UsageHeatmapCard(
+                          title: l10n.settingsDataDetailedStatsHeatmapTitle,
+                          subtitle:
+                              l10n.settingsDataDetailedStatsHeatmapSubtitle,
+                          emptyLabel:
+                              l10n.settingsDataDetailedStatsNoDataInRange,
+                          days: viewData.heatmapDays,
+                        ),
+                        const SizedBox(height: _dashboardSectionSpacing),
+                        UsageTimeline(
+                          records: viewData.records,
+                          dateRange: selectedWindow,
+                          pricingLoadFailed: loaded.pricingLoadFailed,
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              );
-            },
-          );
-        },
-      );
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 }
 
@@ -756,11 +749,7 @@ class _DateRangePickerDialogState extends State<_DateRangePickerDialog> {
           label: l10n.cancel,
           onTap: () => Navigator.of(context).pop(),
         ),
-        OperitDialogButton(
-          label: l10n.save,
-          primary: true,
-          onTap: _submit,
-        ),
+        OperitDialogButton(label: l10n.save, primary: true, onTap: _submit),
       ],
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
@@ -779,7 +768,10 @@ class _DateRangePickerDialogState extends State<_DateRangePickerDialog> {
                 ),
                 title: Text(_usageDateRangeLabel(l10n, range)),
                 trailing: _range == range
-                    ? Icon(OperitIcons.check_circle_outline_rounded, color: colorScheme.primary)
+                    ? Icon(
+                        OperitIcons.check_circle_outline_rounded,
+                        color: colorScheme.primary,
+                      )
                     : null,
                 onTap: () => _selectRange(range),
               ),

@@ -37,8 +37,7 @@ class ExtensionMotion {
   Duration get emphasized => _duration(320);
 
   /// Delay before the [index]th item of a first load enters.
-  Duration stagger(int index) =>
-      _duration(24 * math.min(index, staggerLimit));
+  Duration stagger(int index) => _duration(24 * math.min(index, staggerLimit));
 
   /// Whether looping decoration such as flowing links and shimmer may run.
   bool get ambient => !reduced;
@@ -63,7 +62,6 @@ class ExtensionSpringCurve extends Curve {
     final envelope = math.exp(-dampingRatio * omega * t);
     return 1 -
         envelope *
-            (math.cos(damped * t) +
-                dampingRatio / root * math.sin(damped * t));
+            (math.cos(damped * t) + dampingRatio / root * math.sin(damped * t));
   }
 }

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// Describes an unhandled error without ending the application session.
 class UnhandledErrorReport {
   /// Creates a diagnostic report for an unhandled application error.

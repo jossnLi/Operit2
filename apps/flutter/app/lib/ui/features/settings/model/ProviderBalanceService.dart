@@ -85,10 +85,7 @@ class ProviderBalanceService {
     }
 
     if (cleanKey.isEmpty) {
-      return const ProviderBalanceInfo(
-        success: false,
-        error: '未配置 API Key',
-      );
+      return const ProviderBalanceInfo(success: false, error: '未配置 API Key');
     }
 
     try {
@@ -118,23 +115,22 @@ class ProviderBalanceService {
         error: '该供应商暂不支持自动查询余额与订阅用量',
       );
     } catch (e) {
-      return ProviderBalanceInfo(
-        success: false,
-        error: '获取余额失败: $e',
-      );
+      return ProviderBalanceInfo(success: false, error: '获取余额失败: $e');
     }
   }
 
   /// OpenRouter: GET https://openrouter.ai/api/v1/credits
   Future<ProviderBalanceInfo> _fetchOpenRouterBalance(String apiKey) async {
-    final response = await _client.get(
-      Uri.parse('https://openrouter.ai/api/v1/credits'),
-      headers: <String, String>{
-        'Authorization': 'Bearer $apiKey',
-        'HTTP-Referer': 'https://operit.app',
-        'X-Title': 'Operit2',
-      },
-    ).timeout(const Duration(seconds: 10));
+    final response = await _client
+        .get(
+          Uri.parse('https://openrouter.ai/api/v1/credits'),
+          headers: <String, String>{
+            'Authorization': 'Bearer $apiKey',
+            'HTTP-Referer': 'https://operit.app',
+            'X-Title': 'Operit2',
+          },
+        )
+        .timeout(const Duration(seconds: 10));
 
     if (response.statusCode == 200) {
       final json = jsonDecode(response.body) as Map<String, dynamic>;
@@ -159,13 +155,15 @@ class ProviderBalanceService {
 
   /// DeepSeek: GET https://api.deepseek.com/user/balance
   Future<ProviderBalanceInfo> _fetchDeepSeekBalance(String apiKey) async {
-    final response = await _client.get(
-      Uri.parse('https://api.deepseek.com/user/balance'),
-      headers: <String, String>{
-        'Authorization': 'Bearer $apiKey',
-        'Accept': 'application/json',
-      },
-    ).timeout(const Duration(seconds: 10));
+    final response = await _client
+        .get(
+          Uri.parse('https://api.deepseek.com/user/balance'),
+          headers: <String, String>{
+            'Authorization': 'Bearer $apiKey',
+            'Accept': 'application/json',
+          },
+        )
+        .timeout(const Duration(seconds: 10));
 
     if (response.statusCode == 200) {
       final json = jsonDecode(response.body) as Map<String, dynamic>;
@@ -192,13 +190,15 @@ class ProviderBalanceService {
 
   /// SiliconFlow: GET https://api.siliconflow.cn/v1/user/info
   Future<ProviderBalanceInfo> _fetchSiliconFlowBalance(String apiKey) async {
-    final response = await _client.get(
-      Uri.parse('https://api.siliconflow.cn/v1/user/info'),
-      headers: <String, String>{
-        'Authorization': 'Bearer $apiKey',
-        'Accept': 'application/json',
-      },
-    ).timeout(const Duration(seconds: 10));
+    final response = await _client
+        .get(
+          Uri.parse('https://api.siliconflow.cn/v1/user/info'),
+          headers: <String, String>{
+            'Authorization': 'Bearer $apiKey',
+            'Accept': 'application/json',
+          },
+        )
+        .timeout(const Duration(seconds: 10));
 
     if (response.statusCode == 200) {
       final json = jsonDecode(response.body) as Map<String, dynamic>;
@@ -221,25 +221,29 @@ class ProviderBalanceService {
 
   /// Moonshot (Kimi): GET https://api.moonshot.cn/v1/users/me/balance
   Future<ProviderBalanceInfo> _fetchMoonshotBalance(String apiKey) async {
-    final response = await _client.get(
-      Uri.parse('https://api.moonshot.cn/v1/users/me/balance'),
-      headers: <String, String>{
-        'Authorization': 'Bearer $apiKey',
-        'Accept': 'application/json',
-      },
-    ).timeout(const Duration(seconds: 10));
+    final response = await _client
+        .get(
+          Uri.parse('https://api.moonshot.cn/v1/users/me/balance'),
+          headers: <String, String>{
+            'Authorization': 'Bearer $apiKey',
+            'Accept': 'application/json',
+          },
+        )
+        .timeout(const Duration(seconds: 10));
 
     if (response.statusCode == 200) {
       final json = jsonDecode(response.body) as Map<String, dynamic>;
       final data = json['data'] as Map<String, dynamic>?;
       if (data != null) {
-        final available = (data['available_balance'] as num?)?.toDouble() ?? 0.0;
+        final available =
+            (data['available_balance'] as num?)?.toDouble() ?? 0.0;
         final cash = (data['cash_balance'] as num?)?.toDouble() ?? 0.0;
         final voucher = (data['voucher_balance'] as num?)?.toDouble() ?? 0.0;
         return ProviderBalanceInfo(
           success: true,
           balanceText: '¥${available.toStringAsFixed(2)}',
-          details: '充值: ¥${cash.toStringAsFixed(2)} · 赠券: ¥${voucher.toStringAsFixed(2)}',
+          details:
+              '充值: ¥${cash.toStringAsFixed(2)} · 赠券: ¥${voucher.toStringAsFixed(2)}',
         );
       }
     }

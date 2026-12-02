@@ -10,6 +10,7 @@ import 'StoreVisuals.dart';
 
 import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// One entry point for sorting, publication period and category selection.
 class MarketSortMenu extends StatelessWidget {
   const MarketSortMenu({
@@ -159,9 +160,7 @@ class _MarketFilterPanelState extends State<MarketFilterPanel> {
           OperitDialogButton(
             label: '重置',
             onTap: () => setState(
-              () => _draft = MarketFilters.forSort(
-                widget.initialFilters.sort,
-              ),
+              () => _draft = MarketFilters.forSort(widget.initialFilters.sort),
             ),
           ),
           const Spacer(),
@@ -173,80 +172,78 @@ class _MarketFilterPanelState extends State<MarketFilterPanel> {
         ],
       ),
       child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    section('排序方式', [
-                      for (final sort in MarketSortOption.values)
-                        choice(
-                          marketSortLabel(sort),
-                          _draft.sort == sort,
-                          () => setState(() => _draft = _draft.withSort(sort)),
-                        ),
-                    ]),
-                    section('时间范围', [
-                      for (final range in MarketTimeRange.values)
-                        choice(
-                          marketTimeRangeLabel(range),
-                          _draft.timeRange == range,
-                          () => _set(timeRange: range),
-                        ),
-                    ]),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 18),
-                      child: Text(
-                        _draft.sort == MarketSortOption.updated
-                            ? '按最近更新时间筛选内容。'
-                            : '热门榜默认最近 30 天首次发布的内容，按累计${_draft.sort == MarketSortOption.likes ? '点赞' : '下载'}排序。更新不会重置发布时间。',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontSize: 11,
-                          height: 1.4,
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                    section('内容分类', [
-                      choice(
-                        '全部分类',
-                        _draft.categoryId == null,
-                        () => _set(category: true),
-                      ),
-                      if (categories != null)
-                        for (final item in categories)
-                          choice(
-                            marketCategoryText(
-                              item,
-                              languageCode: Localizations.localeOf(
-                                context,
-                              ).languageCode,
-                            ).name,
-                            _draft.categoryId == item.id,
-                            () => _set(category: true, categoryId: item.id),
-                          ),
-                      if (_draft.categoryId != null &&
-                          !(categories?.any(
-                                (item) => item.id == _draft.categoryId,
-                              ) ??
-                              false))
-                        choice(_draft.categoryId!, true, () {}),
-                      if (_categoryError)
-                        TextButton(
-                          onPressed: _loadCategories,
-                          child: const Text('分类加载失败，重试'),
-                        )
-                      else if (categories == null)
-                        const Padding(
-                          padding: EdgeInsets.all(10),
-                          child: SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                        ),
-                    ]),
-                  ],
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            section('排序方式', [
+              for (final sort in MarketSortOption.values)
+                choice(
+                  marketSortLabel(sort),
+                  _draft.sort == sort,
+                  () => setState(() => _draft = _draft.withSort(sort)),
                 ),
+            ]),
+            section('时间范围', [
+              for (final range in MarketTimeRange.values)
+                choice(
+                  marketTimeRangeLabel(range),
+                  _draft.timeRange == range,
+                  () => _set(timeRange: range),
+                ),
+            ]),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 18),
+              child: Text(
+                _draft.sort == MarketSortOption.updated
+                    ? '按最近更新时间筛选内容。'
+                    : '热门榜默认最近 30 天首次发布的内容，按累计${_draft.sort == MarketSortOption.likes ? '点赞' : '下载'}排序。更新不会重置发布时间。',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontSize: 11,
+                  height: 1.4,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ),
+            section('内容分类', [
+              choice(
+                '全部分类',
+                _draft.categoryId == null,
+                () => _set(category: true),
+              ),
+              if (categories != null)
+                for (final item in categories)
+                  choice(
+                    marketCategoryText(
+                      item,
+                      languageCode: Localizations.localeOf(
+                        context,
+                      ).languageCode,
+                    ).name,
+                    _draft.categoryId == item.id,
+                    () => _set(category: true, categoryId: item.id),
+                  ),
+              if (_draft.categoryId != null &&
+                  !(categories?.any((item) => item.id == _draft.categoryId) ??
+                      false))
+                choice(_draft.categoryId!, true, () {}),
+              if (_categoryError)
+                TextButton(
+                  onPressed: _loadCategories,
+                  child: const Text('分类加载失败，重试'),
+                )
+              else if (categories == null)
+                const Padding(
+                  padding: EdgeInsets.all(10),
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+            ]),
+          ],
+        ),
       ),
     );
   }

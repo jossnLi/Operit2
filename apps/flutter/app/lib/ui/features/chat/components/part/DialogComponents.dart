@@ -7,6 +7,7 @@ import 'ParamVisualizer.dart';
 import 'ToolDisplayComponents.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class ContentDetailDialog extends StatefulWidget {
   const ContentDetailDialog({
     super.key,
@@ -43,7 +44,9 @@ class _ContentDetailDialogState extends State<ContentDetailDialog> {
           TextButton.icon(
             onPressed: () => setState(() => _splitView = !_splitView),
             icon: Icon(
-              _splitView ? OperitIcons.view_agenda_outlined : OperitIcons.view_column_outlined,
+              _splitView
+                  ? OperitIcons.view_agenda_outlined
+                  : OperitIcons.view_column_outlined,
               size: 16,
             ),
             label: Text(_splitView ? 'Unified' : 'Split'),
@@ -55,7 +58,9 @@ class _ContentDetailDialogState extends State<ContentDetailDialog> {
         constraints: const BoxConstraints(minHeight: 50, maxHeight: 480),
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+          color: theme.colorScheme.surfaceContainerHighest.withValues(
+            alpha: 0.5,
+          ),
           borderRadius: BorderRadius.circular(8),
         ),
         child: SingleChildScrollView(
@@ -189,26 +194,40 @@ class SplitDiffContent extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: Container(
-                  color: row.kind == DiffRowKind.remove ? row.background(context) : null,
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                  color: row.kind == DiffRowKind.remove
+                      ? row.background(context)
+                      : null,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 1,
+                  ),
                   child: Text(
                     row.kind == DiffRowKind.add ? '' : row.text,
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontFamily: 'monospace',
-                      color: row.kind == DiffRowKind.remove ? row.foreground(context) : null,
+                      color: row.kind == DiffRowKind.remove
+                          ? row.foreground(context)
+                          : null,
                     ),
                   ),
                 ),
               ),
               Expanded(
                 child: Container(
-                  color: row.kind == DiffRowKind.add ? row.background(context) : null,
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                  color: row.kind == DiffRowKind.add
+                      ? row.background(context)
+                      : null,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 1,
+                  ),
                   child: Text(
                     row.kind == DiffRowKind.remove ? '' : row.text,
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontFamily: 'monospace',
-                      color: row.kind == DiffRowKind.add ? row.foreground(context) : null,
+                      color: row.kind == DiffRowKind.add
+                          ? row.foreground(context)
+                          : null,
                     ),
                   ),
                 ),
@@ -268,12 +287,7 @@ List<DiffRow> buildDiffRows(List<String> lines) {
       final parsed = parseHunk(line);
       oldLine = parsed?.$1 ?? oldLine;
       newLine = parsed?.$2 ?? newLine;
-      rows.add(
-        DiffRow(
-          kind: DiffRowKind.hunk,
-          text: line,
-        ),
-      );
+      rows.add(DiffRow(kind: DiffRowKind.hunk, text: line));
     } else if (line.startsWith('+')) {
       rows.add(
         DiffRow(
@@ -305,7 +319,9 @@ List<DiffRow> buildDiffRows(List<String> lines) {
 }
 
 (int, int)? parseHunk(String line) {
-  final match = RegExp(r'@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@').firstMatch(line);
+  final match = RegExp(
+    r'@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@',
+  ).firstMatch(line);
   if (match == null) {
     return null;
   }

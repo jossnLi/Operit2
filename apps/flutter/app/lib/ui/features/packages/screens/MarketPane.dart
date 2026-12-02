@@ -393,7 +393,11 @@ class _MarketPaneState extends State<MarketPane> {
                       sort: MarketSortOption.downloads,
                     ),
                     child: _rowList(<Widget>[
-                      for (var index = 0; index < _popular.take(4).length; index += 1)
+                      for (
+                        var index = 0;
+                        index < _popular.take(4).length;
+                        index += 1
+                      )
                         _marketRow(_popular[index], rank: index + 1),
                     ]),
                   ),
@@ -462,7 +466,6 @@ class _MarketPaneState extends State<MarketPane> {
       ),
     );
   }
-
 
   /// Flat rows under a heading, a hairline between; no cards, no paging.
   Widget _rowList(List<Widget> rows) {

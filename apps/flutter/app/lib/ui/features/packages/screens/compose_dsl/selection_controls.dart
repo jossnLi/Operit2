@@ -76,7 +76,10 @@ extension _ComposeSelectionControls on _ComposeProgramExecutorState {
             children: [
               for (final header in headers)
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
                   child: Text(
                     row[header]?.toString() ?? '',
                     style: theme.textTheme.bodySmall,
@@ -100,14 +103,17 @@ extension _ComposeSelectionControls on _ComposeProgramExecutorState {
 
   List<({String value, String label})> _optionList(Object? raw) {
     if (raw is! List) return const <({String value, String label})>[];
-    return raw.map((item) {
-      if (item is String) return (value: item, label: item);
-      if (item is Map) {
-        final map = _stringMap(item);
-        final value = map['value']?.toString() ?? '';
-        return (value: value, label: map['label']?.toString() ?? value);
-      }
-      return null;
-    }).whereType<({String value, String label})>().toList(growable: false);
+    return raw
+        .map((item) {
+          if (item is String) return (value: item, label: item);
+          if (item is Map) {
+            final map = _stringMap(item);
+            final value = map['value']?.toString() ?? '';
+            return (value: value, label: map['label']?.toString() ?? value);
+          }
+          return null;
+        })
+        .whereType<({String value, String label})>()
+        .toList(growable: false);
   }
 }

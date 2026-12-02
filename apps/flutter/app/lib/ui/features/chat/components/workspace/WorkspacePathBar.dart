@@ -7,6 +7,7 @@ import '../../../../../l10n/generated/app_localizations.dart';
 import '../../../../theme/OperitGlassSurface.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class WorkspacePathBar extends StatelessWidget {
   const WorkspacePathBar.readOnly({
     super.key,
@@ -74,7 +75,9 @@ class WorkspacePathBar extends StatelessWidget {
             onPressed: editing
                 ? () => onSubmitted?.call(controller?.text ?? path)
                 : onEditToggle,
-            icon: editing ? OperitIcons.check_rounded : OperitIcons.edit_outlined,
+            icon: editing
+                ? OperitIcons.check_rounded
+                : OperitIcons.edit_outlined,
           ),
         ],
       ),

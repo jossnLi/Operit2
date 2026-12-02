@@ -307,7 +307,6 @@ class SidebarInfoCard extends StatelessWidget {
   }
 }
 
-
 class HistoryRail extends StatelessWidget {
   /// Creates the nested history rail.
   const HistoryRail({

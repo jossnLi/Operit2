@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class ParamItem {
   const ParamItem({required this.name, required this.value});
 

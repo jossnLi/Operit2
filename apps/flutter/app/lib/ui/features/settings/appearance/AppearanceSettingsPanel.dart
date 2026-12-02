@@ -39,6 +39,7 @@ import 'DeviceFontPicker.dart';
 import 'ThemeConfigurationControl.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 enum _AppearanceSettingsTab { theme, background, bubbles, interaction }
 
 const List<_AppearanceSettingsTab> _appearanceSettingsTabs =
@@ -315,8 +316,7 @@ class _AppearanceThemeEditor extends StatelessWidget {
         ),
         _QuietRow(
           title: l10n.settingsAppearanceDeviceFonts,
-          value:
-              snapshot.fontType == UserPreferencesManager.FONT_TYPE_DEVICE
+          value: snapshot.fontType == UserPreferencesManager.FONT_TYPE_DEVICE
               ? (snapshot.systemFontName ??
                     l10n.settingsAppearanceChooseDeviceFont)
               : null,
@@ -364,7 +364,8 @@ class _AppearanceThemeEditor extends StatelessWidget {
                 : () => applicationZoom.onZoomChanged(
                     ApplicationZoom.levels[zoomIndex - 1],
                   ),
-            onIncrease: zoomIndex < 0 || zoomIndex >= ApplicationZoom.levels.length - 1
+            onIncrease:
+                zoomIndex < 0 || zoomIndex >= ApplicationZoom.levels.length - 1
                 ? null
                 : () => applicationZoom.onZoomChanged(
                     ApplicationZoom.levels[zoomIndex + 1],
@@ -433,10 +434,7 @@ class _AppearanceThemeEditor extends StatelessWidget {
         snapshot.backgroundImageUri!.isNotEmpty;
     final isVideo =
         snapshot.backgroundMediaType == UserPreferencesManager.MEDIA_TYPE_VIDEO;
-    final mediaLabel = _backgroundImageLabel(
-      l10n,
-      snapshot.backgroundImageUri,
-    );
+    final mediaLabel = _backgroundImageLabel(l10n, snapshot.backgroundImageUri);
 
     void setOpacity(double value) {
       final clamped = value.clamp(0.1, 0.8);
@@ -449,7 +447,9 @@ class _AppearanceThemeEditor extends StatelessWidget {
     void setBlurRadius(double value) {
       final clamped = value.clamp(0.0, 40.0);
       themeController.previewThemeSettings(backgroundBlurRadius: clamped);
-      unawaited(themeController.saveThemeSettings(backgroundBlurRadius: clamped));
+      unawaited(
+        themeController.saveThemeSettings(backgroundBlurRadius: clamped),
+      );
     }
 
     return _ResponsivePreviewSplitTabView(
@@ -468,7 +468,9 @@ class _AppearanceThemeEditor extends StatelessWidget {
                 value: snapshot.useBackgroundImage,
                 onChanged: (value) {
                   unawaited(
-                    themeController.saveThemeSettings(useBackgroundImage: value),
+                    themeController.saveThemeSettings(
+                      useBackgroundImage: value,
+                    ),
                   );
                 },
               ),
@@ -499,7 +501,9 @@ class _AppearanceThemeEditor extends StatelessWidget {
                 title: l10n.settingsAppearanceBackgroundDisable,
                 onTap: () {
                   unawaited(
-                    themeController.saveThemeSettings(useBackgroundImage: false),
+                    themeController.saveThemeSettings(
+                      useBackgroundImage: false,
+                    ),
                   );
                 },
                 showDivider: false,
@@ -644,7 +648,9 @@ class _AppearanceThemeEditor extends StatelessWidget {
             _QuietRow(
               title: l10n.settingsAppearanceAiMessageStyle,
               trailing: styleSegments(snapshot.aiChatStyle, (value) {
-                unawaited(themeController.saveThemeSettings(aiChatStyle: value));
+                unawaited(
+                  themeController.saveThemeSettings(aiChatStyle: value),
+                );
               }),
             ),
             _QuietRow(
@@ -811,7 +817,9 @@ class _AppearanceThemeEditor extends StatelessWidget {
                 snapshot.bubbleUserUseImage,
               ),
               onTap: () {
-                unawaited(_pickBubbleImage(context, themeController, isUser: true));
+                unawaited(
+                  _pickBubbleImage(context, themeController, isUser: true),
+                );
               },
               trailingAction: userImageActive
                   ? Row(
@@ -1104,7 +1112,9 @@ class _AppearanceThemeEditor extends StatelessWidget {
               value: snapshot.showMessageTokenStats,
               onChanged: (value) {
                 unawaited(
-                  themeController.saveThemeSettings(showMessageTokenStats: value),
+                  themeController.saveThemeSettings(
+                    showMessageTokenStats: value,
+                  ),
                 );
               },
             ),
@@ -1113,7 +1123,9 @@ class _AppearanceThemeEditor extends StatelessWidget {
               value: snapshot.showMessageTimingStats,
               onChanged: (value) {
                 unawaited(
-                  themeController.saveThemeSettings(showMessageTimingStats: value),
+                  themeController.saveThemeSettings(
+                    showMessageTimingStats: value,
+                  ),
                 );
               },
             ),
@@ -1122,7 +1134,9 @@ class _AppearanceThemeEditor extends StatelessWidget {
               value: snapshot.showMessageTimestamp,
               onChanged: (value) {
                 unawaited(
-                  themeController.saveThemeSettings(showMessageTimestamp: value),
+                  themeController.saveThemeSettings(
+                    showMessageTimestamp: value,
+                  ),
                 );
               },
               showDivider: false,
@@ -1296,7 +1310,6 @@ class _AppearanceTabButton extends StatelessWidget {
 
 class _ResponsivePreviewSplitTabView extends StatefulWidget {
   const _ResponsivePreviewSplitTabView({
-    super.key,
     required this.storageId,
     required this.previewCard,
     required this.children,
@@ -1383,9 +1396,7 @@ class _ResponsivePreviewSplitTabViewState
           );
         } else {
           pinnedPreviewArea = Material(
-            color: colorScheme.surfaceContainerHighest.withValues(
-              alpha: 0.35,
-            ),
+            color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
               side: BorderSide(
@@ -1415,8 +1426,9 @@ class _ResponsivePreviewSplitTabViewState
                     Expanded(
                       child: Text(
                         l10n.settingsAppearanceLivePreviewTitle,
-                        style: Theme.of(context).textTheme.titleSmall
-                            ?.copyWith(fontWeight: FontWeight.w600),
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                     Icon(
@@ -1617,7 +1629,8 @@ void _reportBackgroundImportFailure(
   final l10n = AppLocalizations.of(context)!;
   final reference = ThemeAssetFailure.safeReference(failure.reference);
   final name = reference.replaceAll('\\', '/').split('/').last.trim();
-  final readableReference = reference.contains('<data URI>') ||
+  final readableReference =
+      reference.contains('<data URI>') ||
           name.isEmpty ||
           name == 'background-image-selection' ||
           name == 'background-video-selection'
@@ -3703,7 +3716,11 @@ class _ColorSwatchButton extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           child: selected
-              ? Icon(OperitIcons.check_rounded, size: 16, color: colorScheme.onPrimary)
+              ? Icon(
+                  OperitIcons.check_rounded,
+                  size: 16,
+                  color: colorScheme.onPrimary,
+                )
               : null,
         ),
       ),
@@ -4030,11 +4047,8 @@ class _QuietRow extends StatelessWidget {
               ),
             ),
           if (trailing != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: trailing!,
-            ),
-          if (trailingAction != null) trailingAction!,
+            Padding(padding: const EdgeInsets.only(left: 8), child: trailing!),
+          ?trailingAction,
           if (onTap != null)
             Padding(
               padding: const EdgeInsets.only(left: 4),
@@ -4107,10 +4121,7 @@ class _QuietSegments<T> extends StatelessWidget {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 160),
                 curve: Curves.easeOutCubic,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 9,
-                  vertical: 5,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                 decoration: BoxDecoration(
                   color: hasSelection && segment.value == value
                       ? colorScheme.onSurface.withValues(alpha: 0.10)
@@ -4174,9 +4185,7 @@ class _QuietStepper extends StatelessWidget {
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
                 color: colorScheme.onSurface,
-                fontFeatures: const <FontFeature>[
-                  FontFeature.tabularFigures(),
-                ],
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
               ),
             ),
           ),
@@ -4186,11 +4195,7 @@ class _QuietStepper extends StatelessWidget {
     );
   }
 
-  Widget _stepButton(
-    BuildContext context,
-    IconData icon,
-    VoidCallback? onTap,
-  ) {
+  Widget _stepButton(BuildContext context, IconData icon, VoidCallback? onTap) {
     final colorScheme = Theme.of(context).colorScheme;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -4330,9 +4335,7 @@ Future<void> _showTypingStylePicker(
                   : null,
               onTap: () {
                 unawaited(
-                  themeController.saveThemeSettings(
-                    aiTypingStyle: style.name,
-                  ),
+                  themeController.saveThemeSettings(aiTypingStyle: style.name),
                 );
                 Navigator.of(sheetContext).pop();
               },

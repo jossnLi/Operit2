@@ -6,7 +6,9 @@ Future<String> runMcpCoreCommand({
   required GeneratedCoreProxyClients clients,
   required List<String> args,
 }) async {
-  final value = await clients.application.runCoreCommand(args: <String>['mcp', ...args]);
+  final value = await clients.application.runCoreCommand(
+    args: <String>['mcp', ...args],
+  );
   if (value is! Map<Object?, Object?>) {
     throw StateError('Invalid core command output');
   }

@@ -23,7 +23,10 @@ extension _ComposeNavigationNodes on _ComposeProgramExecutorState {
       elevation: _number(props['tonalElevation']),
       destinations: destinations.isEmpty
           ? const <Widget>[
-              NavigationDestination(icon: Icon(OperitIcons.widgets_outlined), label: ''),
+              NavigationDestination(
+                icon: Icon(OperitIcons.widgets_outlined),
+                label: '',
+              ),
             ]
           : destinations,
       onDestinationSelected: (index) {
@@ -242,10 +245,7 @@ extension _ComposeNavigationNodes on _ComposeProgramExecutorState {
   /// Builds tab item for the Compose DSL renderer.
   Widget _tabItem(BuildContext context, {required bool leadingIcon}) {
     final selected = _bool(props['selected']);
-    final selectedContentColor = _color(
-      context,
-      props['selectedContentColor'],
-    );
+    final selectedContentColor = _color(context, props['selectedContentColor']);
     final unselectedContentColor = _color(
       context,
       props['unselectedContentColor'],
@@ -320,8 +320,9 @@ extension _ComposeNavigationNodes on _ComposeProgramExecutorState {
         contentColor: contentColor,
         onSelected: (index) {
           final tab = tabNodes[index];
-          if (tab.props['enabled'] != false)
+          if (tab.props['enabled'] != false) {
             _invokeAction(tab.props['onClick']);
+          }
         },
         tabs: [
           for (var index = 0; index < tabNodes.length; index++)

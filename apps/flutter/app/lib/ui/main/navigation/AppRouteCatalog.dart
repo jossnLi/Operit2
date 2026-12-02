@@ -10,6 +10,7 @@ import '../screens/ScreenRouteRegistry.dart';
 import 'AppNavigationModels.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class AppRouteCatalog {
   const AppRouteCatalog._();
 

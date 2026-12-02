@@ -136,9 +136,9 @@ Future<void> _attachPersistentStorageNow() async {
   // Seeds the byte counter from the current sink contents; runtime storage
   // exposes no stat API, so legacy oversized logs are read once here and
   // converge to the cap at the first eviction after attaching.
-  final existing = await _clients
-      .repositoryRuntimeStorageRepository
-      .readText(path: path);
+  final existing = await _clients.repositoryRuntimeStorageRepository.readText(
+    path: path,
+  );
   _fileBytes = utf8.encode(existing ?? '').length;
 }
 
@@ -159,14 +159,17 @@ Future<void> _flushPendingLines() async {
 }
 
 /// Drops the oldest records once the persistent log crosses its byte cap.
-Future<void> _evictOldestRecordsIfOversized(String path, String appended) async {
+Future<void> _evictOldestRecordsIfOversized(
+  String path,
+  String appended,
+) async {
   _fileBytes += utf8.encode(appended).length;
   if (_fileBytes <= clientLogMaxBytes) {
     return;
   }
-  final content = await _clients
-      .repositoryRuntimeStorageRepository
-      .readText(path: path);
+  final content = await _clients.repositoryRuntimeStorageRepository.readText(
+    path: path,
+  );
   final trimmed = trimClientLogText(content ?? '');
   await _clients.repositoryRuntimeStorageRepository.writeText(
     path: path,

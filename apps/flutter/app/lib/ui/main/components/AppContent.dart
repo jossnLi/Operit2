@@ -15,8 +15,6 @@ import '../layout/DrawerMotionScope.dart';
 import '../screens/OperitScreens.dart';
 import 'TopBarTitleText.dart';
 
-import 'package:operit2/ui/common/icons/operit_icons.dart';
-
 class AppContent extends StatefulWidget {
   /// Creates a page host whose cached screens retain their transition state.
   const AppContent({

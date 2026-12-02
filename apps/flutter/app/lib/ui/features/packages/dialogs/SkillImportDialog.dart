@@ -11,6 +11,7 @@ import '../../settings/components/SettingsControlStyles.dart';
 import '../../../theme/OperitInputDecoration.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class SkillImportResult {
   const SkillImportResult({required this.message});
 
@@ -98,7 +99,9 @@ class _SkillImportDialogState extends State<SkillImportDialog> {
               duration: const Duration(milliseconds: 160),
               child: switch (_mode) {
                 _SkillImportMode.github => OperitFieldRow(
-                  key: const ValueKey<_SkillImportMode>(_SkillImportMode.github),
+                  key: const ValueKey<_SkillImportMode>(
+                    _SkillImportMode.github,
+                  ),
                   label: '仓库链接',
                   child: TextFormField(
                     controller: _repoUrlController,
@@ -116,7 +119,9 @@ class _SkillImportDialogState extends State<SkillImportDialog> {
                   onPick: _pickZip,
                 ),
                 _SkillImportMode.direct => Column(
-                  key: const ValueKey<_SkillImportMode>(_SkillImportMode.direct),
+                  key: const ValueKey<_SkillImportMode>(
+                    _SkillImportMode.direct,
+                  ),
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     OperitFieldRow(
@@ -216,10 +221,7 @@ class _SkillImportDialogState extends State<SkillImportDialog> {
             ),
             if (_busy) ...<Widget>[
               const SizedBox(height: 16),
-              LinearProgressIndicator(
-                minHeight: 2,
-                color: colorScheme.primary,
-              ),
+              LinearProgressIndicator(minHeight: 2, color: colorScheme.primary),
             ],
           ],
         ),

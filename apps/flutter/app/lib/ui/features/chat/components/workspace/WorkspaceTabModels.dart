@@ -6,6 +6,7 @@ import '../../../../common/contributions/PluginWorkspacePresentation.dart';
 import 'file_preview/WorkspaceTextDocument.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 enum WorkspaceTabKind {
   home,
   workspacePicker,

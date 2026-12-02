@@ -8,6 +8,7 @@ import '../../../../../theme/OperitGlassSurface.dart';
 import 'WorkspaceExternalOpenAction.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class WorkspaceFilePreviewActionBar extends StatelessWidget {
   const WorkspaceFilePreviewActionBar({
     super.key,
@@ -47,9 +48,7 @@ class WorkspaceFilePreviewActionBar extends StatelessWidget {
               WorkspaceExternalOpenAction(
                 identity: workspaceFileIdentity ?? 'workspace-open',
                 builder: (context, opening, run) => IconButton(
-                  tooltip: opening
-                      ? l10n.workspaceFileOpening
-                      : l10n.openFile,
+                  tooltip: opening ? l10n.workspaceFileOpening : l10n.openFile,
                   onPressed: opening || onOpenWorkspaceFile == null
                       ? null
                       : () => run(onOpenWorkspaceFile!),

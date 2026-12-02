@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// Uses an amber accent for connections rejected by protocol negotiation.
 Color deviceCompatibilityColor(ColorScheme scheme) =>
     scheme.brightness == Brightness.dark

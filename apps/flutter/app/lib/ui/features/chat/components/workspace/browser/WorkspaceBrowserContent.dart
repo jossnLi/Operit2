@@ -24,6 +24,7 @@ import 'surface/WorkspaceBrowserSurface.dart';
 import 'userscripts/WorkspaceUserscriptSheet.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class WorkspaceBrowserContent extends StatefulWidget {
   const WorkspaceBrowserContent({
     super.key,

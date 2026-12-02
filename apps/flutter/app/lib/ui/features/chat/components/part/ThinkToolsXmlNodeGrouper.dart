@@ -13,6 +13,7 @@ import '../../../../common/interactions/MessagePressShield.dart';
 import '../../../../common/markdown/MarkdownNodeGrouper.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 const Duration _groupFadeDuration = Duration(milliseconds: 800);
 const Duration _contentFadeDuration = Duration(milliseconds: 200);
 const Duration _arrowRotationDuration = Duration(milliseconds: 300);
@@ -429,17 +430,15 @@ class _ThinkToolsXmlGroupState extends State<_ThinkToolsXmlGroup> {
             children: <Widget>[
               MessagePressShieldRegion(
                 child: Material(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .surfaceContainerHighest
-                      .withValues(alpha: 0.35),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(999),
                     side: BorderSide(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .outlineVariant
-                          .withValues(alpha: 0.25),
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.outlineVariant.withValues(alpha: 0.25),
                       width: 0.8,
                     ),
                   ),

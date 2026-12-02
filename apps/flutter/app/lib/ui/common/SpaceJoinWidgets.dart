@@ -8,6 +8,7 @@ import '../../l10n/generated/app_localizations.dart';
 
 import 'package:operit2/ui/common/components/OperitDialog.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 bool spaceJoinIsActive(generated.SpaceJoinStatus status) => switch (status) {
   generated.SpaceJoinStatus.pending ||
   generated.SpaceJoinStatus.approving ||
@@ -313,7 +314,10 @@ class _SpaceJoinProgressDialogState extends State<SpaceJoinProgressDialog> {
                   if (request?.reviewerDeviceId != null) ...[
                     Row(
                       children: [
-                        const Icon(OperitIcons.person_outline_rounded, size: 20),
+                        const Icon(
+                          OperitIcons.person_outline_rounded,
+                          size: 20,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -330,7 +334,9 @@ class _SpaceJoinProgressDialogState extends State<SpaceJoinProgressDialog> {
                   Row(
                     children: [
                       Icon(
-                        progressing ? OperitIcons.schedule_rounded : OperitIcons.info_outline_rounded,
+                        progressing
+                            ? OperitIcons.schedule_rounded
+                            : OperitIcons.info_outline_rounded,
                         size: 20,
                         color: colors.primary,
                       ),
@@ -637,7 +643,9 @@ class _SpaceJoinRequestsPanelState extends State<SpaceJoinRequestsPanel> {
             vertical: 4,
           ),
           leading: Icon(
-            incoming ? OperitIcons.fact_check_outlined : OperitIcons.schedule_rounded,
+            incoming
+                ? OperitIcons.fact_check_outlined
+                : OperitIcons.schedule_rounded,
           ),
           title: Text(incoming ? request.applicantName : request.spaceName),
           subtitle: Text(

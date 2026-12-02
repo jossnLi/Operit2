@@ -9,8 +9,8 @@ import '../../../main/screens/ScreenRouteRegistry.dart';
 import '../market/MarketStatsSupport.dart';
 
 /// Entries the user just tapped, so their detail route renders immediately.
-final LinkedHashMap<String, core_proxy.MarketEntrySummary> _openedMarketEntries =
-    LinkedHashMap<String, core_proxy.MarketEntrySummary>();
+final LinkedHashMap<String, core_proxy.MarketEntrySummary>
+_openedMarketEntries = LinkedHashMap<String, core_proxy.MarketEntrySummary>();
 
 /// The summary a list handed to [openMarketEntryDetail] for [entryId], if any.
 core_proxy.MarketEntrySummary? openedMarketEntry(String entryId) =>

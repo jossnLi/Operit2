@@ -685,7 +685,6 @@ class _UnderlineTab extends StatelessWidget {
   }
 }
 
-
 /// Bare top-bar icon: the tooltip carries the meaning, no tonal square.
 class _TopBarIconAction extends StatelessWidget {
   const _TopBarIconAction({
@@ -939,70 +938,68 @@ class _AddExtensionSheet extends StatelessWidget {
     return OperitSheetSurface(
       title: '添加扩展',
       child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(
-              '新扩展默认装在本机，ToolPkg 的固定安装范围遵从插件声明。桌面端也可以直接把文件拖进来。',
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontSize: 11,
-                height: 1.45,
-                color: theme.colorScheme.onSurfaceVariant,
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            '新扩展默认装在本机，ToolPkg 的固定安装范围遵从插件声明。桌面端也可以直接把文件拖进来。',
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontSize: 11,
+              height: 1.45,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 10),
+          for (var index = 0; index < options.length; index += 1) ...<Widget>[
+            if (index > 0)
+              Container(
+                height: 1,
+                color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
               ),
-            ),
-            const SizedBox(height: 10),
-            for (var index = 0; index < options.length; index += 1) ...<Widget>[
-              if (index > 0)
-                Container(
-                  height: 1,
-                  color: theme.colorScheme.outlineVariant.withValues(
-                    alpha: 0.4,
-                  ),
-                ),
-              options[index],
-            ],
-            Container(
-              height: 1,
-              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
-            ),
-            InkWell(
-              onTap: () => Navigator.of(context).pop(_AddAction.create),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            '用 AI 创作插件',
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            '描述你想要的功能，在对话里生成并安装',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              fontSize: 11,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(
-                      OperitIcons.arrow_forward_rounded,
-                      size: 16,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            options[index],
           ],
+          Container(
+            height: 1,
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
+          ),
+          InkWell(
+            onTap: () => Navigator.of(context).pop(_AddAction.create),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          '用 AI 创作插件',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '描述你想要的功能，在对话里生成并安装',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontSize: 11,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    OperitIcons.arrow_forward_rounded,
+                    size: 16,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

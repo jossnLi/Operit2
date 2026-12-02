@@ -32,6 +32,7 @@ import 'ToolDisplayComponents.dart';
 import 'XmlCanvasBlockComponents.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class CustomXmlRenderer extends StatelessWidget {
   const CustomXmlRenderer({
     super.key,
@@ -735,122 +736,127 @@ class _ThinkPanelState extends State<_ThinkPanel> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-            MessagePressShieldRegion(
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: _handleHeaderTap,
-                  borderRadius: BorderRadius.circular(4),
-                  child: Padding(
-                    padding: ChatActivityRowStyle.headerPadding,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: <Widget>[
-                        _ThinkingTitle(
-                          text: thinkingTitle,
-                          color: widget.isStreaming
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.onSurfaceVariant,
-                          streaming: widget.isStreaming,
-                        ),
-                        if (!_expanded && previewText.isNotEmpty) ...<Widget>[
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            child: Text(
-                              '·',
-                              style: ChatActivityRowStyle.textStyle(context)
-                                  .copyWith(
-                                    color: theme.colorScheme.outlineVariant,
-                                  ),
-                            ),
+              MessagePressShieldRegion(
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: _handleHeaderTap,
+                    borderRadius: BorderRadius.circular(4),
+                    child: Padding(
+                      padding: ChatActivityRowStyle.headerPadding,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: <Widget>[
+                          _ThinkingTitle(
+                            text: thinkingTitle,
+                            color: widget.isStreaming
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.onSurfaceVariant,
+                            streaming: widget.isStreaming,
                           ),
-                          Expanded(
-                            child: _ThinkingPreviewTicker(
-                              text: previewText,
-                              textOffset: _previewBuffer.textOffset,
-                              isStreaming: widget.isStreaming,
-                              textColor: theme.colorScheme.onSurfaceVariant
-                                  .withValues(alpha: 0.7),
+                          if (!_expanded && previewText.isNotEmpty) ...<Widget>[
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                              ),
+                              child: Text(
+                                '·',
+                                style: ChatActivityRowStyle.textStyle(context)
+                                    .copyWith(
+                                      color: theme.colorScheme.outlineVariant,
+                                    ),
+                              ),
                             ),
-                          ),
+                            Expanded(
+                              child: _ThinkingPreviewTicker(
+                                text: previewText,
+                                textOffset: _previewBuffer.textOffset,
+                                isStreaming: widget.isStreaming,
+                                textColor: theme.colorScheme.onSurfaceVariant
+                                    .withValues(alpha: 0.7),
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            ChatActivityDisclosure(
-              child: shouldRenderBody
-                  ? Padding(
-                      key: ValueKey<int>(_expandSession),
-                      padding: const EdgeInsets.only(top: 2, bottom: 4),
-                      child: Stack(
-                        children: <Widget>[
-                          PositionedDirectional(
-                            start: 10,
-                            top: 0,
-                            bottom: 0,
-                            child: Container(
-                              width: 1,
-                              decoration: BoxDecoration(
-                                color: color.withValues(alpha: 0.2),
-                                borderRadius: BorderRadius.circular(999),
+              ChatActivityDisclosure(
+                child: shouldRenderBody
+                    ? Padding(
+                        key: ValueKey<int>(_expandSession),
+                        padding: const EdgeInsets.only(top: 2, bottom: 4),
+                        child: Stack(
+                          children: <Widget>[
+                            PositionedDirectional(
+                              start: 10,
+                              top: 0,
+                              bottom: 0,
+                              child: Container(
+                                width: 1,
+                                decoration: BoxDecoration(
+                                  color: color.withValues(alpha: 0.2),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
                               ),
                             ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsetsDirectional.only(
-                              start: ChatActivityRowStyle.contentInset,
-                            ),
-                            child: MessagePressShieldRegion(
-                              child: GestureDetector(
-                                key: const ValueKey<String>(
-                                  'thinking-body-toggle',
-                                ),
-                                behavior: HitTestBehavior.translucent,
-                                onTap: _handleBodyTap,
-                                child: SizedBox(
-                                  width: double.infinity,
-                                  child: AnimatedSize(
-                                    alignment: Alignment.topCenter,
-                                    duration: const Duration(milliseconds: 240),
-                                    curve: Curves.easeOutCubic,
-                                    child: ConstrainedBox(
-                                      constraints: bodyConstraints,
-                                      child:
-                                          NotificationListener<
-                                            ScrollNotification
-                                          >(
-                                            onNotification:
-                                                _handleScrollNotification,
-                                            child: SingleChildScrollView(
-                                              controller: _scrollController,
-                                              physics: bodyScrollPhysics,
-                                              child: _ThinkMarkdownBody(
-                                                contentText: contentText,
-                                                contentStream:
-                                                    hasStreamingMarkdown
-                                                    ? widget.markdownEventStream
-                                                    : null,
-                                                textColor: widget.textColor,
-                                                splitMarkdownContent:
-                                                    widget.splitMarkdownContent,
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                start: ChatActivityRowStyle.contentInset,
+                              ),
+                              child: MessagePressShieldRegion(
+                                child: GestureDetector(
+                                  key: const ValueKey<String>(
+                                    'thinking-body-toggle',
+                                  ),
+                                  behavior: HitTestBehavior.translucent,
+                                  onTap: _handleBodyTap,
+                                  child: SizedBox(
+                                    width: double.infinity,
+                                    child: AnimatedSize(
+                                      alignment: Alignment.topCenter,
+                                      duration: const Duration(
+                                        milliseconds: 240,
+                                      ),
+                                      curve: Curves.easeOutCubic,
+                                      child: ConstrainedBox(
+                                        constraints: bodyConstraints,
+                                        child:
+                                            NotificationListener<
+                                              ScrollNotification
+                                            >(
+                                              onNotification:
+                                                  _handleScrollNotification,
+                                              child: SingleChildScrollView(
+                                                controller: _scrollController,
+                                                physics: bodyScrollPhysics,
+                                                child: _ThinkMarkdownBody(
+                                                  contentText: contentText,
+                                                  contentStream:
+                                                      hasStreamingMarkdown
+                                                      ? widget
+                                                            .markdownEventStream
+                                                      : null,
+                                                  textColor: widget.textColor,
+                                                  splitMarkdownContent: widget
+                                                      .splitMarkdownContent,
+                                                ),
                                               ),
                                             ),
-                                          ),
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                    )
-                  : null,
-            ),
-          ],
+                          ],
+                        ),
+                      )
+                    : null,
+              ),
+            ],
           ),
         ),
       ),
@@ -1300,7 +1306,9 @@ class _SearchSourceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final icon = source.url.isEmpty ? OperitIcons.search_rounded : OperitIcons.language_rounded;
+    final icon = source.url.isEmpty
+        ? OperitIcons.search_rounded
+        : OperitIcons.language_rounded;
     return MessagePressShieldRegion(
       child: Material(
         color: Colors.transparent,
@@ -1350,7 +1358,7 @@ class _SearchSourceRow extends StatelessWidget {
 }
 
 class _SearchFavicon extends StatelessWidget {
-  const _SearchFavicon({required this.url, this.size = 18});
+  const _SearchFavicon({required this.url}) : size = 18;
 
   final String url;
   final double size;
@@ -1412,11 +1420,7 @@ class _SearchSourceDetailDialog extends StatelessWidget {
             label: l10n.open,
             onTap: () => unawaited(_openSearchSource(source.url)),
           ),
-        OperitDialogButton(
-          label: l10n.close,
-          primary: true,
-          onTap: onDismiss,
-        ),
+        OperitDialogButton(label: l10n.close, primary: true, onTap: onDismiss),
       ],
       child: Column(
         mainAxisSize: MainAxisSize.min,

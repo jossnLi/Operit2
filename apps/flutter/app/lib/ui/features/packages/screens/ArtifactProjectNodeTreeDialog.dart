@@ -7,6 +7,7 @@ import '../../../common/components/OperitDialog.dart';
 import '../market/ArtifactMarketSupport.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class ArtifactVersionAssetDetail {
   const ArtifactVersionAssetDetail({
     required this.versionId,
@@ -64,7 +65,9 @@ class ArtifactVersionListDialog extends StatelessWidget {
                       vertical: 4,
                     ),
                     leading: Icon(
-                      isLatest ? OperitIcons.check_box_rounded : OperitIcons.check_box_outline_blank_rounded,
+                      isLatest
+                          ? OperitIcons.check_box_rounded
+                          : OperitIcons.check_box_outline_blank_rounded,
                       color: isLatest
                           ? colorScheme.primary
                           : colorScheme.outline,

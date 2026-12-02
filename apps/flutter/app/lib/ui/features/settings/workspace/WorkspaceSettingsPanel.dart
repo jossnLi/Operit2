@@ -13,6 +13,7 @@ import '../components/SettingsControlStyles.dart';
 import 'TerminalProfilesPage.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class WorkspaceSettingsPanel extends StatefulWidget {
   const WorkspaceSettingsPanel({super.key, GeneratedCoreProxyClients? clients})
     : clients =
@@ -545,11 +546,7 @@ class _UnboundWorkspaceRow extends StatelessWidget {
                   ),
                 ),
                 child: selected
-                    ? Icon(
-                        OperitIcons.check_rounded,
-                        size: 12,
-                        color: markInk,
-                      )
+                    ? Icon(OperitIcons.check_rounded, size: 12, color: markInk)
                     : null,
               ),
             ),
@@ -676,17 +673,15 @@ class WorkspaceSectionCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   if (icon != null) ...[
-                    Icon(
-                      icon,
-                      size: 20,
-                      color: colorScheme.onSurface,
-                    ),
+                    Icon(icon, size: 20, color: colorScheme.onSurface),
                     const SizedBox(width: 8),
                   ],
                   Expanded(
                     child: Text(
                       title,
-                      style: SettingsControlStyles.sectionTitleTextStyle(context),
+                      style: SettingsControlStyles.sectionTitleTextStyle(
+                        context,
+                      ),
                     ),
                   ),
                 ],

@@ -439,9 +439,7 @@ class _TtsProviderDetailPageState extends State<_TtsProviderDetailPage> {
         ],
       ),
       const SizedBox(height: 14),
-      const _VoiceFootNote(
-        '点音色可改参数、设为当前或试听；试听只读一句示例语音，不会保存任何内容。',
-      ),
+      const _VoiceFootNote('点音色可改参数、设为当前或试听；试听只读一句示例语音，不会保存任何内容。'),
     ];
   }
 
@@ -459,18 +457,12 @@ class _TtsProviderDetailPageState extends State<_TtsProviderDetailPage> {
             title: '供应商类型',
             value: _ttsProviderKindLabel(provider.providerType),
           ),
-          _VoiceRow(
-            title: '接口地址',
-            value: endpoint.isEmpty ? '内置引擎' : endpoint,
-          ),
+          _VoiceRow(title: '接口地址', value: endpoint.isEmpty ? '内置引擎' : endpoint),
           _VoiceRow(
             title: '返回格式',
             value: responseFormat.isEmpty ? '未声明' : responseFormat,
           ),
-          _VoiceRow(
-            title: '编辑连接参数',
-            onTap: () => _editProvider(configs),
-          ),
+          _VoiceRow(title: '编辑连接参数', onTap: () => _editProvider(configs)),
         ],
       ),
       const SizedBox(height: 16),
@@ -479,9 +471,7 @@ class _TtsProviderDetailPageState extends State<_TtsProviderDetailPage> {
         onTap: () => _confirmDeleteProvider(configs),
       ),
       const SizedBox(height: 14),
-      const _VoiceFootNote(
-        '连接参数由这个供应商下的所有音色共用；改名保存后会退回列表，因为分组跟着名字走。',
-      ),
+      const _VoiceFootNote('连接参数由这个供应商下的所有音色共用；改名保存后会退回列表，因为分组跟着名字走。'),
     ];
   }
 }

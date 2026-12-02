@@ -6,13 +6,10 @@ import '../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../ApiErrorText.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class CommonNetworkErrorView extends StatelessWidget {
   /// Creates a model configuration error with its original details.
-  const CommonNetworkErrorView({
-    super.key,
-    this.errorDetails,
-    this.errorText,
-  });
+  const CommonNetworkErrorView({super.key, this.errorDetails, this.errorText});
 
   final core_proxy.CoreProxyErrorDetails? errorDetails;
   final String? errorText;
@@ -31,20 +28,14 @@ class CommonNetworkErrorView extends StatelessWidget {
         decoration: BoxDecoration(
           color: colorScheme.errorContainer.withValues(alpha: 0.34),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: colorScheme.error.withValues(alpha: 0.18),
-          ),
+          border: Border.all(color: colorScheme.error.withValues(alpha: 0.18)),
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Icon(
-                summary.icon,
-                size: 20,
-                color: colorScheme.error,
-              ),
+              Icon(summary.icon, size: 20, color: colorScheme.error),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -125,7 +116,8 @@ class NetworkErrorSummary {
       ),
       (_, 'ModelAlreadyExists', _) => (
         title: '模型已存在',
-        message: '模型“${details!.stringField('modelId')!}”'
+        message:
+            '模型“${details!.stringField('modelId')!}”'
             '已添加到供应商“${details.stringField('providerName')!}”。',
         category: ApiErrorCategory.info,
       ),

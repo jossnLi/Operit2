@@ -11,6 +11,7 @@ import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../../packages/screens/ComposeDslImageSource.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// Renders a chat attachment image from client-readable attachment bytes.
 class ChatAttachmentImagePreview extends StatefulWidget {
   /// Creates an image preview for one attachment path.

@@ -146,8 +146,7 @@ class _GraphPainter extends CustomPainter {
       canvas.drawCircle(
         position,
         stroke(index % 5 == 0 ? 1.3 : 0.75),
-        Paint()
-          ..color = palette.atmosphere(twinkle, arrival),
+        Paint()..color = palette.atmosphere(twinkle, arrival),
       );
     }
   }
@@ -212,8 +211,7 @@ class _GraphPainter extends CustomPainter {
   }
 
   void _drawGrid(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = palette.grid(mode, arrival);
+    final paint = Paint()..color = palette.grid(mode, arrival);
     final origin = 16 * paintScale;
     final step = 28 * paintScale;
     for (var x = origin; x < size.width; x += step) {

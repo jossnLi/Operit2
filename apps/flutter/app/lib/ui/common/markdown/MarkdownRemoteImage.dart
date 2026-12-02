@@ -18,6 +18,7 @@ import 'MarkdownImagePreview.dart';
 import 'MarkdownFileScope.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class MarkdownRemoteImage extends StatelessWidget {
   /// Creates a Markdown image backed by the runtime file or HTTP service.
   const MarkdownRemoteImage({

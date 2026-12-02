@@ -11,6 +11,7 @@ import '../style/input/common/ChatAttachmentImagePreview.dart';
 import 'AttachmentViewerDialog.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 /// Models an attachment parsed from message markup.
 class AttachmentData {
   const AttachmentData({

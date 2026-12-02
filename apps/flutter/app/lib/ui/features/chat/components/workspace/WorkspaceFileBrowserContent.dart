@@ -10,6 +10,7 @@ import 'WorkspaceFileIcon.dart';
 import 'WorkspaceFileTree.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+
 class WorkspaceFileBrowserContent extends StatefulWidget {
   const WorkspaceFileBrowserContent({
     super.key,

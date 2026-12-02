@@ -993,13 +993,11 @@ class _ThemeActions extends StatelessWidget {
     );
   }
 }
+
 /// Keeps every shortcut reachable when a sidebar, zoom or large text narrows the pane.
 class _ThemeModeQuickControls extends StatelessWidget {
-  const _ThemeModeQuickControls({
-    required this.value,
-    required this.onChanged,
-    this.dense = false,
-  });
+  const _ThemeModeQuickControls({required this.value, required this.onChanged})
+    : dense = false;
   final ThemeMode value;
   final ValueChanged<ThemeMode> onChanged;
 
@@ -1019,12 +1017,16 @@ class _ThemeModeQuickControls extends StatelessWidget {
       ),
       ButtonSegment(
         value: ThemeMode.light,
-        icon: dense ? null : const Icon(OperitIcons.light_mode_outlined, size: 18),
+        icon: dense
+            ? null
+            : const Icon(OperitIcons.light_mode_outlined, size: 18),
         label: Text(l10n.settingsAppearanceThemeLight),
       ),
       ButtonSegment(
         value: ThemeMode.dark,
-        icon: dense ? null : const Icon(OperitIcons.dark_mode_outlined, size: 18),
+        icon: dense
+            ? null
+            : const Icon(OperitIcons.dark_mode_outlined, size: 18),
         label: Text(l10n.settingsAppearanceThemeDark),
       ),
     ];
