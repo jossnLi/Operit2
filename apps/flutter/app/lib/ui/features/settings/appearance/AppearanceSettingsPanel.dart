@@ -1309,7 +1309,7 @@ class _AppearanceTabButton extends StatelessWidget {
   }
 }
 
-class _ResponsivePreviewSplitTabView extends StatefulWidget {
+class _ResponsivePreviewSplitTabView extends StatelessWidget {
   const _ResponsivePreviewSplitTabView({
     required this.storageId,
     required this.previewCard,
@@ -1320,16 +1320,6 @@ class _ResponsivePreviewSplitTabView extends StatefulWidget {
   final String storageId;
   final _ChatAppearanceLivePreviewCard previewCard;
   final List<Widget> children;
-
-  @override
-  State<_ResponsivePreviewSplitTabView> createState() =>
-      _ResponsivePreviewSplitTabViewState();
-}
-
-class _ResponsivePreviewSplitTabViewState
-    extends State<_ResponsivePreviewSplitTabView> {
-  /// Null keeps the mobile preview auto-expanded by available height.
-  bool? _mobilePreviewExpanded;
 
   @override
   Widget build(BuildContext context) {
@@ -1351,10 +1341,10 @@ class _ResponsivePreviewSplitTabViewState
                   Expanded(
                     child: ListView(
                       key: PageStorageKey<String>(
-                        'appearance-settings-list:${widget.storageId}',
+                        'appearance-settings-list:$storageId',
                       ),
                       padding: const EdgeInsets.fromLTRB(16, 12, 12, 24),
-                      children: widget.children,
+                      children: children,
                     ),
                   ),
                   Container(
@@ -1367,7 +1357,7 @@ class _ResponsivePreviewSplitTabViewState
                     child: SingleChildScrollView(
                       primary: false,
                       padding: const EdgeInsets.fromLTRB(12, 12, 16, 24),
-                      child: widget.previewCard,
+                      child: previewCard,
                     ),
                   ),
                 ],
@@ -1376,88 +1366,10 @@ class _ResponsivePreviewSplitTabViewState
           );
         }
 
-        final l10n = AppLocalizations.of(context)!;
-        // Keep settings list clean and accessible without crowding the screen.
-        final previewExpanded = _mobilePreviewExpanded ?? false;
-        final Widget pinnedPreviewArea;
-        if (previewExpanded) {
-          pinnedPreviewArea = ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: (constraints.maxHeight * 0.42).clamp(0.0, 360.0),
-            ),
-            child: SingleChildScrollView(
-              primary: false,
-              child: _ChatAppearanceLivePreviewCard(
-                snapshot: widget.previewCard.snapshot,
-                showInputPreview: widget.previewCard.showInputPreview,
-                onCollapse: () =>
-                    setState(() => _mobilePreviewExpanded = false),
-              ),
-            ),
-          );
-        } else {
-          pinnedPreviewArea = Material(
-            color: OperitPalette.of(context).surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: OperitPalette.of(context).line),
-            ),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () {
-                setState(() {
-                  _mobilePreviewExpanded = true;
-                });
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                child: Row(
-                  children: <Widget>[
-                    Icon(
-                      OperitIcons.phone_iphone_rounded,
-                      size: 18,
-                      color: colorScheme.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        l10n.settingsAppearanceLivePreviewTitle,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    Icon(
-                      OperitIcons.keyboard_arrow_down_rounded,
-                      size: 18,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-              child: pinnedPreviewArea,
-            ),
-            Expanded(
-              child: ListView(
-                key: PageStorageKey<String>(
-                  'appearance-settings-list:${widget.storageId}',
-                ),
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
-                children: widget.children,
-              ),
-            ),
-          ],
+        return ListView(
+          key: PageStorageKey<String>('appearance-settings-list:$storageId'),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          children: children,
         );
       },
     );
@@ -1468,12 +1380,10 @@ class _ChatAppearanceLivePreviewCard extends StatelessWidget {
   const _ChatAppearanceLivePreviewCard({
     required this.snapshot,
     required this.showInputPreview,
-    this.onCollapse,
   });
 
   final ThemePreferenceSnapshot snapshot;
   final bool showInputPreview;
-  final VoidCallback? onCollapse;
 
   @override
   Widget build(BuildContext context) {
@@ -1481,14 +1391,6 @@ class _ChatAppearanceLivePreviewCard extends StatelessWidget {
     return _SectionCard(
       title: l10n.settingsAppearanceLivePreviewTitle,
       icon: OperitIcons.preview_outlined,
-      action: onCollapse == null
-          ? null
-          : IconButton(
-              tooltip: l10n.settingsAppearancePreviewCollapse,
-              onPressed: onCollapse,
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(OperitIcons.keyboard_arrow_up_rounded, size: 20),
-            ),
       children: <Widget>[
         ChatAppearancePreview(showInputPreview: showInputPreview),
       ],
@@ -3925,16 +3827,10 @@ _MessageDensity _densityFromSnapshot(ThemePreferenceSnapshot snapshot) {
 }
 
 class _SectionCard extends StatelessWidget {
-  const _SectionCard({
-    required this.title,
-    this.icon,
-    this.action,
-    required this.children,
-  });
+  const _SectionCard({required this.title, this.icon, required this.children});
 
   final String title;
   final IconData? icon;
-  final Widget? action;
   final List<Widget> children;
 
   /// Renders the section as a quiet labelled group instead of a card: the
@@ -3967,10 +3863,6 @@ class _SectionCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (action != null) ...<Widget>[
-                    action!,
-                    const SizedBox(width: 2),
-                  ],
                 ],
               ),
             ),

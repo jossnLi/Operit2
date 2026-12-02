@@ -748,12 +748,12 @@ class StoreInfoTable extends StatelessWidget {
       children: <Widget>[
         for (final item in rows)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 11),
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 SizedBox(
-                  width: 92,
+                  width: 88,
                   child: Text(
                     item.label,
                     style: TextStyle(

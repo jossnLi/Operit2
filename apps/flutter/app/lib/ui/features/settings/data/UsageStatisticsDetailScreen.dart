@@ -11,6 +11,7 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../../../common/components/M3LoadingIndicator.dart';
 import '../../../common/components/OperitDialog.dart';
 import '../../../main/TopBarController.dart';
+import '../components/SettingsGroup.dart';
 import 'UsageTimeline.dart';
 import 'UsagePricing.dart';
 
@@ -254,11 +255,6 @@ class _UsageStatisticsDetailScreenState
               constraints.maxWidth - pagePadding * 2,
               _dashboardMaxWidth,
             );
-            final metricWidth = _responsiveCardWidth(
-              maxWidth: contentWidth,
-              minWidth: 132,
-              maxColumns: 6,
-            );
             return ListView(
               padding: EdgeInsets.fromLTRB(pagePadding, 0, pagePadding, 20),
               children: <Widget>[
@@ -269,89 +265,81 @@ class _UsageStatisticsDetailScreenState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
-                        _UsageStatisticsHeaderBar(
-                          description:
-                              l10n.settingsDataDetailedStatsDescription,
-                          dateLabel: _usageDateRangeSummary(
-                            l10n,
-                            viewData,
-                            _selectedDateRange,
-                            _customDateRange,
-                          ),
-                          sourceLabel:
-                              l10n.settingsDataDetailedStatsSourceLabel,
-                          onDateRangePressed: () =>
-                              _openDateRangeDialog(allViewData),
-                        ),
-                        const SizedBox(height: _dashboardSectionSpacing),
-                        Wrap(
-                          spacing: _dashboardSectionSpacing,
-                          runSpacing: _dashboardSectionSpacing,
+                        SettingsGroup(
                           children: <Widget>[
-                            SizedBox(
-                              width: metricWidth,
-                              child: _MetricCard(
-                                label:
-                                    l10n.settingsDataDetailedStatsTotalRequests,
-                                value: _formatFullInt(viewData.totalRequests),
+                            _UsageStatisticsHeaderBar(
+                              description:
+                                  l10n.settingsDataDetailedStatsDescription,
+                              dateLabel: _usageDateRangeSummary(
+                                l10n,
+                                viewData,
+                                _selectedDateRange,
+                                _customDateRange,
                               ),
+                              sourceLabel:
+                                  l10n.settingsDataDetailedStatsSourceLabel,
+                              onDateRangePressed: () =>
+                                  _openDateRangeDialog(allViewData),
                             ),
-                            SizedBox(
-                              width: metricWidth,
-                              child: _MetricCard(
-                                label: l10n.settingsDataInputTokens,
-                                value: _formatFullInt(
-                                  viewData.totalInputTokens,
+                            _UsageMetricGrid(
+                              maxWidth: math.max(0, contentWidth - 30),
+                              metrics: <({String label, String value})>[
+                                (
+                                  label: l10n
+                                      .settingsDataDetailedStatsTotalRequests,
+                                  value: _formatFullInt(viewData.totalRequests),
                                 ),
-                              ),
-                            ),
-                            SizedBox(
-                              width: metricWidth,
-                              child: _MetricCard(
-                                label: l10n.settingsDataOutputTokens,
-                                value: _formatFullInt(
-                                  viewData.totalOutputTokens,
+                                (
+                                  label: l10n.settingsDataInputTokens,
+                                  value: _formatFullInt(
+                                    viewData.totalInputTokens,
+                                  ),
                                 ),
-                              ),
-                            ),
-                            SizedBox(
-                              width: metricWidth,
-                              child: _MetricCard(
-                                label:
-                                    l10n.settingsDataDetailedStatsCachedInput,
-                                value: _formatFullInt(
-                                  viewData.totalCachedInputTokens,
+                                (
+                                  label: l10n.settingsDataOutputTokens,
+                                  value: _formatFullInt(
+                                    viewData.totalOutputTokens,
+                                  ),
                                 ),
-                              ),
+                                (
+                                  label:
+                                      l10n.settingsDataDetailedStatsCachedInput,
+                                  value: _formatFullInt(
+                                    viewData.totalCachedInputTokens,
+                                  ),
+                                ),
+                                (
+                                  label: l10n.settingsDataTimelineCacheRate,
+                                  value: viewData.totalInputTokens == 0
+                                      ? '—'
+                                      : '${(viewData.totalCachedInputTokens / viewData.totalInputTokens * 100).toStringAsFixed(1)}%',
+                                ),
+                                (
+                                  label: viewData.hasUnpricedRecords
+                                      ? l10n.settingsDataTimelineKnownSpend
+                                      : l10n.settingsDataTimelineSpend,
+                                  value: viewData.spendSummary,
+                                ),
+                              ],
                             ),
-                            SizedBox(
-                              width: metricWidth,
-                              child: _MetricCard(
-                                label: l10n.settingsDataTimelineCacheRate,
-                                value: viewData.totalInputTokens == 0
-                                    ? '—'
-                                    : '${(viewData.totalCachedInputTokens / viewData.totalInputTokens * 100).toStringAsFixed(1)}%',
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                15,
+                                14,
+                                15,
+                                14,
                               ),
-                            ),
-                            SizedBox(
-                              width: metricWidth,
-                              child: _MetricCard(
-                                label: viewData.hasUnpricedRecords
-                                    ? l10n.settingsDataTimelineKnownSpend
-                                    : l10n.settingsDataTimelineSpend,
-                                value: viewData.spendSummary,
+                              child: _UsageHeatmapCard(
+                                title:
+                                    l10n.settingsDataDetailedStatsHeatmapTitle,
+                                subtitle: l10n
+                                    .settingsDataDetailedStatsHeatmapSubtitle,
+                                emptyLabel:
+                                    l10n.settingsDataDetailedStatsNoDataInRange,
+                                days: viewData.heatmapDays,
                               ),
                             ),
                           ],
-                        ),
-                        const SizedBox(height: _dashboardSectionSpacing),
-                        _UsageHeatmapCard(
-                          title: l10n.settingsDataDetailedStatsHeatmapTitle,
-                          subtitle:
-                              l10n.settingsDataDetailedStatsHeatmapSubtitle,
-                          emptyLabel:
-                              l10n.settingsDataDetailedStatsNoDataInRange,
-                          days: viewData.heatmapDays,
                         ),
                         const SizedBox(height: _dashboardSectionSpacing),
                         UsageTimeline(
@@ -586,35 +574,154 @@ class _UsageStatisticsHeaderBar extends StatelessWidget {
   final String sourceLabel;
   final VoidCallback onDateRangePressed;
 
-  /// Builds the dashboard header with a popup-backed date pill.
+  /// Builds the report caption and its popup-backed time pills inside the card.
   @override
   Widget build(BuildContext context) {
     final palette = OperitPalette.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(
-          description,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 11.5, height: 1.6, color: palette.ink3),
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: <Widget>[
-            _UsageStatisticsMetaPill(
-              label: dateLabel,
-              onTap: onDateRangePressed,
-            ),
-            _UsageStatisticsMetaPill(label: sourceLabel),
-          ],
-        ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(15, 14, 15, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            description,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11.5, height: 1.6, color: palette.ink3),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              _UsageStatisticsMetaPill(
+                label: dateLabel,
+                onTap: onDateRangePressed,
+              ),
+              _UsageStatisticsMetaPill(label: sourceLabel),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
+
+/// One metric row of the totals grid inside the usage card.
+class _UsageMetricGrid extends StatelessWidget {
+  const _UsageMetricGrid({required this.metrics, required this.maxWidth});
+
+  final List<({String label, String value})> metrics;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final columns = math.max(
+      1,
+      math.min(metrics.length, (maxWidth / 148).floor()),
+    );
+    final rows = <Widget>[];
+    for (var start = 0; start < metrics.length; start += columns) {
+      final cells = metrics.sublist(
+        start,
+        math.min(start + columns, metrics.length),
+      );
+      final children = <Widget>[];
+      for (var index = 0; index < cells.length; index++) {
+        if (index > 0) {
+          children.add(
+            Container(
+              width: 1,
+              height: _usageMetricCellHeight,
+              color: palette.lineSoft,
+            ),
+          );
+        }
+        children.add(
+          Expanded(
+            child: _UsageMetricCell(
+              label: cells[index].label,
+              value: cells[index].value,
+            ),
+          ),
+        );
+      }
+      if (rows.isNotEmpty) {
+        rows.add(Container(height: 1, color: palette.lineSoft));
+      }
+      rows.add(Row(children: children));
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: rows,
+    );
+  }
+}
+
+/// A single totals cell: 20/600 value above an 11pt grey label.
+class _UsageMetricCell extends StatelessWidget {
+  const _UsageMetricCell({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return SizedBox(
+      height: _usageMetricCellHeight,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            SizedBox(
+              height: 24,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: constraints.maxWidth,
+                      ),
+                      child: Text(
+                        value,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 20,
+                          height: 1.2,
+                          fontWeight: FontWeight.w600,
+                          color: palette.ink,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11, height: 1.4, color: palette.ink3),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Height of one totals cell, shared with the vertical hairline separators.
+const double _usageMetricCellHeight = 72;
 
 class _DateRangePickerDialog extends StatefulWidget {
   const _DateRangePickerDialog({
@@ -891,58 +998,6 @@ class _UsageStatisticsSectionCard extends StatelessWidget {
         const SizedBox(height: 12),
         child,
       ],
-    );
-  }
-}
-
-class _MetricCard extends StatelessWidget {
-  const _MetricCard({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = OperitPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          SizedBox(
-            width: double.infinity,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: constraints.maxWidth),
-                    child: Text(
-                      value,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 20,
-                        height: 1.2,
-                        fontWeight: FontWeight.w600,
-                        color: palette.ink,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 11, height: 1.4, color: palette.ink3),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -1374,22 +1429,6 @@ DateTimeRange _dateOnlyRange(DateTimeRange range) {
     start: _dateOnly(range.start)!,
     end: _dateOnly(range.end)!,
   );
-}
-
-/// Computes the width for cards in a wrapping responsive row.
-double _responsiveCardWidth({
-  required double maxWidth,
-  required double minWidth,
-  required int maxColumns,
-  double spacing = 12,
-}) {
-  for (var columns = maxColumns; columns > 1; columns--) {
-    final candidate = (maxWidth - spacing * (columns - 1)) / columns;
-    if (candidate >= minWidth) {
-      return candidate;
-    }
-  }
-  return maxWidth;
 }
 
 String _formatCompactInt(int value) {

@@ -560,116 +560,111 @@ class _ActiveThemeStage extends StatelessWidget {
           child: SizedBox(
             height: height,
             width: double.infinity,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                ExcludeSemantics(
-                  child: IgnorePointer(
-                    child: OperitThemePreview(
-                      snapshot: snapshot,
-                      assets: assets,
-                      child: OverflowBox(
-                        alignment: Alignment.bottomCenter,
-                        minHeight: 0,
-                        maxHeight: height + 320,
-                        child: const ChatAppearancePreview(
-                          showInputPreview: true,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  height: 150,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          veil.withValues(alpha: 0),
-                          veil.withValues(alpha: 0.82),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned.fill(
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      key: ValueKey('theme-edit:${config.id}'),
-                      onTap: busy ? null : onEdit,
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 18,
-                  right: 14,
-                  bottom: 14,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    config.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 17,
-                                      height: 1.15,
-                                      fontWeight: FontWeight.w600,
-                                      letterSpacing: -0.3,
-                                      color: ink,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: veil.withValues(alpha: 0.72),
-                                    borderRadius: BorderRadius.circular(9),
-                                  ),
-                                  child: Text(
-                                    l10n.settingsAppearanceThemeActive,
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      height: 1.2,
-                                      fontWeight: FontWeight.w500,
-                                      color: ink,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              modeLabel,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: ink.withValues(alpha: 0.66),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Expanded(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: <Widget>[
+                      ExcludeSemantics(
+                        child: IgnorePointer(
+                          child: OperitThemePreview(
+                            snapshot: snapshot,
+                            assets: assets,
+                            child: OverflowBox(
+                              alignment: Alignment.bottomCenter,
+                              minHeight: 0,
+                              maxHeight: height + 320,
+                              child: const ChatAppearancePreview(
+                                showInputPreview: true,
                               ),
                             ),
-                          ],
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      Positioned.fill(
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            key: ValueKey('theme-edit:${config.id}'),
+                            onTap: busy ? null : onEdit,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(15, 9, 10, 9),
+                  decoration: BoxDecoration(
+                    color: veil,
+                    border: Border(
+                      top: BorderSide(color: ink.withValues(alpha: 0.09)),
+                    ),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: busy ? null : onEdit,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Row(
+                                children: <Widget>[
+                                  Flexible(
+                                    child: Text(
+                                      config.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        height: 1.2,
+                                        fontWeight: FontWeight.w600,
+                                        color: ink,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 7),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 1,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: ink.withValues(alpha: 0.08),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      l10n.settingsAppearanceThemeActive,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        height: 1.3,
+                                        color: ink.withValues(alpha: 0.72),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                modeLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  height: 1.3,
+                                  color: ink.withValues(alpha: 0.52),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
                       ClipOval(
                         child: Material(
                           color: scheme.surface.withValues(alpha: 0.62),

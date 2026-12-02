@@ -67,10 +67,10 @@ export function nativeUi(ctx: ComposeDslContext, enabled = true) {
     return ctx.UI.TextButton({ key, height: 28, enabled: enabled && active, contentPadding: { horizontal: 6, vertical: 2 }, onClick: action as () => Promise<void> }, ctx.UI.Text({ text: label, fontSize: 11.5, color: colors.onSurfaceVariant }));
   }
   /** Settings section: an 11pt caption outside one hairline-bordered block. */
-  function section(key: string, title: string, _name: string, controls: ComposeNode[], children: ComposeNode[]): ComposeNode {
+  function section(key: string, title: string, _name: string, controls: ComposeNode[], children: ComposeNode[], first = false): ComposeNode {
     const line = colors.outlineVariant.copy({ alpha: 0.4 });
     return ctx.UI.Box({ key, fillMaxWidth: true, paddingBottom: 4 }, ctx.UI.Column({ fillMaxWidth: true, spacing: 0 }, [
-      ctx.UI.Spacer({ height: 20 }),
+      ctx.UI.Spacer({ height: first ? 6 : 20 }),
       ctx.UI.Row({ fillMaxWidth: true, paddingHorizontal: 2, paddingBottom: 8, spacing: 8, verticalAlignment: "center" }, [
         ctx.UI.Text({ text: title, fontSize: 11, color: colors.onSurfaceVariant.copy({ alpha: 0.62 }), weight: 1 }),
         ctx.UI.FlowRow({ spacing: 4, runSpacing: 2, itemVerticalAlignment: "center" }, controls),
@@ -101,6 +101,10 @@ export function nativeUi(ctx: ComposeDslContext, enabled = true) {
   }
   /** Marks the current selection with the same compact badge used in metadata rows. */
   function activePill(): ComposeNode { return badge("当前使用"); }
+  /** Empty-state line inside a section block: 15 horizontal, 13 vertical, 11.5 grey. */
+  function note(message: string): ComposeNode {
+    return ctx.UI.Box({ fillMaxWidth: true, paddingHorizontal: 15, paddingVertical: 13 }, ctx.UI.Text({ text: message, fontSize: 11.5, color: colors.onSurfaceVariant.copy({ alpha: 0.62 }), height: 1.6 }));
+  }
   /** Wraps action controls at narrow phone widths instead of shrinking labels. */
   function actions(children: ComposeNode[]): ComposeNode { return ctx.UI.FlowRow({ fillMaxWidth: true, spacing: 4, runSpacing: 4 }, children); }
   /** Creates a native retained text field with room for its floating label. */
@@ -153,5 +157,5 @@ export function nativeUi(ctx: ComposeDslContext, enabled = true) {
       ...(footer.length === 0 ? [] : [ctx.UI.FlowRow({ fillMaxWidth: true, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 18, horizontalArrangement: "end", spacing: 8, runSpacing: 8 }, footer)]),
     ])));
   }
-  return { primary, menu, size, measure, choose, score, dialog, text, button, iconButton, sectionAction, section, tile, activePill, actions, field, toggle, list, choices, card };
+  return { primary, menu, size, measure, choose, score, dialog, text, button, iconButton, sectionAction, section, tile, note, activePill, actions, field, toggle, list, choices, card };
 }
