@@ -146,17 +146,20 @@ class _Capsule extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final enabled = action.onPressed != null && !action.busy;
+    // The primary capsule is ink on page rather than a brand fill: the rest of
+    // the app reads monochrome, and an accent capsule is the one thing that
+    // still didn't.
     final foreground = switch (action.tone) {
-      PackageActionTone.primary => colorScheme.onPrimary,
+      PackageActionTone.primary => colorScheme.surface,
       PackageActionTone.danger => colorScheme.error,
       PackageActionTone.neutral => colorScheme.onSurface,
     };
     final background = switch (action.tone) {
-      PackageActionTone.primary => colorScheme.primary,
+      PackageActionTone.primary => colorScheme.onSurface,
       _ => colorScheme.surface.withValues(alpha: translucent ? 0.3 : 0.55),
     };
     final borderColor = switch (action.tone) {
-      PackageActionTone.primary => colorScheme.primary,
+      PackageActionTone.primary => colorScheme.onSurface,
       PackageActionTone.danger => colorScheme.error.withValues(alpha: 0.3),
       PackageActionTone.neutral => colorScheme.outlineVariant.withValues(
         alpha: 0.7,

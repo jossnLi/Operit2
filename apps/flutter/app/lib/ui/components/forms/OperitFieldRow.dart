@@ -31,6 +31,7 @@ class OperitFieldRow extends StatefulWidget {
     this.labelColor,
     this.errorColor,
     this.minHeight = 44,
+    this.flat = false,
   });
 
   final String? label;
@@ -43,6 +44,15 @@ class OperitFieldRow extends StatefulWidget {
 
   /// Puts the label above the field and lets the value wrap onto several lines.
   final bool multiLine;
+
+  /// Drops the hairline frame so the field can live as one row inside a card
+  /// that already owns the surface and the separators.
+  ///
+  /// Only use this inside such a card: without a frame and without a parent
+  /// rule the field has no resting edge at all, which is exactly the point —
+  /// a stack of flat rows reads as one list of values instead of a stack of
+  /// boxes.
+  final bool flat;
 
   /// Focus line colour. Defaults to `onSurface` at 55% so focus reads as the
   /// same ink getting darker, not as a brand-coloured ring.
@@ -90,7 +100,9 @@ class _OperitFieldRowState extends State<OperitFieldRow> {
     );
 
     final text = widget.label;
-    final noteIndent = widget.label == null || widget.multiLine
+    final noteIndent = widget.flat
+        ? 14.0
+        : widget.label == null || widget.multiLine
         ? 2.0
         : widget.labelWidth + 12;
     final fieldLabel = text == null
@@ -123,13 +135,19 @@ class _OperitFieldRowState extends State<OperitFieldRow> {
           },
           child: Container(
             constraints: BoxConstraints(minHeight: widget.minHeight),
-            padding: widget.multiLine
+            padding: widget.flat
+                ? widget.multiLine
+                      ? const EdgeInsets.fromLTRB(14, 11, 14, 12)
+                      : const EdgeInsets.symmetric(horizontal: 14)
+                : widget.multiLine
                 ? const EdgeInsets.fromLTRB(12, 11, 12, 11)
                 : const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: borderColor),
-            ),
+            decoration: widget.flat
+                ? null
+                : BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: borderColor),
+                  ),
             child: widget.multiLine
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

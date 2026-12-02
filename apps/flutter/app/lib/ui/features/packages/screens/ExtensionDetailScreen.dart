@@ -34,6 +34,7 @@ import 'ToolPkgDesktopWidgetsScreen.dart';
 import 'ToolPkgUiLauncherScreen.dart';
 
 import 'package:operit2/ui/common/components/OperitDialog.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 
 /// Detail route shared by installed extensions and offline official ones.
@@ -1779,7 +1780,7 @@ class _EnableToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final palette = OperitPalette.of(context);
     final motion = ExtensionMotion.of(context);
     return AnimatedContainer(
       duration: motion.standard,
@@ -1787,15 +1788,9 @@ class _EnableToggle extends StatelessWidget {
       height: 38,
       padding: const EdgeInsets.only(left: 14, right: 4),
       decoration: ShapeDecoration(
-        color: value
-            ? colorScheme.primaryContainer.withValues(alpha: 0.45)
-            : colorScheme.surface.withValues(alpha: 0),
+        color: value ? palette.surfaceAlt : Colors.transparent,
         shape: StadiumBorder(
-          side: BorderSide(
-            color: value
-                ? colorScheme.primary.withValues(alpha: 0.35)
-                : colorScheme.outlineVariant,
-          ),
+          side: BorderSide(color: value ? palette.line : palette.lineSoft),
         ),
       ),
       child: Row(
@@ -1804,11 +1799,14 @@ class _EnableToggle extends StatelessWidget {
           AnimatedSize(
             duration: motion.fast,
             child: busy
-                ? const Padding(
-                    padding: EdgeInsets.only(right: 8),
+                ? Padding(
+                    padding: const EdgeInsets.only(right: 8),
                     child: SizedBox.square(
                       dimension: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: palette.ink3,
+                      ),
                     ),
                   )
                 : const SizedBox.shrink(),
@@ -1820,17 +1818,38 @@ class _EnableToggle extends StatelessWidget {
               key: ValueKey<String>(label),
               style: theme.textTheme.labelLarge?.copyWith(
                 fontWeight: FontWeight.w600,
+                color: value ? palette.ink : palette.ink2,
               ),
             ),
           ),
           const SizedBox(width: 6),
           SizedBox(
-            width: 52,
+            width: 46,
             child: Center(
-              child: Switch(
-                value: value,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                onChanged: busy ? null : onChanged,
+              child: Theme(
+                data: theme.copyWith(
+                  switchTheme: SwitchThemeData(
+                    thumbColor: WidgetStateProperty.resolveWith(
+                      (states) => states.contains(WidgetState.selected)
+                          ? palette.page
+                          : palette.ink3,
+                    ),
+                    trackColor: WidgetStateProperty.resolveWith(
+                      (states) => states.contains(WidgetState.selected)
+                          ? palette.ink
+                          : palette.surfaceAlt,
+                    ),
+                    trackOutlineColor: WidgetStateProperty.all(palette.line),
+                  ),
+                ),
+                child: Transform.scale(
+                  scale: 0.8,
+                  child: Switch(
+                    value: value,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    onChanged: busy ? null : onChanged,
+                  ),
+                ),
               ),
             ),
           ),
@@ -1923,6 +1942,7 @@ class _CollapsibleCodeState extends State<_CollapsibleCode> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = OperitPalette.of(context);
     final motion = ExtensionMotion.of(context);
     final long = '\n'.allMatches(widget.text).length > 16;
     return Column(
@@ -1936,22 +1956,23 @@ class _CollapsibleCodeState extends State<_CollapsibleCode> {
             constraints: BoxConstraints(
               maxHeight: !long || _expanded ? double.infinity : _foldedHeight,
             ),
-            child: ClipRRect(
-              borderRadius: storeCardRadius,
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                color: theme.colorScheme.surfaceContainerHighest.withValues(
-                  alpha: 0.6,
-                ),
-                child: SingleChildScrollView(
-                  physics: const NeverScrollableScrollPhysics(),
-                  child: SelectableText(
-                    widget.text,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontFamily: 'monospace',
-                      height: 1.6,
-                    ),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: palette.surfaceAlt,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: palette.lineSoft, width: 1),
+              ),
+              child: SingleChildScrollView(
+                physics: const NeverScrollableScrollPhysics(),
+                child: SelectableText(
+                  widget.text,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontFamily: 'monospace',
+                    fontSize: 11.5,
+                    height: 1.6,
+                    color: palette.ink2,
                   ),
                 ),
               ),

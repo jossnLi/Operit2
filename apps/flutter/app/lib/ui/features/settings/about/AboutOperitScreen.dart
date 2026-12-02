@@ -7,13 +7,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../common/components/OperitDialog.dart';
 import '../../../common/OperitLogoMark.dart';
-import '../../../theme/OperitGlassSurface.dart';
 import '../../../../core/update/AppUpdateController.dart';
 import '../../../../core/update/AppUpdateModels.dart';
 import '../../update/AppUpdateBadge.dart';
 import '../../update/AppUpdateDialog.dart';
 
-import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette, OperitRadii;
 
 final Uri _projectUri = Uri.parse('https://github.com/jossnLi/Operit2');
 final Uri _documentationUri = Uri.parse(
@@ -30,7 +29,7 @@ class AboutOperitScreen extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         return SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           child: Center(
             child: ConstrainedBox(
               constraints: BoxConstraints(
@@ -41,22 +40,44 @@ class AboutOperitScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   _AboutHeader(),
-                  SizedBox(height: 24),
-                  _AboutSection(title: '版本更新', child: _AboutUpdateAction()),
-                  SizedBox(height: 12),
-                  _AboutSection(
-                    title: 'Operit2',
-                    child: Text(
-                      '面向终端与桌面的 AI 工作台，提供聊天会话、工作区、工具、插件、MCP、远程连接和 Web 访问。',
-                    ),
+                  SizedBox(height: 4),
+                  _AboutLabel('应用'),
+                  _AboutGroup(children: <Widget>[_AboutUpdateRow()]),
+                  SizedBox(height: 6),
+                  _AboutLabel('项目'),
+                  _AboutGroup(
+                    children: <Widget>[
+                      _AboutRow(
+                        title: '项目源码',
+                        subtitle: 'github.com/jossnLi/Operit2',
+                        onTap: _openProject,
+                      ),
+                      _AboutRow(
+                        title: '使用文档',
+                        subtitle: 'README 与命令行说明',
+                        onTap: _openDocumentation,
+                      ),
+                      _AboutRow(
+                        title: '开源许可证',
+                        value: 'AGPL-3.0',
+                        onTap: _openLicenses,
+                      ),
+                    ],
                   ),
-                  SizedBox(height: 12),
+                  SizedBox(height: 6),
+                  _AboutLabel('联系'),
+                  _AboutGroup(
+                    children: <Widget>[
+                      _AboutRow(
+                        title: '开发者 AAswordman',
+                        subtitle: 'aaswordsman@foxmail.com',
+                        onTap: _openContact,
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 18),
                   _UnofficialBuildNotice(),
-                  SizedBox(height: 12),
-                  _ProjectLinksSection(),
-                  SizedBox(height: 12),
-                  _SupportSection(),
-                  SizedBox(height: 24),
+                  SizedBox(height: 20),
                   _CopyrightNotice(),
                 ],
               ),
@@ -64,6 +85,144 @@ class AboutOperitScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// One quiet group heading: 10/600, letter-spaced, held outside its card.
+class _AboutLabel extends StatelessWidget {
+  const _AboutLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 16, 4, 7),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 10,
+          height: 1.2,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 1,
+          color: palette.ink3,
+        ),
+      ),
+    );
+  }
+}
+
+/// Groups rows on one plain surface; the hairline between rows does the
+/// separating, so the card itself carries no outline.
+class _AboutGroup extends StatelessWidget {
+  const _AboutGroup({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final rows = <Widget>[];
+    for (var index = 0; index < children.length; index++) {
+      if (index > 0) {
+        rows.add(Divider(height: 1, thickness: 1, color: palette.lineSoft));
+      }
+      rows.add(children[index]);
+    }
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: OperitRadii.surfaceBorder,
+      ),
+      child: ClipRRect(
+        borderRadius: OperitRadii.surfaceBorder,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: rows,
+        ),
+      ),
+    );
+  }
+}
+
+/// One 46-high row: title, optional subtitle and optional trailing value.
+///
+/// No trailing icon is drawn on purpose; the destination is spelled out by the
+/// subtitle, and the whole row is the target.
+class _AboutRow extends StatelessWidget {
+  const _AboutRow({
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.value,
+  });
+
+  final String title;
+  final String? subtitle;
+  final String? value;
+  final void Function(BuildContext context) onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final subtitleText = subtitle;
+    final valueText = value;
+    return InkWell(
+      onTap: () => onTap(context),
+      splashFactory: NoSplash.splashFactory,
+      overlayColor: WidgetStatePropertyAll<Color>(
+        palette.ink.withValues(alpha: 0.04),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      height: 1.2,
+                      color: palette.ink,
+                    ),
+                  ),
+                  if (subtitleText != null) ...<Widget>[
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitleText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.2,
+                        color: palette.ink3,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (valueText != null) ...<Widget>[
+              const SizedBox(width: 12),
+              Text(
+                valueText,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.2,
+                  color: palette.ink3,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
@@ -97,51 +256,55 @@ class _AboutHeaderState extends State<_AboutHeader> {
     return '${packageInfo.version}+${packageInfo.buildNumber}';
   }
 
-  /// Builds the application identity header.
+  /// Builds the application identity header without a coloured plate behind it.
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     return Column(
       children: <Widget>[
-        DecoratedBox(
+        const SizedBox(height: 10),
+        Container(
+          width: 56,
+          height: 56,
           decoration: BoxDecoration(
-            color: colorScheme.primaryContainer,
-            shape: BoxShape.circle,
+            color: palette.surfaceAlt,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: palette.lineSoft, width: 1),
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: OperitLogoMark(size: 76, color: colorScheme.primary),
-          ),
+          alignment: Alignment.center,
+          child: OperitLogoMark(size: 26, color: palette.ink),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 13),
         Text(
           'Operit2',
-          style: Theme.of(
-            context,
-          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+          style: TextStyle(
+            fontSize: 19,
+            height: 1.2,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.1,
+            color: palette.ink,
+          ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 5),
         FutureBuilder<String>(
           future: _appVersion,
           builder: (context, snapshot) {
-            final style = Theme.of(context).textTheme.bodyMedium;
+            final style = TextStyle(
+              fontSize: 12,
+              height: 1.2,
+              color: palette.ink3,
+            );
             if (snapshot.hasError) {
               return Text(
-                '版本信息读取失败：${snapshot.error}',
-                style: style?.copyWith(color: colorScheme.error),
+                '版本信息读取失败',
+                style: style.copyWith(color: palette.bad),
                 textAlign: TextAlign.center,
               );
             }
             if (snapshot.connectionState != ConnectionState.done) {
-              return Text(
-                '正在读取版本信息…',
-                style: style?.copyWith(color: colorScheme.onSurfaceVariant),
-              );
+              return Text('正在读取版本信息…', style: style);
             }
-            return Text(
-              '版本 ${snapshot.requireData}',
-              style: style?.copyWith(color: colorScheme.onSurfaceVariant),
-            );
+            return Text('版本 ${snapshot.requireData}', style: style);
           },
         ),
       ],
@@ -150,9 +313,9 @@ class _AboutHeaderState extends State<_AboutHeader> {
 }
 
 /// Presents update discovery and progress as an ordinary settings row.
-class _AboutUpdateAction extends StatelessWidget {
+class _AboutUpdateRow extends StatelessWidget {
   /// Creates the About-page update entry.
-  const _AboutUpdateAction();
+  const _AboutUpdateRow();
 
   /// Checks explicitly when needed and opens the shared update flow.
   Future<void> _openUpdates(
@@ -170,81 +333,70 @@ class _AboutUpdateAction extends StatelessWidget {
     }
   }
 
-  /// Uses the same controller and dialog as the sidebar logo.
+  /// Shows the update state where a trailing value would normally sit.
   @override
   Widget build(BuildContext context) {
     final controller =
         AppUpdateScope.maybeOf(context) ?? AppUpdateController.instance;
+    final palette = OperitPalette.of(context);
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
-        final colors = Theme.of(context).colorScheme;
         final checking = controller.phase == AppUpdatePhase.checking;
-        final subtitle = checking
-            ? '正在检查更新…'
+        final status = checking
+            ? '正在检查…'
             : controller.visible
             ? controller.busy
-                  ? '正在更新至 ${controller.release!.version}，点击查看进度'
-                  : '发现新版本 ${controller.release!.version}'
+                  ? '更新至 ${controller.release!.version}'
+                  : '发现 ${controller.release!.version}'
             : controller.error != null
-            ? '检查更新失败，点击重试'
-            : '点击检查最新版本';
-        return ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(
-            OperitIcons.system_update_alt_rounded,
-            color: colors.primary,
-          ),
-          title: const Text('检查更新'),
-          subtitle: Text(subtitle),
-          trailing: checking
-              ? const SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Icon(
-                  OperitIcons.chevron_right_rounded,
-                  color: colors.onSurfaceVariant,
-                ),
+            ? '检查失败，重试'
+            : '已是最新';
+        return InkWell(
           onTap: checking ? null : () => _openUpdates(context, controller),
+          splashFactory: NoSplash.splashFactory,
+          overlayColor: WidgetStatePropertyAll<Color>(
+            palette.ink.withValues(alpha: 0.04),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    '检查更新',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      height: 1.2,
+                      color: palette.ink,
+                    ),
+                  ),
+                ),
+                if (checking) ...<Widget>[
+                  SizedBox.square(
+                    dimension: 12,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 1.6,
+                      color: palette.ink3,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Text(
+                  status,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.2,
+                    color: controller.error != null && !checking
+                        ? palette.bad
+                        : palette.ink3,
+                  ),
+                ),
+              ],
+            ),
+          ),
         );
       },
-    );
-  }
-}
-
-class _ProjectLinksSection extends StatelessWidget {
-  const _ProjectLinksSection();
-
-  /// Builds the project and license actions.
-  @override
-  Widget build(BuildContext context) {
-    return _AboutSection(
-      title: '项目',
-      child: Column(
-        children: <Widget>[
-          _AboutActionRow(
-            icon: OperitIcons.code_outlined,
-            title: '项目源码',
-            subtitle: 'github.com/jossnLi/Operit2（非官方）',
-            onTap: () => _launchExternalUri(context, _projectUri),
-          ),
-          const Divider(height: 1),
-          _AboutActionRow(
-            icon: OperitIcons.menu_book_outlined,
-            title: '使用文档',
-            subtitle: 'README 与命令行说明',
-            onTap: () => _launchExternalUri(context, _documentationUri),
-          ),
-          const Divider(height: 1),
-          _AboutActionRow(
-            icon: OperitIcons.description_outlined,
-            title: '开源许可证',
-            subtitle: 'Operit2 使用 AGPL-3.0',
-            onTap: () => _showOpenSourceLicenses(context),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -255,55 +407,16 @@ class _UnofficialBuildNotice extends StatelessWidget {
   /// Builds the unofficial-build notice shown on the about screen.
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.fromLTRB(14, 11, 14, 12),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
+        color: palette.surfaceAlt,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.22),
-          width: 0.8,
-        ),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Icon(
-            OperitIcons.info_outline_rounded,
-            size: 18,
-            color: colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              '非官方构建：本应用由个人维护，不是 Operit2 官方发行版，不代表官方项目及其维护者。'
-              '官方仓库见 AAswordman/Operit2。',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-                height: 1.45,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SupportSection extends StatelessWidget {
-  const _SupportSection();
-
-  /// Builds the maintainer contact action.
-  @override
-  Widget build(BuildContext context) {
-    return _AboutSection(
-      title: '联系',
-      child: _AboutActionRow(
-        icon: OperitIcons.alternate_email_outlined,
-        title: '开发者 AAswordman',
-        subtitle: 'aaswordsman@foxmail.com',
-        onTap: () => _launchExternalUri(context, _contactUri),
+      child: Text(
+        '非官方构建 · 由个人维护，不代表官方项目及其维护者。',
+        style: TextStyle(fontSize: 11.5, height: 1.55, color: palette.ink2),
       ),
     );
   }
@@ -315,80 +428,29 @@ class _CopyrightNotice extends StatelessWidget {
   /// Builds the project copyright notice.
   @override
   Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
     return Text(
       '© 2025 - 2026 Operit. 保留所有权利。',
       textAlign: TextAlign.center,
-      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
+      style: TextStyle(fontSize: 11, height: 1.3, color: palette.ink3),
     );
   }
 }
 
-class _AboutSection extends StatelessWidget {
-  const _AboutSection({required this.title, required this.child});
-
-  final String title;
-  final Widget child;
-
-  /// Builds one grouped area of the about screen.
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return OperitGlassSurface(
-      color: colorScheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(
-        color: colorScheme.outlineVariant.withValues(alpha: 0.22),
-        width: 0.8,
-      ),
-      material: true,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              title,
-              style: Theme.of(
-                context,
-              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 10),
-            child,
-          ],
-        ),
-      ),
-    );
-  }
+Future<void> _openProject(BuildContext context) {
+  return _launchExternalUri(context, _projectUri);
 }
 
-class _AboutActionRow extends StatelessWidget {
-  const _AboutActionRow({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
+Future<void> _openDocumentation(BuildContext context) {
+  return _launchExternalUri(context, _documentationUri);
+}
 
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Future<void> Function() onTap;
+Future<void> _openContact(BuildContext context) {
+  return _launchExternalUri(context, _contactUri);
+}
 
-  /// Builds one external about-page action.
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, color: colorScheme.primary),
-      title: Text(title),
-      subtitle: Text(subtitle),
-      trailing: const Icon(OperitIcons.open_in_new_outlined, size: 20),
-      onTap: onTap,
-    );
-  }
+Future<void> _openLicenses(BuildContext context) {
+  return _showOpenSourceLicenses(context);
 }
 
 class _OpenSourceComponent {
@@ -457,11 +519,12 @@ Future<void> _launchExternalUri(BuildContext context, Uri uri) async {
   }
 }
 
-/// Opens the bundled component license list.
+/// Opens the bundled component license list as quiet rows.
 Future<void> _showOpenSourceLicenses(BuildContext context) {
   return showOperitDialog<void>(
     context: context,
     builder: (dialogContext) {
+      final palette = OperitPalette.of(dialogContext);
       return OperitDialogScaffold(
         title: '开源许可证',
         maxWidth: 560,
@@ -478,19 +541,49 @@ Future<void> _showOpenSourceLicenses(BuildContext context) {
           child: ListView.separated(
             shrinkWrap: true,
             itemCount: _openSourceComponents.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
+            separatorBuilder: (_, _) =>
+                Divider(height: 1, thickness: 1, color: palette.lineSoft),
             itemBuilder: (context, index) {
               final component = _openSourceComponents[index];
-              return ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(component.name),
-                subtitle: Text(component.description),
-                trailing: Text(
-                  component.license,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Text(
+                            component.name,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              height: 1.2,
+                              color: palette.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            component.description,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              height: 1.3,
+                              color: palette.ink3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      component.license,
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 1.2,
+                        color: palette.ink3,
+                      ),
+                    ),
+                  ],
                 ),
               );
             },
