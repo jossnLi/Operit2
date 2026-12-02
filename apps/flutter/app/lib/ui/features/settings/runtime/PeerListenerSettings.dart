@@ -340,7 +340,7 @@ class _PeerListenerSettingsState extends State<PeerListenerSettings> {
           ),
           children: [
             Padding(
-              padding: const EdgeInsets.only(top: 8, bottom: 12),
+              padding: const EdgeInsets.only(top: 10, bottom: 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -595,7 +595,7 @@ class _PeerSwitchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = OperitPalette.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 9),
       child: Row(
         children: <Widget>[
           Expanded(

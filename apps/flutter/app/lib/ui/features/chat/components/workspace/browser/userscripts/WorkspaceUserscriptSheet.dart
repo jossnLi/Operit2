@@ -68,7 +68,7 @@ class _WorkspaceUserscriptSheetState extends State<WorkspaceUserscriptSheet> {
     final palette = OperitPalette.of(context);
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
@@ -339,7 +339,7 @@ class _UserscriptSectionCard extends StatelessWidget {
         border: Border.all(color: palette.lineSoft),
         borderRadius: OperitRadii.surfaceBorder,
       ),
-      padding: const EdgeInsets.fromLTRB(14, 12, 12, 8),
+      padding: const EdgeInsets.fromLTRB(14, 16, 16, 12),
       child: child,
     );
   }
@@ -394,7 +394,7 @@ class _UserscriptScriptRow extends StatelessWidget {
     ].join(' · ');
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       decoration: BoxDecoration(
         color: palette.surface,
         border: Border.all(color: palette.lineSoft),
@@ -458,7 +458,7 @@ class _UserscriptLogRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = OperitPalette.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[

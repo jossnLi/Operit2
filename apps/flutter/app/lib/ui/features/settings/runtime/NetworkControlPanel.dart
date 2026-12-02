@@ -702,7 +702,7 @@ class _CollapsibleSection extends StatelessWidget {
               shape: const Border(),
               collapsedShape: const Border(),
               dense: true,
-              minTileHeight: 48,
+              minTileHeight: 52,
               controlAffinity: ListTileControlAffinity.leading,
               title: Padding(
                 padding: const EdgeInsets.only(right: 8),
@@ -974,7 +974,7 @@ class _CapabilityCheckRow extends StatelessWidget {
     return InkWell(
       onTap: () => onChanged(!selected),
       child: SizedBox(
-        height: 44,
+        height: 46,
         child: Row(
           children: <Widget>[
             Expanded(
