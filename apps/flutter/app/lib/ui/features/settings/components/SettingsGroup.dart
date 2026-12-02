@@ -243,3 +243,54 @@ class SettingsGroupAction extends StatelessWidget {
     );
   }
 }
+
+/// The monochrome switch used at the end of a [SettingsGroupRow].
+///
+/// Material's default switch is too tall for a 48pt row and brings its own
+/// accent colour, so the thumb and track are painted from the palette instead:
+/// a 30x17 track with an 11px thumb, never a coloured fill.
+class SettingsGroupSwitch extends StatelessWidget {
+  const SettingsGroupSwitch({super.key, required this.value, this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final trackColor = palette.ink.withValues(alpha: value ? 0.20 : 0.10);
+    final thumbColor = value ? palette.ink : palette.ink3;
+    return Semantics(
+      toggled: value,
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onChanged == null ? null : () => onChanged!(!value),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Container(
+            width: 30,
+            height: 17,
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              color: trackColor,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: palette.line),
+            ),
+            child: Align(
+              alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+              child: Container(
+                width: 11,
+                height: 11,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: thumbColor,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

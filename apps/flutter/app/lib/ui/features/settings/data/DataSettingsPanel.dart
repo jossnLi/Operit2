@@ -25,9 +25,8 @@ import '../../../common/ChatBackupRestorePanel.dart';
 import '../../../common/components/M3LoadingIndicator.dart';
 import '../../../common/components/OperitDialog.dart';
 import '../../../components/forms/OperitFieldRow.dart';
-import '../../../theme/OperitGlassSurface.dart';
 import '../../../theme/OperitInputDecoration.dart';
-import '../components/SettingsControlStyles.dart';
+import '../components/SettingsGroup.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 import 'package:operit_ui/operit_ui.dart' show OperitPalette;
@@ -605,34 +604,6 @@ class _DataSettingsPanelState extends State<DataSettingsPanel> {
     return (result.newValue, result.updated, result.skipped);
   }
 
-  /// Keeps diagnostics usable even if the overview cannot connect to Core.
-  Widget _buildDiagnosticLogsCard(
-    AppLocalizations l10n,
-    ColorScheme colorScheme,
-  ) {
-    return _SectionCard(
-      title: l10n.settingsDataLogsSection,
-      children: <Widget>[
-        Text(
-          l10n.settingsDataLogsDescription,
-          style: TextStyle(color: colorScheme.onSurfaceVariant),
-        ),
-        const SizedBox(height: 12),
-        FilledButton.tonalIcon(
-          onPressed: _busy ? null : _exportDiagnosticLogs,
-          icon: _exportingLogs
-              ? const M3LoadingIndicator(size: 20)
-              : const Icon(OperitIcons.download_outlined),
-          label: Text(
-            _exportingLogs
-                ? l10n.settingsDataLogsExporting
-                : l10n.settingsDataExportLogs,
-          ),
-        ),
-      ],
-    );
-  }
-
   /// Resolves the service that owns the scheduled backup destination.
   ChatBackupService get _backupService =>
       widget.backupService ?? ChatBackupService.instance;
@@ -648,7 +619,7 @@ class _DataSettingsPanelState extends State<DataSettingsPanel> {
     }
   }
 
-  /// Shows the saved destination and the latest successful database copy.
+  /// Shows the backup switch, destination and latest success as one group.
   Widget _buildBackupCard(AppLocalizations l10n) => ListenableBuilder(
     listenable: _backupService,
     builder: (context, _) {
@@ -657,70 +628,90 @@ class _DataSettingsPanelState extends State<DataSettingsPanel> {
       final ready = directory != null && !service.needsDirectory;
       final lastSuccess = service.lastSuccess?.toLocal();
       final material = MaterialLocalizations.of(context);
-      final theme = Theme.of(context);
-      return _SectionCard(
-        title: l10n.settingsDataDatabaseBackup,
-        children: [
-          Text(l10n.settingsDataDatabaseBackupDescription),
-          const SizedBox(height: 12),
-          Text(
-            ready
-                ? l10n.settingsDataBackupScheduled
-                : l10n.settingsDataBackupUnavailable,
-            style: theme.textTheme.titleSmall,
+      final palette = OperitPalette.of(context);
+      final busy = _busy || service.backingUp;
+
+      void chooseDirectory() {
+        if (busy) return;
+        unawaited(
+          _runBackupAction(() async {
+            await service.selectDirectory();
+          }),
+        );
+      }
+
+      final lastSuccessLabel = lastSuccess == null
+          ? l10n.chatBackupNever
+          : '${material.formatMediumDate(lastSuccess)} '
+                '${material.formatTimeOfDay(TimeOfDay.fromDateTime(lastSuccess))}';
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          SettingsGroupHeader(
+            label: l10n.settingsDataBackupSection,
+            actionLabel: service.backingUp
+                ? l10n.settingsDataBackupNow
+                : (ready ? l10n.settingsDataBackupNow : null),
+            onAction: busy
+                ? null
+                : () => unawaited(
+                    _runBackupAction(() async {
+                      await service.checkAndBackup();
+                      if (mounted && service.error == null) {
+                        _showMessage(l10n.settingsDataBackupSaved);
+                      }
+                    }),
+                  ),
           ),
-          if (directory != null) SelectableText(directory.label),
-          if (lastSuccess != null)
-            Text(
-              l10n.chatBackupLastSuccess(
-                '${material.formatMediumDate(lastSuccess)} · '
-                '${material.formatTimeOfDay(TimeOfDay.fromDateTime(lastSuccess))}',
+          SettingsGroup(
+            children: <Widget>[
+              SettingsGroupRow(
+                title: l10n.settingsDataBackupScheduled,
+                subtitle: l10n.settingsDataDatabaseBackupDescription,
+                trailing: SettingsGroupSwitch(
+                  value: ready,
+                  onChanged: (_) => chooseDirectory(),
+                ),
               ),
-            )
-          else if (ready)
-            Text(l10n.chatBackupNever),
-          if (service.error != null)
-            SelectableText(
-              service.directorySelectionFailed || service.needsDirectory
-                  ? l10n.chatBackupDirectoryUnavailable
-                  : service.error!,
-              style: TextStyle(color: theme.colorScheme.error),
-            ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
+              SettingsGroupRow(
+                title: l10n.settingsDataStorageSection,
+                trailing: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 200),
+                  child: Text(
+                    directory?.label ?? '—',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: TextStyle(fontSize: 12, color: palette.ink2),
+                  ),
+                ),
+              ),
               if (ready)
-                FilledButton.icon(
-                  onPressed: _busy || service.backingUp
-                      ? null
-                      : () => _runBackupAction(() async {
-                          await service.checkAndBackup();
-                          if (mounted && service.error == null) {
-                            _showMessage(l10n.settingsDataBackupSaved);
-                          }
-                        }),
-                  icon: const Icon(OperitIcons.backup_outlined),
-                  label: Text(l10n.settingsDataBackupNow),
+                SettingsGroupRow(
+                  title: l10n.chatBackupReady,
+                  subtitle: lastSuccessLabel,
+                )
+              else
+                SettingsGroupRow(
+                  title: l10n.settingsDataBackupUnavailable,
+                  subtitle: l10n.chatBackupExternalDescription,
+                  trailing: SettingsGroupAction(
+                    l10n.chatBackupChoose,
+                    onTap: busy ? null : chooseDirectory,
+                  ),
                 ),
-              OutlinedButton.icon(
-                onPressed: _busy || service.backingUp
-                    ? null
-                    : () => _runBackupAction(() async {
-                        await service.selectDirectory();
-                      }),
-                icon: const Icon(OperitIcons.folder_open_outlined),
-                label: Text(
-                  ready ? l10n.chatBackupChange : l10n.chatBackupChoose,
+              if (service.error != null || service.backingUp)
+                _DataGroupNote(
+                  text: service.backingUp
+                      ? l10n.settingsDataBackupNow
+                      : (service.directorySelectionFailed ||
+                                service.needsDirectory
+                            ? l10n.chatBackupDirectoryUnavailable
+                            : service.error!),
                 ),
-              ),
             ],
           ),
-          if (service.backingUp) ...[
-            const SizedBox(height: 12),
-            const LinearProgressIndicator(),
-          ],
         ],
       );
     },
@@ -733,7 +724,7 @@ class _DataSettingsPanelState extends State<DataSettingsPanel> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  /// Shows a named operation with feedback next to the action that started it.
+  /// One transfer row: title, one-line description and a spinner while working.
   Widget _action({
     required IconData icon,
     required String title,
@@ -742,66 +733,20 @@ class _DataSettingsPanelState extends State<DataSettingsPanel> {
     Widget? progress,
   }) {
     final working = _activeTransfer == title;
-    final palette = OperitPalette.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        InkWell(
-          borderRadius: BorderRadius.circular(10),
+      children: <Widget>[
+        SettingsGroupRow(
+          title: title,
+          subtitle: description,
+          trailing: working ? const M3LoadingIndicator(size: 16) : null,
           onTap: _busy ? null : onTap,
-          child: SizedBox(
-            height: 46,
-            child: Row(
-              children: <Widget>[
-                Icon(icon, size: 18, color: palette.ink3),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          height: 1.25,
-                          color: palette.ink,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      if (description != null) ...<Widget>[
-                        const SizedBox(height: 2),
-                        Text(
-                          description,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            height: 1.25,
-                            color: palette.ink3,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                if (working)
-                  const M3LoadingIndicator(size: 18)
-                else
-                  Icon(
-                    OperitIcons.chevron_right_rounded,
-                    size: 16,
-                    color: palette.ink3,
-                  ),
-              ],
-            ),
-          ),
         ),
         if (working && progress != null)
-          Padding(padding: const EdgeInsets.only(bottom: 12), child: progress),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(15, 0, 15, 14),
+            child: progress,
+          ),
       ],
     );
   }
@@ -821,18 +766,17 @@ class _DataSettingsPanelState extends State<DataSettingsPanel> {
     AsyncSnapshot<_DataSettingsData> runtime,
   ) {
     final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
     final operit1Progress = _operit1ImportProgress;
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-          children: [
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+          children: <Widget>[
             _buildBackupCard(l10n),
-            _SectionCard(
-              title: l10n.settingsDataRecoverySection,
-              children: [
+            SettingsGroupHeader(label: l10n.settingsDataRecoverySection),
+            SettingsGroup(
+              children: <Widget>[
                 _action(
                   icon: OperitIcons.restore_outlined,
                   title: l10n.chatRestoreTitle,
@@ -841,7 +785,6 @@ class _DataSettingsPanelState extends State<DataSettingsPanel> {
                     await ChatBackupRestorePanel.show(context, _backupService);
                   }),
                 ),
-                const Divider(height: 1),
                 _action(
                   icon: OperitIcons.folder_zip_outlined,
                   title: l10n.settingsDataImportRawSnapshot,
@@ -850,9 +793,9 @@ class _DataSettingsPanelState extends State<DataSettingsPanel> {
                 ),
               ],
             ),
-            _SectionCard(
-              title: l10n.settingsDataImportSection,
-              children: [
+            SettingsGroupHeader(label: l10n.settingsDataImportSection),
+            SettingsGroup(
+              children: <Widget>[
                 _action(
                   icon: OperitIcons.move_to_inbox_outlined,
                   title: l10n.settingsDataImportOperit1Snapshot,
@@ -864,14 +807,12 @@ class _DataSettingsPanelState extends State<DataSettingsPanel> {
                           progress: operit1Progress,
                         ),
                 ),
-                const Divider(height: 1),
                 _action(
                   icon: OperitIcons.chat_bubble_outline_rounded,
                   title: l10n.settingsDataImportChatJson,
                   description: l10n.settingsDataImportChatJsonDescription,
                   onTap: () => _importJson(chat: true),
                 ),
-                const Divider(height: 1),
                 _action(
                   icon: OperitIcons.tune_outlined,
                   title: l10n.settingsDataImportModelJson,
@@ -880,71 +821,145 @@ class _DataSettingsPanelState extends State<DataSettingsPanel> {
                 ),
               ],
             ),
-            _SectionCard(
-              children: [
-                ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  shape: const Border(),
-                  collapsedShape: const Border(),
-                  title: Text(
-                    l10n.settingsDataExportSection,
-                    style: SettingsControlStyles.sectionTitleTextStyle(context),
-                  ),
-                  expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _action(
-                      icon: OperitIcons.folder_zip_outlined,
-                      title: l10n.settingsDataExportRawSnapshot,
-                      description:
-                          l10n.settingsDataExportRawSnapshotDescription,
-                      onTap: _exportRawSnapshot,
-                    ),
-                    _action(
-                      icon: OperitIcons.chat_bubble_outline_rounded,
-                      title: l10n.settingsDataExportChatJson,
-                      onTap: () => _exportJson(chat: true),
-                    ),
-                    _action(
-                      icon: OperitIcons.tune_outlined,
-                      title: l10n.settingsDataExportModelJson,
-                      onTap: () => _exportJson(chat: false),
-                    ),
-                  ],
+            SettingsGroupHeader(label: l10n.settingsDataExportSection),
+            SettingsGroup(
+              children: <Widget>[
+                _action(
+                  icon: OperitIcons.folder_zip_outlined,
+                  title: l10n.settingsDataExportRawSnapshot,
+                  description: l10n.settingsDataExportRawSnapshotDescription,
+                  onTap: _exportRawSnapshot,
                 ),
+                _action(
+                  icon: OperitIcons.chat_bubble_outline_rounded,
+                  title: l10n.settingsDataExportChatJson,
+                  onTap: () => _exportJson(chat: true),
+                ),
+                _action(
+                  icon: OperitIcons.tune_outlined,
+                  title: l10n.settingsDataExportModelJson,
+                  onTap: () => _exportJson(chat: false),
+                ),
+                _action(
+                  icon: OperitIcons.download_outlined,
+                  title: _exportingLogs
+                      ? l10n.settingsDataLogsExporting
+                      : l10n.settingsDataExportLogs,
+                  description: 'Core 与客户端日志按时间合并为 .log',
+                  onTap: _exportDiagnosticLogs,
+                ),
+                _DataGroupNote(text: l10n.settingsDataLogsDescription),
               ],
             ),
             _buildRuntimeCard(l10n, runtime),
-            _buildDiagnosticLogsCard(l10n, colorScheme),
           ],
         ),
       ),
     );
   }
 
-  /// Displays runtime details without delaying display of backup and recovery.
+  /// Shows the Core version and both storage roots as one label/value group.
   Widget _buildRuntimeCard(
     AppLocalizations l10n,
     AsyncSnapshot<_DataSettingsData> runtime,
   ) {
     final data = runtime.data;
-    return _SectionCard(
-      title: l10n.settingsDataRuntimeSection,
-      children: [
-        if (data != null) ...[
-          _InfoLine(
-            label: l10n.settingsDataCoreVersion,
-            value: data.coreVersion,
+    final palette = OperitPalette.of(context);
+    final paths = data?.storagePaths;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        SettingsGroupHeader(
+          label: l10n.settingsDataRuntimeSection,
+          actionLabel: data == null
+              ? null
+              : l10n.settingsDataChooseStorageRoots,
+          onAction: _busy ? null : _changeStorageLocation,
+        ),
+        SettingsGroup(
+          children: <Widget>[
+            if (data != null) ...<Widget>[
+              SettingsGroupRow(
+                title: l10n.settingsDataCoreVersion,
+                trailing: SettingsGroupValue(data.coreVersion),
+              ),
+              _DataPathRow(
+                label: l10n.settingsDataRuntimeRoot,
+                value: paths?.runtimeRoot ?? '',
+              ),
+              _DataPathRow(
+                label: l10n.settingsDataWorkspaceRoot,
+                value: paths?.workspaceRoot ?? '',
+              ),
+            ] else if (runtime.hasError)
+              _DataGroupNote(
+                text: l10n.settingsDataOverviewLoadError('${runtime.error}'),
+              )
+            else
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 15, vertical: 16),
+                child: LinearProgressIndicator(),
+              ),
+          ],
+        ),
+        if (data != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 10, 2, 0),
+            child: Text(
+              l10n.settingsDataStorageConfirmMessage,
+              style: TextStyle(fontSize: 11, height: 1.6, color: palette.ink3),
+            ),
           ),
-          const Divider(height: 20),
-          _StorageLocationLine(
-            paths: data.storagePaths,
-            onChange: _busy ? null : _changeStorageLocation,
-          ),
-        ] else if (runtime.hasError)
-          Text(l10n.settingsDataOverviewLoadError('${runtime.error}'))
-        else
-          const LinearProgressIndicator(),
       ],
+    );
+  }
+}
+
+/// One right-aligned path value; long paths ellipsize instead of wrapping.
+class _DataPathRow extends StatelessWidget {
+  const _DataPathRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return SettingsGroupRow(
+      title: label,
+      trailing: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 320),
+        child: Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.end,
+          style: TextStyle(fontSize: 12, height: 1.2, color: palette.ink3),
+        ),
+      ),
+    );
+  }
+}
+
+/// A quiet footnote inside a group, used for sensitive-data and error notes.
+class _DataGroupNote extends StatelessWidget {
+  const _DataGroupNote({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: palette.lineSoft)),
+      ),
+      padding: const EdgeInsets.fromLTRB(15, 11, 15, 12),
+      child: Text(
+        text,
+        style: TextStyle(fontSize: 11, height: 1.65, color: palette.ink3),
+      ),
     );
   }
 }
@@ -960,116 +975,7 @@ class _DataSettingsData {
   final RuntimeStoragePaths storagePaths;
 }
 
-class _StorageLocationLine extends StatelessWidget {
-  const _StorageLocationLine({required this.paths, required this.onChange});
-
-  final RuntimeStoragePaths paths;
-  final VoidCallback? onChange;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final palette = OperitPalette.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            children: <Widget>[
-              Icon(
-                OperitIcons.folder_copy_outlined,
-                size: 18,
-                color: palette.ink3,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      l10n.settingsDataStorageSection,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        height: 1.25,
-                        color: palette.ink,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      l10n.settingsDataStorageDescription,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        height: 1.3,
-                        color: palette.ink3,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              TextButton(
-                onPressed: onChange,
-                style: SettingsControlStyles.sectionTextButton().copyWith(
-                  foregroundColor: WidgetStatePropertyAll(palette.ink2),
-                ),
-                child: Text(l10n.settingsDataChooseStorageRoots),
-              ),
-            ],
-          ),
-        ),
-        _InfoLine(
-          label: l10n.settingsDataRuntimeRoot,
-          value: paths.runtimeRoot,
-        ),
-        _InfoLine(
-          label: l10n.settingsDataWorkspaceRoot,
-          value: paths.workspaceRoot,
-        ),
-      ],
-    );
-  }
-}
-
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({this.title, required this.children});
-
-  final String? title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = OperitPalette.of(context);
-    final radius = BorderRadius.circular(16);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: OperitGlassSurface(
-        color: palette.surface,
-        borderRadius: radius,
-        border: Border.all(color: palette.line),
-        material: true,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              if (title != null) ...[
-                Text(
-                  title!,
-                  style: SettingsControlStyles.sectionTitleTextStyle(context),
-                ),
-                const SizedBox(height: 8),
-              ],
-              ...children,
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
+/// One label/value line inside the storage confirmation dialog.
 class _InfoLine extends StatelessWidget {
   const _InfoLine({required this.label, required this.value});
 
@@ -1078,18 +984,20 @@ class _InfoLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 9),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: <Widget>[
-          Expanded(child: Text(label)),
+          Expanded(child: Text(label, style: TextStyle(fontSize: 12.5))),
           const SizedBox(width: 12),
           Flexible(
             child: Text(
               value,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.end,
-              style: TextStyle(color: colorScheme.onSurfaceVariant),
+              style: TextStyle(fontSize: 12.5, color: palette.ink3),
             ),
           ),
         ],
