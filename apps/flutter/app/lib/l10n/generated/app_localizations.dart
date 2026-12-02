@@ -2948,6 +2948,36 @@ abstract class AppLocalizations {
   /// **'Sign out'**
   String get settingsModelCodexLogout;
 
+  /// No description provided for @settingsModelCodexPasteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Callback page not loading? Paste the link from the browser address bar here, then finish sign-in.'**
+  String get settingsModelCodexPasteHint;
+
+  /// No description provided for @settingsModelCodexPasteHintUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The local callback port did not start, so the browser will show a dead page after authorization: paste its address bar link here to finish sign-in.'**
+  String get settingsModelCodexPasteHintUnavailable;
+
+  /// No description provided for @settingsModelCodexPasteSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish sign-in'**
+  String get settingsModelCodexPasteSubmit;
+
+  /// No description provided for @settingsModelCodexPasteInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That link has no authorization code. Paste the full callback address.'**
+  String get settingsModelCodexPasteInvalid;
+
+  /// No description provided for @settingsModelCodexCallbackTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'No callback arrived from the browser. Sign in again or use the device code.'**
+  String get settingsModelCodexCallbackTimeout;
+
   /// No description provided for @settingsModelCodexLoginFailed.
   ///
   /// In en, this message translates to:
@@ -6105,19 +6135,19 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAppearanceMessageColorsSky.
   ///
   /// In en, this message translates to:
-  /// **'Clean blue'**
+  /// **'Light gray'**
   String get settingsAppearanceMessageColorsSky;
 
   /// No description provided for @settingsAppearanceMessageColorsMatcha.
   ///
   /// In en, this message translates to:
-  /// **'Matcha'**
+  /// **'Medium gray'**
   String get settingsAppearanceMessageColorsMatcha;
 
   /// No description provided for @settingsAppearanceMessageColorsInk.
   ///
   /// In en, this message translates to:
-  /// **'Dark'**
+  /// **'Deep gray'**
   String get settingsAppearanceMessageColorsInk;
 
   /// No description provided for @settingsAppearanceMessageColorsCustom.

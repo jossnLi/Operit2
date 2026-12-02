@@ -1602,6 +1602,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsModelCodexLogout => 'Sign out';
 
   @override
+  String get settingsModelCodexPasteHint =>
+      'Callback page not loading? Paste the link from the browser address bar here, then finish sign-in.';
+
+  @override
+  String get settingsModelCodexPasteHintUnavailable =>
+      'The local callback port did not start, so the browser will show a dead page after authorization: paste its address bar link here to finish sign-in.';
+
+  @override
+  String get settingsModelCodexPasteSubmit => 'Finish sign-in';
+
+  @override
+  String get settingsModelCodexPasteInvalid =>
+      'That link has no authorization code. Paste the full callback address.';
+
+  @override
+  String get settingsModelCodexCallbackTimeout =>
+      'No callback arrived from the browser. Sign in again or use the device code.';
+
+  @override
   String settingsModelCodexLoginFailed(String error) {
     return 'ChatGPT sign-in failed: $error';
   }
@@ -3232,7 +3251,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppearanceColorSky => 'Sky';
 
   @override
-  String get settingsAppearanceColorMatcha => 'Medium gray';
+  String get settingsAppearanceColorMatcha => 'Matcha';
 
   @override
   String get settingsAppearanceColorEmber => 'Ember';

@@ -1540,6 +1540,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsModelCodexLogout => '退出登录';
 
   @override
+  String get settingsModelCodexPasteHint => '回传页面打不开？把浏览器地址栏里的链接粘贴到这里，再点完成登录。';
+
+  @override
+  String get settingsModelCodexPasteHintUnavailable =>
+      '本地回调端口未能启动，授权后浏览器会显示打不开的页面：把地址栏里的链接粘贴到这里即可完成登录。';
+
+  @override
+  String get settingsModelCodexPasteSubmit => '完成登录';
+
+  @override
+  String get settingsModelCodexPasteInvalid => '这个链接里没有授权码，请粘贴完整的回调地址。';
+
+  @override
+  String get settingsModelCodexCallbackTimeout => '没有等到浏览器回传，请重新登录，或改用设备码登录。';
+
+  @override
   String settingsModelCodexLoginFailed(String error) {
     return 'ChatGPT 登录失败：$error';
   }

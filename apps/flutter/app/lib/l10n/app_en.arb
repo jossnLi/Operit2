@@ -751,6 +751,11 @@
   "settingsModelCodexDeviceInstructions": "Enter this code on the opened page, then return to Operit.",
   "settingsModelCodexOpenPage": "Open verification page",
   "settingsModelCodexLogout": "Sign out",
+  "settingsModelCodexPasteHint": "Callback page not loading? Paste the link from the browser address bar here, then finish sign-in.",
+  "settingsModelCodexPasteHintUnavailable": "The local callback port did not start, so the browser will show a dead page after authorization: paste its address bar link here to finish sign-in.",
+  "settingsModelCodexPasteSubmit": "Finish sign-in",
+  "settingsModelCodexPasteInvalid": "That link has no authorization code. Paste the full callback address.",
+  "settingsModelCodexCallbackTimeout": "No callback arrived from the browser. Sign in again or use the device code.",
   "settingsModelCodexLoginFailed": "ChatGPT sign-in failed: {error}",
   "@settingsModelCodexLoginFailed": {
     "placeholders": {

@@ -730,6 +730,11 @@
   "settingsModelCodexDeviceInstructions": "在打开的页面输入这个验证码，然后回到 Operit。",
   "settingsModelCodexOpenPage": "打开验证页面",
   "settingsModelCodexLogout": "退出登录",
+  "settingsModelCodexPasteHint": "回传页面打不开？把浏览器地址栏里的链接粘贴到这里，再点完成登录。",
+  "settingsModelCodexPasteHintUnavailable": "本地回调端口未能启动，授权后浏览器会显示打不开的页面：把地址栏里的链接粘贴到这里即可完成登录。",
+  "settingsModelCodexPasteSubmit": "完成登录",
+  "settingsModelCodexPasteInvalid": "这个链接里没有授权码，请粘贴完整的回调地址。",
+  "settingsModelCodexCallbackTimeout": "没有等到浏览器回传，请重新登录，或改用设备码登录。",
   "settingsModelCodexLoginFailed": "ChatGPT 登录失败：{error}",
   "@settingsModelCodexLoginFailed": {
     "placeholders": {
