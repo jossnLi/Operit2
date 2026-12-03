@@ -20,6 +20,37 @@ import '../workspace/WorkspaceSettingsPanel.dart';
 import '../../../main/screens/OperitScreens.dart';
 import '../../../theme/OperitSurfaceScrim.dart';
 
+/// Re-tones material container tokens to the settings paper.
+///
+/// The settings index draws its tiles on [OperitPalette.surface] (the recessed
+/// surfaceContainerLow tone) with a hairline outline. Panels built in Flutter
+/// follow that rule directly; plugin DSL pages resolve container tokens on
+/// their own, so they are remapped here instead of being restyled one by one.
+class SettingsSheetTone extends StatelessWidget {
+  const SettingsSheetTone({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = OperitPalette.of(context);
+    final scheme = theme.colorScheme;
+    return Theme(
+      data: theme.copyWith(
+        colorScheme: scheme.copyWith(
+          surfaceContainerLowest: palette.surface,
+          surfaceContainerLow: palette.surface,
+          surfaceContainer: palette.surface,
+          surfaceContainerHigh: palette.surface,
+          surfaceContainerHighest: palette.surfaceAlt,
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
 class SettingsDetailView extends StatelessWidget {
   const SettingsDetailView({
     super.key,
@@ -64,13 +95,20 @@ class SettingsDetailView extends StatelessWidget {
       SettingsCategory.about => const AboutOperitScreen(),
     };
 
+    // Panels written in Flutter already read the palette, but plugin-rendered
+    // pages (memory, character cards) resolve plain material container tokens,
+    // which sit a step brighter than the page and read as grey slabs. Mapping
+    // those tokens onto the same recessed paper the index uses keeps every
+    // detail page on one surface.
+    final tonedContent = SettingsSheetTone(child: content);
+
     // Every detail page sits on the same sheet as the index. Without it the
     // wallpaper ran at full strength behind a column of opaque cards, so the
     // page looked like it had ignored the theme entirely.
     if (!showHeader) {
       return OperitSurfaceScrim.wrap(
         context,
-        child: ThemeGlassSurfaceGroup(child: content),
+        child: ThemeGlassSurfaceGroup(child: tonedContent),
       );
     }
 
@@ -124,7 +162,7 @@ class SettingsDetailView extends StatelessWidget {
                 ).colorScheme.outlineVariant.withValues(alpha: 0.55),
               ),
             ),
-            Expanded(child: content),
+            Expanded(child: tonedContent),
           ],
         ),
       ),

@@ -62,12 +62,14 @@ class SettingsGroupHeader extends StatelessWidget {
   }
 }
 
-/// One grouped settings block: 4.5% ink fill, hairline border, 16 radius.
+/// One grouped settings block: recessed surface fill, hairline border, 16 radius.
 ///
-/// It keeps the settings frost contract: the block is an [OperitGlassSurface],
-/// so a wallpaper shows blurred through it exactly like every other settings
-/// card. Rows are separated by a 1px hairline that starts at the row text
-/// inset, so the block stays a single surface instead of a stack of cards.
+/// It uses the exact fill of the settings index tiles ([OperitPalette.surface],
+/// i.e. surfaceContainerLow), so a detail page reads as the same paper as the
+/// index instead of a stack of lighter slabs. The block is still an
+/// [OperitGlassSurface], so a wallpaper shows blurred through it. Rows are
+/// separated by a 1px hairline that starts at the row text inset, so the block
+/// stays a single surface instead of a stack of cards.
 class SettingsGroup extends StatelessWidget {
   const SettingsGroup({super.key, required this.children});
 
@@ -90,9 +92,9 @@ class SettingsGroup extends StatelessWidget {
       rows.add(children[index]);
     }
     return OperitGlassSurface(
-      color: palette.ink.withValues(alpha: 0.045),
+      color: palette.surface,
       borderRadius: radius,
-      border: Border.all(color: palette.lineSoft),
+      border: Border.all(color: palette.line),
       material: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

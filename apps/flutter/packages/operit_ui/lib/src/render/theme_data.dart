@@ -140,17 +140,22 @@ ThemeData buildOperitThemeData(
 ///
 /// A scaling or sliding transition keeps the previous page painted behind the
 /// incoming one; because every page is transparent over the wallpaper that
-/// overlap shows up as a ghost of the old page. A short fade keeps the motion
-/// while never leaving a scaled copy on screen, and it deliberately paints no
-/// background colour so the wallpaper keeps running underneath.
+/// overlap shows up as a ghost of the old page. A plain cross fade has the same
+/// flaw in the middle of the motion: two sets of text sit on top of each other
+/// and read as a double exposure. So the fade is sequenced instead of crossed —
+/// the old page is gone before the new one arrives — and it paints no background
+/// colour, so the wallpaper keeps running underneath.
 class OperitFadePageTransitionsBuilder extends PageTransitionsBuilder {
   const OperitFadePageTransitionsBuilder();
 
-  @override
-  Duration get transitionDuration => const Duration(milliseconds: 200);
+  /// The old page leaves over this slice, the new one arrives after it.
+  static const double _handover = 0.45;
 
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 160);
+  Duration get transitionDuration => const Duration(milliseconds: 220);
+
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 180);
 
   @override
   Widget buildTransitions<T>(
@@ -160,17 +165,29 @@ class OperitFadePageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final curved = CurvedAnimation(
+    final incoming = CurvedAnimation(
       parent: animation,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
+      curve: const Interval(_handover, 1, curve: Curves.easeOutCubic),
+      reverseCurve: const Interval(_handover, 1, curve: Curves.easeInCubic),
+    );
+    // Drives the page underneath while a new one is pushed on top of it.
+    final outgoing = Tween<double>(begin: 1, end: 0).animate(
+      CurvedAnimation(
+        parent: secondaryAnimation,
+        curve: const Interval(0, _handover + 0.1, curve: Curves.easeIn),
+        reverseCurve: const Interval(0, _handover + 0.1, curve: Curves.easeOut),
+      ),
     );
     return FadeTransition(
-      opacity: curved,
+      opacity: outgoing,
       // Repaint the incoming page only; the outgoing one is left untouched so
       // it cannot leave a cached frame behind.
       alwaysIncludeSemantics: false,
-      child: child,
+      child: FadeTransition(
+        opacity: incoming,
+        alwaysIncludeSemantics: false,
+        child: child,
+      ),
     );
   }
 }

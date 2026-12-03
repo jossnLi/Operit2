@@ -15,6 +15,12 @@ import '../layout/DrawerMotionScope.dart';
 import '../screens/OperitScreens.dart';
 import 'TopBarTitleText.dart';
 
+/// How long a page that is being left behind takes to fade out.
+///
+/// The entrance of the next page waits for exactly this long so the two pages
+/// never share the screen as translucent layers.
+const Duration _pageExitFadeDuration = Duration(milliseconds: 110);
+
 class AppContent extends StatefulWidget {
   /// Creates a page host whose cached screens retain their transition state.
   const AppContent({
@@ -360,6 +366,9 @@ class _AppContentState extends State<AppContent> {
                         allowCrossfade: _transitionAllowsCrossfade,
                         preserveBackdrop: transparentSurface,
                         duration: _activeTransitionDuration,
+                        entranceDelay: effectivePreviousKey == null
+                            ? Duration.zero
+                            : _pageExitFadeDuration,
                         pageOffset: widget.useTabletLayout
                             ? _tabletPageTransitionOffset
                             : _phonePageTransitionOffset,
@@ -405,6 +414,7 @@ class _AnimatedScreenSlot extends StatefulWidget {
     required this.allowCrossfade,
     required this.preserveBackdrop,
     required this.duration,
+    required this.entranceDelay,
     required this.pageOffset,
     required this.child,
   });
@@ -419,6 +429,7 @@ class _AnimatedScreenSlot extends StatefulWidget {
   final bool allowCrossfade;
   final bool preserveBackdrop;
   final Duration duration;
+  final Duration entranceDelay;
   final double pageOffset;
   final Widget child;
 
@@ -428,11 +439,10 @@ class _AnimatedScreenSlot extends StatefulWidget {
 }
 
 class _AnimatedScreenSlotState extends State<_AnimatedScreenSlot> {
-  static const Duration _exitPageFadeDuration = Duration(milliseconds: 110);
-
   late final SnapshotController _snapshotController;
   bool _visible = false;
   int _showRequestId = 0;
+  Timer? _entranceTimer;
 
   /// Keeps entering pages live and schedules their entrance motion.
   @override
@@ -473,21 +483,49 @@ class _AnimatedScreenSlotState extends State<_AnimatedScreenSlot> {
       (widget.snapshotDuringExit || widget.snapshotDuringDrawerMotion);
 
   /// Starts entrance motion on the first frame after mounting a page.
+  ///
+  /// When another page is leaving, the entrance waits for it to finish its
+  /// fade. Without the handover both pages are translucent at the same time and
+  /// their text overlaps, which reads as a ghost of the page underneath.
   void _scheduleShow() {
     final requestId = ++_showRequestId;
+    _entranceTimer?.cancel();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || requestId != _showRequestId || !widget.isCurrentScreen) {
         return;
       }
-      setState(() {
-        _visible = true;
+      final delay = widget.entranceDelay;
+      if (delay <= Duration.zero) {
+        setState(() {
+          _visible = true;
+        });
+        return;
+      }
+      _entranceTimer?.cancel();
+      _entranceTimer = Timer(delay, () {
+        if (!mounted || requestId != _showRequestId) {
+          return;
+        }
+        setState(() {
+          _visible = true;
+        });
       });
     });
+  }
+
+  /// Shortens the entrance fade by the wait, so the motion still totals one
+  /// page transition instead of two.
+  Duration get _entranceFadeDuration {
+    final remaining = widget.duration - widget.entranceDelay;
+    return remaining < const Duration(milliseconds: 90)
+        ? const Duration(milliseconds: 90)
+        : remaining;
   }
 
   /// Releases this page's captured image and snapshot notifications.
   @override
   void dispose() {
+    _entranceTimer?.cancel();
     _snapshotController.dispose();
     super.dispose();
   }
@@ -498,8 +536,8 @@ class _AnimatedScreenSlotState extends State<_AnimatedScreenSlot> {
     final targetOpacity = widget.snapshotDuringExit ? _targetOpacity : 1.0;
     final targetTranslationX = _targetTranslationX;
     final opacityDuration = widget.snapshotDuringExit
-        ? _exitPageFadeDuration
-        : widget.duration;
+        ? _pageExitFadeDuration
+        : _entranceFadeDuration;
     final screenChild = RepaintBoundary(
       child: SnapshotWidget(
         controller: _snapshotController,
