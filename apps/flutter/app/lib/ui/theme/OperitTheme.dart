@@ -407,6 +407,40 @@ class _OperitThemeState extends State<OperitTheme> {
   }
 }
 
+/// Applies the configured font size to every page.
+///
+/// Scaling through [MediaQuery] instead of the text theme is what makes the
+/// appearance setting reach the many widgets that hard-code a `fontSize`: a
+/// text-theme factor only moved text that read its size from the theme, so the
+/// setting used to look half-applied from page to page. The system accessibility
+/// scale is folded in rather than replaced.
+class _OperitTextScale extends StatelessWidget {
+  const _OperitTextScale({required this.fontScale, required this.child});
+
+  final double fontScale;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.maybeOf(context);
+    if (media == null) {
+      return child;
+    }
+    final configured = fontScale.isFinite && fontScale > 0
+        ? fontScale.clamp(0.8, 2.0)
+        : 1.0;
+    final system = media.textScaler.scale(1);
+    final combined = configured * (system.isFinite && system > 0 ? system : 1);
+    if ((combined - 1).abs() < 0.01) {
+      return child;
+    }
+    return MediaQuery(
+      data: media.copyWith(textScaler: TextScaler.linear(combined)),
+      child: child,
+    );
+  }
+}
+
 class _OperitMaterialApp extends StatelessWidget {
   const _OperitMaterialApp({
     required this.themeMode,
@@ -474,7 +508,12 @@ class _OperitMaterialApp extends StatelessWidget {
           child: AppToastHost(
             child: ThemeAssetNoticeHost(
               diagnostics: assetDiagnostics,
-              child: MacNoticeScaffoldMessenger(child: appContent),
+              child: MacNoticeScaffoldMessenger(
+                child: _OperitTextScale(
+                  fontScale: themePreferenceSnapshot.fontScale,
+                  child: appContent,
+                ),
+              ),
             ),
           ),
         );

@@ -37,27 +37,27 @@ ThemeData buildOperitThemeData(
   final textTheme = baseTextTheme.apply(
     fontFamily: fontFamily,
     fontFamilyFallback: fontFamilyFallback,
-    fontSizeFactor: themePreferenceSnapshot.fontScale,
+    // Scaling happens once, through the shell's MediaQuery text scaler, so the
+    // configured size also reaches the many widgets that set their own
+    // font size instead of reading it from the text theme.
+    fontSizeFactor: 1,
   );
   return ThemeData(
     colorScheme: colorScheme,
     scaffoldBackgroundColor: Colors.transparent,
-    // The scene background lives above the Navigator. A solid transition fill
-    // would cover it until the editor route finishes entering or leaving.
-    pageTransitionsTheme: PageTransitionsTheme(
-      builders: {
-        ...const PageTransitionsTheme().builders,
-        TargetPlatform.android:
-            const _ThemePredictiveBackPageTransitionsBuilder(),
-        TargetPlatform.windows: const ZoomPageTransitionsBuilder(
-          backgroundColor: Colors.transparent,
-        ),
-        TargetPlatform.linux: const ZoomPageTransitionsBuilder(
-          backgroundColor: Colors.transparent,
-        ),
-        TargetPlatform.fuchsia: const ZoomPageTransitionsBuilder(
-          backgroundColor: Colors.transparent,
-        ),
+    // Pages are transparent so the configured wallpaper and surface treatment
+    // run edge to edge. The default zoom/slide builders scale the outgoing page
+    // underneath, which reads as a ghost of the previous page on a transparent
+    // scaffold, so every platform shares one short fade that never scales and
+    // never paints a fill over the wallpaper.
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: <TargetPlatform, PageTransitionsBuilder>{
+        TargetPlatform.android: OperitFadePageTransitionsBuilder(),
+        TargetPlatform.iOS: OperitFadePageTransitionsBuilder(),
+        TargetPlatform.macOS: OperitFadePageTransitionsBuilder(),
+        TargetPlatform.windows: OperitFadePageTransitionsBuilder(),
+        TargetPlatform.linux: OperitFadePageTransitionsBuilder(),
+        TargetPlatform.fuchsia: OperitFadePageTransitionsBuilder(),
       },
     ),
     canvasColor: colorScheme.surface,
@@ -136,9 +136,21 @@ ThemeData buildOperitThemeData(
 
 /// Preserves Android's predictive back gesture and keeps ordinary navigation
 /// transparent to the background shared by all routes.
-class _ThemePredictiveBackPageTransitionsBuilder
-    extends PredictiveBackPageTransitionsBuilder {
-  const _ThemePredictiveBackPageTransitionsBuilder();
+/// Fast, position-neutral page transition for transparent scaffolds.
+///
+/// A scaling or sliding transition keeps the previous page painted behind the
+/// incoming one; because every page is transparent over the wallpaper that
+/// overlap shows up as a ghost of the old page. A short fade keeps the motion
+/// while never leaving a scaled copy on screen, and it deliberately paints no
+/// background colour so the wallpaper keeps running underneath.
+class OperitFadePageTransitionsBuilder extends PageTransitionsBuilder {
+  const OperitFadePageTransitionsBuilder();
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 200);
+
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 160);
 
   @override
   Widget buildTransitions<T>(
@@ -148,22 +160,17 @@ class _ThemePredictiveBackPageTransitionsBuilder
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final theme = Theme.of(context);
-    // Keep the framework's gesture observer mounted. Only its transition sees
-    // a transparent surface; the page retains the original Material colors.
-    return Theme(
-      data: theme.copyWith(
-        colorScheme: theme.colorScheme.copyWith(surface: Colors.transparent),
-      ),
-      child: Builder(
-        builder: (context) => super.buildTransitions(
-          route,
-          context,
-          animation,
-          secondaryAnimation,
-          Theme(data: theme, child: child),
-        ),
-      ),
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    return FadeTransition(
+      opacity: curved,
+      // Repaint the incoming page only; the outgoing one is left untouched so
+      // it cannot leave a cached frame behind.
+      alwaysIncludeSemantics: false,
+      child: child,
     );
   }
 }

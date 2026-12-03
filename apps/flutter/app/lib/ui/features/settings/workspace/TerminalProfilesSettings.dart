@@ -13,6 +13,7 @@ import '../../../common/components/M3LoadingIndicator.dart';
 import '../../../common/components/OperitDialog.dart';
 import '../../../components/forms/OperitFieldRow.dart';
 import '../../../theme/OperitInputDecoration.dart';
+import '../../../theme/OperitPageSurface.dart';
 
 import 'package:operit_ui/operit_ui.dart';
 import 'WorkspaceSettingsPanel.dart';
@@ -908,105 +909,107 @@ class _TerminalProfileEditorPageState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final isEditing = widget.profile != null;
-    return Scaffold(
-      // The editor is a pushed route: paint an opaque theme surface so the
-      // previous settings page never shows through while switching pages.
-      backgroundColor: scheme.surface,
-      appBar: AppBar(
-        leadingWidth: 44,
-        titleSpacing: 0,
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          tooltip: '返回',
-          onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(OperitIcons.chevron_left_rounded),
-        ),
-        title: Text(
-          isEditing ? l10n.terminalProfileEdit : l10n.terminalProfileAdd,
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 10),
-            child: TextButton(onPressed: _submit, child: Text(l10n.save)),
+    return OperitPageSurface.backdrop(
+      context,
+      Scaffold(
+        // The editor is a pushed route: it fills from the shared page surface
+        // rule, so an enabled wallpaper keeps running and a solid theme keeps
+        // its own fill without either one showing the previous page through.
+        backgroundColor: OperitPageSurface.fill(context),
+        appBar: AppBar(
+          leadingWidth: 44,
+          titleSpacing: 0,
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          scrolledUnderElevation: 0,
+          leading: IconButton(
+            tooltip: '返回',
+            onPressed: () => Navigator.of(context).pop(),
+            icon: const Icon(OperitIcons.chevron_left_rounded),
           ),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
-          children: [
-            Form(
-              key: _form,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  OperitFieldRow(
-                    label: l10n.terminalProfileName,
-                    child: TextFormField(
-                      controller: _name,
-                      textInputAction: TextInputAction.next,
-                      decoration: operitSettingsFieldDecoration(
-                        hint: l10n.terminalProfileName,
-                      ),
-                      validator: (value) =>
-                          value == null || value.trim().isEmpty
-                          ? l10n.terminalProfileNameRequired
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  _TerminalImplementationSelector(
-                    label: l10n.terminalProfileImplementation,
-                    options: widget.support,
-                    selected: _implementation,
-                    onSelected: (entry) =>
-                        setState(() => _implementation = entry),
-                  ),
-                  if (_implementation.fields.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 14),
-                      child: Text(
-                        l10n.terminalProfileNoOptions,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          height: 1.6,
-                          color: OperitPalette.of(context).ink3,
-                        ),
-                      ),
-                    ),
-                  for (final field in _implementation.fields)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 18),
-                      child: OperitFieldRow(
-                        label: _label(l10n, field),
-                        multiLine: field == 'arguments',
-                        helperText: switch (field) {
-                          'rootfs' => l10n.terminalProfileRootfsHelp,
-                          'arguments' => l10n.terminalProfileArgumentsHelp,
-                          'wslDistribution' => l10n.terminalProfileWslHelp,
-                          _ => null,
-                        },
-                        child: TextFormField(
-                          controller: _options[field],
-                          minLines: 1,
-                          maxLines: field == 'arguments' ? 4 : 2,
-                          decoration: operitSettingsFieldDecoration(
-                            hint: _label(l10n, field),
-                          ),
-                          validator: (value) => _validateOption(field, value),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+          title: Text(
+            isEditing ? l10n.terminalProfileEdit : l10n.terminalProfileAdd,
+          ),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 10),
+              child: TextButton(onPressed: _submit, child: Text(l10n.save)),
             ),
           ],
+        ),
+        body: SafeArea(
+          top: false,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
+            children: [
+              Form(
+                key: _form,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    OperitFieldRow(
+                      label: l10n.terminalProfileName,
+                      child: TextFormField(
+                        controller: _name,
+                        textInputAction: TextInputAction.next,
+                        decoration: operitSettingsFieldDecoration(
+                          hint: l10n.terminalProfileName,
+                        ),
+                        validator: (value) =>
+                            value == null || value.trim().isEmpty
+                            ? l10n.terminalProfileNameRequired
+                            : null,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    _TerminalImplementationSelector(
+                      label: l10n.terminalProfileImplementation,
+                      options: widget.support,
+                      selected: _implementation,
+                      onSelected: (entry) =>
+                          setState(() => _implementation = entry),
+                    ),
+                    if (_implementation.fields.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 14),
+                        child: Text(
+                          l10n.terminalProfileNoOptions,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            height: 1.6,
+                            color: OperitPalette.of(context).ink3,
+                          ),
+                        ),
+                      ),
+                    for (final field in _implementation.fields)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 18),
+                        child: OperitFieldRow(
+                          label: _label(l10n, field),
+                          multiLine: field == 'arguments',
+                          helperText: switch (field) {
+                            'rootfs' => l10n.terminalProfileRootfsHelp,
+                            'arguments' => l10n.terminalProfileArgumentsHelp,
+                            'wslDistribution' => l10n.terminalProfileWslHelp,
+                            _ => null,
+                          },
+                          child: TextFormField(
+                            controller: _options[field],
+                            minLines: 1,
+                            maxLines: field == 'arguments' ? 4 : 2,
+                            decoration: operitSettingsFieldDecoration(
+                              hint: _label(l10n, field),
+                            ),
+                            validator: (value) => _validateOption(field, value),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
