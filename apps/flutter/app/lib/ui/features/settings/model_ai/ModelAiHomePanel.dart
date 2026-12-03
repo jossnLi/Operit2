@@ -96,56 +96,115 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     }
   }
 
-  /// Sends one account row where its state actually leads.
+  /// Opens the actions behind a connected account that has no provider yet.
   ///
-  /// An account is not a login button: when it is connected the useful page is
-  /// the provider's detail page (status, models, sign out). Only a missing or
-  /// dead credential needs the authorization entry, and an account with no
-  /// configured provider gets an honest hint instead of an invented page.
-  Future<void> _openAccountRow(
+  /// This is the only page such an account can reach, so it has to carry both
+  /// ways out: turn it into a provider, or stop being connected at all.
+  Future<void> _openPendingAccountMenu(
     ModelAiHomeData data,
     core.ProviderAuthProviderView authProvider,
   ) async {
-    final typeId = authProvider.providerTypeId.toUpperCase();
-    final account = data.accounts[typeId];
-    final signedIn = account?.signedIn ?? false;
-    final needsReauthentication = account?.needsReauthentication ?? false;
-
-    if (signedIn && !needsReauthentication) {
-      final matches = data.providers
-          .where((provider) => provider.providerTypeId.toUpperCase() == typeId)
-          .toList();
-      if (matches.length == 1) {
-        await _openProvider(matches.first, focusAccountTypeId: typeId);
-        return;
-      }
-      if (matches.length > 1) {
-        final picked = await _chooseProviderForAccount(
-          data,
-          authProvider,
-          matches,
-        );
-        if (picked != null) {
-          await _openProvider(picked, focusAccountTypeId: typeId);
-        }
-        return;
-      }
-      final choice = await _offerProviderCreation(authProvider, account);
-      if (!mounted) {
-        return;
-      }
-      if (choice == _AccountSheetChoice.add) {
-        await _createProvider(data);
-      } else if (choice == _AccountSheetChoice.signOut) {
-        await _signOutAccount(authProvider);
-      }
+    final expired = _accountIsExpired(data, authProvider.providerTypeId);
+    final account = data.accounts[authProvider.providerTypeId.toUpperCase()];
+    final email = account?.email ?? '';
+    final choice = await showModalBottomSheet<_AccountSheetChoice>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) => _AccountSheet(
+        title: authProvider.displayName,
+        message: email.isEmpty
+            ? '账号已连接，但还没有供应商配置。'
+            : '账号已连接（$email），但还没有供应商配置。',
+        actions: <Widget>[
+          _AccountSheetAction(
+            label: '取消',
+            onTap: () => Navigator.of(sheetContext).pop(),
+          ),
+        ],
+        children: <Widget>[
+          _AccountSheetRow(
+            title: expired ? '重新登录' : '去添加供应商',
+            subtitle: expired
+                ? '登录已过期，重新授权后才能继续使用'
+                : '预填类型与端点，直接使用这个账号',
+            onTap: () => Navigator.of(sheetContext).pop(
+              expired ? _AccountSheetChoice.signIn : _AccountSheetChoice.add,
+            ),
+          ),
+          _AccountSheetRow(
+            title: '退出登录',
+            titleColor: ModelAiPalette.of(context).danger,
+            subtitle: '清除本机保存的账号令牌',
+            onTap: () =>
+                Navigator.of(sheetContext).pop(_AccountSheetChoice.signOut),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || choice == null) {
       return;
     }
+    switch (choice) {
+      case _AccountSheetChoice.add:
+        await _createProvider(data, account: authProvider);
+      case _AccountSheetChoice.signIn:
+        await _openAccountLogin(authProvider, reauthenticate: true);
+      case _AccountSheetChoice.signOut:
+        await _confirmSignOut(data, authProvider);
+    }
+  }
 
-    await _openAccountLogin(
-      authProvider,
-      reauthenticate: needsReauthentication,
+  /// Confirms before clearing an account credential.
+  ///
+  /// The credential is account-level: every provider of that type loses it at
+  /// once, so the sheet says so instead of quietly breaking the other configs.
+  Future<void> _confirmSignOut(
+    ModelAiHomeData data,
+    core.ProviderAuthProviderView? authProvider,
+  ) async {
+    if (authProvider == null) {
+      return;
+    }
+    final provider = authProvider;
+    final account = data.accounts[provider.providerTypeId.toUpperCase()];
+    final email = account?.email ?? '';
+    final siblings = data.providers
+        .where(
+          (item) =>
+              item.providerTypeId.toUpperCase() ==
+              provider.providerTypeId.toUpperCase(),
+        )
+        .length;
+    final message = <String>[
+      if (email.isNotEmpty) '会清除本机保存的 $email 令牌。',
+      '退出后这条账号无法继续发请求，直到重新登录或填入 API Key。',
+      if (siblings > 1) '这个账号下还有 ${siblings - 1} 条同类配置，会一起失效。',
+    ].join('');
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) => _AccountSheet(
+        title: '退出 ${provider.displayName} 的账号？',
+        message: message,
+        actions: <Widget>[
+          _AccountSheetAction(
+            label: '取消',
+            onTap: () => Navigator.of(sheetContext).pop(false),
+          ),
+          _AccountSheetAction(
+            label: '退出登录',
+            danger: true,
+            onTap: () => Navigator.of(sheetContext).pop(true),
+          ),
+        ],
+      ),
     );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    await _signOutAccount(provider);
   }
 
   /// Clears one provider's account credential from the list itself.
@@ -173,73 +232,6 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     _reload();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('已退出 ${authProvider.displayName} 账号')),
-    );
-  }
-
-  /// Lets the person pick which configured provider the account belongs to.
-  Future<core.ProviderProfile?> _chooseProviderForAccount(
-    ModelAiHomeData data,
-    core.ProviderAuthProviderView authProvider,
-    List<core.ProviderProfile> matches,
-  ) {
-    return showModalBottomSheet<core.ProviderProfile>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (sheetContext) => _AccountSheet(
-        title: '选择要打开的供应商',
-        message:
-            '${authProvider.displayName} 这个账号下有 ${matches.length} 套配置，进哪一个由你定。',
-        actions: <Widget>[
-          _AccountSheetAction(
-            label: '取消',
-            onTap: () => Navigator.of(sheetContext).pop(),
-          ),
-        ],
-        children: <Widget>[
-          for (final provider in matches)
-            _AccountSheetRow(
-              title: provider.name,
-              subtitle: _modelLine(data, provider.id),
-              onTap: () => Navigator.of(sheetContext).pop(provider),
-            ),
-        ],
-      ),
-    );
-  }
-
-  /// Explains why a connected account has nowhere to go yet.
-  ///
-  /// The copy must not claim the account is usable: until a provider exists it
-  /// cannot send a single request. Signing out lives here too, because this is
-  /// the only page a connected-but-unconfigured account can reach.
-  Future<_AccountSheetChoice?> _offerProviderCreation(
-    core.ProviderAuthProviderView authProvider,
-    core.ProviderAuthStatus? account,
-  ) async {
-    final email = account?.email ?? '';
-    return showModalBottomSheet<_AccountSheetChoice>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (sheetContext) => _AccountSheet(
-        title: '还没有 ${authProvider.displayName} 供应商',
-        message: email.isEmpty
-            ? '账号已连接，但还没有供应商配置，这个账号暂时发不了请求。'
-            : '账号已连接（$email），但还没有供应商配置，这个账号暂时发不了请求。',
-        actions: <Widget>[
-          _AccountSheetAction(
-            label: '退出登录',
-            onTap: () =>
-                Navigator.of(sheetContext).pop(_AccountSheetChoice.signOut),
-          ),
-          _AccountSheetAction(
-            label: '去添加',
-            primary: true,
-            onTap: () => Navigator.of(sheetContext).pop(_AccountSheetChoice.add),
-          ),
-        ],
-      ),
     );
   }
 
@@ -311,11 +303,24 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     ).showSnackBar(SnackBar(content: Text('已删除供应商「${provider.name}」')));
   }
 
-  Future<void> _createProvider(ModelAiHomeData data) async {
+  Future<void> _createProvider(
+    ModelAiHomeData data, {
+    core.ProviderAuthProviderView? account,
+  }) async {
     final catalog = await widget.clients.preferencesModelConfigManager
         .getProviderCatalogEntries();
     if (!mounted) {
       return;
+    }
+    core.ProviderCatalogEntry? entry;
+    if (account != null) {
+      for (final item in catalog) {
+        if (item.providerTypeId.toUpperCase() ==
+            account.providerTypeId.toUpperCase()) {
+          entry = item;
+          break;
+        }
+      }
     }
     final result = await ModelAiProviderEditorPage.show(
       context: context,
@@ -324,6 +329,9 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
         for (final provider in data.providers) provider.name,
       },
       clients: widget.clients,
+      prefillProviderTypeId: account?.providerTypeId,
+      prefillEndpoint: entry?.defaultEndpoint,
+      prefillName: account?.displayName,
     );
     if (result == null || !mounted) {
       return;
@@ -415,8 +423,6 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
                   ),
                 ),
                 _Group(children: _providerRows(context, data)),
-                const ModelAiSectionLabel(title: '账号'),
-                _Group(children: _accountRows(context, data)),
                 const ModelAiSectionLabel(title: '生成'),
                 _Group(
                   children: <Widget>[
@@ -429,7 +435,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
                   ],
                 ),
                 const SizedBox(height: 14),
-                const _FootNote('模型库、参数与账号都在供应商里改；这里只放全局的生成行为。'),
+                const _FootNote('账号是供应商的凭据状态：登录、退出与有效期都在供应商里改。'),
               ],
             ),
           ),
@@ -439,7 +445,8 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
   }
 
   List<Widget> _providerRows(BuildContext context, ModelAiHomeData data) {
-    if (data.providers.isEmpty) {
+    final pending = _pendingAccounts(data);
+    if (data.providers.isEmpty && pending.isEmpty) {
       return <Widget>[
         _GroupRow(
           icon: ModelAiIcons.add,
@@ -456,79 +463,83 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
           provider: provider,
           modelLine: _modelLine(data, provider.id),
           isDefault: provider.id == chatProviderId,
+          accountLabel: _accountStatusLabel(data, provider.providerTypeId),
+          accountWarning: _accountIsExpired(data, provider.providerTypeId),
           onTap: () => _openProvider(provider),
           onDelete: () => _deleteProvider(data, provider),
+          onSignOut: _hasAccount(data, provider.providerTypeId)
+              ? () => _confirmSignOut(
+                  data,
+                  _authProviderFor(data, provider.providerTypeId),
+                )
+              : null,
         ),
-    ];
-  }
-
-  /// Account authorization rows: the only place signed-in state is shown, so
-  /// a stale credential cannot hide behind a provider card.
-  List<Widget> _accountRows(BuildContext context, ModelAiHomeData data) {
-    if (data.authProviders.isEmpty) {
-      return <Widget>[
-        _GroupRow(
-          icon: ModelAiIcons.account,
-          title: '暂无可用账号授权',
-          subtitle: '读取账号状态失败，稍后重试',
-          onTap: _reload,
-        ),
-      ];
-    }
-    return <Widget>[
-      for (final provider in data.authProviders)
-        ModelAiRow(
-          icon: ModelAiIcons.account,
-          leading: ProviderLogo(
-            providerTypeId: provider.providerTypeId,
-            fallbackName: provider.displayName,
-            size: 34,
-            preserveBrandColor: true,
+      if (pending.isNotEmpty) ...<Widget>[
+        const _PendingAccountsLabel(),
+        for (final provider in pending)
+          _PendingAccountRow(
+            provider: provider,
+            expired: _accountIsExpired(data, provider.providerTypeId),
+            onAdd: () => _createProvider(data, account: provider),
+            onTap: _accountIsExpired(data, provider.providerTypeId)
+                ? () => _openAccountLogin(provider, reauthenticate: true)
+                : () => _createProvider(data, account: provider),
+            onMenu: () => _openPendingAccountMenu(data, provider),
           ),
-          title: provider.displayName,
-          subtitle: _accountStateLine(data, provider.providerTypeId),
-          showChevron: false,
-          trailing: _accountPill(data, provider.providerTypeId),
-          onTap: () => _openAccountRow(data, provider),
-        ),
+      ],
     ];
   }
 
-  String _accountStateLine(ModelAiHomeData data, String providerTypeId) {
+  /// Accounts that are signed in but have no provider of their own yet.
+  ///
+  /// They stay in the list so a login is never invisible work, but they are not
+  /// a top-level section: an account without a configuration can only become
+  /// one thing — a provider.
+  List<core.ProviderAuthProviderView> _pendingAccounts(ModelAiHomeData data) {
+    return <core.ProviderAuthProviderView>[
+      for (final authProvider in data.authProviders)
+        if (_hasAccount(data, authProvider.providerTypeId) &&
+            !data.providers.any(
+              (provider) =>
+                  provider.providerTypeId.toUpperCase() ==
+                  authProvider.providerTypeId.toUpperCase(),
+            ))
+          authProvider,
+    ];
+  }
+
+  core.ProviderAuthProviderView? _authProviderFor(
+    ModelAiHomeData data,
+    String providerTypeId,
+  ) {
+    for (final item in data.authProviders) {
+      if (item.providerTypeId.toUpperCase() == providerTypeId.toUpperCase()) {
+        return item;
+      }
+    }
+    return null;
+  }
+
+  bool _hasAccount(ModelAiHomeData data, String providerTypeId) {
+    final account = data.accounts[providerTypeId.toUpperCase()];
+    return account != null &&
+        (account.signedIn || account.needsReauthentication);
+  }
+
+  bool _accountIsExpired(ModelAiHomeData data, String providerTypeId) {
+    final account = data.accounts[providerTypeId.toUpperCase()];
+    return account != null && account.signedIn && account.needsReauthentication;
+  }
+
+  /// Second-line status for a configured provider, or null when it has none.
+  String? _accountStatusLabel(ModelAiHomeData data, String providerTypeId) {
     final account = data.accounts[providerTypeId.toUpperCase()];
     if (account == null || !account.signedIn) {
-      return '未登录';
+      return null;
     }
-    // A dead credential shows an address that no longer works, which reads as
-    // "still connected" next to a warning pill. Say what is actually true.
-    if (account.needsReauthentication) {
-      return '登录已过期，需要重新授权';
-    }
-    return account.email.isEmpty ? '账号已连接' : account.email;
+    return account.needsReauthentication ? '登录已过期' : '账号已连接';
   }
 
-  Widget _accountPill(ModelAiHomeData data, String providerTypeId) {
-    final account = data.accounts[providerTypeId.toUpperCase()];
-    if (account != null && account.signedIn) {
-      return const ModelAiStatusPill(
-        label: '已连接',
-        tone: ModelAiStatusTone.success,
-        compact: true,
-      );
-    }
-    if (account != null && account.needsReauthentication) {
-      return const ModelAiStatusPill(
-        label: '需重新登录',
-        tone: ModelAiStatusTone.warning,
-        compact: true,
-      );
-    }
-    return const ModelAiStatusPill(
-      label: '未连接',
-      tone: ModelAiStatusTone.neutral,
-      compact: true,
-    );
-  }
 
   Future<void> _openAccountLogin(
     core.ProviderAuthProviderView provider, {
@@ -886,14 +897,22 @@ class _ProviderRow extends StatelessWidget {
     required this.modelLine,
     required this.isDefault,
     required this.onTap,
+    this.accountLabel,
+    this.accountWarning = false,
     this.onDelete,
+    this.onSignOut,
   });
 
   final core.ProviderProfile provider;
   final String modelLine;
   final bool isDefault;
   final VoidCallback onTap;
+
+  /// 「账号已连接」/「登录已过期」, or null when this type has no credential.
+  final String? accountLabel;
+  final bool accountWarning;
   final VoidCallback? onDelete;
+  final VoidCallback? onSignOut;
 
   @override
   Widget build(BuildContext context) {
@@ -961,19 +980,57 @@ class _ProviderRow extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 3),
-                    Text(
-                      modelLine,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11.3,
-                        color: palette.textTertiary,
-                      ),
+                    Row(
+                      children: <Widget>[
+                        Flexible(
+                          child: Text(
+                            modelLine,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.3,
+                              color: palette.textTertiary,
+                            ),
+                          ),
+                        ),
+                        if (accountLabel != null) ...<Widget>[
+                          const SizedBox(width: 7),
+                          Text(
+                            '|',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: palette.border.withValues(alpha: 0.9),
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          Container(
+                            width: 4,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: accountWarning
+                                  ? palette.warning
+                                  : palette.success,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            accountLabel!,
+                            style: TextStyle(
+                              fontSize: 10.3,
+                              fontWeight: FontWeight.w500,
+                              color: accountWarning
+                                  ? palette.warning
+                                  : palette.success,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),
               ),
-              if (onDelete != null)
+              if (onDelete != null || onSignOut != null)
                 PopupMenuButton<_ProviderRowAction>(
                   tooltip: '供应商操作',
                   padding: EdgeInsets.zero,
@@ -984,33 +1041,46 @@ class _ProviderRow extends StatelessWidget {
                     color: palette.textTertiary.withValues(alpha: 0.75),
                   ),
                   onSelected: (action) {
-                    if (action == _ProviderRowAction.delete) {
-                      onDelete!();
+                    switch (action) {
+                      case _ProviderRowAction.signOut:
+                        onSignOut?.call();
+                      case _ProviderRowAction.delete:
+                        onDelete?.call();
                     }
                   },
                   itemBuilder: (context) =>
                       <PopupMenuEntry<_ProviderRowAction>>[
-                        PopupMenuItem<_ProviderRowAction>(
-                          value: _ProviderRowAction.delete,
-                          height: 40,
-                          child: Row(
-                            children: <Widget>[
-                              Icon(
-                                ModelAiIcons.deleteProvider,
-                                size: 16,
-                                color: Theme.of(context).colorScheme.error,
-                              ),
-                              const SizedBox(width: 10),
-                              Text(
-                                '删除供应商',
-                                style: TextStyle(
-                                  fontSize: 13.5,
+                        if (onSignOut != null)
+                          PopupMenuItem<_ProviderRowAction>(
+                            value: _ProviderRowAction.signOut,
+                            height: 40,
+                            child: const Text(
+                              '退出账号',
+                              style: TextStyle(fontSize: 13.5),
+                            ),
+                          ),
+                        if (onDelete != null)
+                          PopupMenuItem<_ProviderRowAction>(
+                            value: _ProviderRowAction.delete,
+                            height: 40,
+                            child: Row(
+                              children: <Widget>[
+                                Icon(
+                                  ModelAiIcons.deleteProvider,
+                                  size: 16,
                                   color: Theme.of(context).colorScheme.error,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 10),
+                                Text(
+                                  '删除供应商',
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    color: Theme.of(context).colorScheme.error,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
                       ],
                 ),
               const SizedBox(width: 2),
@@ -1028,10 +1098,167 @@ class _ProviderRow extends StatelessWidget {
 }
 
 /// Row-level menu actions for one configured provider.
-enum _ProviderRowAction { delete }
+enum _ProviderRowAction { delete, signOut }
 
 /// What the person chose in the connected-but-unconfigured account sheet.
-enum _AccountSheetChoice { add, signOut }
+enum _AccountSheetChoice { add, signIn, signOut }
+
+/// Quiet label that separates configured providers from signed-in accounts
+/// that still have no provider of their own.
+class _PendingAccountsLabel extends StatelessWidget {
+  const _PendingAccountsLabel();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 11, 14, 7),
+      child: Row(
+        children: <Widget>[
+          Text(
+            '已登录，还没有配置',
+            style: TextStyle(fontSize: 10.5, color: palette.textTertiary),
+          ),
+          const Spacer(),
+          Text(
+            '点行即建',
+            style: TextStyle(
+              fontSize: 10,
+              color: palette.textTertiary.withValues(alpha: 0.78),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One signed-in account that has nowhere to send a request yet.
+///
+/// It reads as a provider row because that is the only thing it can become;
+/// the trailing menu is what keeps it from being a dead end.
+class _PendingAccountRow extends StatelessWidget {
+  const _PendingAccountRow({
+    required this.provider,
+    required this.expired,
+    required this.onAdd,
+    required this.onTap,
+    required this.onMenu,
+  });
+
+  final core.ProviderAuthProviderView provider;
+  final bool expired;
+  final VoidCallback onAdd;
+  final VoidCallback onTap;
+  final VoidCallback onMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 54),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+          child: Row(
+            children: <Widget>[
+              ProviderLogo(
+                providerTypeId: provider.providerTypeId,
+                fallbackName: provider.displayName,
+                size: 29,
+                preserveBrandColor: true,
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    Text(
+                      provider.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.8,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.1,
+                        color: palette.text,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      expired ? '登录已过期 · 需重新登录' : '账号已连接 · 待添加供应商',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.3,
+                        color: expired ? palette.warning : palette.textTertiary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton(
+                onPressed: onAdd,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 34),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  foregroundColor: palette.textSecondary,
+                ),
+                child: const Text(
+                  '添加',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                ),
+              ),
+              PopupMenuButton<_PendingAccountAction>(
+                tooltip: '账号操作',
+                padding: EdgeInsets.zero,
+                position: PopupMenuPosition.under,
+                icon: Icon(
+                  ModelAiIcons.more,
+                  size: 16,
+                  color: palette.textTertiary.withValues(alpha: 0.75),
+                ),
+                onSelected: (action) {
+                  switch (action) {
+                    case _PendingAccountAction.add:
+                      onAdd();
+                    case _PendingAccountAction.signOut:
+                      onMenu();
+                  }
+                },
+                itemBuilder: (context) => <PopupMenuEntry<_PendingAccountAction>>[
+                  PopupMenuItem<_PendingAccountAction>(
+                    value: _PendingAccountAction.add,
+                    height: 40,
+                    child: const Text('去添加供应商', style: TextStyle(fontSize: 13.5)),
+                  ),
+                  PopupMenuItem<_PendingAccountAction>(
+                    value: _PendingAccountAction.signOut,
+                    height: 40,
+                    child: Text(
+                      '退出登录',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+enum _PendingAccountAction { add, signOut }
+
 
 /// One short sheet body: a title, one line of context, optional rows, actions.
 ///
@@ -1114,11 +1341,13 @@ class _AccountSheetRow extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.titleColor,
   });
 
   final String title;
   final String subtitle;
   final VoidCallback onTap;
+  final Color? titleColor;
 
   @override
   Widget build(BuildContext context) {
@@ -1143,7 +1372,7 @@ class _AccountSheetRow extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w500,
-                color: palette.text,
+                color: titleColor ?? palette.text,
               ),
             ),
             if (subtitle.isNotEmpty) ...<Widget>[
@@ -1167,16 +1396,19 @@ class _AccountSheetAction extends StatelessWidget {
   const _AccountSheetAction({
     required this.label,
     required this.onTap,
-    this.primary = false,
+    this.danger = false,
   });
 
   final String label;
   final VoidCallback onTap;
-  final bool primary;
+
+  /// Destructive actions keep the outline but take the page's error ink.
+  final bool danger;
 
   @override
   Widget build(BuildContext context) {
     final palette = ModelAiPalette.of(context);
+    final color = danger ? palette.danger : palette.text;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -1185,9 +1417,11 @@ class _AccountSheetAction extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          color: primary ? palette.text : Colors.transparent,
+          color: Colors.transparent,
           border: Border.all(
-            color: primary ? palette.text : palette.border,
+            color: danger
+                ? palette.danger.withValues(alpha: 0.38)
+                : palette.border,
           ),
         ),
         child: Text(
@@ -1195,7 +1429,7 @@ class _AccountSheetAction extends StatelessWidget {
           style: TextStyle(
             fontSize: 13.5,
             fontWeight: FontWeight.w600,
-            color: primary ? palette.background : palette.text,
+            color: color,
           ),
         ),
       ),

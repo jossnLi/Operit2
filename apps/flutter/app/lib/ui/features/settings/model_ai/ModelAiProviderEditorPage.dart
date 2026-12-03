@@ -54,6 +54,9 @@ class ModelAiProviderEditorPage extends StatefulWidget {
     required this.occupiedProviderNames,
     required this.clients,
     this.provider,
+    this.prefillProviderTypeId,
+    this.prefillEndpoint,
+    this.prefillName,
   });
 
   final List<core.ProviderCatalogEntry> catalogEntries;
@@ -61,12 +64,22 @@ class ModelAiProviderEditorPage extends StatefulWidget {
   final GeneratedCoreProxyClients clients;
   final core.ProviderProfile? provider;
 
+  /// Seeds the type picker when the editor is opened from a signed-in account
+  /// that has no provider yet, so nobody has to re-pick what they just
+  /// authorized.
+  final String? prefillProviderTypeId;
+  final String? prefillEndpoint;
+  final String? prefillName;
+
   static Future<ModelAiProviderEditResult?> show({
     required BuildContext context,
     required List<core.ProviderCatalogEntry> catalogEntries,
     required Set<String> occupiedProviderNames,
     required GeneratedCoreProxyClients clients,
     core.ProviderProfile? provider,
+    String? prefillProviderTypeId,
+    String? prefillEndpoint,
+    String? prefillName,
   }) {
     return Navigator.of(context).push<ModelAiProviderEditResult>(
       MaterialPageRoute<ModelAiProviderEditResult>(
@@ -76,6 +89,9 @@ class ModelAiProviderEditorPage extends StatefulWidget {
           occupiedProviderNames: occupiedProviderNames,
           clients: clients,
           provider: provider,
+          prefillProviderTypeId: prefillProviderTypeId,
+          prefillEndpoint: prefillEndpoint,
+          prefillName: prefillName,
         ),
       ),
     );
@@ -116,7 +132,9 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
   void initState() {
     super.initState();
     final provider = widget.provider;
-    _nameController = TextEditingController(text: provider?.name ?? '');
+    _nameController = TextEditingController(
+      text: provider?.name ?? widget.prefillName ?? '',
+    );
     _endpointController = TextEditingController(text: provider?.endpoint ?? '');
     _apiKeyController = TextEditingController(text: provider?.apiKey ?? '');
     _headersController = TextEditingController(
@@ -132,10 +150,14 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
     _keyPool = List<core.ApiKeyInfo>.of(
       provider?.apiKeyPool ?? const <core.ApiKeyInfo>[],
     );
-    _providerTypeId = provider?.providerTypeId ?? _fallbackTypeId;
+    _providerTypeId =
+        provider?.providerTypeId ??
+        widget.prefillProviderTypeId ??
+        _fallbackTypeId;
     if (provider == null) {
       final catalog = _catalogFor(_providerTypeId);
-      _endpointController.text = catalog?.defaultEndpoint ?? '';
+      _endpointController.text =
+          widget.prefillEndpoint ?? catalog?.defaultEndpoint ?? '';
     } else if (_isCodex) {
       _endpointController.text = _codexEndpoint;
     }

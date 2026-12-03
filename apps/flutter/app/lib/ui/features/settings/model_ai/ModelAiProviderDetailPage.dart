@@ -385,16 +385,37 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
                             if (accountProvider != null)
                               _accountRow(
                                 context,
-                                label: account?.signedIn == true
-                                    ? '重新授权'
-                                    : '账号登录',
+                                label: '使用账号授权',
+                                value: account?.signedIn == true
+                                    ? (account!.email.isEmpty
+                                          ? '已连接'
+                                          : account.email)
+                                    : '未登录',
+                                valueColor: account?.signedIn == true
+                                    ? ModelAiPalette.of(context).success
+                                    : null,
                                 onTap: () => _login(accountProvider),
                               ),
                             if (account?.signedIn == true) ...<Widget>[
+                              _rowDivider(context),
+                              _accountRow(
+                                context,
+                                label: '凭据',
+                                value: '账号令牌 · 无需 API Key',
+                              ),
+                              if (account!.expiresAtMillis > 0) ...<Widget>[
+                                _rowDivider(context),
+                                _accountRow(
+                                  context,
+                                  label: '登录有效期',
+                                  value: _expiryLabel(account.expiresAtMillis),
+                                ),
+                              ],
                               if (accountProvider != null) _rowDivider(context),
                               _accountRow(
                                 context,
-                                label: '退出账号',
+                                label: '退出登录',
+                                value: '清除本机凭据',
                                 danger: true,
                                 onTap: () =>
                                     setState(() => _confirmLogout = true),
@@ -425,7 +446,8 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
                         const SizedBox(height: 12),
                         ModelAiInlineConfirm(
                           title: '退出 ${provider.name} 账号',
-                          message: '会从本机移除账号凭据，供应商与模型配置仍会保留。',
+                          message:
+                              '会从本机移除账号凭据，这条供应商在重新登录或填入 API Key 前无法发请求；供应商与模型配置仍会保留。',
                           confirmLabel: '退出账号',
                           onCancel: () =>
                               setState(() => _confirmLogout = false),
@@ -726,7 +748,9 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
   Widget _accountRow(
     BuildContext context, {
     required String label,
-    required VoidCallback onTap,
+    VoidCallback? onTap,
+    String? value,
+    Color? valueColor,
     bool danger = false,
   }) {
     final palette = ModelAiPalette.of(context);
@@ -747,17 +771,42 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
                   ),
                 ),
               ),
-              if (!danger)
+              if (value != null)
+                Flexible(
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: danger
+                          ? palette.danger
+                          : valueColor ?? palette.textTertiary,
+                    ),
+                  ),
+                ),
+              if (!danger && onTap != null) ...<Widget>[
+                const SizedBox(width: 4),
                 Icon(
                   ModelAiIcons.chevron,
                   size: 15,
                   color: palette.textTertiary,
                 ),
+              ],
             ],
           ),
         ),
       ),
     );
+  }
+
+  /// 「12 月 9 日到期」: an expiry the person can act on instead of a token
+  /// millisecond count.
+  String _expiryLabel(int expiresAtMillis) {
+    final time = DateTime.fromMillisecondsSinceEpoch(expiresAtMillis);
+    final local = time.toLocal();
+    return '${local.month} 月 ${local.day} 日到期';
   }
 
   Widget _rowDivider(BuildContext context) {
