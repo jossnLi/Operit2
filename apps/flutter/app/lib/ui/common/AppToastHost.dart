@@ -304,9 +304,8 @@ class _MacNoticeCard extends StatelessWidget {
       height: 1.6,
       color: palette.ink2,
     );
-    // The body measures itself with a LayoutBuilder, so the card cannot use
-    // IntrinsicHeight to stretch the left rule; a Positioned rule inside a
-    // Stack gives the same 4px bar without asking for intrinsics.
+    // A flat card: the notice carries no accent rule, so the text owns the
+    // whole width and the close button stays at the trailing edge.
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: DecoratedBox(
@@ -314,64 +313,54 @@ class _MacNoticeCard extends StatelessWidget {
           color: palette.surfaceAlt,
           border: Border.all(color: palette.line),
         ),
-        child: Stack(
-          children: <Widget>[
-            Positioned(
-              left: 0,
-              top: 0,
-              bottom: 0,
-              child: Container(width: 4, color: palette.ink2),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 6, 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Expanded(
-                    child: _NoticeBody(
-                      notice: notice,
-                      style: textStyle,
-                      expanded: expanded,
-                      onExpandedChanged: onExpandedChanged,
-                    ),
-                  ),
-                  if (notice.actionLabel != null)
-                    TextButton(
-                      onPressed: () {
-                        notice.onAction!.call();
-                        onDismiss();
-                      },
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        minimumSize: const Size(0, 30),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        foregroundColor: palette.ink,
-                      ),
-                      child: Text(
-                        notice.actionLabel!,
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ),
-                  IconButton(
-                    onPressed: onDismiss,
-                    icon: const Icon(OperitIcons.close_rounded),
-                    iconSize: 14,
-                    color: palette.ink3,
-                    visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints.tightFor(
-                      width: 24,
-                      height: 24,
-                    ),
-                    padding: EdgeInsets.zero,
-                    tooltip: MaterialLocalizations.of(
-                      context,
-                    ).closeButtonTooltip,
-                  ),
-                ],
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: _NoticeBody(
+                  notice: notice,
+                  style: textStyle,
+                  expanded: expanded,
+                  onExpandedChanged: onExpandedChanged,
+                ),
               ),
-            ),
-          ],
+              if (notice.actionLabel != null)
+                TextButton(
+                  onPressed: () {
+                    notice.onAction!.call();
+                    onDismiss();
+                  },
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(0, 30),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    foregroundColor: palette.ink,
+                  ),
+                  child: Text(
+                    notice.actionLabel!,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+              IconButton(
+                onPressed: onDismiss,
+                icon: const Icon(OperitIcons.close_rounded),
+                iconSize: 14,
+                color: palette.ink3,
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints.tightFor(
+                  width: 24,
+                  height: 24,
+                ),
+                padding: EdgeInsets.zero,
+                tooltip: MaterialLocalizations.of(
+                  context,
+                ).closeButtonTooltip,
+              ),
+            ],
+          ),
         ),
       ),
     );
