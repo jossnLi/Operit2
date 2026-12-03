@@ -130,6 +130,14 @@ class _ChatMessageLocatorHostState extends State<ChatMessageLocatorHost> {
           isScrollControlled: true,
           useSafeArea: true,
           showDragHandle: true,
+          // Paint the whole sheet with the same sheet tone the panel sits on:
+          // the default M3 sheet adds a primary-tinted elevation overlay, which
+          // reads as a lighter strip behind the drag handle.
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
+          elevation: 0,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+          ),
           builder: (context) {
             _route = ModalRoute.of<int>(context);
             final media = MediaQuery.of(context);

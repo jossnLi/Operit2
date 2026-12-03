@@ -131,8 +131,10 @@ class _ChatMessageLocatorPanelState extends State<ChatMessageLocatorPanel> {
         : _entries;
     return LayoutBuilder(
       builder: (context, constraints) {
+        // The hosting sheet or dialog owns the surface tone; painting another
+        // one here made the drag-handle strip and the body read as two panels.
         final panel = Material(
-          color: colors.surface,
+          type: MaterialType.transparency,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
