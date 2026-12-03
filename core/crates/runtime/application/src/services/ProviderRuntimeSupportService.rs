@@ -474,11 +474,12 @@ fn accountTypeFor(providerTypeId: &str, endpoint: &str) -> Option<&'static str> 
     None
 }
 
-/// Returns the stored account token when it can still be used as-is.
+/// Returns the stored account token, renewing it first when it has expired.
 ///
-/// Refreshing needs the async auth engine, which the synchronous credential hook
-/// cannot await; an expired token therefore asks for a re-login instead of being
-/// sent and failing with an opaque 401.
+/// The credential hook is synchronous while the auth engine is async, so the
+/// renewal is handed to the host runtime and awaited with a deadline. An expired
+/// token that can still be renewed must not be reported as "not signed in": that
+/// left the settings page green and every request failing with an opaque 401.
 fn accountAccessToken(accountType: &str) -> Result<String, String> {
     let credential =
         crate::data::preferences::ProviderAuthPreferences::ProviderAuthPreferences::getInstance()
@@ -487,10 +488,71 @@ fn accountAccessToken(accountType: &str) -> Result<String, String> {
     if credential.access_token.trim().is_empty() {
         return Err(format!("{accountType} 的账号凭据不完整，请重新登录"));
     }
-    if credential.is_expired(operit_host_api::TimeUtils::currentTimeMillis(), 0) {
+    if !credential.is_expired(operit_host_api::TimeUtils::currentTimeMillis(), 0) {
+        return Ok(credential.access_token);
+    }
+    if credential.refresh_token.trim().is_empty() {
         return Err(format!("{accountType} 的账号登录已过期，请重新登录后再试"));
     }
-    Ok(credential.access_token)
+    renewAccountAccessToken(accountType)
+}
+
+/// Renews an expired account token, collapsing concurrent renewals into one.
+fn renewAccountAccessToken(accountType: &str) -> Result<String, String> {
+    use std::sync::Mutex;
+    use std::time::{Duration, Instant};
+
+    static RENEWAL: Mutex<()> = Mutex::new(());
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        match RENEWAL.try_lock() {
+            Ok(_guard) => {
+                // A concurrent caller may have just renewed while we waited.
+                let current = crate::data::preferences::ProviderAuthPreferences::ProviderAuthPreferences::getInstance()
+                    .load(accountType)?;
+                if let Some(current) = current {
+                    if !current.access_token.trim().is_empty()
+                        && !current.is_expired(operit_host_api::TimeUtils::currentTimeMillis(), 0)
+                    {
+                        return Ok(current.access_token);
+                    }
+                }
+                return renewAccountAccessTokenBlocking(accountType);
+            }
+            Err(_) => {
+                if Instant::now() >= deadline {
+                    return Err(format!("{accountType} 的账号正在续期，请稍后重试"));
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        }
+    }
+}
+
+/// Runs the async renewal on the host runtime and waits for its result.
+fn renewAccountAccessTokenBlocking(accountType: &str) -> Result<String, String> {
+    use std::time::Duration;
+
+    let service = super::ProviderAuthService::ProviderAuthService::getInstance();
+    let owner = accountType.to_string();
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let scheduled = operit_host_api::HostManager::defaultHostRuntimeTaskSchedulerHost()
+        .scheduleHostRuntimeAsyncTask(
+            "provider-account-renewal",
+            Box::new(move || {
+                Box::pin(async move {
+                    let result = service.accessTokenForRequest(owner).await;
+                    let _ = sender.send(result);
+                })
+            }),
+        );
+    scheduled.map_err(|error| format!("账号续期任务没有排上：{error}"))?;
+    match receiver.recv_timeout(Duration::from_secs(10)) {
+        Ok(Ok((token, _))) if !token.trim().is_empty() => Ok(token),
+        Ok(Ok(_)) => Err(format!("{accountType} 的账号续期没有返回令牌，请重新登录")),
+        Ok(Err(error)) => Err(format!("{accountType} 的账号续期失败：{error}")),
+        Err(_) => Err(format!("{accountType} 的账号续期超时，请稍后重试")),
+    }
 }
 
 /// Bridges provider-owned interfaces to runtime-owned managers and registries.

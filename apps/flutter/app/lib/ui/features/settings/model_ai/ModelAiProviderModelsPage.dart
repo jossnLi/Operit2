@@ -102,6 +102,25 @@ class _ModelAiProviderModelsPageState extends State<ModelAiProviderModelsPage> {
   }
 
   Future<void> _delete(String modelId) async {
+    final inUse = await _functionsUsing(modelId);
+    if (!mounted) {
+      return;
+    }
+    if (inUse.isNotEmpty) {
+      // Removing a still-assigned model leaves a binding pointing at nothing and
+      // the failure only shows up later, inside a conversation.
+      setState(() => _pendingDelete = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            inUse.length == 1
+                ? '${inUse.first}正在使用这个模型，先给它换一个再移除'
+                : '${inUse.length} 个功能正在使用这个模型，先给它们换一个再移除',
+          ),
+        ),
+      );
+      return;
+    }
     setState(() => _busy = true);
     try {
       await widget.clients.preferencesModelConfigManager.deleteModel(
@@ -120,6 +139,44 @@ class _ModelAiProviderModelsPageState extends State<ModelAiProviderModelsPage> {
         setState(() => _busy = false);
       }
     }
+  }
+
+  /// Names of the functions currently bound to this model.
+  ///
+  /// The read is best-effort: a broken binding store must not make removal
+  /// impossible, so an unreadable snapshot counts as "nothing bound".
+  Future<List<String>> _functionsUsing(String modelId) async {
+    try {
+      final bindings = await widget.clients.preferencesFunctionalConfigManager
+          .functionModelBindingFlow()
+          .first;
+      final names = <String>[];
+      for (final entry in bindings.entries) {
+        if (entry.value.providerId == widget.providerId &&
+            entry.value.modelId == modelId) {
+          names.add(_functionName(entry.key));
+        }
+      }
+      return names;
+    } catch (_) {
+      return const <String>[];
+    }
+  }
+
+  String _functionName(core.FunctionType type) {
+    return switch (type) {
+      core.FunctionType.chat => '对话',
+      core.FunctionType.summary => '摘要',
+      core.FunctionType.titleGeneration => '标题生成',
+      core.FunctionType.memory => '记忆',
+      core.FunctionType.uiController => '界面控制',
+      core.FunctionType.translation => '翻译',
+      core.FunctionType.grep => '内容检索',
+      core.FunctionType.roleResponsePlanner => '角色回复规划',
+      core.FunctionType.imageRecognition => '图片识别',
+      core.FunctionType.audioRecognition => '音频识别',
+      core.FunctionType.videoRecognition => '视频识别',
+    };
   }
 
   List<core.AvailableProviderModel> get _addable {

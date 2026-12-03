@@ -336,6 +336,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     if (result == null || !mounted) {
       return;
     }
+    String? createdProviderId;
     try {
       final providerId = await widget.clients.preferencesModelConfigManager
           .createProvider(
@@ -343,6 +344,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
             providerTypeId: result.providerTypeId,
             endpoint: result.endpoint,
           );
+      createdProviderId = providerId;
       final provider = await widget.clients.preferencesModelConfigManager
           .getProviderProfile(providerId: providerId);
       await widget.clients.preferencesModelConfigManager.updateProviderProfile(
@@ -363,12 +365,32 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
           models: provider.models,
         ),
       );
+      createdProviderId = null;
       _reload();
     } catch (error) {
+      // Creation is two writes; when the second one fails the first is undone so
+      // the list never keeps a keyless shell the person did not ask for.
+      final rollbackTarget = createdProviderId;
+      var rolledBack = true;
+      if (rollbackTarget != null) {
+        try {
+          await widget.clients.preferencesModelConfigManager.deleteProvider(
+            providerId: rollbackTarget,
+          );
+        } catch (_) {
+          rolledBack = false;
+        }
+      }
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('添加供应商失败：$error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              rolledBack
+                  ? '添加供应商失败：$error'
+                  : '添加供应商失败：$error（「${result.name}」已留下，可在列表里删除）',
+            ),
+          ),
+        );
       }
     }
   }

@@ -521,6 +521,10 @@ impl MultiServiceManager {
         let requestLimitPerMinute = config.requestLimitPerMinute.max(0);
         let maxConcurrentRequests = config.maxConcurrentRequests.max(0);
         let modelId = config.modelId.clone();
+        // Limits belong to one configured provider, not to a model name: two
+        // providers can both expose `gpt-4o` with completely different quotas,
+        // and keying by model id made the slower one throttle the faster one.
+        let limitKey = format!("{}:{}", config.providerId, modelId);
         let spec = AIServiceFactory::create_service(ProviderCreateRequest {
             config: config.clone(),
             provider_type: providerType.clone(),
@@ -535,7 +539,7 @@ impl MultiServiceManager {
 
         let limiter = if requestLimitPerMinute > 0 {
             Some(RateLimiterRegistry::getOrCreate(
-                &modelId,
+                &limitKey,
                 requestLimitPerMinute,
             ))
         } else {
@@ -544,7 +548,7 @@ impl MultiServiceManager {
 
         let concurrencySemaphore = if maxConcurrentRequests > 0 {
             Some(RequestConcurrencyRegistry::getOrCreate(
-                &modelId,
+                &limitKey,
                 maxConcurrentRequests,
             ))
         } else {
