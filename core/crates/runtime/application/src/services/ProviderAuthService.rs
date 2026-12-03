@@ -306,6 +306,9 @@ impl ProviderAuthService {
             planEnabled: credential.plan_enabled(),
         };
         self.save_silently(credential)?;
+        // Start the pre-emptive renewal loop as soon as an account exists, so the
+        // first request after expiry never has to wait for a round trip.
+        super::ProviderRuntimeSupportService::ProviderRuntimeSupportService::ensureAccountRenewalLoop();
         Ok(result)
     }
 

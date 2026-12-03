@@ -29,7 +29,59 @@ pub struct ProviderRuntimeSupportService;
 impl ProviderRuntimeSupportService {
     /// Creates provider runtime support bound to one tool handler instance.
     pub fn create(tool_handler: AIToolHandler) -> ProviderRuntimeContext {
+        Self::ensureAccountRenewalLoop();
         ProviderRuntimeContext::new(Arc::new(RuntimeProviderSupport { tool_handler }))
+    }
+
+    /// Starts the single background loop that renews account tokens before they expire.
+    ///
+    /// Without it the renewal only happens inside the first request that needs the
+    /// token, so that request pays for the round trip. The loop is idempotent and
+    /// survives for the life of the process.
+    pub fn ensureAccountRenewalLoop() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        static STARTED: AtomicBool = AtomicBool::new(false);
+        if STARTED.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let spawned = std::thread::Builder::new()
+            .name("account-token-renewal".to_string())
+            .spawn(|| loop {
+                std::thread::sleep(std::time::Duration::from_secs(60));
+                renewExpiringAccounts();
+            });
+        if spawned.is_err() {
+            STARTED.store(false, Ordering::SeqCst);
+        }
+    }
+}
+
+/// Renews every stored account token that is about to expire.
+fn renewExpiringAccounts() {
+    let preferences =
+        crate::data::preferences::ProviderAuthPreferences::ProviderAuthPreferences::getInstance();
+    let Ok(credentials) = preferences.loadAll() else {
+        return;
+    };
+    let now = operit_host_api::TimeUtils::currentTimeMillis();
+    for credential in credentials {
+        if credential.refresh_token.trim().is_empty() {
+            continue;
+        }
+        if credential
+            .provider_type_id
+            .eq_ignore_ascii_case(operit_providers::chat::llmprovider::ProviderAuthRegistry::CODEX_PROVIDER_TYPE_ID)
+        {
+            // Codex keeps its own renewal path.
+            continue;
+        }
+        if !credential.is_expired(now, ACCOUNT_RENEWAL_LEAD_MILLIS) {
+            continue;
+        }
+        let Ok(_guard) = ACCOUNT_RENEWAL_LOCK.try_lock() else {
+            continue;
+        };
+        let _ = renewAccountAccessTokenBlocking(&credential.provider_type_id);
     }
 }
 
@@ -497,15 +549,20 @@ fn accountAccessToken(accountType: &str) -> Result<String, String> {
     renewAccountAccessToken(accountType)
 }
 
+/// How early the background loop renews a token, so no request pays for it.
+const ACCOUNT_RENEWAL_LEAD_MILLIS: i64 = 10 * 60 * 1000;
+
+/// Serialises token renewal: providers rotate refresh tokens, so two renewals at
+/// once can invalidate each other.
+static ACCOUNT_RENEWAL_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// Renews an expired account token, collapsing concurrent renewals into one.
 fn renewAccountAccessToken(accountType: &str) -> Result<String, String> {
-    use std::sync::Mutex;
     use std::time::{Duration, Instant};
 
-    static RENEWAL: Mutex<()> = Mutex::new(());
     let deadline = Instant::now() + Duration::from_secs(10);
     loop {
-        match RENEWAL.try_lock() {
+        match ACCOUNT_RENEWAL_LOCK.try_lock() {
             Ok(_guard) => {
                 // A concurrent caller may have just renewed while we waited.
                 let current = crate::data::preferences::ProviderAuthPreferences::ProviderAuthPreferences::getInstance()
