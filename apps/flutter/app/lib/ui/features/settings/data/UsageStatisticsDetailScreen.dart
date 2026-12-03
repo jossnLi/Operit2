@@ -256,7 +256,8 @@ class _UsageStatisticsDetailScreenState
               _dashboardMaxWidth,
             );
             return ListView(
-              padding: EdgeInsets.fromLTRB(pagePadding, 0, pagePadding, 20),
+              // 顶部留白让报告卡片和标题栏分开，否则卡片像是贴在 AppBar 下沿。
+              padding: EdgeInsets.fromLTRB(pagePadding, 10, pagePadding, 20),
               children: <Widget>[
                 Align(
                   alignment: Alignment.topCenter,

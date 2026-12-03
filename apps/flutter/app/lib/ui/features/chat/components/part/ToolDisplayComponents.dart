@@ -595,7 +595,6 @@ class _ToolCallRowState extends State<ToolCallRow> {
                   label: status,
                   durationLabel: durationLabel,
                   accent: palette.ink,
-                  accentInk: palette.surface,
                   onError: palette.bad,
                 ),
                 if (presentation.hasDetails) ...[
@@ -696,8 +695,8 @@ class _ToolCallRowState extends State<ToolCallRow> {
   }
 }
 
-/// Trailing state of one tool row: breathing dot while running, a small
-/// square check when finished, a red mark on failure.
+/// Trailing state of one tool row: breathing dot while running, the measured
+/// duration when finished, a red mark on failure.
 class _ToolRowStatus extends StatefulWidget {
   const _ToolRowStatus({
     required this.isStreaming,
@@ -705,7 +704,6 @@ class _ToolRowStatus extends StatefulWidget {
     required this.label,
     required this.durationLabel,
     required this.accent,
-    required this.accentInk,
     required this.onError,
   });
 
@@ -714,7 +712,6 @@ class _ToolRowStatus extends StatefulWidget {
   final String label;
   final String? durationLabel;
   final Color accent;
-  final Color accentInk;
   final Color onError;
 
   @override
@@ -794,20 +791,21 @@ class _ToolRowStatusState extends State<_ToolRowStatus>
         size: 13,
         color: widget.onError,
       );
-    } else {
-      mark = Container(
-        width: 15,
-        height: 15,
-        decoration: BoxDecoration(
-          color: widget.accent,
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: Icon(
-          OperitIcons.check_rounded,
-          size: 11,
-          color: widget.accentInk,
+    } else if (widget.durationLabel != null) {
+      // 完成的行尾给实测耗时，比一个恒亮的对勾更有信息量；宽度固定成等宽数字，
+      // 让一列行尾读起来是齐的。历史回放没有计时，就留空而不是补一个假的对勾。
+      mark = Text(
+        widget.durationLabel!,
+        style: TextStyle(
+          fontSize: 10.5,
+          height: 1.1,
+          fontFamily: 'OperitTerminalMono',
+          fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+          color: widget.accent.withValues(alpha: 0.62),
         ),
       );
+    } else {
+      mark = const SizedBox.shrink();
     }
     return Tooltip(message: tooltip, child: mark);
   }
