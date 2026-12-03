@@ -11,6 +11,7 @@ import 'UsagePricing.dart';
 import 'UsageTimelineCurve.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 /// One request, kept at its original timestamp until a chart window is chosen.
 class UsageTimelineRecord {
@@ -794,10 +795,13 @@ class _UsageTimelineState extends State<UsageTimeline> {
         .toList();
     final total = visible.fold<num>(0, (sum, series) => sum + series.total);
     final bucketLabel = _bucketLabel(l10n, data);
+    final palette = OperitPalette.of(context);
+    // Same card as the report block above: palette surface, hairline and 16
+    // radius. A lighter tint here read as a piece of page, not a card.
     return OperitGlassSurface(
-      color: colors.surfaceContainerHighest.withValues(alpha: 0.32),
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.16)),
+      color: palette.surface,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: palette.line),
       material: true,
       child: Padding(
         padding: const EdgeInsets.all(16),
