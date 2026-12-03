@@ -608,12 +608,23 @@ impl ProviderRuntimeSupport for RuntimeProviderSupport {
     }
 
     /// Returns the saved ChatGPT Codex session.
+    ///
+    /// The unified credential store owns the account, so it is the only source
+    /// read here; the legacy Codex file is migrated into it on first access.
     fn loadCodexTokens(
         &self,
     ) -> Result<operit_providers::chat::llmprovider::CodexOAuth::CodexOAuthTokens, String> {
-        crate::data::preferences::CodexAuthPreferences::CodexAuthPreferences::getInstance()
-            .load()?
-            .ok_or_else(|| "Codex authorization is required".to_string())
+        let credential = crate::data::preferences::ProviderAuthPreferences::ProviderAuthPreferences::getInstance()
+            .migrateLegacyCodex()?
+            .ok_or_else(|| "Codex authorization is required".to_string())?;
+        Ok(operit_providers::chat::llmprovider::CodexOAuth::CodexOAuthTokens {
+            accessToken: credential.access_token,
+            refreshToken: credential.refresh_token,
+            idToken: credential.id_token,
+            accountId: credential.account_id.unwrap_or_default(),
+            email: credential.email.unwrap_or_default(),
+            expiresAtMillis: credential.expires_at_millis,
+        })
     }
 
     /// Persists a refreshed ChatGPT Codex session.
@@ -621,8 +632,8 @@ impl ProviderRuntimeSupport for RuntimeProviderSupport {
         &self,
         tokens: operit_providers::chat::llmprovider::CodexOAuth::CodexOAuthTokens,
     ) -> Result<(), String> {
-        crate::data::preferences::CodexAuthPreferences::CodexAuthPreferences::getInstance()
-            .save(&tokens)
+        crate::data::preferences::ProviderAuthPreferences::ProviderAuthPreferences::getInstance()
+            .saveCodexTokens(&tokens)
     }
 
     /// Returns a provider profile by id.

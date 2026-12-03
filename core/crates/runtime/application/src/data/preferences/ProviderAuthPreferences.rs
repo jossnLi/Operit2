@@ -107,6 +107,42 @@ impl ProviderAuthPreferences {
         Ok(Some(credential))
     }
 
+    /// Merges a refreshed ChatGPT Codex token set into the unified store.
+    ///
+    /// Inference refreshes tokens through the legacy token shape, so the result
+    /// has to land back in this store or the next request would read a stale
+    /// access token (or, after a fresh login, no credential at all).
+    #[operit_route_macros::operit_core_internal]
+    pub fn saveCodexTokens(&self, tokens: &CodexOAuthTokens) -> Result<(), String> {
+        let mut credential = match self.load(ProviderAuthRegistry::CODEX_PROVIDER_TYPE_ID)? {
+            Some(existing) => existing,
+            None => credentialFromLegacyTokens(tokens.clone())?,
+        };
+        if !tokens.accessToken.is_empty() {
+            credential.access_token = tokens.accessToken.clone();
+        }
+        if !tokens.refreshToken.is_empty() {
+            credential.refresh_token = tokens.refreshToken.clone();
+        }
+        if !tokens.idToken.is_empty() {
+            credential.id_token = tokens.idToken.clone();
+        }
+        if !tokens.accountId.is_empty() {
+            credential.account_id = Some(tokens.accountId.clone());
+            if credential.subject.is_empty() {
+                credential.subject = format!("openai_chatgpt:{}", tokens.accountId);
+            }
+        }
+        if !tokens.email.is_empty() {
+            credential.email = Some(tokens.email.clone());
+        }
+        if tokens.expiresAtMillis > 0 {
+            credential.expires_at_millis = tokens.expiresAtMillis;
+        }
+        credential.obtained_at_millis = operit_host_api::TimeUtils::currentTimeMillis();
+        self.save(&credential)
+    }
+
     fn writeAll(&self, credentials: &[ProviderCredential]) -> Result<(), String> {
         let encoded = serde_json::to_value(credentials).map_err(|error| error.to_string())?;
         self.dataStore
