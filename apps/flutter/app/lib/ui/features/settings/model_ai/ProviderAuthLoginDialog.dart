@@ -66,6 +66,13 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
   core.ProviderBrowserAuthorization? _manualStart;
   final TextEditingController _manualController = TextEditingController();
 
+  /// Loopback authorization still waiting for the browser to come back.
+  Completer<ProviderLoginCallback?>? _pendingCallback;
+  Timer? _callbackTimer;
+  bool _pasteVisible = false;
+  String? _pasteError;
+  final TextEditingController _pasteController = TextEditingController();
+
   ProviderLoginCallbackListener? _listener;
   bool _cancelled = false;
   String? _activeProviderTypeId;
@@ -79,20 +86,33 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
   @override
   void dispose() {
     _cancelled = true;
+    _callbackTimer?.cancel();
+    final pending = _pendingCallback;
+    if (pending != null && !pending.isCompleted) {
+      pending.complete(null);
+    }
     unawaited(_listener?.close());
     _manualController.dispose();
+    _pasteController.dispose();
     super.dispose();
   }
 
   Future<void> _start() async {
+    _callbackTimer?.cancel();
+    _callbackTimer = null;
+    _pendingCallback = null;
     setState(() {
       _busy = true;
       _error = null;
       _approved = false;
       _manualSubmitting = false;
       _manualStart = null;
+
       _authorizationUrl = null;
+      _pasteVisible = false;
+      _pasteError = null;
       _manualController.clear();
+      _pasteController.clear();
     });
     try {
       if (widget.provider.loginStyle == 'device_code') {
@@ -132,6 +152,7 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
           providerTypeId: widget.provider.providerTypeId,
           redirectUri: _listener!.redirectUri,
         );
+
     _authorizationUrl = start.authorizationUrl;
     final launched = await launchUrl(
       Uri.parse(start.authorizationUrl),
@@ -140,25 +161,67 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
     if (!launched) {
       throw StateError('无法打开浏览器，请手动复制授权链接');
     }
+
+    final pending = Completer<ProviderLoginCallback?>();
+    _pendingCallback = pending;
+    unawaited(
+      _listener!.completion.then(
+        (callback) {
+          if (!pending.isCompleted) {
+            pending.complete(callback);
+          }
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          if (!pending.isCompleted) {
+            pending.completeError(error, stackTrace);
+          }
+        },
+      ),
+    );
     if (mounted) {
       setState(() {
         _busy = true;
         _hint = '已在浏览器中打开授权页，完成授权后会自动返回。';
         _error = null;
+        _pasteVisible = true;
+        _pasteError = null;
       });
     }
-    final callback = await _listener!.completion.timeout(
-      const Duration(minutes: 10),
-      onTimeout: () => null,
-    );
-    if (callback == null || !mounted || _cancelled) {
+    // The listener stays open past the timer so a link taken from the address
+    // bar can still finish the login after the browser failed to come back.
+    _callbackTimer?.cancel();
+    _callbackTimer = Timer(const Duration(minutes: 10), () {
+      if (!mounted || _cancelled) {
+        return;
+      }
+      if (_pendingCallback != pending || pending.isCompleted) {
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _error = '等待回调超时：浏览器没有把授权码传回本地端口。可以复制浏览器地址栏里的链接，粘贴到下方完成登录。';
+      });
+    });
+
+    final callback = await pending.future;
+    _callbackTimer?.cancel();
+    _callbackTimer = null;
+    if (!mounted || _cancelled || callback == null) {
       return;
     }
+    await _completeBrowserLogin(start, callback);
+  }
+
+  Future<void> _completeBrowserLogin(
+    core.ProviderBrowserAuthorization start,
+    ProviderLoginCallback callback,
+  ) async {
+    final state = callback.state.isEmpty ? start.state : callback.state;
     final result = await widget.clients.servicesProviderAuthService
         .completeBrowserLogin(
           providerTypeId: widget.provider.providerTypeId,
           code: callback.code,
-          state: callback.state,
+          state: state,
           expectedState: start.state,
           codeVerifier: start.codeVerifier,
           redirectUri: start.redirectUri,
@@ -169,8 +232,30 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
     setState(() {
       _busy = false;
       _approved = true;
+      _pasteVisible = false;
     });
     Navigator.of(context).pop(result);
+  }
+
+  void _submitPastedCallback() {
+    final parsed = ProviderLoginCallback.tryParse(_pasteController.text);
+    if (parsed == null) {
+      setState(() {
+        _pasteError = '这个链接里没有授权码，请粘贴完整的回调地址';
+      });
+      return;
+    }
+    final pending = _pendingCallback;
+    if (pending == null || pending.isCompleted) {
+      return;
+    }
+    _pasteController.clear();
+    setState(() {
+      _pasteError = null;
+      _busy = true;
+      _error = null;
+    });
+    pending.complete(parsed);
   }
 
   Future<void> _startManualLogin() async {
@@ -790,6 +875,46 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
               ),
             ),
           ],
+          if (_pasteVisible && !_approved) ...<Widget>[
+            const SizedBox(height: 14),
+            OperitFieldRow(
+              label: '回调链接',
+              child: TextField(
+                controller: _pasteController,
+                minLines: 1,
+                maxLines: 3,
+                autocorrect: false,
+                enableSuggestions: false,
+                style: TextStyle(color: scheme.onSurface, fontSize: 13),
+                decoration: operitSettingsFieldDecoration(
+                  hint: '粘贴浏览器地址栏里的回调链接',
+                  suffixIcon: IconButton(
+                    tooltip: '粘贴',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () async {
+                      final data = await Clipboard.getData('text/plain');
+                      if (data?.text != null) {
+                        _pasteController.text = data!.text!;
+                      }
+                    },
+                    icon: Icon(
+                      ModelAiIcons.paste,
+                      size: 18,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                onSubmitted: (_) => _submitPastedCallback(),
+              ),
+            ),
+            if (_pasteError != null) ...<Widget>[
+              const SizedBox(height: 6),
+              Text(
+                _pasteError!,
+                style: textTheme.bodySmall?.copyWith(color: scheme.error),
+              ),
+            ],
+          ],
           if (_error != null) ...<Widget>[
             const SizedBox(height: 12),
             Container(
@@ -895,6 +1020,27 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
         label: _manualSubmitting ? '正在验证…' : '完成登录',
         busy: _manualSubmitting,
         onPressed: _manualSubmitting ? null : _submitManualCode,
+      );
+    }
+    final pasteReady = _pasteVisible && !_approved && _pendingCallback != null;
+    if (pasteReady) {
+      return Row(
+        children: <Widget>[
+          Expanded(
+            child: ModelAiOutlineAction(
+              onPressed: hasLink ? _copyLink : null,
+              icon: ModelAiIcons.copy,
+              label: '复制链接',
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: ModelAiPrimaryAction(
+              onPressed: _submitPastedCallback,
+              label: '完成登录',
+            ),
+          ),
+        ],
       );
     }
     if (_error != null) {

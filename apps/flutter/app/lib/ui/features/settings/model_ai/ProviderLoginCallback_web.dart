@@ -23,4 +23,26 @@ class ProviderLoginCallback {
 
   final String code;
   final String state;
+
+  /// Parses a callback URL or a bare code, matching the io implementation.
+  static ProviderLoginCallback? tryParse(String raw) {
+    final text = raw.trim();
+    if (text.isEmpty) {
+      return null;
+    }
+    final uri = Uri.tryParse(text);
+    if (uri != null) {
+      final code = (uri.queryParameters['code'] ?? '').trim();
+      if (code.isNotEmpty) {
+        return ProviderLoginCallback(
+          code: code,
+          state: (uri.queryParameters['state'] ?? '').trim(),
+        );
+      }
+    }
+    if (text.contains('://') || text.contains(' ')) {
+      return null;
+    }
+    return ProviderLoginCallback(code: text, state: '');
+  }
 }

@@ -87,7 +87,7 @@ pub fn begin_browser_login(
                 query
                     .append_pair("nonce", nonce)
                     .append_pair("plan", "generic")
-                    .append_pair("referrer", "operit");
+                    .append_pair("referrer", "minis");
             }
         }
     }
@@ -908,3 +908,4 @@ mod tests {
         assert!(validate_device_url(provider, "https://evil.example/device").is_err());
     }
 }
+
