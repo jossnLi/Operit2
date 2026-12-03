@@ -469,8 +469,27 @@ impl ModelConfigManager {
                 let reportManager = self.clone();
                 let reserveId = providerId.to_string();
                 let reportId = reserveId.clone();
+                // A provider configured with an account only has no stored key;
+                // discovery must borrow the same token the chat path uses.
+                let accountType = crate::services::ProviderRuntimeSupportService::accountTypeFor(
+                    &provider.providerTypeId,
+                    &provider.endpoint,
+                );
                 operit_providers::chat::llmprovider::ApiKeyProvider::KeyGetter::from_callbacks(
-                    Arc::new(move || reserveManager.reserveProviderApiKey(&reserveId).map_err(|error| error.to_string())),
+                    Arc::new(move || {
+                        reserveManager
+                            .reserveProviderApiKey(&reserveId)
+                            .or_else(|error| match accountType {
+                                Some(account_type) => {
+                                    crate::services::ProviderRuntimeSupportService::accountAccessToken(
+                                        account_type,
+                                    )
+                                    .map_err(ModelConfigError::ApiKeyPool)
+                                }
+                                None => Err(error),
+                            })
+                            .map_err(|error| error.to_string())
+                    }),
                     Arc::new(move |key, started, outcome| reportManager.reportProviderApiKey(&reportId, key, started, outcome).map_err(|error| error.to_string())),
                 )
             };

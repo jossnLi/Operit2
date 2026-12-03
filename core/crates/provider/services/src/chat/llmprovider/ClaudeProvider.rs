@@ -125,7 +125,7 @@ impl ClaudeProvider {
         &self,
         request: super::ProviderHttp::RequestBuilder,
     ) -> Result<super::ProviderHttp::Response, AiServiceError> {
-        let request = request.key_getter(self.key_getter.clone(), KeyAuthentication::Header("x-api-key".into()));
+        let request = request.key_getter(self.key_getter.clone(), KeyAuthentication::AnthropicMessages);
         if self.is_cancelled() {
             return Err(AiServiceError::RequestCancelled);
         }

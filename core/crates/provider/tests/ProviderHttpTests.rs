@@ -443,3 +443,74 @@ async fn openai_invalid_event_still_requires_completion() {
         .unwrap_err();
     assert!(error.to_string().contains("before completion"));
 }
+
+/// Claude Code subscription tokens must leave `x-api-key` free: Messages only
+/// accepts them as a bearer credential that declares the oauth beta.
+#[test]
+fn anthropic_account_token_uses_bearer_and_oauth_beta() {
+    let mut request = HttpRequestData {
+        url: "https://api.anthropic.com/v1/messages".to_string(),
+        method: "POST".to_string(),
+        headers: vec![("anthropic-version".to_string(), "2023-06-01".to_string())],
+        body: Vec::new(),
+        formFields: Vec::new(),
+        fileParts: Vec::new(),
+        connectTimeoutSeconds: 60,
+        readTimeoutSeconds: 60,
+        followRedirects: true,
+        ignoreSsl: false,
+        proxyHost: String::new(),
+        proxyPort: 0,
+    };
+    apply_key(
+        &mut request,
+        &KeyAuthentication::AnthropicMessages,
+        "sk-ant-oat01-account-token",
+    )
+    .unwrap();
+    assert!(request
+        .headers
+        .iter()
+        .any(|(name, value)| name.eq_ignore_ascii_case("Authorization")
+            && value == "Bearer sk-ant-oat01-account-token"));
+    assert!(request.headers.iter().any(|(name, value)| {
+        name.eq_ignore_ascii_case("anthropic-beta") && value == "oauth-2025-04-20"
+    }));
+    assert!(!request
+        .headers
+        .iter()
+        .any(|(name, _)| name.eq_ignore_ascii_case("x-api-key")));
+}
+
+/// A console key keeps the historical header and never gains a bearer token.
+#[test]
+fn anthropic_console_key_stays_in_x_api_key() {
+    let mut request = HttpRequestData {
+        url: "https://api.anthropic.com/v1/messages".to_string(),
+        method: "POST".to_string(),
+        headers: Vec::new(),
+        body: Vec::new(),
+        formFields: Vec::new(),
+        fileParts: Vec::new(),
+        connectTimeoutSeconds: 60,
+        readTimeoutSeconds: 60,
+        followRedirects: true,
+        ignoreSsl: false,
+        proxyHost: String::new(),
+        proxyPort: 0,
+    };
+    apply_key(
+        &mut request,
+        &KeyAuthentication::AnthropicMessages,
+        "sk-ant-api03-console-key",
+    )
+    .unwrap();
+    assert!(request
+        .headers
+        .iter()
+        .any(|(name, value)| name.eq_ignore_ascii_case("x-api-key") && value == "sk-ant-api03-console-key"));
+    assert!(!request
+        .headers
+        .iter()
+        .any(|(name, _)| name.eq_ignore_ascii_case("Authorization")));
+}

@@ -7,6 +7,7 @@ import 'package:operit2/ui/components/model_ai/ModelAiIcons.dart';
 import 'package:operit2/ui/components/model_ai/ModelAiSurfaces.dart';
 import 'package:operit2/ui/features/settings/model/CodexLoginDialog.dart';
 import 'package:operit2/ui/features/settings/model/ProviderLogo.dart';
+import 'package:operit2/ui/features/settings/model_ai/ProviderAccountTypes.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiDiagnosticsPage.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiHomeData.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiModelLibraryPage.dart';
@@ -186,8 +187,7 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
     String providerTypeId,
   ) {
     for (final provider in data.authProviders) {
-      if (provider.providerTypeId.toUpperCase() ==
-          providerTypeId.toUpperCase()) {
+      if (sharesAccountFlow(provider.providerTypeId, providerTypeId)) {
         return provider;
       }
     }
@@ -248,7 +248,10 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
           if (provider == null) {
             return const Center(child: Text('供应商已被删除'));
           }
-          final account = data.accounts[provider.providerTypeId.toUpperCase()];
+          final account =
+              data.accounts[accountProviderTypeId(
+                provider.providerTypeId,
+              ).toUpperCase()];
           final accountProvider = _accountProvider(
             data,
             provider.providerTypeId,
@@ -256,10 +259,18 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
           final models = data.summaries
               .where((summary) => summary.providerId == provider.id)
               .toList(growable: false);
+          // A provider with no stored key runs on the account; one with a key is
+          // an API-key provider even when the same account type is signed in.
+          final accountMode =
+              account?.signedIn == true &&
+              provider.apiKey.trim().isEmpty &&
+              !provider.useMultipleApiKeys;
           if (!_accountFocusHandled &&
               widget.focusAccountTypeId != null &&
-              widget.focusAccountTypeId!.toUpperCase() ==
-                  provider.providerTypeId.toUpperCase()) {
+              sharesAccountFlow(
+                widget.focusAccountTypeId!,
+                provider.providerTypeId,
+              )) {
             _accountFocusHandled = true;
             WidgetsBinding.instance.addPostFrameCallback((_) {
               final target = _accountGroupKey.currentContext;
@@ -303,10 +314,10 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
                               label: '凭据',
                               value: provider.useMultipleApiKeys
                                   ? 'API Key 池 · ${provider.apiKeyPool.length} 个'
-                                  : (account?.signedIn == true
-                                        ? '账号授权'
-                                        : '单个 API Key'),
-                              trailing: account?.signedIn == true
+                                  : accountMode
+                                  ? '账号登录'
+                                  : '单个 API Key',
+                              trailing: accountMode
                                   ? _statusDot(context, '已连接')
                                   : null,
                             ),
@@ -374,85 +385,90 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
                                 ],
                               ),
                       ),
-                      KeyedSubtree(
-                        key: _accountGroupKey,
-                        child: _groupLabel(context, '账号'),
-                      ),
-                      ModelAiSection(
-                        padding: EdgeInsets.zero,
-                        child: Column(
-                          children: <Widget>[
-                            if (accountProvider != null)
-                              _accountRow(
-                                context,
-                                label: '使用账号授权',
-                                value: account?.signedIn == true
-                                    ? (account!.email.isEmpty
-                                          ? '已连接'
-                                          : account.email)
-                                    : '未登录',
-                                valueColor: account?.signedIn == true
-                                    ? ModelAiPalette.of(context).success
-                                    : null,
-                                onTap: () => _login(accountProvider),
-                              ),
-                            if (account?.signedIn == true) ...<Widget>[
-                              _rowDivider(context),
-                              _accountRow(
-                                context,
-                                label: '凭据',
-                                value: '账号令牌 · 无需 API Key',
-                              ),
-                              if (account!.expiresAtMillis > 0) ...<Widget>[
+                      if (accountMode) ...<Widget>[
+                        KeyedSubtree(
+                          key: _accountGroupKey,
+                          child: _groupLabel(context, '账号'),
+                        ),
+                        ModelAiSection(
+                          padding: EdgeInsets.zero,
+                          child: Column(
+                            children: <Widget>[
+                              if (accountProvider != null)
+                                _accountRow(
+                                  context,
+                                  label: '使用账号授权',
+                                  value: account?.signedIn == true
+                                      ? (account!.email.isEmpty
+                                            ? '已连接'
+                                            : account.email)
+                                      : '未登录',
+                                  valueColor: account?.signedIn == true
+                                      ? ModelAiPalette.of(context).success
+                                      : null,
+                                  onTap: () => _login(accountProvider),
+                                ),
+                              if (account?.signedIn == true) ...<Widget>[
                                 _rowDivider(context),
                                 _accountRow(
                                   context,
-                                  label: '登录有效期',
-                                  value: _expiryLabel(account.expiresAtMillis),
+                                  label: '凭据',
+                                  value: '账号令牌 · 无需 API Key',
+                                ),
+                                if (account!.expiresAtMillis > 0) ...<Widget>[
+                                  _rowDivider(context),
+                                  _accountRow(
+                                    context,
+                                    label: '登录有效期',
+                                    value: _expiryLabel(
+                                      account.expiresAtMillis,
+                                    ),
+                                  ),
+                                ],
+                                if (accountProvider != null)
+                                  _rowDivider(context),
+                                _accountRow(
+                                  context,
+                                  label: '退出登录',
+                                  value: '清除本机凭据',
+                                  danger: true,
+                                  onTap: () =>
+                                      setState(() => _confirmLogout = true),
                                 ),
                               ],
-                              if (accountProvider != null) _rowDivider(context),
-                              _accountRow(
-                                context,
-                                label: '退出登录',
-                                value: '清除本机凭据',
-                                danger: true,
-                                onTap: () =>
-                                    setState(() => _confirmLogout = true),
-                              ),
+                              if (accountProvider == null)
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    10,
+                                    14,
+                                    10,
+                                    14,
+                                  ),
+                                  child: Text(
+                                    '此供应商使用 API Key，无需登录账号',
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(
+                                          color: ModelAiPalette.of(
+                                            context,
+                                          ).textTertiary,
+                                        ),
+                                  ),
+                                ),
                             ],
-                            if (accountProvider == null)
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  10,
-                                  14,
-                                  10,
-                                  14,
-                                ),
-                                child: Text(
-                                  '此供应商使用 API Key，无需登录账号',
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(
-                                        color: ModelAiPalette.of(
-                                          context,
-                                        ).textTertiary,
-                                      ),
-                                ),
-                              ),
-                          ],
+                          ),
                         ),
-                      ),
-                      if (_confirmLogout) ...<Widget>[
-                        const SizedBox(height: 12),
-                        ModelAiInlineConfirm(
-                          title: '退出 ${provider.name} 账号',
-                          message:
-                              '会从本机移除账号凭据，这条供应商在重新登录或填入 API Key 前无法发请求；供应商与模型配置仍会保留。',
-                          confirmLabel: '退出账号',
-                          onCancel: () =>
-                              setState(() => _confirmLogout = false),
-                          onConfirm: () => _performLogout(provider),
-                        ),
+                        if (_confirmLogout) ...<Widget>[
+                          const SizedBox(height: 12),
+                          ModelAiInlineConfirm(
+                            title: '退出 ${provider.name} 账号',
+                            message:
+                                '会从本机移除账号凭据，这条供应商在重新登录或填入 API Key 前无法发请求；供应商与模型配置仍会保留。',
+                            confirmLabel: '退出账号',
+                            onCancel: () =>
+                                setState(() => _confirmLogout = false),
+                            onConfirm: () => _performLogout(provider),
+                          ),
+                        ],
                       ],
                     ],
                   ),
@@ -471,7 +487,12 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
     core.ProviderAuthStatus? account,
   ) {
     final palette = ModelAiPalette.of(context);
-    final credential = account?.signedIn == true ? '账号已连接' : 'API Key 模式';
+    final credential =
+        account?.signedIn == true &&
+            provider.apiKey.trim().isEmpty &&
+            !provider.useMultipleApiKeys
+        ? '账号登录'
+        : 'API Key 模式';
     return Padding(
       padding: const EdgeInsets.only(left: 2, right: 2, top: 4),
       child: Row(

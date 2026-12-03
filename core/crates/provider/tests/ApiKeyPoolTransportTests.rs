@@ -10,6 +10,11 @@ fn keys(host: &ScriptHost, auth: &KeyAuthentication) -> Vec<String> {
         KeyAuthentication::Bearer => host.header_values("authorization"),
         KeyAuthentication::Header(name) => host.header_values(name),
         KeyAuthentication::Query(name) => host.query_values(name),
+        KeyAuthentication::AnthropicMessages => {
+            let mut values = host.header_values("authorization");
+            values.extend(host.header_values("x-api-key"));
+            values
+        }
     }
 }
 

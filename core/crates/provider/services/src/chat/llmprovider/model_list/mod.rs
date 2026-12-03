@@ -29,7 +29,7 @@ impl DiscoveryProtocol {
         use crate::chat::llmprovider::ProviderHttp::KeyAuthentication;
         match self {
             Self::Gemini => KeyAuthentication::Query("key".into()),
-            Self::Anthropic => KeyAuthentication::Header("x-api-key".into()),
+            Self::Anthropic => KeyAuthentication::AnthropicMessages,
             Self::Bearer | Self::OpenCode => KeyAuthentication::Bearer,
         }
     }

@@ -14,6 +14,7 @@ import 'package:operit2/ui/features/settings/model_ai/ModelAiHomeData.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiModelLibraryPage.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiProviderDetailPage.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiProviderEditorPage.dart';
+import 'package:operit2/ui/features/settings/model_ai/ProviderAccountTypes.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiProviderDeleteFlow.dart';
 import 'package:operit2/ui/features/settings/model/CodexLoginDialog.dart';
 import 'package:operit2/ui/features/settings/model_ai/ProviderAuthLoginDialog.dart';
@@ -125,9 +126,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
         children: <Widget>[
           _AccountSheetRow(
             title: expired ? '重新登录' : '去添加供应商',
-            subtitle: expired
-                ? '登录已过期，重新授权后才能继续使用'
-                : '预填类型与端点，直接使用这个账号',
+            subtitle: expired ? '登录已过期，重新授权后才能继续使用' : '预填类型与端点，直接使用这个账号',
             onTap: () => Navigator.of(sheetContext).pop(
               expired ? _AccountSheetChoice.signIn : _AccountSheetChoice.add,
             ),
@@ -172,8 +171,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     final siblings = data.providers
         .where(
           (item) =>
-              item.providerTypeId.toUpperCase() ==
-              provider.providerTypeId.toUpperCase(),
+              sharesAccountFlow(item.providerTypeId, provider.providerTypeId),
         )
         .length;
     final message = <String>[
@@ -315,8 +313,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     core.ProviderCatalogEntry? entry;
     if (account != null) {
       for (final item in catalog) {
-        if (item.providerTypeId.toUpperCase() ==
-            account.providerTypeId.toUpperCase()) {
+        if (sharesAccountFlow(item.providerTypeId, account.providerTypeId)) {
           entry = item;
           break;
         }
@@ -329,7 +326,9 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
         for (final provider in data.providers) provider.name,
       },
       clients: widget.clients,
-      prefillProviderTypeId: account?.providerTypeId,
+      prefillProviderTypeId: account == null
+          ? null
+          : catalogProviderTypeId(account.providerTypeId),
       prefillEndpoint: entry?.defaultEndpoint,
       prefillName: account?.displayName,
     );
@@ -485,11 +484,11 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
           provider: provider,
           modelLine: _modelLine(data, provider.id),
           isDefault: provider.id == chatProviderId,
-          accountLabel: _accountStatusLabel(data, provider.providerTypeId),
+          accountLabel: _accountStatusLabel(data, provider),
           accountWarning: _accountIsExpired(data, provider.providerTypeId),
           onTap: () => _openProvider(provider),
           onDelete: () => _deleteProvider(data, provider),
-          onSignOut: _hasAccount(data, provider.providerTypeId)
+          onSignOut: _providerUsesAccount(data, provider)
               ? () => _confirmSignOut(
                   data,
                   _authProviderFor(data, provider.providerTypeId),
@@ -522,9 +521,10 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
       for (final authProvider in data.authProviders)
         if (_hasAccount(data, authProvider.providerTypeId) &&
             !data.providers.any(
-              (provider) =>
-                  provider.providerTypeId.toUpperCase() ==
-                  authProvider.providerTypeId.toUpperCase(),
+              (provider) => sharesAccountFlow(
+                provider.providerTypeId,
+                authProvider.providerTypeId,
+              ),
             ))
           authProvider,
     ];
@@ -535,7 +535,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     String providerTypeId,
   ) {
     for (final item in data.authProviders) {
-      if (item.providerTypeId.toUpperCase() == providerTypeId.toUpperCase()) {
+      if (sharesAccountFlow(item.providerTypeId, providerTypeId)) {
         return item;
       }
     }
@@ -543,25 +543,46 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
   }
 
   bool _hasAccount(ModelAiHomeData data, String providerTypeId) {
-    final account = data.accounts[providerTypeId.toUpperCase()];
+    final account =
+        data.accounts[accountProviderTypeId(providerTypeId).toUpperCase()];
     return account != null &&
         (account.signedIn || account.needsReauthentication);
   }
 
   bool _accountIsExpired(ModelAiHomeData data, String providerTypeId) {
-    final account = data.accounts[providerTypeId.toUpperCase()];
+    final account =
+        data.accounts[accountProviderTypeId(providerTypeId).toUpperCase()];
     return account != null && account.signedIn && account.needsReauthentication;
   }
 
+  /// Whether this configured row actually runs on the signed-in account.
+  ///
+  /// A stored key wins, so a signed-in account of the same type must not be
+  /// advertised as the credential in use.
+  bool _providerUsesAccount(
+    ModelAiHomeData data,
+    core.ProviderProfile provider,
+  ) {
+    return provider.apiKey.trim().isEmpty &&
+        !provider.useMultipleApiKeys &&
+        _hasAccount(data, provider.providerTypeId);
+  }
+
   /// Second-line status for a configured provider, or null when it has none.
-  String? _accountStatusLabel(ModelAiHomeData data, String providerTypeId) {
-    final account = data.accounts[providerTypeId.toUpperCase()];
+  String? _accountStatusLabel(
+    ModelAiHomeData data,
+    core.ProviderProfile provider,
+  ) {
+    if (provider.apiKey.trim().isNotEmpty || provider.useMultipleApiKeys) {
+      return null;
+    }
+    final account = data
+        .accounts[accountProviderTypeId(provider.providerTypeId).toUpperCase()];
     if (account == null || !account.signedIn) {
       return null;
     }
     return account.needsReauthentication ? '登录已过期' : '账号已连接';
   }
-
 
   Future<void> _openAccountLogin(
     core.ProviderAuthProviderView provider, {
@@ -1252,24 +1273,28 @@ class _PendingAccountRow extends StatelessWidget {
                       onMenu();
                   }
                 },
-                itemBuilder: (context) => <PopupMenuEntry<_PendingAccountAction>>[
-                  PopupMenuItem<_PendingAccountAction>(
-                    value: _PendingAccountAction.add,
-                    height: 40,
-                    child: const Text('去添加供应商', style: TextStyle(fontSize: 13.5)),
-                  ),
-                  PopupMenuItem<_PendingAccountAction>(
-                    value: _PendingAccountAction.signOut,
-                    height: 40,
-                    child: Text(
-                      '退出登录',
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        color: Theme.of(context).colorScheme.error,
+                itemBuilder: (context) =>
+                    <PopupMenuEntry<_PendingAccountAction>>[
+                      PopupMenuItem<_PendingAccountAction>(
+                        value: _PendingAccountAction.add,
+                        height: 40,
+                        child: const Text(
+                          '去添加供应商',
+                          style: TextStyle(fontSize: 13.5),
+                        ),
                       ),
-                    ),
-                  ),
-                ],
+                      PopupMenuItem<_PendingAccountAction>(
+                        value: _PendingAccountAction.signOut,
+                        height: 40,
+                        child: Text(
+                          '退出登录',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      ),
+                    ],
               ),
             ],
           ),
@@ -1280,7 +1305,6 @@ class _PendingAccountRow extends StatelessWidget {
 }
 
 enum _PendingAccountAction { add, signOut }
-
 
 /// One short sheet body: a title, one line of context, optional rows, actions.
 ///

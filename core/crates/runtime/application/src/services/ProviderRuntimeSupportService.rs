@@ -487,14 +487,15 @@ fn requireChatId(chatId: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Providers whose HTTP layer sends `Authorization: Bearer <credential>`.
+/// Providers that accept a signed-in account in place of a stored API key.
 ///
-/// Anthropic is deliberately absent: it authenticates with `x-api-key` and an
-/// OAuth beta header, so a plain account token cannot stand in for a key.
+/// Anthropic belongs here for Claude Code subscription tokens: those are bearer
+/// credentials, and `ClaudeProvider` adds the oauth beta header, while a console
+/// key keeps travelling in `x-api-key`.
 fn supportsAccountToken(providerTypeId: &str) -> bool {
     matches!(
         providerTypeId.to_ascii_uppercase().as_str(),
-        "XAI" | "OPENROUTER" | "MOONSHOT"
+        "XAI" | "OPENROUTER" | "MOONSHOT" | "ANTHROPIC" | "ANTHROPIC_GENERIC" | "ANTHROPIC_CLAUDE"
     )
 }
 
@@ -503,13 +504,14 @@ fn supportsAccountToken(providerTypeId: &str) -> bool {
 /// A configured type wins. Otherwise the endpoint decides, because the common
 /// setup is 「Other / 兼容端点」 pointed at `api.x.ai`, which is still a plain
 /// bearer endpoint and can use the same account.
-fn accountTypeFor(providerTypeId: &str, endpoint: &str) -> Option<&'static str> {
+pub(crate) fn accountTypeFor(providerTypeId: &str, endpoint: &str) -> Option<&'static str> {
     let type_id = providerTypeId.to_ascii_uppercase();
     if supportsAccountToken(&type_id) {
         return match type_id.as_str() {
             "XAI" => Some("XAI"),
             "OPENROUTER" => Some("OPENROUTER"),
             "MOONSHOT" => Some("MOONSHOT"),
+            "ANTHROPIC" | "ANTHROPIC_GENERIC" | "ANTHROPIC_CLAUDE" => Some("ANTHROPIC_CLAUDE"),
             _ => None,
         };
     }
@@ -523,6 +525,9 @@ fn accountTypeFor(providerTypeId: &str, endpoint: &str) -> Option<&'static str> 
     if endpoint.contains("api.moonshot") || endpoint.contains("api.kimi.com") {
         return Some("MOONSHOT");
     }
+    if endpoint.contains("api.anthropic.com") || endpoint.contains("claude.ai") {
+        return Some("ANTHROPIC_CLAUDE");
+    }
     None
 }
 
@@ -532,7 +537,7 @@ fn accountTypeFor(providerTypeId: &str, endpoint: &str) -> Option<&'static str> 
 /// renewal is handed to the host runtime and awaited with a deadline. An expired
 /// token that can still be renewed must not be reported as "not signed in": that
 /// left the settings page green and every request failing with an opaque 401.
-fn accountAccessToken(accountType: &str) -> Result<String, String> {
+pub(crate) fn accountAccessToken(accountType: &str) -> Result<String, String> {
     let credential =
         crate::data::preferences::ProviderAuthPreferences::ProviderAuthPreferences::getInstance()
             .load(accountType)?

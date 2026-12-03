@@ -14,12 +14,48 @@ use super::AIService::AiServiceError;
 use super::ApiKeyProvider::{credential_id, ApiKeyOutcome, KeyGetter};
 use std::collections::HashSet;
 
+/// Claude Code subscription tokens are bearer credentials. Anthropic Messages
+/// accepts them only when the request also declares the oauth beta and the CLI
+/// identity, which is why they cannot travel in `x-api-key`.
+const CLAUDE_CODE_OAUTH_TOKEN_PREFIX: &str = "sk-ant-oat";
+const CLAUDE_CODE_OAUTH_BETA: &str = "oauth-2025-04-20";
+const CLAUDE_CODE_USER_AGENT: &str = "claude-cli/2.1.280 (external, cli)";
+
 /// Defines the protocol location of the credential without inspecting endpoint strings.
 #[derive(Clone)]
 pub enum KeyAuthentication {
     Bearer,
     Header(String),
     Query(String),
+    /// Anthropic Messages: a console key stays in `x-api-key`, while a Claude
+    /// Code subscription token becomes `Authorization: Bearer` plus the oauth beta.
+    AnthropicMessages,
+}
+
+/// Writes one authentication header unless the request already carries a value.
+fn write_auth_header(
+    request: &mut HttpRequestData,
+    name: &str,
+    value: &str,
+) -> Result<(), AiServiceError> {
+    if request
+        .headers
+        .iter()
+        .any(|(existing, value)| existing.eq_ignore_ascii_case(name) && !value.trim().is_empty())
+    {
+        return Ok(());
+    }
+    HeaderValue::from_str(value).map_err(|error| AiServiceError::RequestFailed(error.to_string()))?;
+    request
+        .headers
+        .retain(|(existing, _)| !existing.eq_ignore_ascii_case(name));
+    request.headers.push((name.to_string(), value.to_string()));
+    Ok(())
+}
+
+/// Whether a credential is a Claude Code subscription token rather than a console key.
+fn is_claude_code_token(key: &str) -> bool {
+    key.starts_with(CLAUDE_CODE_OAUTH_TOKEN_PREFIX)
 }
 
 impl KeyAuthentication {
@@ -28,6 +64,7 @@ impl KeyAuthentication {
         let name = match self {
             Self::Bearer => "Authorization",
             Self::Header(name) => name,
+            Self::AnthropicMessages => "x-api-key",
             Self::Query(_) => return getter,
         };
         match request.headers.iter().find(|(existing, value)| {
@@ -101,6 +138,15 @@ pub fn apply_key(
                 .headers
                 .retain(|(existing, _)| !existing.eq_ignore_ascii_case(name));
             request.headers.push((name.to_string(), value));
+        }
+        KeyAuthentication::AnthropicMessages => {
+            if is_claude_code_token(key) {
+                write_auth_header(request, "Authorization", &format!("Bearer {key}"))?;
+                write_auth_header(request, "anthropic-beta", CLAUDE_CODE_OAUTH_BETA)?;
+                write_auth_header(request, "user-agent", CLAUDE_CODE_USER_AGENT)?;
+            } else {
+                write_auth_header(request, "x-api-key", key)?;
+            }
         }
         KeyAuthentication::Query(name) => {
             let mut url = url::Url::parse(&request.url)

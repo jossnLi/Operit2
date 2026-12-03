@@ -13,6 +13,7 @@ import 'package:operit2/ui/features/settings/components/ApiKeyTextField.dart';
 import 'package:operit2/ui/features/settings/model/ApiKeyPoolEditor.dart';
 import 'package:operit2/ui/features/settings/model/ProviderBalanceService.dart';
 import 'package:operit2/ui/features/settings/model/ProviderLogo.dart';
+import 'package:operit2/ui/features/settings/model_ai/ProviderAccountTypes.dart';
 import 'package:operit2/ui/features/settings/model_ai/ProviderAuthLoginDialog.dart';
 import 'package:operit2/ui/theme/OperitInputDecoration.dart';
 
@@ -128,6 +129,12 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
   core.ProviderAuthStatus? _account;
   List<core.ProviderAuthStatus> _statuses = const <core.ProviderAuthStatus>[];
 
+  /// Which of the two credential sources this configuration uses. The two are
+  /// exclusive: choosing an account never leaves an API Key field on screen.
+  bool _accountMode = false;
+  bool? _pendingAccountMode;
+  bool _confirmCredentialSwitch = false;
+
   @override
   void initState() {
     super.initState();
@@ -161,6 +168,15 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
     } else if (_isCodex) {
       _endpointController.text = _codexEndpoint;
     }
+    // An existing configuration with no stored key can only have been running
+    // on an account; opening it must show that mode, not a blank key field.
+    _accountMode =
+        widget.provider != null &&
+        !_isCodex &&
+        !_isLocal &&
+        _accountSupported &&
+        _apiKeyController.text.trim().isEmpty &&
+        _keyPool.isEmpty;
     // 账号是账号级状态，与这条供应商配置无关；进入页面就必须读一次，
     // 否则已登录的账号永远显示「未登录」并逼着再填一遍 API Key。
     _loadAccountStatus();
@@ -210,6 +226,7 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
       (const <String>{
             'ANTHROPIC',
             'ANTHROPIC_GENERIC',
+            'ANTHROPIC_CLAUDE',
             'MOONSHOT',
             'XAI',
             'OPENROUTER',
@@ -245,8 +262,7 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
       }
       core.ProviderAuthStatus? found;
       for (final item in statuses) {
-        if (item.providerTypeId.toUpperCase() ==
-            providerTypeId.toUpperCase()) {
+        if (sharesAccountFlow(item.providerTypeId, providerTypeId)) {
           found = item;
           break;
         }
@@ -273,7 +289,7 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
     setState(() => _authLoading = true);
     try {
       await widget.clients.servicesProviderAuthService.logout(
-        providerTypeId: providerTypeId,
+        providerTypeId: accountProviderTypeId(providerTypeId),
       );
       if (!mounted) {
         return;
@@ -323,7 +339,7 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
       return null;
     }
     for (final item in _statuses) {
-      if (item.providerTypeId.toUpperCase() == type) {
+      if (sharesAccountFlow(item.providerTypeId, type)) {
         return item;
       }
     }
@@ -344,6 +360,159 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
     return null;
   }
 
+  /// Official endpoints used while an account is the credential source.
+  ///
+  /// The catalog supplies these for every shipped type; the map only covers
+  /// generic entries whose catalog default is empty.
+  static const Map<String, String> _accountEndpoints = <String, String>{
+    'XAI': 'https://api.x.ai/v1',
+    'OPENROUTER': 'https://openrouter.ai/api/v1',
+    'MOONSHOT': 'https://api.moonshot.cn/v1',
+    'ANTHROPIC': 'https://api.anthropic.com/v1',
+    'ANTHROPIC_GENERIC': 'https://api.anthropic.com/v1',
+    'ANTHROPIC_CLAUDE': 'https://api.anthropic.com/v1',
+  };
+
+  String? get _accountEndpoint {
+    final catalogDefault = _catalog?.defaultEndpoint.trim() ?? '';
+    if (catalogDefault.isNotEmpty) {
+      return catalogDefault;
+    }
+    return _accountEndpoints[_providerTypeId];
+  }
+
+  bool get _accountSignedIn {
+    final account = _linkedAccount;
+    return account != null &&
+        account.signedIn &&
+        !account.needsReauthentication;
+  }
+
+  String get _accountDisplayName => _catalog?.displayName ?? '账号';
+
+  void _selectCredentialMode(bool account) {
+    if (account == _accountMode) {
+      return;
+    }
+    final hasLocalKey =
+        _apiKeyController.text.trim().isNotEmpty || _keyPool.isNotEmpty;
+    final wouldClear = account
+        ? hasLocalKey
+        : (_linkedAccount?.signedIn ?? false);
+    if (widget.provider != null && wouldClear) {
+      setState(() {
+        _pendingAccountMode = account;
+        _confirmCredentialSwitch = true;
+      });
+      return;
+    }
+    _applyCredentialMode(account);
+  }
+
+  /// Applies the chosen mode and removes the credential the other mode owned.
+  void _applyCredentialMode(bool account) {
+    final hadAccount = _linkedAccount?.signedIn ?? false;
+    setState(() {
+      _accountMode = account;
+      _pendingAccountMode = null;
+      _confirmCredentialSwitch = false;
+      _useKeyPool = false;
+      _balanceInfo = null;
+      if (account) {
+        _apiKeyController.clear();
+        _keyPool = <core.ApiKeyInfo>[];
+        final endpoint = _accountEndpoint;
+        if (endpoint != null && endpoint.isNotEmpty) {
+          _endpointController.text = endpoint;
+        }
+      } else {
+        _endpointController.text = _catalog?.defaultEndpoint ?? '';
+      }
+    });
+    _formKey.currentState?.reset();
+    if (!account && hadAccount) {
+      // Switching to a key signs the account out of this machine, so a later
+      // request cannot silently keep using the account it was told to drop.
+      _logoutAccount();
+    }
+  }
+
+  Widget _credentialModeSwitch(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    return Container(
+      height: 38,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: palette.inset,
+        borderRadius: BorderRadius.circular(11),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: _credentialSegment(
+              context,
+              label: 'API Key',
+              selected: !_accountMode,
+              onTap: () => _selectCredentialMode(false),
+            ),
+          ),
+          const SizedBox(width: 3),
+          Expanded(
+            child: _credentialSegment(
+              context,
+              label: '账号登录',
+              selected: _accountMode,
+              onTap: () => _selectCredentialMode(true),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _credentialSegment(
+    BuildContext context, {
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    final palette = ModelAiPalette.of(context);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: Container(
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? palette.background : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: selected ? palette.border : Colors.transparent,
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.2,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+              color: selected ? palette.text : palette.textTertiary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _accountExpiryLabel() {
+    final expires = _linkedAccount?.expiresAtMillis ?? 0;
+    if (expires <= 0) {
+      return '长期有效';
+    }
+    final date = DateTime.fromMillisecondsSinceEpoch(expires);
+    return '${date.month} 月 ${date.day} 日到期';
+  }
+
   Future<void> _openAccountAuth() async {
     final providerTypeId = _providerTypeId;
     if (providerTypeId == null || _authLoading) {
@@ -355,7 +524,7 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
           .providers();
       core.ProviderAuthProviderView? account;
       for (final item in providers) {
-        if (item.providerTypeId.toUpperCase() == providerTypeId.toUpperCase()) {
+        if (sharesAccountFlow(item.providerTypeId, providerTypeId)) {
           account = item;
           break;
         }
@@ -396,6 +565,10 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
   }
 
   Future<void> _fetchBalance() async {
+    if (_accountMode) {
+      // An account has subscription usage, not a console balance.
+      return;
+    }
     final providerTypeId = _providerTypeId;
     if (providerTypeId == null || _balanceLoading) {
       return;
@@ -465,9 +638,10 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
             : _isLocal
             ? ''
             : _endpointController.text.trim(),
-        apiKey: _apiKeyController.text,
-        useMultipleApiKeys: !_isCodex && !_isLocal && _useKeyPool,
-        apiKeyPool: _keyPool,
+        apiKey: _accountMode ? '' : _apiKeyController.text,
+        useMultipleApiKeys:
+            !_isCodex && !_isLocal && !_accountMode && _useKeyPool,
+        apiKeyPool: _accountMode ? const <core.ApiKeyInfo>[] : _keyPool,
         customHeaders: _headersController.text.trim().isEmpty
             ? '{}'
             : _headersController.text.trim(),
@@ -483,10 +657,14 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
     return ModelAiPageScaffold(
       title: editing ? '编辑供应商' : '添加供应商',
       bottomNavigationBar: ModelAiBottomBar(
-        hint: editing ? '保存后立即应用新的连接参数；已有模型配置不会丢失。' : '凭据只保存在本机，添加后可继续管理模型。',
+        hint: _accountMode && !_accountSignedIn
+            ? '完成账号登录后即可添加。'
+            : editing
+            ? '保存后立即应用新的连接参数；已有模型配置不会丢失。'
+            : '凭据只保存在本机，添加后可继续管理模型。',
         child: ModelAiPrimaryAction(
           label: editing ? '保存修改' : '添加供应商',
-          onPressed: _save,
+          onPressed: _accountMode && !_accountSignedIn ? null : _save,
         ),
       ),
       body: SafeArea(
@@ -533,37 +711,39 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
                         },
                       ),
                       const SizedBox(height: 8),
-                      _inputRow(
-                        context,
-                        label: 'API 地址',
-                        controller: _endpointController,
-                        hint: 'https://api.example.com/v1',
-                        keyboardType: TextInputType.url,
-                        monospace: true,
-                        readOnly: _isCodex || _isLocal,
-                        validator: (value) {
-                          if (_isLocal) {
+                      if (!_accountMode) ...<Widget>[
+                        _inputRow(
+                          context,
+                          label: 'API 地址',
+                          controller: _endpointController,
+                          hint: 'https://api.example.com/v1',
+                          keyboardType: TextInputType.url,
+                          monospace: true,
+                          readOnly: _isCodex || _isLocal,
+                          validator: (value) {
+                            if (_isLocal) {
+                              return null;
+                            }
+                            final endpoint = value?.trim() ?? '';
+                            if (endpoint.isEmpty) {
+                              return '请填写 API 地址';
+                            }
+                            if (!endpoint.startsWith('http://') &&
+                                !endpoint.startsWith('https://')) {
+                              return '地址需要以 http:// 或 https:// 开头';
+                            }
                             return null;
-                          }
-                          final endpoint = value?.trim() ?? '';
-                          if (endpoint.isEmpty) {
-                            return '请填写 API 地址';
-                          }
-                          if (!endpoint.startsWith('http://') &&
-                              !endpoint.startsWith('https://')) {
-                            return '地址需要以 http:// 或 https:// 开头';
-                          }
-                          return null;
-                        },
-                        inputFormatters: <TextInputFormatter>[
-                          FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                          },
+                          inputFormatters: <TextInputFormatter>[
+                            FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                          ],
+                        ),
+                        if (_catalog != null &&
+                            _catalog!.endpointOptions.isNotEmpty &&
+                            !_isCodex) ...<Widget>[
+                          const SizedBox(height: 10),
+                          _endpointChoices(context, _catalog!),
                         ],
-                      ),
-                      if (_catalog != null &&
-                          _catalog!.endpointOptions.isNotEmpty &&
-                          !_isCodex) ...<Widget>[
-                        const SizedBox(height: 10),
-                        _endpointChoices(context, _catalog!),
                       ],
                     ],
                   ),
@@ -715,32 +895,19 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
 
   Widget _credentialCard(BuildContext context) {
     final palette = ModelAiPalette.of(context);
-    final usesAccount = _usesAccountCredential;
-    return _groupCard(
-      context,
-      children: <Widget>[
-        if (_isLocal)
-          _hint(context, ModelAiIcons.model, '本地模型直接连接设备上的推理服务，不需要 API Key。')
-        else if (_isCodex)
-          _hint(context, ModelAiIcons.account, 'Codex 使用订阅账号授权，无需填写 API Key。')
-        else if (usesAccount)
-          _hint(
-            context,
-            ModelAiIcons.account,
-            '已用${_accountLabel()}授权，这条配置直接使用账号凭据，不需要 API Key。',
-          )
-        else if (_useKeyPool)
-          _hint(context, ModelAiIcons.apiKey, 'Key 池已启用，可在下方高级设置中管理多个密钥。')
-        else
-          _inputRow(
-            context,
-            label: 'API Key',
-            controller: _apiKeyController,
-            hint: 'sk-…',
-            apiKey: true,
-            key: ValueKey<String?>(_providerTypeId),
-          ),
-        if (!_isLocal) ...<Widget>[
+    if (_isLocal) {
+      return _groupCard(
+        context,
+        children: <Widget>[
+          _hint(context, ModelAiIcons.model, '本地模型直接连接设备上的推理服务，不需要 API Key。'),
+        ],
+      );
+    }
+    if (_isCodex) {
+      return _groupCard(
+        context,
+        children: <Widget>[
+          _hint(context, ModelAiIcons.account, 'Codex 使用订阅账号授权，无需填写 API Key。'),
           const SizedBox(height: 6),
           _rowDivider(context),
           _actionRow(
@@ -751,9 +918,9 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
                 ? palette.danger
                 : null,
             busy: _authLoading,
-            onTap: _accountSupported ? _openAccountAuth : null,
+            onTap: _openAccountAuth,
           ),
-          if (usesAccount) ...<Widget>[
+          if (_usesAccountCredential) ...<Widget>[
             _rowDivider(context),
             _actionRow(
               context,
@@ -763,32 +930,129 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
               onTap: _logoutAccount,
             ),
           ],
-          if (!_isCodex) ...<Widget>[
-            _rowDivider(context),
-            _actionRow(
-              context,
-              title: '查询余额',
-              value: _balanceLoading
-                  ? '查询中…'
-                  : _balanceInfo == null
-                  ? '未查询'
-                  : _balanceInfo!.success
-                  ? (_balanceInfo!.balanceText ?? '已返回')
-                  : '查询失败',
-              valueColor: _balanceInfo != null && !_balanceInfo!.success
-                  ? palette.danger
-                  : null,
-              busy: _balanceLoading,
-              onTap: _fetchBalance,
-            ),
-          ],
-          if (_balanceInfo != null) ...<Widget>[
-            const SizedBox(height: 8),
-            _balanceResult(context),
-          ],
         ],
-      ],
+      );
+    }
+    final children = <Widget>[];
+    if (_accountSupported) {
+      children.add(_credentialModeSwitch(context));
+      children.add(_rowDivider(context));
+      final pending = _pendingAccountMode;
+      if (_confirmCredentialSwitch && pending != null) {
+        children.add(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(0, 10, 0, 4),
+            child: ModelAiInlineConfirm(
+              title: pending ? '切换为账号登录？' : '切换为 API Key？',
+              message: pending
+                  ? '会清除本机保存的 API Key，这条供应商改用账号凭据；模型与其它设置不受影响。'
+                  : '会退出该账号在本机的登录，这条供应商改用 API Key；模型与其它设置不受影响。',
+              confirmLabel: '切换',
+              onCancel: () => setState(() {
+                _confirmCredentialSwitch = false;
+                _pendingAccountMode = null;
+              }),
+              onConfirm: () => _applyCredentialMode(pending),
+            ),
+          ),
+        );
+        return _groupCard(context, children: children);
+      }
+    }
+    if (_accountMode) {
+      children.addAll(_accountCredentialRows(context));
+      return _groupCard(context, children: children);
+    }
+    if (_useKeyPool) {
+      children.add(
+        _hint(context, ModelAiIcons.apiKey, 'Key 池已启用，可在下方高级设置中管理多个密钥。'),
+      );
+    } else {
+      children.add(
+        _inputRow(
+          context,
+          label: 'API Key',
+          controller: _apiKeyController,
+          hint: 'sk-…',
+          apiKey: true,
+          key: ValueKey<String?>('credential-key-${_providerTypeId ?? ''}'),
+          validator: (value) {
+            if ((value ?? '').trim().isNotEmpty) {
+              return null;
+            }
+            return '请填写 API Key，或改用账号登录';
+          },
+        ),
+      );
+    }
+    children.add(_rowDivider(context));
+    children.add(
+      _actionRow(
+        context,
+        title: '查询余额',
+        value: _balanceLoading
+            ? '查询中…'
+            : _balanceInfo == null
+            ? '未查询'
+            : _balanceInfo!.success
+            ? (_balanceInfo!.balanceText ?? '已返回')
+            : '查询失败',
+        valueColor: _balanceInfo != null && !_balanceInfo!.success
+            ? palette.danger
+            : null,
+        busy: _balanceLoading,
+        onTap: _fetchBalance,
+      ),
     );
+    if (_balanceInfo != null) {
+      children.add(const SizedBox(height: 8));
+      children.add(_balanceResult(context));
+    }
+    return _groupCard(context, children: children);
+  }
+
+  /// Rows shown while the account is the only credential source.
+  List<Widget> _accountCredentialRows(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    final account = _linkedAccount;
+    final signedIn = _accountSignedIn;
+    return <Widget>[
+      _actionRow(
+        context,
+        title: signedIn ? '使用账号授权' : '登录 $_accountDisplayName',
+        value: _accountValue(),
+        valueColor: account?.needsReauthentication == true
+            ? palette.danger
+            : null,
+        busy: _authLoading,
+        onTap: _openAccountAuth,
+      ),
+      if (signedIn) ...<Widget>[
+        _rowDivider(context),
+        _actionRow(context, title: '登录有效期', value: _accountExpiryLabel()),
+        _rowDivider(context),
+        _actionRow(
+          context,
+          title: '退出登录',
+          value: '清除本机凭据',
+          busy: _authLoading,
+          onTap: _logoutAccount,
+        ),
+      ],
+      _rowDivider(context),
+      _inputRow(
+        context,
+        label: '接口地址',
+        controller: _endpointController,
+        monospace: true,
+        readOnly: true,
+      ),
+      _hint(
+        context,
+        ModelAiIcons.apiKey,
+        '账号模式使用官方端点，不可修改；换回 API Key 才恢复自定义地址。',
+      ),
+    ];
   }
 
   String _accountValue() {
@@ -803,14 +1067,6 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
       return '登录已过期';
     }
     return account.email.isEmpty ? '已登录' : account.email;
-  }
-
-  String _accountLabel() {
-    final account = _linkedAccount;
-    final name = account == null || account.email.isEmpty
-        ? '该账号'
-        : account.email;
-    return ' $name ';
   }
 
   Widget _balanceResult(BuildContext context) {
