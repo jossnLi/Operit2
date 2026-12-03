@@ -25,10 +25,15 @@ class ModelAiProviderDetailPage extends StatefulWidget {
     super.key,
     required this.providerId,
     required this.clients,
+    this.focusAccountTypeId,
   });
 
   final String providerId;
   final GeneratedCoreProxyClients clients;
+
+  /// Set when the page was opened from the account list: the 账号 group is
+  /// scrolled into view once, so the reason for the visit is on screen.
+  final String? focusAccountTypeId;
 
   @override
   State<ModelAiProviderDetailPage> createState() =>
@@ -38,6 +43,8 @@ class ModelAiProviderDetailPage extends StatefulWidget {
 class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
   Future<ModelAiHomeData>? _future;
   bool _confirmLogout = false;
+  final GlobalKey _accountGroupKey = GlobalKey();
+  bool _accountFocusHandled = false;
 
   @override
   void initState() {
@@ -249,6 +256,24 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
           final models = data.summaries
               .where((summary) => summary.providerId == provider.id)
               .toList(growable: false);
+          if (!_accountFocusHandled &&
+              widget.focusAccountTypeId != null &&
+              widget.focusAccountTypeId!.toUpperCase() ==
+                  provider.providerTypeId.toUpperCase()) {
+            _accountFocusHandled = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              final target = _accountGroupKey.currentContext;
+              if (!mounted || target == null) {
+                return;
+              }
+              Scrollable.ensureVisible(
+                target,
+                alignment: 0.06,
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOutCubic,
+              );
+            });
+          }
           return ListView(
             padding: const EdgeInsets.fromLTRB(
               ModelAiMetrics.pagePadding,
@@ -349,7 +374,10 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
                                 ],
                               ),
                       ),
-                      _groupLabel(context, '账号'),
+                      KeyedSubtree(
+                        key: _accountGroupKey,
+                        child: _groupLabel(context, '账号'),
+                      ),
                       ModelAiSection(
                         padding: EdgeInsets.zero,
                         child: Column(

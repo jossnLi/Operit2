@@ -78,18 +78,128 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     }
   }
 
-  Future<void> _openProvider(core.ProviderProfile provider) async {
+  Future<void> _openProvider(
+    core.ProviderProfile provider, {
+    String? focusAccountTypeId,
+  }) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (context) => ModelAiProviderDetailPage(
           providerId: provider.id,
           clients: widget.clients,
+          focusAccountTypeId: focusAccountTypeId,
         ),
       ),
     );
     if (mounted) {
       _reload();
     }
+  }
+
+  /// Sends one account row where its state actually leads.
+  ///
+  /// An account is not a login button: when it is connected the useful page is
+  /// the provider's detail page (status, models, sign out). Only a missing or
+  /// dead credential needs the authorization entry, and an account with no
+  /// configured provider gets an honest hint instead of an invented page.
+  Future<void> _openAccountRow(
+    ModelAiHomeData data,
+    core.ProviderAuthProviderView authProvider,
+  ) async {
+    final typeId = authProvider.providerTypeId.toUpperCase();
+    final account = data.accounts[typeId];
+    final signedIn = account?.signedIn ?? false;
+    final needsReauthentication = account?.needsReauthentication ?? false;
+
+    if (signedIn && !needsReauthentication) {
+      final matches = data.providers
+          .where((provider) => provider.providerTypeId.toUpperCase() == typeId)
+          .toList();
+      if (matches.length == 1) {
+        await _openProvider(matches.first, focusAccountTypeId: typeId);
+        return;
+      }
+      if (matches.length > 1) {
+        final picked = await _chooseProviderForAccount(
+          data,
+          authProvider,
+          matches,
+        );
+        if (picked != null) {
+          await _openProvider(picked, focusAccountTypeId: typeId);
+        }
+        return;
+      }
+      final addProvider = await _offerProviderCreation(authProvider);
+      if (addProvider && mounted) {
+        await _createProvider(data);
+      }
+      return;
+    }
+
+    await _openAccountLogin(
+      authProvider,
+      reauthenticate: needsReauthentication,
+    );
+  }
+
+  /// Lets the person pick which configured provider the account belongs to.
+  Future<core.ProviderProfile?> _chooseProviderForAccount(
+    ModelAiHomeData data,
+    core.ProviderAuthProviderView authProvider,
+    List<core.ProviderProfile> matches,
+  ) {
+    return showModalBottomSheet<core.ProviderProfile>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) => _AccountSheet(
+        title: '选择要打开的供应商',
+        message:
+            '${authProvider.displayName} 这个账号下有 ${matches.length} 套配置，进哪一个由你定。',
+        actions: <Widget>[
+          _AccountSheetAction(
+            label: '取消',
+            onTap: () => Navigator.of(sheetContext).pop(),
+          ),
+        ],
+        children: <Widget>[
+          for (final provider in matches)
+            _AccountSheetRow(
+              title: provider.name,
+              subtitle: _modelLine(data, provider.id),
+              onTap: () => Navigator.of(sheetContext).pop(provider),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Explains why a connected account has nowhere to go yet.
+  Future<bool> _offerProviderCreation(
+    core.ProviderAuthProviderView authProvider,
+  ) async {
+    final result = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) => _AccountSheet(
+        title: '还没有 ${authProvider.displayName} 供应商',
+        message: '账号已连接，但要先建一条供应商配置，模型才会出现在列表里。',
+        actions: <Widget>[
+          _AccountSheetAction(
+            label: '取消',
+            onTap: () => Navigator.of(sheetContext).pop(false),
+          ),
+          _AccountSheetAction(
+            label: '去添加',
+            primary: true,
+            onTap: () => Navigator.of(sheetContext).pop(true),
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
   }
 
   /// Removes one configured provider after releasing any bound functions.
@@ -338,7 +448,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
           subtitle: _accountStateLine(data, provider.providerTypeId),
           showChevron: false,
           trailing: _accountPill(data, provider.providerTypeId),
-          onTap: () => _openAccountLogin(provider),
+          onTap: () => _openAccountRow(data, provider),
         ),
     ];
   }
@@ -347,6 +457,11 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     final account = data.accounts[providerTypeId.toUpperCase()];
     if (account == null || !account.signedIn) {
       return '未登录';
+    }
+    // A dead credential shows an address that no longer works, which reads as
+    // "still connected" next to a warning pill. Say what is actually true.
+    if (account.needsReauthentication) {
+      return '登录已过期，需要重新授权';
     }
     return account.email.isEmpty ? '账号已连接' : account.email;
   }
@@ -374,7 +489,10 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     );
   }
 
-  Future<void> _openAccountLogin(core.ProviderAuthProviderView provider) async {
+  Future<void> _openAccountLogin(
+    core.ProviderAuthProviderView provider, {
+    bool reauthenticate = false,
+  }) async {
     if (provider.providerTypeId == 'OPENAI_CODEX') {
       final result = await showCodexLoginDialog(
         context: context,
@@ -389,6 +507,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
       context: context,
       clients: widget.clients,
       provider: provider,
+      reauthenticate: reauthenticate,
     );
     if (result != null && mounted) {
       _reload();
@@ -869,3 +988,173 @@ class _ProviderRow extends StatelessWidget {
 
 /// Row-level menu actions for one configured provider.
 enum _ProviderRowAction { delete }
+
+/// One short sheet body: a title, one line of context, optional rows, actions.
+///
+/// Used for the two account dead ends (pick a provider, no provider yet) so the
+/// phrasing never has to compete with a login form.
+class _AccountSheet extends StatelessWidget {
+  const _AccountSheet({
+    required this.title,
+    required this.message,
+    this.children = const <Widget>[],
+    this.actions = const <Widget>[],
+  });
+
+  final String title;
+  final String message;
+  final List<Widget> children;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        child: Container(
+          decoration: BoxDecoration(
+            color: palette.background,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: palette.border.withValues(alpha: 0.7)),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: palette.text,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                message,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.5,
+                  color: palette.textSecondary,
+                ),
+              ),
+              if (children.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 14),
+                for (final child in children) child,
+              ],
+              if (actions.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 16),
+                Row(
+                  children: <Widget>[
+                    for (var i = 0; i < actions.length; i++) ...<Widget>[
+                      if (i > 0) const SizedBox(width: 10),
+                      Expanded(child: actions[i]),
+                    ],
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One tappable choice inside [_AccountSheet].
+class _AccountSheetRow extends StatelessWidget {
+  const _AccountSheetRow({
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: palette.border.withValues(alpha: 0.6)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w500,
+                color: palette.text,
+              ),
+            ),
+            if (subtitle.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 3),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11.3, color: palette.textTertiary),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Sheet action button; the primary one is filled with the page ink.
+class _AccountSheetAction extends StatelessWidget {
+  const _AccountSheetAction({
+    required this.label,
+    required this.onTap,
+    this.primary = false,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        height: 46,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          color: primary ? palette.text : Colors.transparent,
+          border: Border.all(
+            color: primary ? palette.text : palette.border,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+            color: primary ? palette.background : palette.text,
+          ),
+        ),
+      ),
+    );
+  }
+}

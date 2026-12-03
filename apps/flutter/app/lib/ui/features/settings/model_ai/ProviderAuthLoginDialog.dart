@@ -24,18 +24,41 @@ const Map<String, String> _fixedRedirectUris = <String, String>{
 
 /// Starts and completes one account authorization for a provider.
 ///
-/// This is a full page rather than a modal: the flow can stay open for browser
-/// or device authorization without covering the app with a translucent dialog.
+/// This is a sheet, not a page: closing the sheet never strands the person on a
+/// blank route, and the list they came from stays visible behind the scrim.
 Future<core.ProviderAuthResult?> showProviderAuthLoginDialog({
   required BuildContext context,
   required GeneratedCoreProxyClients clients,
   required core.ProviderAuthProviderView provider,
+  bool reauthenticate = false,
 }) {
   return Navigator.of(context).push<core.ProviderAuthResult>(
-    MaterialPageRoute<core.ProviderAuthResult>(
-      fullscreenDialog: true,
-      builder: (context) =>
-          _ProviderAuthLoginDialog(clients: clients, provider: provider),
+    PageRouteBuilder<core.ProviderAuthResult>(
+      opaque: false,
+      barrierDismissible: false,
+      barrierColor: Colors.black.withValues(alpha: 0.34),
+      transitionDuration: const Duration(milliseconds: 180),
+      reverseTransitionDuration: const Duration(milliseconds: 140),
+      pageBuilder: (context, animation, secondaryAnimation) =>
+          _ProviderAuthLoginDialog(
+            clients: clients,
+            provider: provider,
+            reauthenticate: reauthenticate,
+          ),
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.98, end: 1).animate(curved),
+            child: child,
+          ),
+        );
+      },
     ),
   );
 }
@@ -44,10 +67,15 @@ class _ProviderAuthLoginDialog extends StatefulWidget {
   const _ProviderAuthLoginDialog({
     required this.clients,
     required this.provider,
+    this.reauthenticate = false,
   });
 
   final GeneratedCoreProxyClients clients;
   final core.ProviderAuthProviderView provider;
+
+  /// True when the stored credential expired: the copy says "重新登录" instead
+  /// of pretending this is a first-time sign-in.
+  final bool reauthenticate;
 
   @override
   State<_ProviderAuthLoginDialog> createState() =>
@@ -500,75 +528,112 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          onPressed: () => Navigator.of(context).pop(),
-          tooltip: '返回',
-          icon: const Icon(ModelAiIcons.back),
-        ),
-        title: const Text('账号授权'),
-      ),
       body: SafeArea(
-        top: false,
         child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-              children: <Widget>[
-                _buildHeader(context, scheme),
-                const SizedBox(height: 22),
-                _buildSteps(context, scheme),
-                const SizedBox(height: 18),
-                _buildStatusCard(context, scheme),
-                if (_isManual &&
-                    _manualStart != null &&
-                    !_approved) ...<Widget>[
-                  const SizedBox(height: 14),
-                  _buildManualWarning(context, scheme),
-                ],
-                if (_isDevice || _isManual) ...<Widget>[
-                  const SizedBox(height: 14),
-                  Text(
-                    '同一账号同时只能有一处授权在进行，切换会作废上一个代码。',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant.withValues(alpha: 0.68),
-                      height: 1.45,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 18),
-                Text(
-                  '授权过程在系统浏览器完成，应用只接收授权结果；凭据仅保存在本机。',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant.withValues(alpha: 0.58),
-                    height: 1.45,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: scheme.surface,
-          border: Border(
-            top: BorderSide(color: OperitPalette.of(context).line),
-          ),
-        ),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-        child: SafeArea(
-          top: false,
-          child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
-              child: _buildActions(context, scheme),
+              constraints: const BoxConstraints(maxWidth: 560, maxHeight: 700),
+              child: Container(
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: scheme.surface,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: palette.line),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    _buildTitleBar(context, scheme),
+                    Flexible(
+                      fit: FlexFit.loose,
+                      child: ListView(
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.fromLTRB(20, 2, 20, 16),
+                        children: <Widget>[
+                          Text(
+                            _introLine,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                  height: 1.5,
+                                ),
+                          ),
+                          _buildSteps(context, scheme),
+                          const SizedBox(height: 14),
+                          _buildStatusCard(context, scheme),
+                          if (_isManual &&
+                              _manualStart != null &&
+                              !_approved) ...<Widget>[
+                            const SizedBox(height: 14),
+                            _buildManualWarning(context, scheme),
+                          ],
+                          if (_isDevice || _isManual) ...<Widget>[
+                            const SizedBox(height: 14),
+                            Text(
+                              '同一账号同时只能有一处授权在进行，切换会作废上一个代码。',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: scheme.onSurfaceVariant.withValues(
+                                      alpha: 0.68,
+                                    ),
+                                    height: 1.45,
+                                  ),
+                            ),
+                          ],
+                          const SizedBox(height: 16),
+                          Text(
+                            '授权过程在系统浏览器完成，应用只接收授权结果；凭据仅保存在本机。',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: scheme.onSurfaceVariant.withValues(
+                                    alpha: 0.58,
+                                  ),
+                                  height: 1.45,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      decoration: BoxDecoration(
+                        border: Border(
+                          top: BorderSide(color: palette.line),
+                        ),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          _buildActions(context, scheme),
+                          if (!_approved) ...<Widget>[
+                            const SizedBox(height: 8),
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => Navigator.of(context).pop(),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 6,
+                                ),
+                                child: Text(
+                                  '取消',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: palette.ink3,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -576,62 +641,64 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
     );
   }
 
-  Widget _buildHeader(BuildContext context, ColorScheme scheme) {
-    final textTheme = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: OperitPalette.of(context).surfaceAlt,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: OperitPalette.of(context).line),
-      ),
+  String get _introLine {
+    final name = widget.provider.displayName;
+    if (widget.reauthenticate) {
+      return '$name 的登录已过期，重新授权一次就能继续用，已配置的模型不会动。';
+    }
+    return '$name 通过官方授权页登录，不需要在这里填 API Key。';
+  }
+
+  Widget _buildTitleBar(BuildContext context, ColorScheme scheme) {
+    final palette = OperitPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 10, 10),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           ProviderLogo(
             providerTypeId: widget.provider.providerTypeId,
             fallbackName: widget.provider.displayName,
-            size: 54,
+            size: 32,
             preserveBrandColor: true,
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 Text(
-                  '账号授权',
-                  style: textTheme.labelSmall?.copyWith(
-                    color: scheme.primary,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  widget.provider.displayName,
-                  maxLines: 2,
+                  widget.reauthenticate
+                      ? '重新登录 ${widget.provider.displayName}'
+                      : '登录 ${widget.provider.displayName}',
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: textTheme.titleLarge?.copyWith(
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w600,
                     color: scheme.onSurface,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.3,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 Text(
-                  '$_modeLabel · 凭据只保存在本机',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+                  _modeLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, color: palette.ink3),
                 ),
               ],
             ),
+          ),
+          IconButton(
+            onPressed: () => Navigator.of(context).pop(),
+            tooltip: '关闭',
+            icon: Icon(ModelAiIcons.close, size: 18, color: palette.ink3),
           ),
         ],
       ),
     );
   }
+
 
   Widget _buildSteps(BuildContext context, ColorScheme scheme) {
     const labels = <String>['打开授权页', '完成授权', '已连接'];
