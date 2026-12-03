@@ -97,6 +97,7 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
   /// Loopback authorization still waiting for the browser to come back.
   Completer<ProviderLoginCallback?>? _pendingCallback;
   Timer? _callbackTimer;
+  Timer? _hardTimeoutTimer;
   bool _pasteVisible = false;
   String? _pasteError;
   final TextEditingController _pasteController = TextEditingController();
@@ -115,6 +116,7 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
   void dispose() {
     _cancelled = true;
     _callbackTimer?.cancel();
+    _hardTimeoutTimer?.cancel();
     final pending = _pendingCallback;
     if (pending != null && !pending.isCompleted) {
       pending.complete(null);
@@ -218,7 +220,21 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
     // The listener stays open past the timer so a link taken from the address
     // bar can still finish the login after the browser failed to come back.
     _callbackTimer?.cancel();
-    _callbackTimer = Timer(const Duration(minutes: 10), () {
+    // 45 秒还没回调，多半是授权页停在「复制这串代码」上：先把人引到粘贴框，
+    // 但不清掉监听——真正回调到达时仍然会自动完成。
+    _callbackTimer = Timer(const Duration(seconds: 45), () {
+      if (!mounted || _cancelled) {
+        return;
+      }
+      if (_pendingCallback != pending || pending.isCompleted) {
+        return;
+      }
+      setState(() {
+        _hint = '还没收到自动回调。若浏览器页面显示了一串授权码，把它粘贴到下方「页面上的授权码」即可。';
+      });
+    });
+    _hardTimeoutTimer?.cancel();
+    _hardTimeoutTimer = Timer(const Duration(minutes: 5), () {
       if (!mounted || _cancelled) {
         return;
       }
@@ -227,13 +243,15 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
       }
       setState(() {
         _busy = false;
-        _error = '等待回调超时：浏览器没有把授权码传回本地端口。可以复制浏览器地址栏里的链接，粘贴到下方完成登录。';
+        _error = '等待回调超时：浏览器没有把授权码传回本地端口。可以粘贴页面上的授权码，或复制地址栏里的链接。';
       });
     });
 
     final callback = await pending.future;
     _callbackTimer?.cancel();
     _callbackTimer = null;
+    _hardTimeoutTimer?.cancel();
+    _hardTimeoutTimer = null;
     if (!mounted || _cancelled || callback == null) {
       return;
     }
@@ -269,7 +287,7 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
     final parsed = ProviderLoginCallback.tryParse(_pasteController.text);
     if (parsed == null) {
       setState(() {
-        _pasteError = '这个链接里没有授权码，请粘贴完整的回调地址';
+        _pasteError = '这串内容里没有授权码，请粘贴页面上显示的整串代码';
       });
       return;
     }
@@ -486,7 +504,9 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
     if (_isDevice) {
       return '在浏览器输入验证码，完成后此页会自动检查结果。';
     }
-    return '已在浏览器打开授权页，完成后会自动返回。';
+    // 有的授权页（例如 xAI 的 consent）不会回调本地端口，只显示一串授权码。
+    // 这句话必须先把这条出路讲出来，否则等待看起来就是卡死。
+    return '已在浏览器打开授权页。若页面只显示一串授权码、没有自动返回，复制它粘贴到下方即可完成。';
   }
 
   String get _statusSubtitle {
@@ -945,7 +965,7 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
           if (_pasteVisible && !_approved) ...<Widget>[
             const SizedBox(height: 14),
             OperitFieldRow(
-              label: '回调链接',
+              label: '页面上的授权码',
               child: TextField(
                 controller: _pasteController,
                 minLines: 1,
@@ -954,7 +974,7 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
                 enableSuggestions: false,
                 style: TextStyle(color: scheme.onSurface, fontSize: 13),
                 decoration: operitSettingsFieldDecoration(
-                  hint: '粘贴浏览器地址栏里的回调链接',
+                  hint: '粘贴页面显示的授权码，或地址栏里的回调链接',
                   suffixIcon: IconButton(
                     tooltip: '粘贴',
                     visualDensity: VisualDensity.compact,

@@ -130,9 +130,14 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
         }
         return;
       }
-      final addProvider = await _offerProviderCreation(authProvider);
-      if (addProvider && mounted) {
+      final choice = await _offerProviderCreation(authProvider, account);
+      if (!mounted) {
+        return;
+      }
+      if (choice == _AccountSheetChoice.add) {
         await _createProvider(data);
+      } else if (choice == _AccountSheetChoice.signOut) {
+        await _signOutAccount(authProvider);
       }
       return;
     }
@@ -140,6 +145,34 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     await _openAccountLogin(
       authProvider,
       reauthenticate: needsReauthentication,
+    );
+  }
+
+  /// Clears one provider's account credential from the list itself.
+  ///
+  /// Without this an account that is connected but has no provider is a dead
+  /// end: it can be seen but never removed, so a stale login looks permanent.
+  Future<void> _signOutAccount(
+    core.ProviderAuthProviderView authProvider,
+  ) async {
+    try {
+      await widget.clients.servicesProviderAuthService.logout(
+        providerTypeId: authProvider.providerTypeId,
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('退出登录失败：$error')));
+      }
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    _reload();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('已退出 ${authProvider.displayName} 账号')),
     );
   }
 
@@ -176,30 +209,38 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
   }
 
   /// Explains why a connected account has nowhere to go yet.
-  Future<bool> _offerProviderCreation(
+  ///
+  /// The copy must not claim the account is usable: until a provider exists it
+  /// cannot send a single request. Signing out lives here too, because this is
+  /// the only page a connected-but-unconfigured account can reach.
+  Future<_AccountSheetChoice?> _offerProviderCreation(
     core.ProviderAuthProviderView authProvider,
+    core.ProviderAuthStatus? account,
   ) async {
-    final result = await showModalBottomSheet<bool>(
+    final email = account?.email ?? '';
+    return showModalBottomSheet<_AccountSheetChoice>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (sheetContext) => _AccountSheet(
         title: '还没有 ${authProvider.displayName} 供应商',
-        message: '账号已连接，但要先建一条供应商配置，模型才会出现在列表里。',
+        message: email.isEmpty
+            ? '账号已连接，但还没有供应商配置，这个账号暂时发不了请求。'
+            : '账号已连接（$email），但还没有供应商配置，这个账号暂时发不了请求。',
         actions: <Widget>[
           _AccountSheetAction(
-            label: '取消',
-            onTap: () => Navigator.of(sheetContext).pop(false),
+            label: '退出登录',
+            onTap: () =>
+                Navigator.of(sheetContext).pop(_AccountSheetChoice.signOut),
           ),
           _AccountSheetAction(
             label: '去添加',
             primary: true,
-            onTap: () => Navigator.of(sheetContext).pop(true),
+            onTap: () => Navigator.of(sheetContext).pop(_AccountSheetChoice.add),
           ),
         ],
       ),
     );
-    return result ?? false;
   }
 
   /// Removes one configured provider after releasing any bound functions.
@@ -988,6 +1029,9 @@ class _ProviderRow extends StatelessWidget {
 
 /// Row-level menu actions for one configured provider.
 enum _ProviderRowAction { delete }
+
+/// What the person chose in the connected-but-unconfigured account sheet.
+enum _AccountSheetChoice { add, signOut }
 
 /// One short sheet body: a title, one line of context, optional rows, actions.
 ///

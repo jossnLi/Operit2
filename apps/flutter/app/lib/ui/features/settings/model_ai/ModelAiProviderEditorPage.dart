@@ -109,6 +109,8 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
   ProviderBalanceInfo? _balanceInfo;
   bool _authLoading = false;
   String? _signedInAccount;
+  core.ProviderAuthStatus? _account;
+  List<core.ProviderAuthStatus> _statuses = const <core.ProviderAuthStatus>[];
 
   @override
   void initState() {
@@ -137,6 +139,9 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
     } else if (_isCodex) {
       _endpointController.text = _codexEndpoint;
     }
+    // 账号是账号级状态，与这条供应商配置无关；进入页面就必须读一次，
+    // 否则已登录的账号永远显示「未登录」并逼着再填一遍 API Key。
+    _loadAccountStatus();
   }
 
   @override
@@ -200,7 +205,121 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
           ? _codexEndpoint
           : catalog?.defaultEndpoint ?? '';
       _useKeyPool = false;
+      _account = null;
     });
+    _loadAccountStatus();
+  }
+
+  Future<void> _loadAccountStatus() async {
+    final providerTypeId = _providerTypeId;
+    if (providerTypeId == null) {
+      return;
+    }
+    try {
+      final statuses = await widget.clients.servicesProviderAuthService
+          .statuses();
+      if (!mounted || _providerTypeId != providerTypeId) {
+        return;
+      }
+      core.ProviderAuthStatus? found;
+      for (final item in statuses) {
+        if (item.providerTypeId.toUpperCase() ==
+            providerTypeId.toUpperCase()) {
+          found = item;
+          break;
+        }
+      }
+      setState(() {
+        _statuses = statuses;
+        _account = found;
+        if (found != null && found.signedIn && !found.needsReauthentication) {
+          _signedInAccount ??= found.email.isEmpty ? '已登录' : found.email;
+        }
+      });
+    } catch (_) {
+      // 读不到状态就保持「未登录」，不影响手动填 Key 的路径。
+    }
+  }
+
+  Future<void> _logoutAccount() async {
+    final providerTypeId = _accountSupported
+        ? _providerTypeId
+        : _accountTypeForEndpoint(_endpointController.text);
+    if (providerTypeId == null || _authLoading) {
+      return;
+    }
+    setState(() => _authLoading = true);
+    try {
+      await widget.clients.servicesProviderAuthService.logout(
+        providerTypeId: providerTypeId,
+      );
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _account = null;
+        _signedInAccount = null;
+      });
+      await _loadAccountStatus();
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('已退出该账号，授权凭据已清除')));
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('退出登录失败：$error')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _authLoading = false);
+      }
+    }
+  }
+
+  /// 这条配置目前是否靠账号凭据就能发起请求（不需要 API Key）。
+  bool get _usesAccountCredential {
+    if (_isCodex || _isLocal) {
+      return false;
+    }
+    final account = _linkedAccount;
+    return account != null &&
+        account.signedIn &&
+        !account.needsReauthentication;
+  }
+
+  /// 配置类型本身支持账号时用自己那份；兼容端点按域名认领对应账号。
+  core.ProviderAuthStatus? get _linkedAccount {
+    if (_accountSupported) {
+      return _account;
+    }
+    final type = _accountTypeForEndpoint(_endpointController.text);
+    if (type == null) {
+      return null;
+    }
+    for (final item in _statuses) {
+      if (item.providerTypeId.toUpperCase() == type) {
+        return item;
+      }
+    }
+    return null;
+  }
+
+  static String? _accountTypeForEndpoint(String endpoint) {
+    final value = endpoint.toLowerCase();
+    if (value.contains('api.x.ai')) {
+      return 'XAI';
+    }
+    if (value.contains('openrouter.ai')) {
+      return 'OPENROUTER';
+    }
+    if (value.contains('api.moonshot') || value.contains('api.kimi.com')) {
+      return 'MOONSHOT';
+    }
+    return null;
   }
 
   Future<void> _openAccountAuth() async {
@@ -235,10 +354,12 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
         context: context,
         clients: widget.clients,
         provider: account,
+        reauthenticate: _account?.needsReauthentication ?? false,
       );
       if (result != null && mounted) {
         setState(() => _signedInAccount = result.email);
       }
+      await _loadAccountStatus();
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -572,6 +693,7 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
 
   Widget _credentialCard(BuildContext context) {
     final palette = ModelAiPalette.of(context);
+    final usesAccount = _usesAccountCredential;
     return _groupCard(
       context,
       children: <Widget>[
@@ -579,6 +701,12 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
           _hint(context, ModelAiIcons.model, '本地模型直接连接设备上的推理服务，不需要 API Key。')
         else if (_isCodex)
           _hint(context, ModelAiIcons.account, 'Codex 使用订阅账号授权，无需填写 API Key。')
+        else if (usesAccount)
+          _hint(
+            context,
+            ModelAiIcons.account,
+            '已用${_accountLabel()}授权，这条配置直接使用账号凭据，不需要 API Key。',
+          )
         else if (_useKeyPool)
           _hint(context, ModelAiIcons.apiKey, 'Key 池已启用，可在下方高级设置中管理多个密钥。')
         else
@@ -596,14 +724,23 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
           _actionRow(
             context,
             title: '使用账号授权',
-            value: !_accountSupported
-                ? '不支持'
-                : _signedInAccount == null
-                ? '未登录'
-                : _signedInAccount!,
+            value: _accountValue(),
+            valueColor: _account?.needsReauthentication == true
+                ? palette.danger
+                : null,
             busy: _authLoading,
             onTap: _accountSupported ? _openAccountAuth : null,
           ),
+          if (usesAccount) ...<Widget>[
+            _rowDivider(context),
+            _actionRow(
+              context,
+              title: '退出登录',
+              value: '清除本机凭据',
+              busy: _authLoading,
+              onTap: _logoutAccount,
+            ),
+          ],
           if (!_isCodex) ...<Widget>[
             _rowDivider(context),
             _actionRow(
@@ -630,6 +767,28 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
         ],
       ],
     );
+  }
+
+  String _accountValue() {
+    final account = _linkedAccount;
+    if (account == null) {
+      return _accountSupported ? '未登录' : '不支持';
+    }
+    if (!account.signedIn) {
+      return '未登录';
+    }
+    if (account.needsReauthentication) {
+      return '登录已过期';
+    }
+    return account.email.isEmpty ? '已登录' : account.email;
+  }
+
+  String _accountLabel() {
+    final account = _linkedAccount;
+    final name = account == null || account.email.isEmpty
+        ? '该账号'
+        : account.email;
+    return ' $name ';
   }
 
   Widget _balanceResult(BuildContext context) {

@@ -435,6 +435,64 @@ fn requireChatId(chatId: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Providers whose HTTP layer sends `Authorization: Bearer <credential>`.
+///
+/// Anthropic is deliberately absent: it authenticates with `x-api-key` and an
+/// OAuth beta header, so a plain account token cannot stand in for a key.
+fn supportsAccountToken(providerTypeId: &str) -> bool {
+    matches!(
+        providerTypeId.to_ascii_uppercase().as_str(),
+        "XAI" | "OPENROUTER" | "MOONSHOT"
+    )
+}
+
+/// Finds which signed-in account may serve this profile's traffic.
+///
+/// A configured type wins. Otherwise the endpoint decides, because the common
+/// setup is 「Other / 兼容端点」 pointed at `api.x.ai`, which is still a plain
+/// bearer endpoint and can use the same account.
+fn accountTypeFor(providerTypeId: &str, endpoint: &str) -> Option<&'static str> {
+    let type_id = providerTypeId.to_ascii_uppercase();
+    if supportsAccountToken(&type_id) {
+        return match type_id.as_str() {
+            "XAI" => Some("XAI"),
+            "OPENROUTER" => Some("OPENROUTER"),
+            "MOONSHOT" => Some("MOONSHOT"),
+            _ => None,
+        };
+    }
+    let endpoint = endpoint.to_ascii_lowercase();
+    if endpoint.contains("api.x.ai") {
+        return Some("XAI");
+    }
+    if endpoint.contains("openrouter.ai") {
+        return Some("OPENROUTER");
+    }
+    if endpoint.contains("api.moonshot") || endpoint.contains("api.kimi.com") {
+        return Some("MOONSHOT");
+    }
+    None
+}
+
+/// Returns the stored account token when it can still be used as-is.
+///
+/// Refreshing needs the async auth engine, which the synchronous credential hook
+/// cannot await; an expired token therefore asks for a re-login instead of being
+/// sent and failing with an opaque 401.
+fn accountAccessToken(accountType: &str) -> Result<String, String> {
+    let credential =
+        crate::data::preferences::ProviderAuthPreferences::ProviderAuthPreferences::getInstance()
+            .load(accountType)?
+            .ok_or_else(|| format!("{accountType} 尚未登录账号，请先在「使用账号授权」里登录"))?;
+    if credential.access_token.trim().is_empty() {
+        return Err(format!("{accountType} 的账号凭据不完整，请重新登录"));
+    }
+    if credential.is_expired(operit_host_api::TimeUtils::currentTimeMillis(), 0) {
+        return Err(format!("{accountType} 的账号登录已过期，请重新登录后再试"));
+    }
+    Ok(credential.access_token)
+}
+
 /// Bridges provider-owned interfaces to runtime-owned managers and registries.
 struct RuntimeProviderSupport {
     tool_handler: AIToolHandler,
@@ -647,9 +705,34 @@ impl ProviderRuntimeSupport for RuntimeProviderSupport {
     }
 
     /// Atomically reserves a credential through the configuration store.
+    ///
+    /// A profile with no key of its own falls back to the account the user has
+    /// already signed in with, which is what makes 「使用账号授权」enough to
+    /// create a working provider instead of asking for the key again.
     fn reserveProviderApiKey(&self, providerId: &str) -> Result<String, String> {
-        ModelConfigManager::default().reserveProviderApiKey(providerId).map_err(|error| error.to_string())
+        let profile = ModelConfigManager::default()
+            .getProviderProfile(providerId)
+            .map_err(|error| error.to_string())?;
+        let has_local_key =
+            !profile.apiKey.trim().is_empty() || !profile.apiKeyPool.is_empty();
+        if has_local_key {
+            return ModelConfigManager::default()
+                .reserveProviderApiKey(providerId)
+                .map_err(|error| error.to_string());
+        }
+        if profile.providerTypeId.eq_ignore_ascii_case("OPENAI_CODEX") {
+            // Codex has its own token path; keep its original, actionable error.
+            return Err("Codex authorization is required".to_string());
+        }
+        if let Some(accountType) = accountTypeFor(&profile.providerTypeId, &profile.endpoint) {
+            return accountAccessToken(accountType);
+        }
+        // Nothing to borrow from: keep the store's own message.
+        ModelConfigManager::default()
+            .reserveProviderApiKey(providerId)
+            .map_err(|error| error.to_string())
     }
+
 
     /// Updates the shared provider-wide health decision from a typed transport outcome.
     fn reportProviderApiKey(&self, providerId: &str, key: &str, startedAt: i64,
