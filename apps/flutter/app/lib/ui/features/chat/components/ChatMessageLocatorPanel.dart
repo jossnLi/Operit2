@@ -22,6 +22,7 @@ class ChatMessageLocatorPanel extends StatefulWidget {
     this.activeTimestamp,
     this.autofocus = false,
     this.initialFavoritesOnly = false,
+    this.showGrabHandle = false,
   });
 
   final Future<List<ChatMessageLocatorPreview>> Function(String query)
@@ -32,6 +33,10 @@ class ChatMessageLocatorPanel extends StatefulWidget {
   final int? activeTimestamp;
   final bool autofocus;
   final bool initialFavoritesOnly;
+
+  /// Draws the modal sheet's grab handle inside the panel, so the sheet does
+  /// not have to reserve the platform's 48-high drag-handle slot.
+  final bool showGrabHandle;
 
   @override
   State<ChatMessageLocatorPanel> createState() =>
@@ -138,37 +143,65 @@ class _ChatMessageLocatorPanelState extends State<ChatMessageLocatorPanel> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (widget.showGrabHandle) ...[
+                const SizedBox(height: 6),
+                Center(
+                  child: Container(
+                    width: 32,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: colors.onSurfaceVariant.withValues(alpha: 0.22),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+              ],
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 8, 8),
-                child: Row(
-                  children: [
-                    Icon(
-                      OperitIcons.manage_search_rounded,
-                      size: 18,
-                      color: OperitPalette.of(context).ink3,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        l10n.messageLocatorTitle,
-                        style: TextStyle(
-                          fontSize: 15,
-                          height: 1.3,
-                          fontWeight: FontWeight.w600,
-                          color: OperitPalette.of(context).ink,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: l10n.close,
-                      onPressed: widget.onClose,
-                      icon: Icon(
-                        OperitIcons.close_rounded,
-                        size: 18,
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  widget.showGrabHandle ? 0 : 10,
+                  6,
+                  4,
+                ),
+                child: SizedBox(
+                  height: 36,
+                  child: Row(
+                    children: [
+                      Icon(
+                        OperitIcons.manage_search_rounded,
+                        size: 17,
                         color: OperitPalette.of(context).ink3,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          l10n.messageLocatorTitle,
+                          style: TextStyle(
+                            fontSize: 15,
+                            height: 1.2,
+                            fontWeight: FontWeight.w600,
+                            color: OperitPalette.of(context).ink,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: l10n.close,
+                        onPressed: widget.onClose,
+                        icon: Icon(
+                          OperitIcons.close_rounded,
+                          size: 17,
+                          color: OperitPalette.of(context).ink3,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 32,
+                          height: 32,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               Padding(

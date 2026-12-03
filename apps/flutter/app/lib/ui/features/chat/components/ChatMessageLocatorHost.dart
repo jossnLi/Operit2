@@ -107,10 +107,15 @@ class _ChatMessageLocatorHostState extends State<ChatMessageLocatorHost> {
     final generation = ++_generation;
     _isOpen = true;
     final navigator = Navigator.of(context, rootNavigator: true);
-    Widget panel(BuildContext context, {required bool autofocus}) {
+    Widget panel(
+      BuildContext context, {
+      required bool autofocus,
+      bool showGrabHandle = false,
+    }) {
       return ChatMessageLocatorPanel(
         initialFavoritesOnly: favoritesOnly,
         autofocus: autofocus,
+        showGrabHandle: showGrabHandle,
         loadEntries: (query) => widget.loadEntries(chatId, query),
         onToggleFavorite: (timestamp, favorite) async {
           if (!mounted || widget.currentChatId != chatId) return;
@@ -129,7 +134,7 @@ class _ChatMessageLocatorHostState extends State<ChatMessageLocatorHost> {
           useRootNavigator: true,
           isScrollControlled: true,
           useSafeArea: true,
-          showDragHandle: true,
+          showDragHandle: false,
           // Paint the whole sheet with the same sheet tone the panel sits on:
           // the default M3 sheet adds a primary-tinted elevation overlay, which
           // reads as a lighter strip behind the drag handle.
@@ -152,7 +157,11 @@ class _ChatMessageLocatorHostState extends State<ChatMessageLocatorHost> {
                     (media.size.height - media.viewInsets.bottom) * 0.8,
                   ),
                 ),
-                child: panel(context, autofocus: false),
+                child: panel(
+                  context,
+                  autofocus: false,
+                  showGrabHandle: true,
+                ),
               ),
             );
           },
