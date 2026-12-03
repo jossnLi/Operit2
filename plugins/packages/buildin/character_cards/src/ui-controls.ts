@@ -66,17 +66,18 @@ export function nativeUi(ctx: ComposeDslContext, enabled = true) {
   function sectionAction(key: string, label: string, _name: string, action: () => unknown, active = true): ComposeNode {
     return ctx.UI.TextButton({ key, height: 28, enabled: enabled && active, contentPadding: { horizontal: 6, vertical: 2 }, onClick: action as () => Promise<void> }, ctx.UI.Text({ text: label, fontSize: 11.5, color: colors.onSurfaceVariant }));
   }
-  /** Settings section: an 11pt caption outside one hairline-bordered block. */
+  /** Settings section: an 11pt caption outside one recessed, hairline-bordered block. */
   function section(key: string, title: string, _name: string, controls: ComposeNode[], children: ComposeNode[], first = false): ComposeNode {
-    const line = colors.outlineVariant.copy({ alpha: 0.4 });
+    const line = colors.outlineVariant;
+    const rule = colors.outlineVariant.copy({ alpha: 0.4 });
     return ctx.UI.Box({ key, fillMaxWidth: true, paddingBottom: 4 }, ctx.UI.Column({ fillMaxWidth: true, spacing: 0 }, [
       ctx.UI.Spacer({ height: first ? 6 : 20 }),
       ctx.UI.Row({ fillMaxWidth: true, paddingHorizontal: 2, paddingBottom: 8, spacing: 8, verticalAlignment: "center" }, [
         ctx.UI.Text({ text: title, fontSize: 11, color: colors.onSurfaceVariant.copy({ alpha: 0.62 }), weight: 1 }),
         ctx.UI.FlowRow({ spacing: 4, runSpacing: 2, itemVerticalAlignment: "center" }, controls),
       ]),
-      ctx.UI.Surface({ fillMaxWidth: true, color: colors.onSurface.copy({ alpha: 0.045 }), shape: { cornerRadius: 16 }, modifier: ctx.Modifier.border(1, line, { cornerRadius: 16 }) },
-        ctx.UI.Column({ fillMaxWidth: true, spacing: 0 }, children.flatMap((child, index) => index === 0 ? [child] : [ctx.UI.Box({ fillMaxWidth: true, height: 1, modifier: ctx.Modifier.background(line) }), child]))),
+      ctx.UI.Surface({ fillMaxWidth: true, color: colors.surfaceContainerLow, shape: { cornerRadius: 16 }, modifier: ctx.Modifier.border(1, line, { cornerRadius: 16 }) },
+        ctx.UI.Column({ fillMaxWidth: true, spacing: 0 }, children.flatMap((child, index) => index === 0 ? [child] : [ctx.UI.Box({ fillMaxWidth: true, height: 1, modifier: ctx.Modifier.background(rule) }), child]))),
     ]));
   }
   /** Entity row inside a section block: 30pt portrait, 13/500 title, text actions. */
@@ -103,7 +104,9 @@ export function nativeUi(ctx: ComposeDslContext, enabled = true) {
   function activePill(): ComposeNode { return badge("当前使用"); }
   /** Empty-state line inside a section block: 15 horizontal, 13 vertical, 11.5 grey. */
   function note(message: string): ComposeNode {
-    return ctx.UI.Box({ fillMaxWidth: true, paddingHorizontal: 15, paddingVertical: 13 }, ctx.UI.Text({ text: message, fontSize: 11.5, color: colors.onSurfaceVariant.copy({ alpha: 0.62 }), height: 1.6 }));
+    // Text takes `lineHeight` for its metric multiplier; a `height` prop would be
+    // read as a fixed box height and squash the line out of sight.
+    return ctx.UI.Box({ fillMaxWidth: true, paddingHorizontal: 15, paddingVertical: 13 }, ctx.UI.Text({ text: message, fontSize: 11.5, color: colors.onSurfaceVariant.copy({ alpha: 0.62 }), lineHeight: 1.6 }));
   }
   /** Wraps action controls at narrow phone widths instead of shrinking labels. */
   function actions(children: ComposeNode[]): ComposeNode { return ctx.UI.FlowRow({ fillMaxWidth: true, spacing: 4, runSpacing: 4 }, children); }
