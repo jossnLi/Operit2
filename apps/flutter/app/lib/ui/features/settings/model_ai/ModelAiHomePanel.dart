@@ -15,6 +15,8 @@ import 'package:operit2/ui/features/settings/model_ai/ModelAiModelLibraryPage.da
 import 'package:operit2/ui/features/settings/model_ai/ModelAiProviderDetailPage.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiProviderEditorPage.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiProviderDeleteFlow.dart';
+import 'package:operit2/ui/features/settings/model/CodexLoginDialog.dart';
+import 'package:operit2/ui/features/settings/model_ai/ProviderAuthLoginDialog.dart';
 
 /// High-fidelity overview for the model and AI settings module.
 class ModelAiHomePanel extends StatefulWidget {
@@ -262,6 +264,8 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
                   ),
                 ),
                 _Group(children: _providerRows(context, data)),
+                const ModelAiSectionLabel(title: '账号'),
+                _Group(children: _accountRows(context, data)),
                 const ModelAiSectionLabel(title: '生成'),
                 _Group(
                   children: <Widget>[
@@ -300,7 +304,6 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
         _ProviderRow(
           provider: provider,
           modelLine: _modelLine(data, provider.id),
-          accountLine: _accountLine(data, provider.providerTypeId),
           isDefault: provider.id == chatProviderId,
           onTap: () => _openProvider(provider),
           onDelete: () => _deleteProvider(data, provider),
@@ -308,14 +311,88 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     ];
   }
 
-  /// Signed-in state lives on the provider row now that the separate account
-  /// page is gone: the only thing the old page added was the email.
-  String? _accountLine(ModelAiHomeData data, String providerTypeId) {
-    final account = data.accounts[providerTypeId.toUpperCase()];
-    if (account == null) {
-      return null;
+  /// Account authorization rows: the only place signed-in state is shown, so
+  /// a stale credential cannot hide behind a provider card.
+  List<Widget> _accountRows(BuildContext context, ModelAiHomeData data) {
+    if (data.authProviders.isEmpty) {
+      return <Widget>[
+        _GroupRow(
+          icon: ModelAiIcons.account,
+          title: '暂无可用账号授权',
+          subtitle: '读取账号状态失败，稍后重试',
+          onTap: _reload,
+        ),
+      ];
     }
-    return account.email.isEmpty ? '账号已连接' : '账号 ${account.email}';
+    return <Widget>[
+      for (final provider in data.authProviders)
+        ModelAiRow(
+          icon: ModelAiIcons.account,
+          leading: ProviderLogo(
+            providerTypeId: provider.providerTypeId,
+            fallbackName: provider.displayName,
+            size: 34,
+            preserveBrandColor: true,
+          ),
+          title: provider.displayName,
+          subtitle: _accountStateLine(data, provider.providerTypeId),
+          showChevron: false,
+          trailing: _accountPill(data, provider.providerTypeId),
+          onTap: () => _openAccountLogin(provider),
+        ),
+    ];
+  }
+
+  String _accountStateLine(ModelAiHomeData data, String providerTypeId) {
+    final account = data.accounts[providerTypeId.toUpperCase()];
+    if (account == null || !account.signedIn) {
+      return '未登录';
+    }
+    return account.email.isEmpty ? '账号已连接' : account.email;
+  }
+
+  Widget _accountPill(ModelAiHomeData data, String providerTypeId) {
+    final account = data.accounts[providerTypeId.toUpperCase()];
+    if (account != null && account.signedIn) {
+      return const ModelAiStatusPill(
+        label: '已连接',
+        tone: ModelAiStatusTone.success,
+        compact: true,
+      );
+    }
+    if (account != null && account.needsReauthentication) {
+      return const ModelAiStatusPill(
+        label: '需重新登录',
+        tone: ModelAiStatusTone.warning,
+        compact: true,
+      );
+    }
+    return const ModelAiStatusPill(
+      label: '未连接',
+      tone: ModelAiStatusTone.neutral,
+      compact: true,
+    );
+  }
+
+  Future<void> _openAccountLogin(core.ProviderAuthProviderView provider) async {
+    if (provider.providerTypeId == 'OPENAI_CODEX') {
+      final result = await showCodexLoginDialog(
+        context: context,
+        clients: widget.clients,
+      );
+      if (result != null && mounted) {
+        _reload();
+      }
+      return;
+    }
+    final result = await showProviderAuthLoginDialog(
+      context: context,
+      clients: widget.clients,
+      provider: provider,
+    );
+    if (result != null && mounted) {
+      _reload();
+    }
   }
 
   /// Lists the provider's model ids the way a person scans them: three at most.
@@ -647,7 +724,6 @@ class _ProviderRow extends StatelessWidget {
   const _ProviderRow({
     required this.provider,
     required this.modelLine,
-    this.accountLine,
     required this.isDefault,
     required this.onTap,
     this.onDelete,
@@ -655,7 +731,6 @@ class _ProviderRow extends StatelessWidget {
 
   final core.ProviderProfile provider;
   final String modelLine;
-  final String? accountLine;
   final bool isDefault;
   final VoidCallback onTap;
   final VoidCallback? onDelete;
@@ -727,9 +802,7 @@ class _ProviderRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      accountLine == null
-                          ? modelLine
-                          : '$modelLine · $accountLine',
+                      modelLine,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

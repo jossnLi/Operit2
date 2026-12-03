@@ -150,26 +150,6 @@ class _ModelAiDiagnosticsPageState extends State<ModelAiDiagnosticsPage> {
                           )
                         : _reportCard(context, _report!),
                   ),
-                  const SizedBox(height: ModelAiMetrics.sectionGap),
-                  ModelAiSection(
-                    title: '账号',
-                    padding: EdgeInsets.zero,
-                    child: Column(
-                      children: <Widget>[
-                        for (
-                          var index = 0;
-                          index < widget.data.authProviders.length;
-                          index++
-                        ) ...<Widget>[
-                          if (index > 0) _line(context),
-                          _accountLine(
-                            context,
-                            widget.data.authProviders[index],
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -319,32 +299,6 @@ class _ModelAiDiagnosticsPageState extends State<ModelAiDiagnosticsPage> {
       core.ModelConnectionTestType.audio => '音频输入',
       core.ModelConnectionTestType.video => '视频输入',
     };
-  }
-
-  Widget _accountLine(
-    BuildContext context,
-    core.ProviderAuthProviderView provider,
-  ) {
-    final account = widget.data.accounts[provider.providerTypeId.toUpperCase()];
-    final signedIn = account?.signedIn ?? false;
-    final email = account?.email.trim() ?? '';
-    return ModelAiRow(
-      icon: ModelAiIcons.account,
-      leading: ProviderLogo(
-        providerTypeId: provider.providerTypeId,
-        fallbackName: provider.displayName,
-        size: 34,
-        preserveBrandColor: true,
-      ),
-      title: provider.displayName,
-      subtitle: signedIn ? (email.isEmpty ? '账号已连接' : email) : '尚未连接账号',
-      showChevron: false,
-      trailing: ModelAiStatusPill(
-        label: signedIn ? '已连接' : '未连接',
-        tone: signedIn ? ModelAiStatusTone.success : ModelAiStatusTone.neutral,
-        compact: true,
-      ),
-    );
   }
 
   Widget _infoRow(BuildContext context, String label, String value) {

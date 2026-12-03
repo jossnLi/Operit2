@@ -90,16 +90,7 @@ impl ProviderAuthService {
     pub fn status(&self, providerTypeId: String) -> Result<ProviderAuthStatus, String> {
         let credential = self.load(providerTypeId.as_str())?;
         Ok(match credential {
-            Some(credential) => ProviderAuthStatus {
-                providerTypeId: credential.provider_type_id.clone(),
-                signedIn: !credential.access_token.is_empty(),
-                email: credential.email.clone().unwrap_or_default(),
-                displayName: credential.display_name.clone().unwrap_or_default(),
-                planEnabled: credential.plan_enabled(),
-                needsReauthentication: credential
-                    .is_expired(operit_host_api::TimeUtils::currentTimeMillis(), 0),
-                expiresAtMillis: credential.expires_at_millis,
-            },
+            Some(credential) => Self::statusOf(credential),
             None => ProviderAuthStatus {
                 providerTypeId,
                 signedIn: false,
@@ -120,17 +111,29 @@ impl ProviderAuthService {
         let credentials = ProviderAuthPreferences::getInstance().loadAll()?;
         Ok(credentials
             .into_iter()
-            .map(|credential| ProviderAuthStatus {
-                providerTypeId: credential.provider_type_id.clone(),
-                signedIn: !credential.access_token.is_empty(),
-                email: credential.email.clone().unwrap_or_default(),
-                displayName: credential.display_name.clone().unwrap_or_default(),
-                planEnabled: credential.plan_enabled(),
-                needsReauthentication: credential
-                    .is_expired(operit_host_api::TimeUtils::currentTimeMillis(), 0),
-                expiresAtMillis: credential.expires_at_millis,
-            })
+            .map(Self::statusOf)
             .collect())
+    }
+
+    /// One credential's UI-facing state.
+    ///
+    /// A stored token that can no longer be used must not read as signed in:
+    /// an expired access token is only still good when a refresh token can
+    /// renew it, otherwise the row has to ask for a fresh login.
+    fn statusOf(credential: ProviderCredential) -> ProviderAuthStatus {
+        let now = operit_host_api::TimeUtils::currentTimeMillis();
+        let has_access = !credential.access_token.is_empty();
+        let expired = credential.is_expired(now, 0);
+        let refreshable = !credential.refresh_token.is_empty();
+        ProviderAuthStatus {
+            providerTypeId: credential.provider_type_id.clone(),
+            signedIn: has_access && (!expired || refreshable),
+            email: credential.email.clone().unwrap_or_default(),
+            displayName: credential.display_name.clone().unwrap_or_default(),
+            planEnabled: credential.plan_enabled(),
+            needsReauthentication: (has_access && expired && !refreshable) || !has_access,
+            expiresAtMillis: credential.expires_at_millis,
+        }
     }
 
     /// Starts a browser login and returns the URL, state, and PKCE verifier.

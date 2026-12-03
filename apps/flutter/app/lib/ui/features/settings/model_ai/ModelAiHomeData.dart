@@ -78,9 +78,11 @@ Future<ModelAiHomeData> loadModelAiHomeData(
   try {
     authProviders = await clients.servicesProviderAuthService.providers();
     final statuses = await clients.servicesProviderAuthService.statuses();
+    // Keep every stored status so a dead credential can be shown as needing a
+    // fresh login instead of silently reading as connected.
     accounts = <String, core.ProviderAuthStatus>{
       for (final status in statuses)
-        if (status.signedIn) status.providerTypeId.toUpperCase(): status,
+        status.providerTypeId.toUpperCase(): status,
     };
   } catch (_) {
     // Account status is optional metadata; the page still renders API-key providers.
