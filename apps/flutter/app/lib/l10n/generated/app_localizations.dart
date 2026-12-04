@@ -3008,6 +3008,42 @@ abstract class AppLocalizations {
   /// **'No keys yet. Add a key before enabling this pool.'**
   String get settingsModelApiKeyPoolEmpty;
 
+  /// No description provided for @settingsModelApiKeyPoolSpareCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} spare keys'**
+  String settingsModelApiKeyPoolSpareCount(int count);
+
+  /// No description provided for @settingsModelApiKeyPoolSwitchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Switches on auth failure, rate limits, or exhausted quota'**
+  String get settingsModelApiKeyPoolSwitchHint;
+
+  /// No description provided for @settingsModelApiKeyPoolOffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Off — failures will not switch keys'**
+  String get settingsModelApiKeyPoolOffHint;
+
+  /// No description provided for @settingsModelApiKeyPoolAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get settingsModelApiKeyPoolAdd;
+
+  /// No description provided for @settingsModelApiKeyPoolAddKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Add key'**
+  String get settingsModelApiKeyPoolAddKey;
+
+  /// No description provided for @settingsModelApiKeyPoolEmptyShort.
+  ///
+  /// In en, this message translates to:
+  /// **'No spare keys yet'**
+  String get settingsModelApiKeyPoolEmptyShort;
+
   /// No description provided for @settingsModelAddApiKey.
   ///
   /// In en, this message translates to:

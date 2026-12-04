@@ -1642,6 +1642,28 @@ class AppLocalizationsEn extends AppLocalizations {
       'No keys yet. Add a key before enabling this pool.';
 
   @override
+  String settingsModelApiKeyPoolSpareCount(int count) {
+    return '$count spare keys';
+  }
+
+  @override
+  String get settingsModelApiKeyPoolSwitchHint =>
+      'Switches on auth failure, rate limits, or exhausted quota';
+
+  @override
+  String get settingsModelApiKeyPoolOffHint =>
+      'Off — failures will not switch keys';
+
+  @override
+  String get settingsModelApiKeyPoolAdd => 'Add';
+
+  @override
+  String get settingsModelApiKeyPoolAddKey => 'Add key';
+
+  @override
+  String get settingsModelApiKeyPoolEmptyShort => 'No spare keys yet';
+
+  @override
   String get settingsModelAddApiKey => 'Add key';
 
   @override

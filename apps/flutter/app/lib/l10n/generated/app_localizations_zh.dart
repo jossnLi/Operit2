@@ -1576,6 +1576,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsModelApiKeyPoolEmpty => 'Key 池为空，请添加 Key 后再启用。';
 
   @override
+  String settingsModelApiKeyPoolSpareCount(int count) {
+    return '$count 个备用 Key';
+  }
+
+  @override
+  String get settingsModelApiKeyPoolSwitchHint => '鉴权失败、限流或额度耗尽时自动切换';
+
+  @override
+  String get settingsModelApiKeyPoolOffHint => '已关闭，失败时不会自动切换';
+
+  @override
+  String get settingsModelApiKeyPoolAdd => '添加';
+
+  @override
+  String get settingsModelApiKeyPoolAddKey => '添加 Key';
+
+  @override
+  String get settingsModelApiKeyPoolEmptyShort => '还没有备用 Key';
+
+  @override
   String get settingsModelAddApiKey => '添加 Key';
 
   @override

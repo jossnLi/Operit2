@@ -754,6 +754,19 @@
     }
   },
   "settingsModelApiKeyPoolEmpty": "Key 池为空，请添加 Key 后再启用。",
+  "settingsModelApiKeyPoolSpareCount": "{count} 个备用 Key",
+  "@settingsModelApiKeyPoolSpareCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsModelApiKeyPoolSwitchHint": "鉴权失败、限流或额度耗尽时自动切换",
+  "settingsModelApiKeyPoolOffHint": "已关闭，失败时不会自动切换",
+  "settingsModelApiKeyPoolAdd": "添加",
+  "settingsModelApiKeyPoolAddKey": "添加 Key",
+  "settingsModelApiKeyPoolEmptyShort": "还没有备用 Key",
   "settingsModelAddApiKey": "添加 Key",
   "settingsModelEditApiKey": "编辑 Key",
   "settingsModelApiKeyName": "Key 名称",
@@ -2922,3 +2935,4 @@
   "addContent": "添加内容",
   "attachmentSkillPackage": "技能包"
 }
+

@@ -775,6 +775,19 @@
     }
   },
   "settingsModelApiKeyPoolEmpty": "No keys yet. Add a key before enabling this pool.",
+  "settingsModelApiKeyPoolSpareCount": "{count} spare keys",
+  "@settingsModelApiKeyPoolSpareCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsModelApiKeyPoolSwitchHint": "Switches on auth failure, rate limits, or exhausted quota",
+  "settingsModelApiKeyPoolOffHint": "Off — failures will not switch keys",
+  "settingsModelApiKeyPoolAdd": "Add",
+  "settingsModelApiKeyPoolAddKey": "Add key",
+  "settingsModelApiKeyPoolEmptyShort": "No spare keys yet",
   "settingsModelAddApiKey": "Add key",
   "settingsModelEditApiKey": "Edit key",
   "settingsModelApiKeyName": "Key name",
