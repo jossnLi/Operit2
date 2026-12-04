@@ -47,6 +47,7 @@ class _ComposerFrame extends StatefulWidget {
     required this.child,
     this.flat = false,
     this.quiet = false,
+    this.attachTop = false,
   });
 
   final FocusNode? focusNode;
@@ -56,6 +57,10 @@ class _ComposerFrame extends StatefulWidget {
   final bool transparentSurface;
   final ShapeBorder shape;
   final Widget child;
+
+  /// The card is joined to another surface above it, so its top edge is an
+  /// interior seam rather than an outline: no top border, square top corners.
+  final bool attachTop;
 
   /// Skips the outline and the halo: one quiet block, focus only deepens the
   /// fill instead of drawing a second rectangle around the text.
@@ -136,11 +141,19 @@ class _ComposerFrameState extends State<_ComposerFrame> {
     if (widget.quiet) {
       // Hairline only: the composer sits flat on the page, so a drop shadow
       // would double the edge and read as a floating card.
+      final side = BorderSide(color: palette.line.withValues(alpha: 0.85));
       return DecoratedBox(
         decoration: BoxDecoration(
           color: fill,
           borderRadius: widget.borderRadius,
-          border: Border.all(color: palette.line.withValues(alpha: 0.85)),
+          border: widget.attachTop
+              ? Border(
+                  top: BorderSide.none,
+                  left: side,
+                  right: side,
+                  bottom: side,
+                )
+              : Border.fromBorderSide(side),
         ),
         child: ClipPath(
           clipper: ShapeBorderClipper(shape: widget.shape),
@@ -161,9 +174,18 @@ class _ComposerFrameState extends State<_ComposerFrame> {
       decoration: BoxDecoration(
         color: fill,
         borderRadius: widget.borderRadius,
-        border: widget.floating
-            ? Border.fromBorderSide(borderSide)
-            : Border(top: borderSide),
+        border: widget.attachTop
+            ? (widget.floating
+                  ? Border(
+                      top: BorderSide.none,
+                      left: borderSide,
+                      right: borderSide,
+                      bottom: borderSide,
+                    )
+                  : Border())
+            : (widget.floating
+                  ? Border.fromBorderSide(borderSide)
+                  : Border(top: borderSide)),
       ),
       child: widget.child,
     );
@@ -204,6 +226,7 @@ class ThemeComposerCard extends StatelessWidget {
     this.backgroundColor,
     this.roundedCorners = true,
     this.imageStyle,
+    this.attachTop = false,
   });
 
   final String inputStyle;
@@ -215,6 +238,11 @@ class ThemeComposerCard extends StatelessWidget {
   final bool roundedCorners;
   final BubbleImageStyle? imageStyle;
 
+  /// The pending-queue shelf sits directly above: the card keeps its bottom
+  /// radius, drops the top one and paints no top hairline, so the shelf and
+  /// the composer share a single outline.
+  final bool attachTop;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -223,6 +251,8 @@ class ThemeComposerCard extends StatelessWidget {
       case ThemePreferenceDefaults.INPUT_STYLE_AGENT:
         final radius = !roundedCorners
             ? BorderRadius.zero
+            : attachTop
+            ? const BorderRadius.vertical(bottom: Radius.circular(22))
             : const BorderRadius.all(Radius.circular(22));
         final shape = RoundedRectangleBorder(borderRadius: radius);
         final flatFill =
@@ -238,8 +268,8 @@ class ThemeComposerCard extends StatelessWidget {
           imageStyle: imageStyle,
           width: double.infinity,
           margin: floating
-              ? const EdgeInsets.fromLTRB(12, 4, 12, 10)
-              : const EdgeInsets.only(top: 4),
+              ? EdgeInsets.fromLTRB(12, attachTop ? 0 : 4, 12, 10)
+              : EdgeInsets.only(top: attachTop ? 0 : 4),
           child: _ComposerFrame(
             focusNode: focusNode,
             borderRadius: radius,
@@ -249,6 +279,7 @@ class ThemeComposerCard extends StatelessWidget {
             shape: shape,
             flat: false,
             quiet: true,
+            attachTop: attachTop,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
               child: child,
@@ -258,9 +289,11 @@ class ThemeComposerCard extends StatelessWidget {
       case ThemePreferenceDefaults.INPUT_STYLE_CLASSIC:
         final radius = !roundedCorners
             ? BorderRadius.zero
-            : floating
-            ? const BorderRadius.all(Radius.circular(24))
-            : BorderRadius.zero;
+            : !floating
+            ? BorderRadius.zero
+            : attachTop
+            ? const BorderRadius.vertical(bottom: Radius.circular(24))
+            : const BorderRadius.all(Radius.circular(24));
         final shape = RoundedRectangleBorder(borderRadius: radius);
         return ClassicInputSurface(
           floating: floating,
@@ -283,6 +316,7 @@ class ThemeComposerCard extends StatelessWidget {
                 : backgroundColor ?? palette.surface,
             transparentSurface: transparentSurface,
             shape: shape,
+            attachTop: attachTop,
             child: Padding(
               padding: EdgeInsets.fromLTRB(
                 floating ? 12 : 16,

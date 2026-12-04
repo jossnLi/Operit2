@@ -434,6 +434,9 @@ class _ClassicChatInputSectionState extends State<ClassicChatInputSection>
                 child: ThemeComposerCard(
                   inputStyle: ThemePreferenceDefaults.INPUT_STYLE_CLASSIC,
                   floating: snapshot.chatInputFloating,
+                  attachTop:
+                      widget.pendingQueueMessages.isNotEmpty &&
+                      widget.isPendingQueueExpanded,
                   focusNode: widget.focusNode,
                   transparentSurface: snapshot.transparentSurfaceEnabled,
                   backgroundColor: snapshot.inputBackgroundColor != null
@@ -1074,9 +1077,7 @@ class _ClassicAttachmentChip extends StatelessWidget {
             children: <Widget>[
               Positioned.fill(
                 child: Material(
-                  color: OperitPalette.of(
-                    context,
-                  ).ink.withValues(alpha: 0.06),
+                  color: OperitPalette.of(context).ink.withValues(alpha: 0.06),
                   borderRadius: BorderRadius.circular(12),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(

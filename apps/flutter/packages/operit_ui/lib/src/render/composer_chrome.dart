@@ -530,12 +530,12 @@ class ThemeAgentComposerBody extends StatelessWidget {
   });
   final Widget editor;
 
-  /// Model entry parked in the action row; unused when [modelLine] is set.
+  /// Model entry parked in the action row, right after `+`; unused when
+  /// [modelLine] is set.
   final Widget? modelSelector;
 
-  /// Quiet line above the draft: the model sits on the leading edge and the
-  /// thinking level on the trailing edge, so the action row below carries only
-  /// `+ · mic · send` and nothing competes with the draft for width.
+  /// Legacy quiet line above the draft. The composer now reads the model on
+  /// the action row, so callers pass [modelSelector] and leave this null.
   final Widget? modelLine;
 
   /// Kept for callers that still build the legacy settings entry; the two-tier
@@ -559,24 +559,19 @@ class ThemeAgentComposerBody extends StatelessWidget {
       Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          // Attachment leads, the action row trails: the bar reads
-          // "add → speak → send" now that the model moved up a line.
+          // Attachment leads, then the model read-out, then the actions trail:
+          // the bar reads "add · model · speak · send" and the draft keeps the
+          // full width above it.
           attachment,
-          Expanded(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: <Widget>[
-                if (modelSelector != null) Flexible(child: modelSelector!),
-                if (speech != null) ...<Widget>[
-                  const SizedBox(width: 6),
-                  speech!,
-                ],
-                const SizedBox(width: 6),
-                action,
-              ],
-            ),
-          ),
+          if (modelSelector != null) ...<Widget>[
+            const SizedBox(width: 6),
+            // Loose fit: the hit target stays as wide as the chip, so the
+            // empty stretch of the bar never opens the model menu.
+            Flexible(fit: FlexFit.loose, child: modelSelector!),
+          ],
+          const Spacer(),
+          if (speech != null) ...<Widget>[speech!, const SizedBox(width: 6)],
+          action,
         ],
       ),
     ],

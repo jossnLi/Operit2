@@ -616,6 +616,9 @@ class _AgentChatInputSectionState extends State<AgentChatInputSection>
                 child: ThemeComposerCard(
                   inputStyle: ThemePreferenceDefaults.INPUT_STYLE_AGENT,
                   floating: themePreferenceSnapshot.chatInputFloating,
+                  attachTop:
+                      widget.pendingQueueMessages.isNotEmpty &&
+                      widget.isPendingQueueExpanded,
                   focusNode: widget.focusNode,
                   transparentSurface:
                       themePreferenceSnapshot.transparentSurfaceEnabled,
@@ -893,10 +896,10 @@ class _InputBody extends StatelessWidget {
             ),
           ),
         ),
-        // The model owns the leading edge of the line above the draft: its
-        // provider mark, the draft hint and the `+` below all start on one
-        // left axis, so the composer reads as a single column.
-        modelLine: Row(
+        // The model reads on the action row next to `+`: one line of chrome
+        // above the actions instead of a separate line above the draft.
+        modelSelector: Row(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: <Widget>[
             Flexible(
@@ -906,8 +909,8 @@ class _InputBody extends StatelessWidget {
                 child: ThemeComposerModelSelector(
                   expanded: modelSelectorOpen,
                   onTap: onModelSelector,
-                  height: 24,
-                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  height: 28,
+                  padding: const EdgeInsetsDirectional.only(start: 2, end: 8),
                   identity: _ModelSelectorIdentity(
                     label: modelLabel,
                     style: modelLabelStyle,
