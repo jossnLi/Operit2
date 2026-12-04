@@ -413,7 +413,10 @@ class _PreviewChatSurface extends StatelessWidget {
                 secondaryText: 'New Chat',
                 contentColor: scheme.onSurface,
               ),
-              navigationIcon: compact ? OperitIcons.view_sidebar_outlined : OperitIcons.chevron_left_rounded,
+              navigationIcon: compact ? null : OperitIcons.chevron_left_rounded,
+              navigationLeading: compact
+                  ? ThemeMenuGlyph(color: scheme.onSurface)
+                  : null,
               navigationTooltip: compact ? 'Navigation' : 'Collapse sidebar',
               onNavigationPressed: () {},
               flipNavigationIcon: compact,

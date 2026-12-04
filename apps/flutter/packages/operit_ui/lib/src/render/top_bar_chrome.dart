@@ -73,6 +73,7 @@ class ThemeTopBarChrome extends StatelessWidget {
     super.key,
     required this.title,
     this.navigationIcon,
+    this.navigationLeading,
     this.navigationTooltip,
     this.onNavigationPressed,
     required this.contentColor,
@@ -92,6 +93,11 @@ class ThemeTopBarChrome extends StatelessWidget {
 
   final Widget title;
   final IconData? navigationIcon;
+
+  /// Bespoke leading glyph, used when the navigation mark is not a font icon
+  /// (the root page's three-bar menu). Takes precedence over [navigationIcon];
+  /// either one reserves the same leading slot.
+  final Widget? navigationLeading;
   final String? navigationTooltip;
   final VoidCallback? onNavigationPressed;
   final Color contentColor;
@@ -113,14 +119,15 @@ class ThemeTopBarChrome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final navIcon = navigationIcon;
-    final navigationIconWidget = navIcon != null
-        ? Icon(navIcon, size: 22, color: contentForeground)
-        : null;
-    final leadingExtent = navIcon != null ? 44.0 : 8.0;
+    final navigationIconWidget =
+        navigationLeading ??
+        (navIcon != null ? Icon(navIcon, size: 22, color: contentForeground) : null);
+    final hasNavigation = navigationIconWidget != null;
+    final leadingExtent = hasNavigation ? 44.0 : 8.0;
     final trailingExtent = actions.length * 44.0 + 8.0;
     // 根页面（侧边栏进入）按屏幕中线居中；可返回页面贴箭头；无导航图标也居中。
     // 居中时左右留白取两侧较宽的一侧，标题几何中心才等于整条栏的中心。
-    final centered = centerTitle || (actions.isEmpty && navIcon == null);
+    final centered = centerTitle || (actions.isEmpty && !hasNavigation);
     final symmetricExtent = leadingExtent > trailingExtent
         ? leadingExtent
         : trailingExtent;
@@ -160,8 +167,7 @@ class ThemeTopBarChrome extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: <Widget>[
-                    if (navIcon != null &&
-                        navigationIconWidget != null) ...<Widget>[
+                    if (navigationIconWidget != null) ...<Widget>[
                       const SizedBox(width: 5),
                       SizedBox(
                         width: 34,
@@ -193,6 +199,37 @@ class ThemeTopBarChrome extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The root page's navigation mark: three equal bars — 18dp long, 5.2dp apart,
+/// 2.1dp rounded stroke on a 22dp box — so its weight matches the outline
+/// icons sitting beside it in the bar.
+class ThemeMenuGlyph extends StatelessWidget {
+  const ThemeMenuGlyph({super.key, this.size = 22, this.color});
+
+  final double size;
+  final Color? color;
+
+  static const String _menuSvg = '''
+<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+  <path d="M2 5.8h18"/>
+  <path d="M2 11h18"/>
+  <path d="M2 16.2h18"/>
+</svg>''';
+
+  @override
+  Widget build(BuildContext context) {
+    final resolvedColor =
+        color ??
+        IconTheme.of(context).color ??
+        Theme.of(context).colorScheme.onSurface;
+    return SvgPicture.string(
+      _menuSvg,
+      width: size,
+      height: size,
+      colorFilter: ColorFilter.mode(resolvedColor, BlendMode.srcIn),
     );
   }
 }

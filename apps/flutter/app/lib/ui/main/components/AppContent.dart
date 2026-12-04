@@ -292,13 +292,24 @@ class _AppContentState extends State<AppContent> {
               builder: (context, _) {
                 final titleContent = widget.topBarController.titleContent;
                 final actions = widget.topBarController.actions;
+                final showRootNavigation =
+                    !widget.useTabletLayout &&
+                    widget.currentScreen.showTopBarNavigation;
+                final rootNavigationIcon =
+                    widget.currentScreen.rootNavigationIcon;
                 final navigationIcon = widget.canGoBack
                     ? OperitIcons.chevron_left_rounded
-                    : widget.useTabletLayout ||
-                          !widget.currentScreen.showTopBarNavigation
+                    : !showRootNavigation
                     ? null
-                    : (widget.currentScreen.rootNavigationIcon ??
-                          OperitIcons.view_sidebar_outlined);
+                    : rootNavigationIcon;
+                // 根页面的抽屉入口用三横字形，替代原来的侧边栏方框；页面自己
+                // 指定了图标时仍然让位给页面。
+                final navigationLeading =
+                    !widget.canGoBack &&
+                        showRootNavigation &&
+                        rootNavigationIcon == null
+                    ? ThemeMenuGlyph(color: appBarContentColor)
+                    : null;
                 final shouldFlipNavigationIcon = false;
                 // A page that scrims a custom background also owns the chrome
                 // fill, so the title bar and the body read as one sheet.
@@ -314,6 +325,7 @@ class _AppContentState extends State<AppContent> {
                         contentColor: appBarContentColor,
                       ),
                   navigationIcon: navigationIcon,
+                  navigationLeading: navigationLeading,
                   navigationTooltip: widget.canGoBack ? 'Back' : 'Navigation',
                   onNavigationPressed: widget.canGoBack
                       ? widget.onGoBack
