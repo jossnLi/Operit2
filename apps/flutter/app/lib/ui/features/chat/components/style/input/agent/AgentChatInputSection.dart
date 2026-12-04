@@ -840,6 +840,15 @@ class _InputBody extends StatelessWidget {
         !showQueueAction &&
         !isSpeechRecording &&
         !isSpeechTranscribing;
+    // Nothing typed and nothing running: dictation owns the send slot itself,
+    // so the right edge of the bar never shifts when the first character lands.
+    final actionShowsDictation =
+        !canSendMessage &&
+        !showCancelAction &&
+        !showQueueAction &&
+        !showMissingHost &&
+        !isSpeechRecording &&
+        !isSpeechTranscribing;
     final palette = OperitPalette.of(context);
     // The line above the draft reads at label weight, not headline weight: the
     // composer still belongs to the draft.
@@ -929,20 +938,6 @@ class _InputBody extends StatelessWidget {
           ],
         ),
         settings: null,
-        speech: canSendMessage && !processing && !isSpeechRecording
-            ? _IconTapTarget(
-                icon: OperitIcons.mic_none_rounded,
-                color: colorScheme.onSurfaceVariant,
-                onTap: onSpeechInput,
-                size: 21,
-                targetSize: 34,
-                plateColor: colorScheme.surfaceContainerHighest.withValues(
-                  alpha: 0.5,
-                ),
-                plateSize: 30,
-                tooltip: '语音输入',
-              )
-            : null,
         attachment: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
@@ -1018,6 +1013,8 @@ class _InputBody extends StatelessWidget {
               progress: isSpeechTranscribing ? null : _progressFor(inputState),
               background: isSpeechRecording
                   ? colorScheme.error
+                  : actionShowsDictation
+                  ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.5)
                   : _actionBackground(
                       colorScheme,
                       showCancelAction: showCancelAction,
@@ -1026,12 +1023,15 @@ class _InputBody extends StatelessWidget {
                     ),
               foreground: isSpeechRecording
                   ? colorScheme.onError
+                  : actionShowsDictation
+                  ? colorScheme.onSurfaceVariant
                   : _actionForeground(
                       colorScheme,
                       showCancelAction: showCancelAction,
                       showQueueAction: showQueueAction,
                       canSend: canSendMessage,
                     ),
+              iconSize: actionShowsDictation ? 21 : 16,
               icon: isSpeechRecording
                   ? OperitIcons.stop_rounded
                   : isSpeechTranscribing
@@ -1053,7 +1053,7 @@ class _InputBody extends StatelessWidget {
                   ? l10n.chatQueueAddMessage
                   : showMissingHost
                   ? l10n.chatRouteClaimHostPrompt
-                  : (canSendMessage ? l10n.send : ''),
+                  : (canSendMessage ? l10n.send : '语音输入'),
               onPressed: isSpeechTranscribing
                   ? null
                   : () {
@@ -1689,8 +1689,6 @@ class _IconTapTarget extends StatelessWidget {
     this.size = 20,
     this.targetSize = 36,
     this.rotation = 0,
-    this.plateColor,
-    this.plateSize,
   });
 
   final IconData icon;
@@ -1704,10 +1702,6 @@ class _IconTapTarget extends StatelessWidget {
 
   /// Degrees to rotate the glyph; the composer plus turns into a close mark.
   final double rotation;
-
-  /// Optional round plate behind the glyph, e.g. the dictation button.
-  final Color? plateColor;
-  final double? plateSize;
 
   @override
   Widget build(BuildContext context) {
@@ -1724,8 +1718,6 @@ class _IconTapTarget extends StatelessWidget {
         imageSize: imageSize,
         size: size,
         targetSize: targetSize,
-        plateColor: plateColor,
-        plateSize: plateSize,
       ),
     );
   }
@@ -1743,6 +1735,7 @@ class _ActionButton extends StatelessWidget {
     required this.onPressed,
     this.imageAsset,
     this.imageSize,
+    this.iconSize = 16,
   });
 
   final bool processing;
@@ -1754,6 +1747,10 @@ class _ActionButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final String? imageAsset;
   final double? imageSize;
+
+  /// Glyph size inside the 32 plate; dictation reads a touch larger than the
+  /// send arrow so the empty bar still leads with the voice control.
+  final double iconSize;
 
   @override
   Widget build(BuildContext context) {
@@ -1769,7 +1766,7 @@ class _ActionButton extends StatelessWidget {
       onPressed: onPressed,
       buttonSize: 36,
       contentSize: 32,
-      iconSize: 16,
+      iconSize: iconSize,
     );
   }
 }

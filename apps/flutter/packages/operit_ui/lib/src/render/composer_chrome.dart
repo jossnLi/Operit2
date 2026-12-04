@@ -524,7 +524,6 @@ class ThemeAgentComposerBody extends StatelessWidget {
     required this.action,
     this.modelSelector,
     this.modelLine,
-    this.speech,
     this.settings,
     this.attachments = const <Widget>[],
   });
@@ -543,9 +542,6 @@ class ThemeAgentComposerBody extends StatelessWidget {
   final Widget? settings;
   final Widget attachment;
   final Widget action;
-
-  /// Optional dictation control shown next to send while a draft exists.
-  final Widget? speech;
   final List<Widget> attachments;
   @override
   Widget build(BuildContext context) => Column(
@@ -559,9 +555,9 @@ class ThemeAgentComposerBody extends StatelessWidget {
       Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          // Attachment leads, then the model read-out, then the actions trail:
-          // the bar reads "add · model · speak · send" and the draft keeps the
-          // full width above it.
+          // Attachment leads, then the model read-out, then the single action
+          // that trails the bar: one slot for dictation, send, queue and stop,
+          // so the right edge never moves as the draft comes and goes.
           attachment,
           if (modelSelector != null) ...<Widget>[
             const SizedBox(width: 6),
@@ -570,7 +566,6 @@ class ThemeAgentComposerBody extends StatelessWidget {
             Flexible(fit: FlexFit.loose, child: modelSelector!),
           ],
           const Spacer(),
-          if (speech != null) ...<Widget>[speech!, const SizedBox(width: 6)],
           action,
         ],
       ),
