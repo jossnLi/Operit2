@@ -2307,6 +2307,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thinkingChip => 'Thinking';
 
   @override
+  String get thinkingLockedHint =>
+      'This model does not support thinking levels';
+
+  @override
   String get settingsModelThinkingSourceDeclared =>
       'Levels from your description';
 

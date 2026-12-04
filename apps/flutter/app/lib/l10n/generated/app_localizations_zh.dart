@@ -2209,6 +2209,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get thinkingChip => '思考';
 
   @override
+  String get thinkingLockedHint => '此模型不支持思考程度切换';
+
+  @override
   String get settingsModelThinkingSourceDeclared => '档位按你的描述';
 
   @override

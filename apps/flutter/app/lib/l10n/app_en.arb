@@ -1070,6 +1070,7 @@
   "thinkingLevelLabel": "Thinking",
   "thinkingAlwaysOn": "Always thinking",
   "thinkingChip": "Thinking",
+  "thinkingLockedHint": "This model does not support thinking levels",
   "settingsModelThinkingSourceDeclared": "Levels from your description",
   "settingsModelThinkingSourceLocalRuntime": "Runs locally: thinking switches on or off, and the switch does nothing for a model that cannot think",
   "settingsModelThinkingUnknown": "The catalog has no thinking details for this model",

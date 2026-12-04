@@ -1049,6 +1049,7 @@
   "thinkingLevelLabel": "思考程度",
   "thinkingAlwaysOn": "始终思考",
   "thinkingChip": "思考",
+  "thinkingLockedHint": "此模型不支持思考程度切换",
   "settingsModelThinkingSourceDeclared": "档位按你的描述",
   "settingsModelThinkingSourceLocalRuntime": "本地运行：可以开关思考，模型本身不会思考时开关不起作用",
   "settingsModelThinkingUnknown": "目录里没有这个模型的思考信息",

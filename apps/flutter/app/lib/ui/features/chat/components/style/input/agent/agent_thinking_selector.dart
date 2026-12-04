@@ -9,8 +9,9 @@ import '../../../../../../common/icons/operit_icons.dart';
 
 /// The chat model's thinking level, one tap away from the composer.
 ///
-/// It reads the level straight from the model's own settings, so a model that
-/// cannot think simply does not offer the chip at all.
+/// It reads the level straight from the model's own settings. A model that
+/// cannot think still shows the chip - the dial is part of the bar, not of the
+/// model - but it stays locked and says so instead of opening an empty menu.
 class AgentThinkingSelector extends StatefulWidget {
   const AgentThinkingSelector({
     super.key,
@@ -123,6 +124,29 @@ class _AgentThinkingSelectorState extends State<AgentThinkingSelector> {
     }
   }
 
+  /// True while the chat model offers no level to pick: the chip is still in
+  /// the bar, it just cannot be turned.
+  bool get _locked {
+    final settings = _settings;
+    return settings == null || settings.levels.length < 2;
+  }
+
+  void _showLockedHint() {
+    final l10n = AppLocalizations.of(context);
+    if (l10n == null) {
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l10n.thinkingLockedHint),
+        duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   void _toggleMenu() {
     if (_menu != null) {
       _closeMenu();
@@ -130,6 +154,7 @@ class _AgentThinkingSelectorState extends State<AgentThinkingSelector> {
     }
     final settings = _settings;
     if (settings == null || settings.levels.length < 2) {
+      _showLockedHint();
       return;
     }
     final overlay = Overlay.of(context, rootOverlay: true);
@@ -149,46 +174,57 @@ class _AgentThinkingSelectorState extends State<AgentThinkingSelector> {
   @override
   Widget build(BuildContext context) {
     final settings = _settings;
-    if (settings == null || settings.levels.length < 2) {
-      return const SizedBox.shrink();
-    }
+    final locked = _locked;
     final colorScheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
+    final label = locked || settings == null
+        ? (l10n?.thinkingChip ?? '思考')
+        : thinkingLevelName(settings.current ?? settings.levels.first.level);
+    // A locked dial keeps the same footprint as a live one, otherwise the bar
+    // would shift every time the chat switched to a model that cannot think.
+    final foreground = colorScheme.onSurfaceVariant.withValues(
+      alpha: locked ? 0.42 : 1,
+    );
     // The action row carries the level as a quiet chip: a brain mark says this
     // is the reasoning dial, the level name says where the dial stands.
     return CompositedTransformTarget(
       link: _link,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(9),
-        onTap: _toggleMenu,
-        child: SizedBox(
-          height: widget.height,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Padding(
-              padding: const EdgeInsetsDirectional.symmetric(horizontal: 8),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Icon(
-                    OperitIcons.psychology_outlined,
-                    size: 15,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    thinkingLevelName(
-                      settings.current ?? settings.levels.first.level,
+      child: Tooltip(
+        message: locked ? (l10n?.thinkingLockedHint ?? '') : '',
+        waitDuration: const Duration(milliseconds: 600),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(9),
+          onTap: _toggleMenu,
+          child: SizedBox(
+            height: widget.height,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colorScheme.surfaceContainerHighest.withValues(
+                  alpha: locked ? 0.28 : 0.5,
+                ),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(
+                      OperitIcons.psychology_outlined,
+                      size: 15,
+                      color: foreground,
                     ),
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w500,
-                      color: colorScheme.onSurfaceVariant,
+                    const SizedBox(width: 4),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        color: foreground,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

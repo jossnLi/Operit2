@@ -4202,6 +4202,12 @@ abstract class AppLocalizations {
   /// **'Thinking'**
   String get thinkingChip;
 
+  /// No description provided for @thinkingLockedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This model does not support thinking levels'**
+  String get thinkingLockedHint;
+
   /// No description provided for @settingsModelThinkingSourceDeclared.
   ///
   /// In en, this message translates to:
