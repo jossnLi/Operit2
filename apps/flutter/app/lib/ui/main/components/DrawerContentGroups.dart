@@ -23,6 +23,7 @@ class _NativeWorkspaceGroup {
 enum _GroupQuickAction {
   createChat,
   createGroup,
+  organize,
   rename,
   togglePinned,
   dissolve,
@@ -271,6 +272,133 @@ extension _NativeWorkspaceGroups on _DrawerContentState {
     String? name,
   ) => _chatCoreProxy.updateChatGroups(chatIds: [chat.id], groupName: name);
 
+  /// Asks the title model for a name and a folder for each ungrouped chat.
+  ///
+  /// The model reads a short transcript per chat and answers with one JSON row,
+  /// so a conversation that already has a decent title still gets filed, and a
+  /// conversation whose title is still a provisional file name gets renamed.
+  /// Nothing is written until every row is back, and a chat whose round trip
+  /// failed keeps its current title and stays in the bucket.
+  Future<void> _organizeUngroupedChats(
+    _WorkspaceSection section, {
+    bool quiet = false,
+  }) async {
+    if (_groupMutationPending) return;
+    final members = _groupMembers(section, null)
+        .where((chat) => !chat.locked)
+        .toList(growable: false);
+    if (members.isEmpty) return;
+    final existingGroups = <String>{};
+    for (final chat in widget.histories) {
+      if (_workspaceKey(chat) != section.key) continue;
+      final name = _normalizedGroupName(chat);
+      if (name != null) existingGroups.add(name);
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    if (!quiet) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Row(
+            children: <Widget>[
+              const SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: Text('正在用 AI 整理 ${members.length} 个未分组对话…')),
+            ],
+          ),
+          duration: const Duration(minutes: 3),
+        ),
+      );
+    }
+    var renamed = 0;
+    var filed = 0;
+    var failed = 0;
+    _groupMutationPending = true;
+    try {
+      final raw = await _chatCoreProxy.suggestChatOrganization(
+        chatIds: members.map((chat) => chat.id).toList(growable: false),
+        existingGroups: existingGroups.toList(growable: false),
+      );
+      final decoded = jsonDecode(raw);
+      final suggestions = decoded is Map<String, dynamic>
+          ? decoded['suggestions']
+          : null;
+      if (suggestions is! List) return;
+      for (final suggestion in suggestions) {
+        if (suggestion is! Map) continue;
+        final chatId = (suggestion['chatId'] as String?)?.trim() ?? '';
+        if (chatId.isEmpty) continue;
+        if (suggestion['error'] != null) {
+          failed++;
+          continue;
+        }
+        final title = (suggestion['title'] as String?)?.trim() ?? '';
+        final group = (suggestion['group'] as String?)?.trim() ?? '';
+        final currentTitle = (suggestion['currentTitle'] as String?)?.trim();
+        if (title.isNotEmpty && title != currentTitle) {
+          await _chatCoreProxy.updateChatTitle(chatId: chatId, title: title);
+          renamed++;
+        }
+        if (group.isNotEmpty) {
+          await _chatCoreProxy.updateChatGroups(
+            chatIds: <String>[chatId],
+            groupName: group,
+          );
+          filed++;
+        }
+      }
+    } catch (error) {
+      if (mounted) {
+        messenger.hideCurrentSnackBar();
+        _showGroupError(error);
+      }
+      return;
+    } finally {
+      _groupMutationPending = false;
+    }
+    if (!mounted) return;
+    if (quiet && renamed == 0 && filed == 0) return;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          failed > 0
+              ? '已重命名 $renamed 个、归入 $filed 个分组，$failed 个未能整理'
+              : '已重命名 $renamed 个、归入 $filed 个分组',
+        ),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
+  /// Files abandoned conversations once per launch without waiting for a tap.
+  ///
+  /// The sweep is one pass over a single workspace: organized chats leave the
+  /// bucket, so a second launch finds nothing to do, and a failed round trip
+  /// simply leaves the row for the manual menu entry.
+  void _maybeOrganizeUngroupedChats() {
+    if (_organizationSweepStarted || widget.loading) return;
+    if (widget.histories.isEmpty) return;
+    for (final section in _workspaceSections()) {
+      final ungrouped = _groupMembers(
+        section,
+        null,
+      ).where((chat) => !chat.locked).toList(growable: false);
+      if (ungrouped.isEmpty) continue;
+      _organizationSweepStarted = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(_organizeUngroupedChats(section, quiet: true));
+      });
+      return;
+    }
+    _organizationSweepStarted = true;
+  }
+
   Future<void> _toggleDirectoryPinned(SidebarDirectory directory) {
     return _runGroupMutation(
       () => _directoryPreferences.setDirectoryPinned(
@@ -293,6 +421,7 @@ class _GroupSectionHeader extends StatefulWidget {
     required this.onToggleExpanded,
     required this.onCreateChat,
     required this.onCreateGroup,
+    required this.onOrganize,
     required this.onRename,
     required this.onTogglePinned,
     required this.onDissolve,
@@ -309,6 +438,7 @@ class _GroupSectionHeader extends StatefulWidget {
   final VoidCallback onToggleExpanded;
   final VoidCallback onCreateChat;
   final VoidCallback onCreateGroup;
+  final VoidCallback onOrganize;
   final VoidCallback onRename;
   final VoidCallback onTogglePinned;
   final VoidCallback onDissolve;
@@ -326,6 +456,8 @@ class _GroupSectionHeaderState extends State<_GroupSectionHeader> {
         widget.onCreateChat();
       case _GroupQuickAction.createGroup:
         widget.onCreateGroup();
+      case _GroupQuickAction.organize:
+        widget.onOrganize();
       case _GroupQuickAction.rename:
         widget.onRename();
       case _GroupQuickAction.togglePinned:
@@ -461,6 +593,13 @@ class _GroupSectionHeaderState extends State<_GroupSectionHeader> {
                         label: '新建分组',
                         enabled: widget.canCreate,
                       ),
+                      if (widget.group.name == null)
+                        SidebarMenuAction(
+                          value: _GroupQuickAction.organize,
+                          icon: OperitIcons.auto_awesome_rounded,
+                          label: 'AI 重命名并分组',
+                          enabled: widget.group.histories.isNotEmpty,
+                        ),
                       const SidebarMenuAction(
                         value: _GroupQuickAction.rename,
                         icon: OperitIcons.edit_outlined,

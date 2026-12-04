@@ -213,6 +213,7 @@ extension _LazyWorkspaceContent on _DrawerContentState {
               ),
             ),
             onCreateGroup: () => unawaited(_createWorkspaceGroup(section)),
+            onOrganize: () => unawaited(_organizeUngroupedChats(section)),
             onRename: () => unawaited(_renameWorkspaceGroup(section, group)),
             onTogglePinned: () =>
                 unawaited(_toggleDirectoryPinned(group.directory)),

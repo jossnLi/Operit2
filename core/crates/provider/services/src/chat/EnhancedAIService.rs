@@ -1207,6 +1207,25 @@ impl EnhancedAIService {
             .await
     }
 
+    /// Names a conversation and picks its group in one title-model call.
+    #[allow(non_snake_case)]
+    pub async fn generateChatOrganization(
+        &mut self,
+        transcript: String,
+        existing_groups: Vec<String>,
+        onNonFatalError: Arc<dyn Fn(String) + Send + Sync>,
+    ) -> Result<String, AiServiceError> {
+        let mut multi_service_manager = self.multi_service_manager.clone();
+        self.conversation_service
+            .generateChatOrganization(
+                transcript,
+                existing_groups,
+                &mut multi_service_manager,
+                onNonFatalError,
+            )
+            .await
+    }
+
     pub fn getAvailableToolsForFunction(
         &mut self,
         functionType: FunctionType,

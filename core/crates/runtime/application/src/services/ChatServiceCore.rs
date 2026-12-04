@@ -1739,6 +1739,178 @@ impl ChatServiceCore {
         self.chatHistoryDelegate.updateChatTitle(chatId, title);
     }
 
+    /// Proposes a name and a folder for each listed conversation, one title-model
+    /// round trip per chat, so the sidebar can file abandoned chats afterwards.
+    ///
+    /// Returns a JSON document `{"suggestions":[{"chatId","title","group","locked","error"}]}`
+    /// instead of a typed value so the caller can apply each row independently and
+    /// keep the conversations whose model call failed untouched.
+    #[allow(non_snake_case)]
+    pub async fn suggestChatOrganization(
+        &mut self,
+        chatIds: Vec<String>,
+        existingGroups: Vec<String>,
+    ) -> Result<String, String> {
+        const MAX_ORGANIZED_CHATS: usize = 12;
+        const TRANSCRIPT_MESSAGE_LIMIT: i32 = 10;
+        const TRANSCRIPT_MESSAGE_CHARS: usize = 400;
+        let mut suggestions: Vec<serde_json::Value> = Vec::new();
+        for chatId in chatIds.into_iter().take(MAX_ORGANIZED_CHATS) {
+            let history = match self
+                .chatHistoryDelegate
+                .chatHistoryManager
+                .loadChatHistory(chatId.clone())
+            {
+                Ok(Some(history)) => history,
+                Ok(None) => continue,
+                Err(error) => {
+                    suggestions.push(serde_json::json!({
+                        "chatId": chatId,
+                        "error": error.to_string(),
+                    }));
+                    continue;
+                }
+            };
+            let messages = match self
+                .chatHistoryDelegate
+                .chatHistoryManager
+                .loadChatMessagesRange(
+                    chatId.clone(),
+                    "asc".to_string(),
+                    0,
+                    TRANSCRIPT_MESSAGE_LIMIT - 1,
+                ) {
+                Ok(messages) => messages,
+                Err(error) => {
+                    suggestions.push(serde_json::json!({
+                        "chatId": chatId,
+                        "error": error.to_string(),
+                    }));
+                    continue;
+                }
+            };
+            let mut transcript = String::new();
+            for message in messages.iter() {
+                let text = message.displayText();
+                let text = text.trim();
+                if text.is_empty() {
+                    continue;
+                }
+                let speaker = if message.sender == "user" { "用户" } else { "助手" };
+                let capped = text.chars().take(TRANSCRIPT_MESSAGE_CHARS).collect::<String>();
+                transcript.push_str(&format!("{speaker}：{capped}\n"));
+            }
+            // A chat without a single line of text still gets filed: the model
+            // reads the provisional title, which usually carries the file name.
+            if transcript.trim().is_empty() {
+                transcript = format!("（对话暂无文本，当前标题：{}）", history.title);
+            }
+            let Some(mut service) = self.newEnhancedAiServiceForChat(&chatId) else {
+                suggestions.push(serde_json::json!({
+                    "chatId": chatId,
+                    "error": "模型服务未就绪",
+                }));
+                continue;
+            };
+            match service
+                .generateChatOrganization(transcript, existingGroups.clone(), Arc::new(|_| {}))
+                .await
+            {
+                Ok(raw) => {
+                    let (title, group) = Self::parseChatOrganizationNote(&raw);
+                    suggestions.push(serde_json::json!({
+                        "chatId": chatId,
+                        "title": title,
+                        "group": group,
+                        "currentTitle": history.title,
+                        "locked": history.locked,
+                    }));
+                }
+                Err(error) => {
+                    AppLogger::e(
+                        "ChatServiceCore",
+                        &format!("chat organization failed chatId={chatId} error={error}"),
+                    );
+                    suggestions.push(serde_json::json!({
+                        "chatId": chatId,
+                        "error": error.to_string(),
+                    }));
+                }
+            }
+        }
+        serde_json::to_string(&serde_json::json!({ "suggestions": suggestions }))
+            .map_err(|error| error.to_string())
+    }
+
+    /// Reads the title and group out of one organization round trip.
+    ///
+    /// The prompt asks for bare JSON, but models still wrap it in fences or add a
+    /// sentence around it, so the object is located inside the reply and a plain
+    /// title line is the fallback.
+    #[allow(non_snake_case)]
+    fn parseChatOrganizationNote(raw: &str) -> (String, String) {
+        let trimmed = raw.trim();
+        let candidate = match (trimmed.find('{'), trimmed.rfind('}')) {
+            (Some(start), Some(end)) if end > start => &trimmed[start..=end],
+            _ => "",
+        };
+        let mut title = String::new();
+        let mut group = String::new();
+        if !candidate.is_empty() {
+            if let Ok(value) = serde_json::from_str::<serde_json::Value>(candidate) {
+                title = value
+                    .get("title")
+                    .and_then(|item| item.as_str())
+                    .unwrap_or_default()
+                    .trim()
+                    .to_string();
+                group = value
+                    .get("group")
+                    .and_then(|item| item.as_str())
+                    .unwrap_or_default()
+                    .trim()
+                    .to_string();
+            }
+        }
+        if title.is_empty() {
+            title = trimmed
+                .lines()
+                .map(|line| line.trim().trim_matches('`').trim())
+                .find(|line| !line.is_empty() && !line.starts_with('{') && !line.starts_with('}'))
+                .unwrap_or_default()
+                .to_string();
+        }
+        let title = title
+            .trim_matches(|character: char| {
+                character == '"' || character == '“' || character == '”' || character == '`'
+            })
+            .chars()
+            .take(30)
+            .collect::<String>()
+            .trim()
+            .to_string();
+        // "未分组" is the bucket itself, never a destination.
+        let group = group
+            .trim_matches(|character: char| {
+                character == '"' || character == '“' || character == '”' || character == '`'
+            })
+            .chars()
+            .take(12)
+            .collect::<String>()
+            .trim()
+            .to_string();
+        let group = if group.is_empty()
+            || group.eq_ignore_ascii_case("none")
+            || group == "未分组"
+            || group.eq_ignore_ascii_case("ungrouped")
+        {
+            String::new()
+        } else {
+            group
+        };
+        (title, group)
+    }
+
     /// Mounts a selected folder and propagates path validation and persistence errors.
     #[allow(non_snake_case)]
     pub fn bindChatToWorkspace(&mut self, chatId: String, workspace: String) -> Result<(), String> {

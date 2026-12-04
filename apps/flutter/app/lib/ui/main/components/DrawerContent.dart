@@ -1,6 +1,7 @@
 // ignore_for_file: file_names
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
@@ -101,6 +102,7 @@ class _DrawerContentState extends State<DrawerContent> {
   bool _recentHistoryExpanded = false;
   String? _errorMessage;
   bool _groupMutationPending = false;
+  bool _organizationSweepStarted = false;
   List<core_proxy.Workspace> _workspaces = const <core_proxy.Workspace>[];
   int _workspaceLoadGeneration = 0;
   StreamSubscription<List<core_proxy.Workspace>>? _workspacesSubscription;
@@ -168,6 +170,7 @@ class _DrawerContentState extends State<DrawerContent> {
         _workspaceMembershipFingerprint(widget.histories)) {
       unawaited(_loadWorkspaces());
     }
+    _maybeOrganizeUngroupedChats();
   }
 
   String _workspaceMembershipFingerprint(

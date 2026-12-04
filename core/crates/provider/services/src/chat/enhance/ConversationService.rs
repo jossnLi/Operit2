@@ -734,6 +734,90 @@ impl ConversationService {
         Ok(title)
     }
 
+    /// Names a conversation and picks its group with one title-model round trip.
+    #[allow(non_snake_case)]
+    pub async fn generateChatOrganization(
+        &self,
+        transcript: String,
+        existing_groups: Vec<String>,
+        multi_service_manager: &mut MultiServiceManager,
+        onNonFatalError: Arc<dyn Fn(String) + Send + Sync>,
+    ) -> Result<String, AiServiceError> {
+        let use_english = false;
+        let prepared_history = vec![
+            PromptTurn::new(
+                PromptTurnKind::SYSTEM,
+                FunctionalPrompts::chatOrganizationSystemPrompt(use_english).to_string(),
+            ),
+            PromptTurn::new(
+                PromptTurnKind::USER,
+                FunctionalPrompts::chatOrganizationUserPrompt(
+                    &transcript,
+                    &existing_groups,
+                    use_english,
+                ),
+            ),
+        ];
+        let model_parameters =
+            multi_service_manager.getModelParametersForFunction(FunctionType::TITLE_GENERATION)?;
+        let title_service =
+            multi_service_manager.getServiceForFunction(FunctionType::TITLE_GENERATION)?;
+        let provider_model = {
+            let service = title_service.lock().await;
+            service.provider_model()
+        };
+        let mut organization_stream = {
+            let mut service = title_service.lock().await;
+            service
+                .send_message(SendMessageRequest {
+                    chat_history: prepared_history,
+                    model_parameters,
+                    thinking: RequestThinking::default(),
+                    stream: false,
+                    available_tools: Vec::new(),
+                    preserve_think_in_history: false,
+                    enable_retry: false,
+                    on_non_fatal_error: Some(onNonFatalError),
+                    on_tool_invocation: None,
+                })
+                .await?
+        };
+        let mut organization_content = String::new();
+        organization_stream
+            .collect(&mut |chunk| organization_content.push_str(&chunk))
+            .await;
+        ensure_response_completed(organization_stream.as_ref())?;
+        let (input_tokens, cached_input_tokens, output_tokens) = {
+            let service = title_service.lock().await;
+            (
+                service.input_token_count(),
+                service.cached_input_token_count(),
+                service.output_token_count(),
+            )
+        };
+        self.runtime_context
+            .support()
+            .updateTokensForProviderModel(
+                &provider_model,
+                input_tokens,
+                output_tokens,
+                cached_input_tokens,
+            )
+            .map_err(AiServiceError::RequestFailed)?;
+        UsageStatisticsStore::new()
+            .recordProviderModelRequest(
+                provider_model,
+                FunctionType::TITLE_GENERATION,
+                UsageRequestSource::TITLE_GENERATION,
+                None,
+                input_tokens,
+                output_tokens,
+                cached_input_tokens,
+            )
+            .map_err(AiServiceError::RequestFailed)?;
+        Ok(removeThinkingContent(&organization_content))
+    }
+
     pub fn translate_text(&self, text: &str) -> String {
         text.to_string()
     }
