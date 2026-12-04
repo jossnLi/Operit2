@@ -1031,7 +1031,6 @@ class _InputBody extends StatelessWidget {
                       showQueueAction: showQueueAction,
                       canSend: canSendMessage,
                     ),
-              iconSize: actionShowsDictation ? 21 : 16,
               icon: isSpeechRecording
                   ? OperitIcons.stop_rounded
                   : isSpeechTranscribing
@@ -1735,7 +1734,6 @@ class _ActionButton extends StatelessWidget {
     required this.onPressed,
     this.imageAsset,
     this.imageSize,
-    this.iconSize = 16,
   });
 
   final bool processing;
@@ -1747,10 +1745,6 @@ class _ActionButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final String? imageAsset;
   final double? imageSize;
-
-  /// Glyph size inside the 32 plate; dictation reads a touch larger than the
-  /// send arrow so the empty bar still leads with the voice control.
-  final double iconSize;
 
   @override
   Widget build(BuildContext context) {
@@ -1766,7 +1760,7 @@ class _ActionButton extends StatelessWidget {
       onPressed: onPressed,
       buttonSize: 36,
       contentSize: 32,
-      iconSize: iconSize,
+      iconSize: 16,
     );
   }
 }
