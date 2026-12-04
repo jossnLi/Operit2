@@ -543,6 +543,12 @@ class ThemeAgentComposerBody extends StatelessWidget {
   final Widget attachment;
   final Widget action;
   final List<Widget> attachments;
+
+  /// How far the action slot reaches past the content box: the card's 12dp
+  /// horizontal padding plus the 4dp the callers inset the body by, leaving the
+  /// 32dp plate ~2dp from the card edge and still inside the rounded corner.
+  static const double actionOvershoot = 16;
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -557,7 +563,9 @@ class ThemeAgentComposerBody extends StatelessWidget {
         children: <Widget>[
           // Attachment leads, then the model read-out, then the single action
           // that trails the bar: one slot for dictation, send, queue and stop,
-          // so the right edge never moves as the draft comes and goes.
+          // so the right edge never moves as the draft comes and goes. The slot
+          // also escapes the card padding, so the plate sits on the card edge
+          // instead of a padding's width inside it.
           attachment,
           if (modelSelector != null) ...<Widget>[
             const SizedBox(width: 6),
@@ -566,7 +574,13 @@ class ThemeAgentComposerBody extends StatelessWidget {
             Flexible(fit: FlexFit.loose, child: modelSelector!),
           ],
           const Spacer(),
-          action,
+          // Slides the slot over the card padding without changing the row
+          // geometry: the layout box stays flush with the content, only the
+          // paint - and the tap target with it - reach the card edge.
+          Transform.translate(
+            offset: const Offset(ThemeAgentComposerBody.actionOvershoot, 0),
+            child: action,
+          ),
         ],
       ),
     ],
