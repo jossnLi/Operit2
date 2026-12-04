@@ -818,27 +818,40 @@ class _OperitMainScreenState extends State<OperitMainScreen> {
                     _mainLayoutController,
                   ]),
                   child: Scaffold(
+                    // Landscape phones/tablets report a left inset for the
+                    // camera cutout. AppContent already applies that inset to
+                    // the page body, but the tablet navigation rail sits
+                    // outside it, which left a bare 34dp strip between the rail
+                    // and the panel. Consuming the inset once here moves the
+                    // rail next to the panel; SafeArea also drops the left/right
+                    // padding for its subtree, so AppContent no longer insets
+                    // the body a second time.
                     body: useTabletLayout
-                        ? TabletLayout(
-                            content: content,
-                            navigationEntries:
-                                _navigationModel.navigationEntries,
-                            pluginSidebarEntries: pluginSidebarEntries,
-                            selectedRouteId: currentRouteEntry.routeId,
-                            drawerConversationState: _drawerConversationState,
-                            isTabletSidebarExpanded: _isTabletSidebarExpanded,
-                            collapsedTabletSidebarWidth: 56,
-                            onNavigationEntrySelected:
-                                _navigateToNavigationEntry,
-                            onConversationActivated: _activateConversationRoute,
-                            onExpandSidebar: () {
-                              setState(() => _isTabletSidebarExpanded = true);
-                            },
-                            onCollapseSidebar: () {
-                              setState(() {
-                                _isTabletSidebarExpanded = false;
-                              });
-                            },
+                        ? SafeArea(
+                            top: false,
+                            bottom: false,
+                            child: TabletLayout(
+                              content: content,
+                              navigationEntries:
+                                  _navigationModel.navigationEntries,
+                              pluginSidebarEntries: pluginSidebarEntries,
+                              selectedRouteId: currentRouteEntry.routeId,
+                              drawerConversationState: _drawerConversationState,
+                              isTabletSidebarExpanded: _isTabletSidebarExpanded,
+                              collapsedTabletSidebarWidth: 56,
+                              onNavigationEntrySelected:
+                                  _navigateToNavigationEntry,
+                              onConversationActivated:
+                                  _activateConversationRoute,
+                              onExpandSidebar: () {
+                                setState(() => _isTabletSidebarExpanded = true);
+                              },
+                              onCollapseSidebar: () {
+                                setState(() {
+                                  _isTabletSidebarExpanded = false;
+                                });
+                              },
+                            ),
                           )
                         : DesktopContentPanel(
                             child: PhoneLayout(
