@@ -39,6 +39,8 @@ pub mod MistralProvider;
 pub mod ModelConfigConnectionTester;
 #[path = "ModelListFetcher.rs"]
 pub mod ModelListFetcher;
+#[path = "ProviderBalanceFetcher.rs"]
+pub mod ProviderBalanceFetcher;
 #[path = "NousPortalProvider.rs"]
 pub mod NousPortalProvider;
 #[path = "NvidiaAIProvider.rs"]

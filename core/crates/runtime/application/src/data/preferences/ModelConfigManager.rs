@@ -45,6 +45,7 @@ use operit_providers::chat::llmprovider::ModelConfigConnectionTester::{
     ModelConfigConnectionTester, ModelConnectionTestReport,
 };
 use operit_providers::chat::llmprovider::ModelListFetcher::ModelListFetcher;
+use operit_providers::chat::llmprovider::ProviderBalanceFetcher::ProviderBalanceFetcher;
 use operit_providers::chat::llmprovider::ThinkingDialect::ThinkingDialect;
 use operit_providers::runtime_support::ProviderRuntimeContext;
 use operit_store::PreferencesDataStore::{
@@ -78,6 +79,8 @@ pub enum ModelConfigError {
     InvalidProviderType(String),
     #[error("model list fetch error: {0}")]
     ModelListFetch(String),
+    #[error("balance fetch error: {0}")]
+    BalanceFetch(String),
     #[error("model capability catalog error: {0}")]
     ModelCatalog(String),
     #[error("connection test error: {0}")]
@@ -464,35 +467,7 @@ impl ModelConfigManager {
         if provider.providerType != ApiProviderType::OPENAI_CODEX {
             let providerCatalog = ModelCatalog::provider(&provider.providerTypeId)
                 .map_err(ModelConfigError::ModelListFetch)?;
-            let getter = {
-                let reserveManager = self.clone();
-                let reportManager = self.clone();
-                let reserveId = providerId.to_string();
-                let reportId = reserveId.clone();
-                // A provider configured with an account only has no stored key;
-                // discovery must borrow the same token the chat path uses.
-                let accountType = crate::services::ProviderRuntimeSupportService::accountTypeFor(
-                    &provider.providerTypeId,
-                    &provider.endpoint,
-                );
-                operit_providers::chat::llmprovider::ApiKeyProvider::KeyGetter::from_callbacks(
-                    Arc::new(move || {
-                        reserveManager
-                            .reserveProviderApiKey(&reserveId)
-                            .or_else(|error| match accountType {
-                                Some(account_type) => {
-                                    crate::services::ProviderRuntimeSupportService::accountAccessToken(
-                                        account_type,
-                                    )
-                                    .map_err(ModelConfigError::ApiKeyPool)
-                                }
-                                None => Err(error),
-                            })
-                            .map_err(|error| error.to_string())
-                    }),
-                    Arc::new(move |key, started, outcome| reportManager.reportProviderApiKey(&reportId, key, started, outcome).map_err(|error| error.to_string())),
-                )
-            };
+            let getter = self.discoveryKeyGetter(&provider, providerId);
             let remoteModels = ModelListFetcher::fetch(&provider, &providerCatalog, getter)
                 .map_err(ModelConfigError::ModelListFetch)?;
             for remoteModel in remoteModels {
@@ -518,6 +493,73 @@ impl ModelConfigManager {
             }
         }
         Ok(models)
+    }
+
+    /// Binds a provider read (model discovery, balance) to the same credential the chat path uses.
+    ///
+    /// A provider configured with an account only has no stored key, so these reads borrow
+    /// the account token; providers with keys go through the pool with health reporting.
+    fn discoveryKeyGetter(
+        &self,
+        provider: &ProviderProfile,
+        providerId: &str,
+    ) -> operit_providers::chat::llmprovider::ApiKeyProvider::KeyGetter {
+        let reserveManager = self.clone();
+        let reportManager = self.clone();
+        let reserveId = providerId.to_string();
+        let reportId = reserveId.clone();
+        let accountType = crate::services::ProviderRuntimeSupportService::accountTypeFor(
+            &provider.providerTypeId,
+            &provider.endpoint,
+        );
+        operit_providers::chat::llmprovider::ApiKeyProvider::KeyGetter::from_callbacks(
+            Arc::new(move || {
+                reserveManager
+                    .reserveProviderApiKey(&reserveId)
+                    .or_else(|error| match accountType {
+                        Some(account_type) => {
+                            crate::services::ProviderRuntimeSupportService::accountAccessToken(
+                                account_type,
+                            )
+                            .map_err(ModelConfigError::ApiKeyPool)
+                        }
+                        None => Err(error),
+                    })
+                    .map_err(|error| error.to_string())
+            }),
+            Arc::new(move |key, started, outcome| {
+                reportManager
+                    .reportProviderApiKey(&reportId, key, started, outcome)
+                    .map_err(|error| error.to_string())
+            }),
+        )
+    }
+
+    /// Reads the credit or subscription balance the provider exposes over HTTP.
+    ///
+    /// The page shows this as soon as it opens, so the result is plain JSON the UI can
+    /// render without another round trip: `{"supported":false}` when the catalog declares
+    /// no balance endpoint for this provider, otherwise amount, currency and read time.
+    pub fn getProviderBalance(&self, providerId: &str) -> Result<String, ModelConfigError> {
+        let provider = self.getProviderProfile(providerId)?;
+        let providerCatalog = ModelCatalog::provider(&provider.providerTypeId)
+            .map_err(ModelConfigError::ModelListFetch)?;
+        let balance = ProviderBalanceFetcher::fetch(
+            &provider,
+            &providerCatalog,
+            self.discoveryKeyGetter(&provider, providerId),
+        )
+        .map_err(ModelConfigError::BalanceFetch)?;
+        let value = match balance {
+            Some(balance) => serde_json::json!({
+                "supported": true,
+                "amount": balance.amount,
+                "currency": balance.currency,
+                "fetchedAtMillis": operit_host_api::TimeUtils::currentTimeMillis(),
+            }),
+            None => serde_json::json!({ "supported": false }),
+        };
+        Ok(value.to_string())
     }
 
     /// Adds a model chosen from `getAvailableProviderModels`, keeping what the provider's

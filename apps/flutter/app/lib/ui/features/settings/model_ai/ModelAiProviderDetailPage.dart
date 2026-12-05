@@ -1,5 +1,7 @@
 // ignore_for_file: file_names
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core;
@@ -43,6 +45,7 @@ class ModelAiProviderDetailPage extends StatefulWidget {
 
 class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
   Future<ModelAiHomeData>? _future;
+  Future<String>? _balanceFuture;
   bool _confirmLogout = false;
   final GlobalKey _accountGroupKey = GlobalKey();
   bool _accountFocusHandled = false;
@@ -51,12 +54,22 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
   void initState() {
     super.initState();
     _future = loadModelAiHomeData(widget.clients);
+    _balanceFuture = _loadBalance();
+  }
+
+  /// Reads the provider's balance once when the page opens: the number is
+  /// reference data like the endpoint, so it should not need a second tap.
+  Future<String> _loadBalance() {
+    return widget.clients.preferencesModelConfigManager.getProviderBalance(
+      providerId: widget.providerId,
+    );
   }
 
   void _reload() {
     setState(() {
       _confirmLogout = false;
       _future = loadModelAiHomeData(widget.clients);
+      _balanceFuture = _loadBalance();
     });
   }
 
@@ -321,6 +334,7 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
                                   ? _statusDot(context, '已连接')
                                   : null,
                             ),
+                            _balanceTile(context, provider.providerTypeId),
                             _rowDivider(context),
                             _kvRow(
                               context,
@@ -709,6 +723,128 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
         ),
       ),
     );
+  }
+
+  /// Shows the provider's remaining credit under 凭据, read when the page opens.
+  ///
+  /// Providers whose catalog entry declares no balance endpoint collapse to
+  /// nothing, so the row never turns into a permanent "unavailable" notice.
+  Widget _balanceTile(BuildContext context, String providerTypeId) {
+    final palette = ModelAiPalette.of(context);
+    return FutureBuilder<String>(
+      future: _balanceFuture,
+      builder: (context, snapshot) {
+        final loading = snapshot.connectionState != ConnectionState.done;
+        final failed = !loading && snapshot.hasError;
+        final String label;
+        if (loading) {
+          label = '读取中';
+        } else if (failed) {
+          label = '未读到 · 点这里重试';
+        } else {
+          final balance = _formatBalance(snapshot.data ?? '', providerTypeId);
+          if (balance == null) {
+            return const SizedBox.shrink();
+          }
+          label = balance;
+        }
+        return Column(
+          children: <Widget>[
+            _rowDivider(context),
+            InkWell(
+              onTap: loading
+                  ? null
+                  : () => setState(() => _balanceFuture = _loadBalance()),
+              child: SizedBox(
+                height: 42,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Row(
+                    children: <Widget>[
+                      SizedBox(
+                        width: 60,
+                        child: Text(
+                          '余额',
+                          style: TextStyle(
+                            fontSize: 11.8,
+                            color: palette.textTertiary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.2,
+                            fontWeight: loading || failed
+                                ? FontWeight.w400
+                                : FontWeight.w600,
+                            letterSpacing: -0.1,
+                            color: loading || failed
+                                ? palette.textTertiary
+                                : palette.text,
+                          ),
+                        ),
+                      ),
+                      if (loading) ...<Widget>[
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 9,
+                          height: 9,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 1.3,
+                            color: palette.textTertiary,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Renders the fetched amount; `null` when this provider has no balance endpoint.
+  String? _formatBalance(String raw, String providerTypeId) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(raw);
+    } on FormatException {
+      return null;
+    }
+    if (decoded is! Map) {
+      return null;
+    }
+    if (decoded['supported'] != true) {
+      return null;
+    }
+    final amount = '${decoded['amount'] ?? ''}'.trim();
+    if (amount.isEmpty) {
+      return null;
+    }
+    var currency = '${decoded['currency'] ?? ''}'.trim().toUpperCase();
+    if (currency.isEmpty) {
+      // The catalog omits the currency where the provider's account is single-currency.
+      currency = providerTypeId.toUpperCase().contains('SILICONFLOW')
+          ? 'CNY'
+          : 'USD';
+    }
+    switch (currency) {
+      case 'CNY':
+      case 'RMB':
+        return '¥ $amount';
+      case 'USD':
+        return '\$ $amount';
+      default:
+        return '$amount $currency';
+    }
   }
 
   Widget _statusDot(BuildContext context, String label) {
