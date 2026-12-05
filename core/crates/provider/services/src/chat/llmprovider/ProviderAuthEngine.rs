@@ -83,6 +83,13 @@ pub fn begin_browser_login(
                 .append_pair("state", &state)
                 .append_pair("code_challenge", &challenge)
                 .append_pair("code_challenge_method", "S256");
+            if provider.provider_type_id == ProviderAuthRegistry::GEMINI_PROVIDER_TYPE_ID {
+                // Without these Google returns no refresh token, and the login
+                // would die an hour later.
+                query
+                    .append_pair("access_type", "offline")
+                    .append_pair("prompt", "consent");
+            }
             if let Some(nonce) = nonce.as_deref() {
                 query
                     .append_pair("nonce", nonce)
@@ -243,6 +250,34 @@ pub async fn complete_browser_login(
             id_token: tokens.idToken,
             account_id: non_empty(&tokens.accountId),
             expires_at_millis: tokens.expiresAtMillis,
+            scopes: strings(provider.scopes),
+            obtained_at_millis: now,
+        });
+    }
+
+    if provider.provider_type_id == ProviderAuthRegistry::GEMINI_PROVIDER_TYPE_ID {
+        let account = crate::chat::llmprovider::GeminiCodeAssist::exchange_code(
+            code,
+            code_verifier,
+            redirect_uri,
+        )
+        .await
+        .map_err(|message| ProviderAuthError::new("oauth_request_failed", message))?;
+        let now = now_millis();
+        return Ok(ProviderCredential {
+            provider_type_id: provider.provider_type_id.to_string(),
+            provider_id: String::new(),
+            auth_mode: provider.auth_mode.to_string(),
+            client_id: provider.client_id.to_string(),
+            subject: format!("google:{}", account.email),
+            email: non_empty(&account.email),
+            display_name: None,
+            access_token: account.access_token,
+            refresh_token: account.refresh_token,
+            id_token: account.id_token,
+            // The Code Assist project travels with the credential.
+            account_id: non_empty(&account.project_id),
+            expires_at_millis: account.expires_at_millis,
             scopes: strings(provider.scopes),
             obtained_at_millis: now,
         });
@@ -434,6 +469,18 @@ pub async fn refresh_credential(
         next.account_id = non_empty(&refreshed.accountId);
         next.email = non_empty(&refreshed.email);
         next.expires_at_millis = refreshed.expiresAtMillis;
+        next.obtained_at_millis = now;
+        return Ok(next);
+    }
+
+    if provider.provider_type_id == ProviderAuthRegistry::GEMINI_PROVIDER_TYPE_ID {
+        let (access_token, expires_at_millis) =
+            crate::chat::llmprovider::GeminiCodeAssist::refresh(&credential.refresh_token)
+                .await
+                .map_err(|message| ProviderAuthError::new("oauth_request_failed", message))?;
+        let mut next = credential;
+        next.access_token = access_token;
+        next.expires_at_millis = expires_at_millis;
         next.obtained_at_millis = now;
         return Ok(next);
     }

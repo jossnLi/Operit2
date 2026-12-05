@@ -10,6 +10,7 @@ pub const XAI_PROVIDER_TYPE_ID: &str = "XAI";
 pub const KIMI_PROVIDER_TYPE_ID: &str = "MOONSHOT";
 pub const OPENROUTER_PROVIDER_TYPE_ID: &str = "OPENROUTER";
 pub const ANTHROPIC_PROVIDER_TYPE_ID: &str = "ANTHROPIC_CLAUDE";
+pub const GEMINI_PROVIDER_TYPE_ID: &str = "GOOGLE";
 
 const ANTHROPIC_SCOPES: &[&str] = &[
     "org:create_api_key",
@@ -44,6 +45,33 @@ const ANTHROPIC_TOKEN_HEADERS: &[(&str, &str)] = &[
 ];
 
 const PROVIDERS: &[ProviderAuthProvider] = &[
+    ProviderAuthProvider {
+        provider_type_id: GEMINI_PROVIDER_TYPE_ID,
+        auth_mode: "google_gemini_account",
+        display_name: "Google Gemini",
+        // Google only honours this client against Code Assist, which is why the
+        // sign-in resolves a managed project instead of stopping at the token.
+        login_style: ProviderLoginStyle::Loopback,
+        client_id: crate::chat::llmprovider::GeminiCodeAssist::CLIENT_ID,
+        scopes: &[
+            "openid",
+            "profile",
+            "email",
+            "https://www.googleapis.com/auth/cloud-platform",
+            "https://www.googleapis.com/auth/userinfo.email",
+        ],
+        authorization_endpoint: Some(
+            crate::chat::llmprovider::GeminiCodeAssist::AUTHORIZATION_ENDPOINT,
+        ),
+        token_endpoint: crate::chat::llmprovider::GeminiCodeAssist::TOKEN_ENDPOINT,
+        device_endpoint: None,
+        revocation_endpoint: None,
+        // Google pins this loopback path for installed apps.
+        fixed_redirect_uri: Some("http://localhost:8085/oauth2callback"),
+        token_headers: &[],
+        refresh_scopes: None,
+        exchanges_long_lived_key: false,
+    },
     ProviderAuthProvider {
         provider_type_id: CODEX_PROVIDER_TYPE_ID,
         auth_mode: "openai_chatgpt",

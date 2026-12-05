@@ -136,7 +136,9 @@ impl ProviderCredential {
         match self.auth_mode.as_str() {
             "openai_chatgpt" => self.account_id.as_deref().is_some_and(|id| !id.is_empty()),
             "xai_grok" => self.has_scope("grok-cli:access"),
-            "kimi_code" | "openrouter_oauth" => !self.access_token.is_empty(),
+            "kimi_code" | "openrouter_oauth" | "google_gemini_account" => {
+                !self.access_token.is_empty()
+            }
             "anthropic_claude" => {
                 !self.access_token.is_empty() && self.has_scope("user:inference")
             }

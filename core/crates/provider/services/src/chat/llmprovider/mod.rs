@@ -10,6 +10,8 @@ pub mod ApiKeyProvider;
 pub mod ClaudeProvider;
 #[path = "CodexOAuth.rs"]
 pub mod CodexOAuth;
+#[path = "GeminiCodeAssist.rs"]
+pub mod GeminiCodeAssist;
 #[path = "DeepseekProvider.rs"]
 pub mod DeepseekProvider;
 #[path = "DoubaoAIProvider.rs"]
