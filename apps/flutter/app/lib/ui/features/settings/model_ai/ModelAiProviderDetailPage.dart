@@ -1060,10 +1060,11 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
       child: SizedBox(
         height: 46,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          // 左边距只留在标签一侧，右侧交给箭头位，值才能顶到卡片右缘。
+          padding: const EdgeInsets.only(left: 10),
           child: Row(
             children: <Widget>[
-              // 标签只占自身宽度，剩下的宽度全给值，值才能贴住卡片右缘。
+              // 标签只占自身宽度，剩下的宽度全给值。
               Flexible(
                 child: Text(
                   label,
@@ -1090,14 +1091,21 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
                   ),
                 ),
               ),
-              if (!danger && onTap != null) ...<Widget>[
-                const SizedBox(width: 4),
-                Icon(
-                  ModelAiIcons.chevron,
-                  size: 15,
-                  color: palette.textTertiary,
-                ),
-              ],
+              // 每一行都留出同样的箭头位：有没有箭头，四行值的右缘都在同一条
+              // 竖线上，不会有的贴边、有的缩进一截。
+              SizedBox(
+                width: 19,
+                child: !danger && onTap != null
+                    ? Align(
+                        alignment: Alignment.centerRight,
+                        child: Icon(
+                          ModelAiIcons.chevron,
+                          size: 15,
+                          color: palette.textTertiary,
+                        ),
+                      )
+                    : null,
+              ),
             ],
           ),
         ),
