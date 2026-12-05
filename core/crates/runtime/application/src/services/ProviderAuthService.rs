@@ -312,7 +312,19 @@ impl ProviderAuthService {
         providerId: &str,
     ) -> Result<Option<ProviderCredential>, String> {
         if providerTypeId.eq_ignore_ascii_case(ProviderAuthRegistry::CODEX_PROVIDER_TYPE_ID) {
-            return ProviderAuthPreferences::getInstance().migrateLegacyCodex();
+            // Codex logins are per instance as well: the legacy file is only an
+            // import source, never the answer for a specific provider instance.
+            let preferences = ProviderAuthPreferences::getInstance();
+            let migrated = preferences.migrateLegacyCodex()?;
+            if let Some(credential) =
+                preferences.load(ProviderAuthRegistry::CODEX_PROVIDER_TYPE_ID, providerId)?
+            {
+                return Ok(Some(credential));
+            }
+            if providerId.trim().is_empty() {
+                return Ok(migrated);
+            }
+            return Ok(None);
         }
         ProviderAuthPreferences::getInstance().load(providerTypeId, providerId)
     }

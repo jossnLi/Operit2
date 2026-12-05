@@ -599,6 +599,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
       final result = await showCodexLoginDialog(
         context: context,
         clients: widget.clients,
+        providerId: providerId,
       );
       if (result != null && mounted) {
         _reload();

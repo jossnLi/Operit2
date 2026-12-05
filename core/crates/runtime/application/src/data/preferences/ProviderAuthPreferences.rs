@@ -61,8 +61,19 @@ impl ProviderAuthPreferences {
         if providerId.trim().is_empty() {
             return Ok(None);
         }
-        // A credential written before provider instances existed has no owner;
-        // the first instance of that type adopts it instead of losing the login.
+        // A credential written before provider instances existed has no owner.
+        // Only the first instance of that type adopts it: once any instance of
+        // that type owns a login, the others stay signed out instead of
+        // borrowing somebody else's account.
+        let ownerExists = credentials.iter().any(|credential| {
+            credential
+                .provider_type_id
+                .eq_ignore_ascii_case(providerTypeId)
+                && !credential.provider_id.trim().is_empty()
+        });
+        if ownerExists {
+            return Ok(None);
+        }
         Ok(credentials.into_iter().find(|credential| {
             credential
                 .provider_type_id
@@ -115,8 +126,40 @@ impl ProviderAuthPreferences {
     /// The legacy file is left untouched so a downgrade can still read it.
     #[operit_route_macros::operit_core_internal]
     pub fn migrateLegacyCodex(&self) -> Result<Option<ProviderCredential>, String> {
-        if let Some(credential) = self.load(ProviderAuthRegistry::CODEX_PROVIDER_TYPE_ID, "")? {
-            return Ok(Some(credential));
+        let mut credentials = self.loadAll()?;
+        let isCodex = |credential: &ProviderCredential| {
+            credential
+                .provider_type_id
+                .eq_ignore_ascii_case(ProviderAuthRegistry::CODEX_PROVIDER_TYPE_ID)
+        };
+        // A login imported before Codex instances existed belongs to the first
+        // Codex provider; later instances must start signed out instead of
+        // borrowing it.
+        if let Some(index) = credentials
+            .iter()
+            .position(|credential| isCodex(credential) && credential.provider_id.trim().is_empty())
+        {
+            let owner = crate::data::preferences::ModelConfigManager::ModelConfigManager::default()
+                .getProviderProfiles()
+                .unwrap_or_default()
+                .into_iter()
+                .find(|profile| {
+                    profile
+                        .providerTypeId
+                        .eq_ignore_ascii_case(ProviderAuthRegistry::CODEX_PROVIDER_TYPE_ID)
+                })
+                .map(|profile| profile.id);
+            if let Some(owner) = owner {
+                let mut adopted = credentials[index].clone();
+                adopted.provider_id = owner;
+                credentials[index] = adopted.clone();
+                self.writeAll(&credentials)?;
+                return Ok(Some(adopted));
+            }
+            return Ok(Some(credentials[index].clone()));
+        }
+        if let Some(existing) = credentials.into_iter().find(|credential| isCodex(credential)) {
+            return Ok(Some(existing));
         }
         let Some(tokens) = CodexAuthPreferences::getInstance().load()? else {
             return Ok(None);

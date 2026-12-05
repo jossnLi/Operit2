@@ -84,6 +84,7 @@ impl CodexOAuthService {
         state: String,
         expectedState: String,
         codeVerifier: String,
+        providerId: String,
     ) -> Result<CodexLoginResult, String> {
         if state != expectedState {
             return Err("Codex authorization state does not match".to_string());
@@ -96,7 +97,7 @@ impl CodexOAuthService {
         )
         .await
         .map_err(|error| error.message)?;
-        self.store(&credential)
+        self.store(&credential, &providerId)
     }
 
     /// Requests a device code for a headless Codex login.
@@ -110,14 +111,15 @@ impl CodexOAuthService {
     pub async fn completeDeviceLogin(
         &self,
         authorization: CodexDeviceAuthorization,
+        providerId: String,
     ) -> Result<CodexLoginResult, String> {
         let tokens = poll_codex_device(&authorization).await?;
-        self.store(&credentialFromTokens(tokens)?)
+        self.store(&credentialFromTokens(tokens)?, &providerId)
     }
 
     /// Returns whether a ChatGPT Codex session is stored, without exposing tokens.
-    pub fn sessionStatus(&self) -> Result<CodexSessionStatus, String> {
-        match self.loadCredential()? {
+    pub fn sessionStatus(&self, providerId: &str) -> Result<CodexSessionStatus, String> {
+        match self.loadCredential(providerId)? {
             Some(credential) => Ok(CodexSessionStatus {
                 signedIn: true,
                 email: credential.email.unwrap_or_default(),
@@ -133,16 +135,16 @@ impl CodexOAuthService {
 
     /// Returns a fresh access token and the ChatGPT account id for inference.
     #[operit_route_macros::operit_core_internal]
-    pub async fn accessForRequest(&self) -> Result<(String, String), String> {
+    pub async fn accessForRequest(&self, providerId: &str) -> Result<(String, String), String> {
         let stored = self
-            .loadCredential()?
+            .loadCredential(providerId)?
             .ok_or_else(|| "Codex authorization is required".to_string())?;
         let storedExpiry = stored.expires_at_millis;
         let refreshed = ProviderAuthEngine::refresh_credential(stored)
             .await
             .map_err(|error| error.message)?;
         if refreshed.expires_at_millis != storedExpiry {
-            self.store(&refreshed)?;
+            self.store(&refreshed, providerId)?;
         }
         let accountId = refreshed
             .account_id
@@ -153,19 +155,25 @@ impl CodexOAuthService {
     }
 
     /// Removes the saved Codex session from both the unified and legacy stores.
-    pub fn logout(&self) -> Result<(), String> {
+    pub fn logout(&self, providerId: &str) -> Result<(), String> {
         ProviderAuthPreferences::getInstance()
-            .clear(ProviderAuthRegistry::CODEX_PROVIDER_TYPE_ID, "")?;
-        crate::data::preferences::CodexAuthPreferences::CodexAuthPreferences::getInstance()
-            .clear()
+            .clear(ProviderAuthRegistry::CODEX_PROVIDER_TYPE_ID, providerId)?;
+        if providerId.trim().is_empty() {
+            crate::data::preferences::CodexAuthPreferences::CodexAuthPreferences::getInstance()
+                .clear()?;
+        }
+        Ok(())
     }
 
     /// Queries live subscription usage for the signed-in ChatGPT account.
     ///
     /// The payload mirrors the fields the official Codex client shows: plan
     /// type, per-window used percentage with reset time, credits and resets.
-    pub async fn subscriptionUsage(&self) -> Result<CodexSubscriptionUsage, String> {
-        let status = self.sessionStatus()?;
+    pub async fn subscriptionUsage(
+        &self,
+        providerId: &str,
+    ) -> Result<CodexSubscriptionUsage, String> {
+        let status = self.sessionStatus(providerId)?;
         if !status.signedIn {
             return Ok(CodexSubscriptionUsage {
                 signedIn: false,
@@ -174,17 +182,34 @@ impl CodexOAuthService {
                 details: Vec::new(),
             });
         }
-        let (accessToken, accountId) = self.accessForRequest().await?;
+        let (accessToken, accountId) = self.accessForRequest(providerId).await?;
         let body = fetch_codex_usage(&accessToken, &accountId)?;
         parse_codex_usage(&body)
     }
 
-    fn loadCredential(&self) -> Result<Option<ProviderCredential>, String> {
-        ProviderAuthPreferences::getInstance().migrateLegacyCodex()
+    fn loadCredential(&self, providerId: &str) -> Result<Option<ProviderCredential>, String> {
+        let preferences = ProviderAuthPreferences::getInstance();
+        let migrated = preferences.migrateLegacyCodex()?;
+        if let Some(credential) =
+            preferences.load(ProviderAuthRegistry::CODEX_PROVIDER_TYPE_ID, providerId)?
+        {
+            return Ok(Some(credential));
+        }
+        if providerId.trim().is_empty() {
+            return Ok(migrated);
+        }
+        Ok(None)
     }
 
-    fn store(&self, credential: &ProviderCredential) -> Result<CodexLoginResult, String> {
-        ProviderAuthPreferences::getInstance().save(credential)?;
+    fn store(
+        &self,
+        credential: &ProviderCredential,
+        providerId: &str,
+    ) -> Result<CodexLoginResult, String> {
+        // The instance owns its login: two Codex providers keep two accounts.
+        let mut credential = credential.clone();
+        credential.provider_id = providerId.trim().to_string();
+        ProviderAuthPreferences::getInstance().save(&credential)?;
         Ok(CodexLoginResult {
             email: credential.email.clone().unwrap_or_default(),
             accountId: credential.account_id.clone().unwrap_or_default(),

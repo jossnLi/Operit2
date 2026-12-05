@@ -17,18 +17,25 @@ import 'package:operit2/ui/common/icons/operit_icons.dart';
 Future<core_proxy.CodexLoginResult?> showCodexLoginDialog({
   required BuildContext context,
   required GeneratedCoreProxyClients clients,
+  String providerId = '',
 }) {
   return showOperitDialog<core_proxy.CodexLoginResult>(
     context: context,
     barrierDismissible: false,
-    builder: (context) => CodexLoginDialog(clients: clients),
+    builder: (context) =>
+        CodexLoginDialog(clients: clients, providerId: providerId),
   );
 }
 
 class CodexLoginDialog extends StatefulWidget {
-  const CodexLoginDialog({super.key, required this.clients});
+  const CodexLoginDialog({
+    super.key,
+    required this.clients,
+    this.providerId = '',
+  });
 
   final GeneratedCoreProxyClients clients;
+  final String providerId;
 
   @override
   State<CodexLoginDialog> createState() => _CodexLoginDialogState();
@@ -67,7 +74,7 @@ class _CodexLoginDialogState extends State<CodexLoginDialog> {
   Future<void> _loadStatus() async {
     try {
       final status = await widget.clients.servicesCodexOAuthService
-          .sessionStatus();
+          .sessionStatus(providerId: widget.providerId);
       if (!mounted || _cancelled) {
         return;
       }
@@ -178,6 +185,7 @@ class _CodexLoginDialogState extends State<CodexLoginDialog> {
           state: state,
           expectedState: start.state,
           codeVerifier: start.codeVerifier,
+          providerId: widget.providerId,
         );
     if (!mounted || _cancelled) {
       return;
@@ -224,7 +232,10 @@ class _CodexLoginDialogState extends State<CodexLoginDialog> {
         mode: LaunchMode.externalApplication,
       );
       final result = await widget.clients.servicesCodexOAuthService
-          .completeDeviceLogin(authorization: authorization);
+          .completeDeviceLogin(
+            authorization: authorization,
+            providerId: widget.providerId,
+          );
       if (!mounted || _cancelled) {
         return;
       }
@@ -247,7 +258,9 @@ class _CodexLoginDialogState extends State<CodexLoginDialog> {
       _error = null;
     });
     try {
-      await widget.clients.servicesCodexOAuthService.logout();
+      await widget.clients.servicesCodexOAuthService.logout(
+        providerId: widget.providerId,
+      );
       await _loadStatus();
     } catch (error) {
       if (!mounted || _cancelled) {

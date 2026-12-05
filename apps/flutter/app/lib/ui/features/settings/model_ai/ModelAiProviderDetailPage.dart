@@ -224,6 +224,7 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
       final result = await showCodexLoginDialog(
         context: context,
         clients: widget.clients,
+        providerId: providerId,
       );
       if (result != null && mounted) {
         _reload();
@@ -803,7 +804,7 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
     final future = _subscriptionFuture ??= widget
         .clients
         .servicesCodexOAuthService
-        .subscriptionUsage();
+        .subscriptionUsage(providerId: widget.providerId);
     return FutureBuilder<core.CodexSubscriptionUsage>(
       future: future,
       builder: (context, snapshot) {
