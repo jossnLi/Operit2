@@ -1054,30 +1054,33 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: Row(
             children: <Widget>[
-              Expanded(
+              // 标签只占自身宽度，剩下的宽度全给值，值才能贴住卡片右缘。
+              Flexible(
                 child: Text(
                   label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12.8,
                     color: danger ? palette.danger : palette.text,
                   ),
                 ),
               ),
-              if (value != null)
-                Flexible(
-                  child: Text(
-                    value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.right,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: danger
-                          ? palette.danger
-                          : valueColor ?? palette.textTertiary,
-                    ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  value ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: danger
+                        ? palette.danger
+                        : valueColor ?? palette.textTertiary,
                   ),
                 ),
+              ),
               if (!danger && onTap != null) ...<Widget>[
                 const SizedBox(width: 4),
                 Icon(
