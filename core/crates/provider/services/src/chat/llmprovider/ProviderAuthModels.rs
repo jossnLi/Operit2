@@ -112,6 +112,10 @@ pub enum ProviderDevicePoll {
 #[derive(Clone, Serialize, Deserialize)]
 pub struct ProviderCredential {
     pub provider_type_id: String,
+    /// Which provider instance owns this account. Older credentials leave it
+    /// empty and are adopted by the first instance of their type.
+    #[serde(default)]
+    pub provider_id: String,
     pub auth_mode: String,
     pub client_id: String,
     pub subject: String,
@@ -177,6 +181,7 @@ impl std::fmt::Debug for ProviderCredential {
         formatter
             .debug_struct("ProviderCredential")
             .field("provider_type_id", &self.provider_type_id)
+            .field("provider_id", &self.provider_id)
             .field("auth_mode", &self.auth_mode)
             .field("subject", &self.subject)
             .field("email", &self.email)
@@ -240,6 +245,7 @@ mod tests {
     fn credential(auth_mode: &str, scopes: &[&str]) -> ProviderCredential {
         ProviderCredential {
             provider_type_id: "XAI".into(),
+            provider_id: String::new(),
             auth_mode: auth_mode.into(),
             client_id: "client".into(),
             subject: "subject".into(),

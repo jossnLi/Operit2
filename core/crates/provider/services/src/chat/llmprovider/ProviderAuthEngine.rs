@@ -232,6 +232,7 @@ pub async fn complete_browser_login(
         let now = now_millis();
         return Ok(ProviderCredential {
             provider_type_id: provider.provider_type_id.to_string(),
+            provider_id: String::new(),
             auth_mode: provider.auth_mode.to_string(),
             client_id: provider.client_id.to_string(),
             subject: codex_subject(&tokens),
@@ -284,6 +285,7 @@ pub async fn complete_browser_login(
         let now = now_millis();
         return Ok(ProviderCredential {
             provider_type_id: provider.provider_type_id.to_string(),
+            provider_id: String::new(),
             auth_mode: provider.auth_mode.to_string(),
             client_id: String::new(),
             subject: format!("openrouter:{}", token_fingerprint(key)),
@@ -578,6 +580,7 @@ fn credential_from_token_response(
     let now = now_millis();
     Ok(ProviderCredential {
         provider_type_id: provider.provider_type_id.to_string(),
+        provider_id: String::new(),
         auth_mode: provider.auth_mode.to_string(),
         client_id: provider.client_id.to_string(),
         subject,
@@ -879,6 +882,7 @@ mod tests {
         let provider = ProviderAuthRegistry::provider("XAI").unwrap();
         let previous = ProviderCredential {
             provider_type_id: "XAI".into(),
+            provider_id: String::new(),
             auth_mode: "xai_grok".into(),
             client_id: provider.client_id.into(),
             subject: "xai_grok:stable".into(),

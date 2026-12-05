@@ -155,7 +155,7 @@ impl CodexOAuthService {
     /// Removes the saved Codex session from both the unified and legacy stores.
     pub fn logout(&self) -> Result<(), String> {
         ProviderAuthPreferences::getInstance()
-            .clear(ProviderAuthRegistry::CODEX_PROVIDER_TYPE_ID)?;
+            .clear(ProviderAuthRegistry::CODEX_PROVIDER_TYPE_ID, "")?;
         crate::data::preferences::CodexAuthPreferences::CodexAuthPreferences::getInstance()
             .clear()
     }
@@ -199,6 +199,7 @@ fn credentialFromTokens(tokens: CodexOAuthTokens) -> Result<ProviderCredential, 
         .map_err(|error| error.message)?;
     Ok(ProviderCredential {
         provider_type_id: provider.provider_type_id.to_string(),
+        provider_id: String::new(),
         auth_mode: provider.auth_mode.to_string(),
         client_id: provider.client_id.to_string(),
         subject: if accountId.is_empty() {

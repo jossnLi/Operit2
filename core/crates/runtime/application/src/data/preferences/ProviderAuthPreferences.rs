@@ -41,19 +41,34 @@ impl ProviderAuthPreferences {
 
     /// Returns a credential without ever writing it to a log.
     #[operit_route_macros::operit_core_internal]
-    pub fn load(&self, providerTypeId: &str) -> Result<Option<ProviderCredential>, String> {
+    pub fn load(
+        &self,
+        providerTypeId: &str,
+        providerId: &str,
+    ) -> Result<Option<ProviderCredential>, String> {
         let preferences = self
             .dataStore
             .dataFlow()
             .first()
             .map_err(|error| error.to_string())?;
-        Ok(readCredentials(&preferences)?
-            .into_iter()
-            .find(|credential| {
-                credential
-                    .provider_type_id
-                    .eq_ignore_ascii_case(providerTypeId)
-            }))
+        let credentials = readCredentials(&preferences)?;
+        if let Some(exact) = credentials
+            .iter()
+            .find(|credential| ownsCredential(credential, providerTypeId, providerId))
+        {
+            return Ok(Some(exact.clone()));
+        }
+        if providerId.trim().is_empty() {
+            return Ok(None);
+        }
+        // A credential written before provider instances existed has no owner;
+        // the first instance of that type adopts it instead of losing the login.
+        Ok(credentials.into_iter().find(|credential| {
+            credential
+                .provider_type_id
+                .eq_ignore_ascii_case(providerTypeId)
+                && credential.provider_id.trim().is_empty()
+        }))
     }
 
     /// Loads every stored credential for status lists.
@@ -71,23 +86,27 @@ impl ProviderAuthPreferences {
     #[operit_route_macros::operit_core_internal]
     pub fn save(&self, credential: &ProviderCredential) -> Result<(), String> {
         let mut credentials = self.loadAll()?;
+        // Only this instance's slot is replaced: a second account of the same
+        // provider type keeps its own row instead of overwriting this one.
         credentials.retain(|existing| {
-            !existing
+            let same_type = existing
                 .provider_type_id
-                .eq_ignore_ascii_case(&credential.provider_type_id)
+                .eq_ignore_ascii_case(&credential.provider_type_id);
+            let same_owner = existing
+                .provider_id
+                .eq_ignore_ascii_case(&credential.provider_id)
+                || (!credential.provider_id.trim().is_empty()
+                    && existing.provider_id.trim().is_empty());
+            !(same_type && same_owner)
         });
         credentials.push(credential.clone());
         self.writeAll(&credentials)
     }
 
     /// Removes one provider credential.
-    pub fn clear(&self, providerTypeId: &str) -> Result<(), String> {
+    pub fn clear(&self, providerTypeId: &str, providerId: &str) -> Result<(), String> {
         let mut credentials = self.loadAll()?;
-        credentials.retain(|existing| {
-            !existing
-                .provider_type_id
-                .eq_ignore_ascii_case(providerTypeId)
-        });
+        credentials.retain(|existing| !ownsCredential(existing, providerTypeId, providerId));
         self.writeAll(&credentials)
     }
 
@@ -96,7 +115,7 @@ impl ProviderAuthPreferences {
     /// The legacy file is left untouched so a downgrade can still read it.
     #[operit_route_macros::operit_core_internal]
     pub fn migrateLegacyCodex(&self) -> Result<Option<ProviderCredential>, String> {
-        if let Some(credential) = self.load(ProviderAuthRegistry::CODEX_PROVIDER_TYPE_ID)? {
+        if let Some(credential) = self.load(ProviderAuthRegistry::CODEX_PROVIDER_TYPE_ID, "")? {
             return Ok(Some(credential));
         }
         let Some(tokens) = CodexAuthPreferences::getInstance().load()? else {
@@ -114,7 +133,7 @@ impl ProviderAuthPreferences {
     /// access token (or, after a fresh login, no credential at all).
     #[operit_route_macros::operit_core_internal]
     pub fn saveCodexTokens(&self, tokens: &CodexOAuthTokens) -> Result<(), String> {
-        let mut credential = match self.load(ProviderAuthRegistry::CODEX_PROVIDER_TYPE_ID)? {
+        let mut credential = match self.load(ProviderAuthRegistry::CODEX_PROVIDER_TYPE_ID, "")? {
             Some(existing) => existing,
             None => credentialFromLegacyTokens(tokens.clone())?,
         };
@@ -153,6 +172,17 @@ impl ProviderAuthPreferences {
     }
 }
 
+/// A credential belongs to exactly one instance; an empty owner means the
+/// credential predates provider instances and is matched only when no owner is
+/// requested.
+fn ownsCredential(credential: &ProviderCredential, providerTypeId: &str, providerId: &str) -> bool {
+    credential
+        .provider_type_id
+        .eq_ignore_ascii_case(providerTypeId)
+        && credential
+            .provider_id
+            .eq_ignore_ascii_case(providerId.trim())
+}
 fn readCredentials(preferences: &Preferences) -> Result<Vec<ProviderCredential>, String> {
     let Some(encoded) = preferences.get(&stringPreferencesKey(CREDENTIALS_KEY)) else {
         return Ok(Vec::new());
@@ -166,6 +196,7 @@ fn credentialFromLegacyTokens(tokens: CodexOAuthTokens) -> Result<ProviderCreden
         .map_err(|error| error.message)?;
     Ok(ProviderCredential {
         provider_type_id: provider.provider_type_id.to_string(),
+        provider_id: String::new(),
         auth_mode: provider.auth_mode.to_string(),
         client_id: provider.client_id.to_string(),
         subject: if tokens.accountId.is_empty() {

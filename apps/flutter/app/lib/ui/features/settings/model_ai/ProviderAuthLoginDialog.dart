@@ -30,6 +30,7 @@ Future<core.ProviderAuthResult?> showProviderAuthLoginDialog({
   required BuildContext context,
   required GeneratedCoreProxyClients clients,
   required core.ProviderAuthProviderView provider,
+  String providerId = '',
   bool reauthenticate = false,
 }) {
   return Navigator.of(context).push<core.ProviderAuthResult>(
@@ -43,6 +44,7 @@ Future<core.ProviderAuthResult?> showProviderAuthLoginDialog({
           _ProviderAuthLoginDialog(
             clients: clients,
             provider: provider,
+            providerId: providerId,
             reauthenticate: reauthenticate,
           ),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
@@ -67,11 +69,16 @@ class _ProviderAuthLoginDialog extends StatefulWidget {
   const _ProviderAuthLoginDialog({
     required this.clients,
     required this.provider,
+    this.providerId = '',
     this.reauthenticate = false,
   });
 
   final GeneratedCoreProxyClients clients;
   final core.ProviderAuthProviderView provider;
+
+  /// Which provider instance receives the credential. Two instances of one
+  /// type must not share a slot, or the second login would evict the first.
+  final String providerId;
 
   /// True when the stored credential expired: the copy says "重新登录" instead
   /// of pretending this is a first-time sign-in.
@@ -266,6 +273,7 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
     final result = await widget.clients.servicesProviderAuthService
         .completeBrowserLogin(
           providerTypeId: widget.provider.providerTypeId,
+          providerId: widget.providerId,
           code: callback.code,
           state: state,
           expectedState: start.state,
@@ -346,6 +354,7 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
       final result = await widget.clients.servicesProviderAuthService
           .completeManualLogin(
             providerTypeId: widget.provider.providerTypeId,
+            providerId: widget.providerId,
             pastedCode: pasted,
             expectedState: start.state,
             codeVerifier: start.codeVerifier,
@@ -413,6 +422,7 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
           .pollDeviceLogin(
             providerTypeId:
                 _activeProviderTypeId ?? widget.provider.providerTypeId,
+            providerId: widget.providerId,
             deviceCode: start.deviceCode,
           );
       if (poll.status == 'approved' && poll.account != null) {
@@ -620,9 +630,7 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
                     ),
                     Container(
                       decoration: BoxDecoration(
-                        border: Border(
-                          top: BorderSide(color: palette.line),
-                        ),
+                        border: Border(top: BorderSide(color: palette.line)),
                       ),
                       padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
                       child: Column(
@@ -718,7 +726,6 @@ class _ProviderAuthLoginDialogState extends State<_ProviderAuthLoginDialog> {
       ),
     );
   }
-
 
   Widget _buildSteps(BuildContext context, ColorScheme scheme) {
     const labels = <String>['打开授权页', '完成授权', '已连接'];

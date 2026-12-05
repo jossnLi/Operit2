@@ -517,6 +517,7 @@ impl ModelConfigManager {
         let reportManager = self.clone();
         let reserveId = providerId.to_string();
         let reportId = reserveId.clone();
+        let accountId = providerId.to_string();
         let accountType = crate::services::ProviderRuntimeSupportService::accountTypeFor(
             &provider.providerTypeId,
             &provider.endpoint,
@@ -527,7 +528,9 @@ impl ModelConfigManager {
                     .reserveProviderApiKey(&reserveId)
                     .or_else(|error| match accountType {
                         Some(account_type) => {
+                            let owner = accountId.clone();
                             crate::services::ProviderRuntimeSupportService::accountAccessToken(
+                                &owner,
                                 account_type,
                             )
                             .map_err(ModelConfigError::ApiKeyPool)

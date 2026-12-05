@@ -81,7 +81,10 @@ fn renewExpiringAccounts() {
         let Ok(_guard) = ACCOUNT_RENEWAL_LOCK.try_lock() else {
             continue;
         };
-        let _ = renewAccountAccessTokenBlocking(&credential.provider_type_id);
+        let _ = renewAccountAccessTokenBlocking(
+            credential.provider_id.as_str(),
+            &credential.provider_type_id,
+        );
     }
 }
 
@@ -537,10 +540,12 @@ pub(crate) fn accountTypeFor(providerTypeId: &str, endpoint: &str) -> Option<&'s
 /// renewal is handed to the host runtime and awaited with a deadline. An expired
 /// token that can still be renewed must not be reported as "not signed in": that
 /// left the settings page green and every request failing with an opaque 401.
-pub(crate) fn accountAccessToken(accountType: &str) -> Result<String, String> {
+/// `providerId` selects which instance of the provider type owns the account, so
+/// two instances of the same type sign in independently.
+pub(crate) fn accountAccessToken(providerId: &str, accountType: &str) -> Result<String, String> {
     let credential =
         crate::data::preferences::ProviderAuthPreferences::ProviderAuthPreferences::getInstance()
-            .load(accountType)?
+            .load(accountType, providerId)?
             .ok_or_else(|| format!("{accountType} 尚未登录账号，请先在「使用账号授权」里登录"))?;
     if credential.access_token.trim().is_empty() {
         return Err(format!("{accountType} 的账号凭据不完整，请重新登录"));
@@ -551,7 +556,7 @@ pub(crate) fn accountAccessToken(accountType: &str) -> Result<String, String> {
     if credential.refresh_token.trim().is_empty() {
         return Err(format!("{accountType} 的账号登录已过期，请重新登录后再试"));
     }
-    renewAccountAccessToken(accountType)
+    renewAccountAccessToken(providerId, accountType)
 }
 
 /// How early the background loop renews a token, so no request pays for it.
@@ -562,7 +567,7 @@ const ACCOUNT_RENEWAL_LEAD_MILLIS: i64 = 10 * 60 * 1000;
 static ACCOUNT_RENEWAL_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// Renews an expired account token, collapsing concurrent renewals into one.
-fn renewAccountAccessToken(accountType: &str) -> Result<String, String> {
+fn renewAccountAccessToken(providerId: &str, accountType: &str) -> Result<String, String> {
     use std::time::{Duration, Instant};
 
     let deadline = Instant::now() + Duration::from_secs(10);
@@ -571,7 +576,7 @@ fn renewAccountAccessToken(accountType: &str) -> Result<String, String> {
             Ok(_guard) => {
                 // A concurrent caller may have just renewed while we waited.
                 let current = crate::data::preferences::ProviderAuthPreferences::ProviderAuthPreferences::getInstance()
-                    .load(accountType)?;
+                    .load(accountType, providerId)?;
                 if let Some(current) = current {
                     if !current.access_token.trim().is_empty()
                         && !current.is_expired(operit_host_api::TimeUtils::currentTimeMillis(), 0)
@@ -579,7 +584,7 @@ fn renewAccountAccessToken(accountType: &str) -> Result<String, String> {
                         return Ok(current.access_token);
                     }
                 }
-                return renewAccountAccessTokenBlocking(accountType);
+                return renewAccountAccessTokenBlocking(providerId, accountType);
             }
             Err(_) => {
                 if Instant::now() >= deadline {
@@ -592,18 +597,19 @@ fn renewAccountAccessToken(accountType: &str) -> Result<String, String> {
 }
 
 /// Runs the async renewal on the host runtime and waits for its result.
-fn renewAccountAccessTokenBlocking(accountType: &str) -> Result<String, String> {
+fn renewAccountAccessTokenBlocking(providerId: &str, accountType: &str) -> Result<String, String> {
     use std::time::Duration;
 
     let service = super::ProviderAuthService::ProviderAuthService::getInstance();
     let owner = accountType.to_string();
+    let ownerProvider = providerId.to_string();
     let (sender, receiver) = std::sync::mpsc::channel();
     let scheduled = operit_host_api::HostManager::defaultHostRuntimeTaskSchedulerHost()
         .scheduleHostRuntimeAsyncTask(
             "provider-account-renewal",
             Box::new(move || {
                 Box::pin(async move {
-                    let result = service.accessTokenForRequest(owner).await;
+                    let result = service.accessTokenForRequest(owner, ownerProvider).await;
                     let _ = sender.send(result);
                 })
             }),
@@ -849,7 +855,7 @@ impl ProviderRuntimeSupport for RuntimeProviderSupport {
             return Err("Codex authorization is required".to_string());
         }
         if let Some(accountType) = accountTypeFor(&profile.providerTypeId, &profile.endpoint) {
-            return accountAccessToken(accountType);
+            return accountAccessToken(&profile.id, accountType);
         }
         // Nothing to borrow from: keep the store's own message.
         ModelConfigManager::default()

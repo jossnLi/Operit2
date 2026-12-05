@@ -32,6 +32,7 @@ pub struct ProviderAuthProviderView {
 #[allow(non_snake_case)]
 pub struct ProviderAuthStatus {
     pub providerTypeId: String,
+    pub providerId: String,
     pub signedIn: bool,
     pub email: String,
     pub displayName: String,
@@ -87,12 +88,17 @@ impl ProviderAuthService {
     }
 
     /// Returns the stored account state for one provider.
-    pub fn status(&self, providerTypeId: String) -> Result<ProviderAuthStatus, String> {
-        let credential = self.load(providerTypeId.as_str())?;
+    pub fn status(
+        &self,
+        providerTypeId: String,
+        providerId: String,
+    ) -> Result<ProviderAuthStatus, String> {
+        let credential = self.load(providerTypeId.as_str(), providerId.as_str())?;
         Ok(match credential {
             Some(credential) => Self::statusOf(credential),
             None => ProviderAuthStatus {
                 providerTypeId,
+                providerId,
                 signedIn: false,
                 email: String::new(),
                 displayName: String::new(),
@@ -107,7 +113,7 @@ impl ProviderAuthService {
     pub fn statuses(&self) -> Result<Vec<ProviderAuthStatus>, String> {
         // Pull a legacy Codex session into the unified store before listing, so
         // an existing ChatGPT login is visible without opening its detail page.
-        let _ = self.load(ProviderAuthRegistry::CODEX_PROVIDER_TYPE_ID)?;
+        let _ = self.load(ProviderAuthRegistry::CODEX_PROVIDER_TYPE_ID, "")?;
         let credentials = ProviderAuthPreferences::getInstance().loadAll()?;
         Ok(credentials
             .into_iter()
@@ -127,6 +133,7 @@ impl ProviderAuthService {
         let refreshable = !credential.refresh_token.is_empty();
         ProviderAuthStatus {
             providerTypeId: credential.provider_type_id.clone(),
+            providerId: credential.provider_id.clone(),
             signedIn: has_access && (!expired || refreshable),
             email: credential.email.clone().unwrap_or_default(),
             displayName: credential.display_name.clone().unwrap_or_default(),
@@ -150,6 +157,7 @@ impl ProviderAuthService {
     pub async fn completeBrowserLogin(
         &self,
         providerTypeId: String,
+        providerId: String,
         code: String,
         state: String,
         expectedState: String,
@@ -167,7 +175,7 @@ impl ProviderAuthService {
         )
         .await
         .map_err(|error| error.message)?;
-        self.save(credential)
+        self.save(credential, providerId)
     }
 
     /// Starts a manual-code login and returns the URL the shell should open.
@@ -183,6 +191,7 @@ impl ProviderAuthService {
     pub async fn completeManualLogin(
         &self,
         providerTypeId: String,
+        providerId: String,
         pastedCode: String,
         expectedState: String,
         codeVerifier: String,
@@ -197,7 +206,7 @@ impl ProviderAuthService {
         )
         .await
         .map_err(|error| error.message)?;
-        self.save(credential)
+        self.save(credential, providerId)
     }
 
     /// Starts a device-code login.
@@ -214,6 +223,7 @@ impl ProviderAuthService {
     pub async fn pollDeviceLogin(
         &self,
         providerTypeId: String,
+        providerId: String,
         deviceCode: String,
     ) -> Result<ProviderDevicePollResult, String> {
         let outcome = ProviderAuthEngine::poll_device_login(&providerTypeId, &deviceCode)
@@ -251,7 +261,7 @@ impl ProviderAuthService {
                 nextIntervalSeconds: 0,
             }),
             ProviderDevicePoll::Approved(credential) => {
-                let account = self.save((*credential).clone())?;
+                let account = self.save((*credential).clone(), providerId)?;
                 Ok(ProviderDevicePollResult {
                     status: "approved".to_string(),
                     account: Some(account),
@@ -263,9 +273,13 @@ impl ProviderAuthService {
     }
 
     /// Clears one provider credential without touching other accounts.
-    pub fn logout(&self, providerTypeId: String) -> Result<(), String> {
-        ProviderAuthPreferences::getInstance().clear(&providerTypeId)?;
-        if providerTypeId.eq_ignore_ascii_case(ProviderAuthRegistry::CODEX_PROVIDER_TYPE_ID) {
+    pub fn logout(&self, providerTypeId: String, providerId: String) -> Result<(), String> {
+        ProviderAuthPreferences::getInstance().clear(&providerTypeId, &providerId)?;
+        // The legacy file is shared by every instance, so only the default
+        // instance is allowed to wipe it.
+        if providerId.trim().is_empty()
+            && providerTypeId.eq_ignore_ascii_case(ProviderAuthRegistry::CODEX_PROVIDER_TYPE_ID)
+        {
             crate::data::preferences::CodexAuthPreferences::CodexAuthPreferences::getInstance()
                 .clear()?;
         }
@@ -278,41 +292,57 @@ impl ProviderAuthService {
     pub async fn accessTokenForRequest(
         &self,
         providerTypeId: String,
+        providerId: String,
     ) -> Result<(String, Option<String>), String> {
         let credential = self
-            .load(&providerTypeId)?
+            .load(&providerTypeId, &providerId)?
             .ok_or_else(|| "该服务商尚未完成账号授权".to_string())?;
         let refreshed = ProviderAuthEngine::refresh_credential(credential)
             .await
             .map_err(|error| error.message)?;
         let access_token = refreshed.access_token.clone();
         let account_id = refreshed.account_id.clone();
-        self.save_silently(refreshed)?;
+        self.save_silently(refreshed, providerId)?;
         Ok((access_token, account_id))
     }
 
-    fn load(&self, providerTypeId: &str) -> Result<Option<ProviderCredential>, String> {
+    fn load(
+        &self,
+        providerTypeId: &str,
+        providerId: &str,
+    ) -> Result<Option<ProviderCredential>, String> {
         if providerTypeId.eq_ignore_ascii_case(ProviderAuthRegistry::CODEX_PROVIDER_TYPE_ID) {
             return ProviderAuthPreferences::getInstance().migrateLegacyCodex();
         }
-        ProviderAuthPreferences::getInstance().load(providerTypeId)
+        ProviderAuthPreferences::getInstance().load(providerTypeId, providerId)
     }
 
-    fn save(&self, credential: ProviderCredential) -> Result<ProviderAuthResult, String> {
+    fn save(
+        &self,
+        credential: ProviderCredential,
+        providerId: String,
+    ) -> Result<ProviderAuthResult, String> {
         let result = ProviderAuthResult {
             providerTypeId: credential.provider_type_id.clone(),
             email: credential.email.clone().unwrap_or_default(),
             displayName: credential.display_name.clone().unwrap_or_default(),
             planEnabled: credential.plan_enabled(),
         };
-        self.save_silently(credential)?;
+        self.save_silently(credential, providerId)?;
         // Start the pre-emptive renewal loop as soon as an account exists, so the
         // first request after expiry never has to wait for a round trip.
         super::ProviderRuntimeSupportService::ProviderRuntimeSupportService::ensureAccountRenewalLoop();
         Ok(result)
     }
 
-    fn save_silently(&self, credential: ProviderCredential) -> Result<(), String> {
+    fn save_silently(
+        &self,
+        mut credential: ProviderCredential,
+        providerId: String,
+    ) -> Result<(), String> {
+        // Stamp the owning instance at the last moment so every login path
+        // (browser, manual, device) persists into its own slot.
+        credential.provider_id = providerId.trim().to_string();
         ProviderAuthPreferences::getInstance().save(&credential)
     }
 }

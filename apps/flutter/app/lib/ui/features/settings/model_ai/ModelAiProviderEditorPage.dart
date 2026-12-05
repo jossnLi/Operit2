@@ -260,13 +260,22 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
       if (!mounted || _providerTypeId != providerTypeId) {
         return;
       }
+      final ownerId = widget.provider?.id ?? '';
       core.ProviderAuthStatus? found;
+      core.ProviderAuthStatus? unowned;
       for (final item in statuses) {
-        if (sharesAccountFlow(item.providerTypeId, providerTypeId)) {
+        if (!sharesAccountFlow(item.providerTypeId, providerTypeId)) {
+          continue;
+        }
+        if (item.providerId == ownerId) {
           found = item;
           break;
         }
+        if (item.providerId.isEmpty) {
+          unowned ??= item;
+        }
       }
+      found ??= unowned;
       setState(() {
         _statuses = statuses;
         _account = found;
@@ -290,6 +299,7 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
     try {
       await widget.clients.servicesProviderAuthService.logout(
         providerTypeId: accountProviderTypeId(providerTypeId),
+        providerId: widget.provider?.id ?? '',
       );
       if (!mounted) {
         return;

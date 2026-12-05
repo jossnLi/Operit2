@@ -4,6 +4,8 @@ import 'package:operit2/core/link/CoreLinkProtocol.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core;
 
+import 'ProviderAccountTypes.dart';
+
 /// Read-only snapshot backing every model and AI page.
 class ModelAiHomeData {
   const ModelAiHomeData({
@@ -82,7 +84,7 @@ Future<ModelAiHomeData> loadModelAiHomeData(
     // fresh login instead of silently reading as connected.
     accounts = <String, core.ProviderAuthStatus>{
       for (final status in statuses)
-        status.providerTypeId.toUpperCase(): status,
+        accountKey(status.providerTypeId, status.providerId): status,
     };
   } catch (_) {
     // Account status is optional metadata; the page still renders API-key providers.
@@ -96,4 +98,27 @@ Future<ModelAiHomeData> loadModelAiHomeData(
     authProviders: authProviders,
     functionBindings: await functionManager.functionModelBindingFlow().first,
   );
+}
+
+/// Key for one provider instance's account row.
+///
+/// An account belongs to the instance, not to the provider type, so two
+/// instances of the same type each keep their own login.
+String accountKey(String providerTypeId, String providerId) =>
+    '${accountProviderTypeId(providerTypeId).toUpperCase()}::${providerId.trim()}';
+
+/// Resolves the account bound to one provider instance.
+///
+/// A credential stored before instances existed carries no owner; it is served
+/// to the instance that asks so an upgraded install stays signed in.
+core.ProviderAuthStatus? accountFor(
+  Map<String, core.ProviderAuthStatus> accounts,
+  String providerTypeId,
+  String providerId,
+) {
+  final exact = accounts[accountKey(providerTypeId, providerId)];
+  if (exact != null || providerId.trim().isEmpty) {
+    return exact;
+  }
+  return accounts[accountKey(providerTypeId, '')];
 }

@@ -106,7 +106,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     core.ProviderAuthProviderView authProvider,
   ) async {
     final expired = _accountIsExpired(data, authProvider.providerTypeId);
-    final account = data.accounts[authProvider.providerTypeId.toUpperCase()];
+    final account = accountFor(data.accounts, authProvider.providerTypeId, '');
     final email = account?.email ?? '';
     final choice = await showModalBottomSheet<_AccountSheetChoice>(
       context: context,
@@ -166,7 +166,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
       return;
     }
     final provider = authProvider;
-    final account = data.accounts[provider.providerTypeId.toUpperCase()];
+    final account = accountFor(data.accounts, provider.providerTypeId, '');
     final email = account?.email ?? '';
     final siblings = data.providers
         .where(
@@ -215,6 +215,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     try {
       await widget.clients.servicesProviderAuthService.logout(
         providerTypeId: authProvider.providerTypeId,
+        providerId: '',
       );
     } catch (error) {
       if (mounted) {
@@ -542,16 +543,18 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     return null;
   }
 
-  bool _hasAccount(ModelAiHomeData data, String providerTypeId) {
-    final account =
-        data.accounts[accountProviderTypeId(providerTypeId).toUpperCase()];
+  bool _hasAccount(
+    ModelAiHomeData data,
+    String providerTypeId, [
+    String providerId = '',
+  ]) {
+    final account = accountFor(data.accounts, providerTypeId, providerId);
     return account != null &&
         (account.signedIn || account.needsReauthentication);
   }
 
   bool _accountIsExpired(ModelAiHomeData data, String providerTypeId) {
-    final account =
-        data.accounts[accountProviderTypeId(providerTypeId).toUpperCase()];
+    final account = accountFor(data.accounts, providerTypeId, '');
     return account != null && account.signedIn && account.needsReauthentication;
   }
 
@@ -565,7 +568,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
   ) {
     return provider.apiKey.trim().isEmpty &&
         !provider.useMultipleApiKeys &&
-        _hasAccount(data, provider.providerTypeId);
+        _hasAccount(data, provider.providerTypeId, provider.id);
   }
 
   /// Second-line status for a configured provider, or null when it has none.
@@ -576,8 +579,11 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     if (provider.apiKey.trim().isNotEmpty || provider.useMultipleApiKeys) {
       return null;
     }
-    final account = data
-        .accounts[accountProviderTypeId(provider.providerTypeId).toUpperCase()];
+    final account = accountFor(
+      data.accounts,
+      provider.providerTypeId,
+      provider.id,
+    );
     if (account == null || !account.signedIn) {
       return null;
     }
@@ -586,6 +592,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
 
   Future<void> _openAccountLogin(
     core.ProviderAuthProviderView provider, {
+    String providerId = '',
     bool reauthenticate = false,
   }) async {
     if (provider.providerTypeId == 'OPENAI_CODEX') {
@@ -602,6 +609,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
       context: context,
       clients: widget.clients,
       provider: provider,
+      providerId: providerId,
       reauthenticate: reauthenticate,
     );
     if (result != null && mounted) {

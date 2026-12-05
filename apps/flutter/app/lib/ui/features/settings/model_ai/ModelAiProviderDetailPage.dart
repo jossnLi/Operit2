@@ -216,7 +216,10 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
     return null;
   }
 
-  Future<void> _login(core.ProviderAuthProviderView account) async {
+  Future<void> _login(
+    core.ProviderAuthProviderView account, {
+    String providerId = '',
+  }) async {
     if (account.providerTypeId == 'OPENAI_CODEX') {
       final result = await showCodexLoginDialog(
         context: context,
@@ -231,6 +234,7 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
       context: context,
       clients: widget.clients,
       provider: account,
+      providerId: providerId,
     );
     if (result != null && mounted) {
       _reload();
@@ -240,6 +244,7 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
   Future<void> _performLogout(core.ProviderProfile provider) async {
     await widget.clients.servicesProviderAuthService.logout(
       providerTypeId: provider.providerTypeId,
+      providerId: provider.id,
     );
     if (mounted) {
       _reload();
@@ -270,10 +275,11 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
           if (provider == null) {
             return const Center(child: Text('供应商已被删除'));
           }
-          final account =
-              data.accounts[accountProviderTypeId(
-                provider.providerTypeId,
-              ).toUpperCase()];
+          final account = accountFor(
+            data.accounts,
+            provider.providerTypeId,
+            provider.id,
+          );
           final accountProvider = _accountProvider(
             data,
             provider.providerTypeId,
@@ -433,7 +439,10 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
                                   valueColor: account?.signedIn == true
                                       ? ModelAiPalette.of(context).success
                                       : null,
-                                  onTap: () => _login(accountProvider),
+                                  onTap: () => _login(
+                                    accountProvider,
+                                    providerId: provider.id,
+                                  ),
                                 ),
                               if (account?.signedIn == true) ...<Widget>[
                                 _rowDivider(context),
