@@ -117,6 +117,15 @@ struct StoredModelConnectionTest {
     result: ModelConnectionTestResult,
 }
 
+/// Aggregated local consumption for one configured provider.
+#[derive(Default)]
+struct LocalUsageTotals {
+    requests: i64,
+    inputTokens: i64,
+    outputTokens: i64,
+    lastUsedAtMillis: i64,
+}
+
 /// Stores provider profiles, model profiles, and resolved model configuration.
 #[derive(Clone)]
 pub struct ModelConfigManager {
@@ -535,31 +544,83 @@ impl ModelConfigManager {
         )
     }
 
-    /// Reads the credit or subscription balance the provider exposes over HTTP.
+    /// Reads what the provider detail page shows about money and consumption.
     ///
-    /// The page shows this as soon as it opens, so the result is plain JSON the UI can
-    /// render without another round trip: `{"supported":false}` when the catalog declares
-    /// no balance endpoint for this provider, otherwise amount, currency and read time.
-    pub fn getProviderBalance(&self, providerId: &str) -> Result<String, ModelConfigError> {
+    /// Remote balance only exists where the catalog declares a `balance` operation, so the
+    /// payload also carries the local ledger totals: every provider then has a usage figure
+    /// even when it publishes none. A provider with a declared balance that fails to answer
+    /// keeps `balanceDeclared` true and reports the error separately, so the UI can offer a
+    /// retry instead of silently hiding the row.
+    pub fn getProviderUsageInfo(&self, providerId: &str) -> Result<String, ModelConfigError> {
         let provider = self.getProviderProfile(providerId)?;
         let providerCatalog = ModelCatalog::provider(&provider.providerTypeId)
             .map_err(ModelConfigError::ModelListFetch)?;
-        let balance = ProviderBalanceFetcher::fetch(
-            &provider,
-            &providerCatalog,
-            self.discoveryKeyGetter(&provider, providerId),
-        )
-        .map_err(ModelConfigError::BalanceFetch)?;
-        let value = match balance {
-            Some(balance) => serde_json::json!({
-                "supported": true,
+        let balanceDeclared = providerCatalog
+            .operations
+            .iter()
+            .any(|operation| operation.operationType == "balance");
+        let balance_read = if balanceDeclared {
+            ProviderBalanceFetcher::fetch(
+                &provider,
+                &providerCatalog,
+                self.discoveryKeyGetter(&provider, providerId),
+            )
+        } else {
+            Ok(None)
+        };
+        let (balance, balance_error) = match balance_read {
+            Ok(balance) => (balance, None),
+            Err(error) => (None, Some(error)),
+        };
+        let local = Self::localUsageTotals(&provider);
+        let value = serde_json::json!({
+            "balanceDeclared": balanceDeclared,
+            "balance": balance.map(|balance| serde_json::json!({
                 "amount": balance.amount,
                 "currency": balance.currency,
                 "fetchedAtMillis": operit_host_api::TimeUtils::currentTimeMillis(),
-            }),
-            None => serde_json::json!({ "supported": false }),
-        };
+            })),
+            "balanceError": balance_error,
+            "local": local.map(|local| serde_json::json!({
+                "requests": local.requests,
+                "inputTokens": local.inputTokens,
+                "outputTokens": local.outputTokens,
+                "lastUsedAtMillis": local.lastUsedAtMillis,
+            })),
+        });
         Ok(value.to_string())
+    }
+
+    /// Sums this provider's own requests from the local token ledger.
+    ///
+    /// Records store the provider type, so two configured providers of the same type are
+    /// told apart by the model ids they own; a provider with no models falls back to the
+    /// type alone.
+    fn localUsageTotals(provider: &ProviderProfile) -> Option<LocalUsageTotals> {
+        let records = operit_store::repository::UsageStatisticsStore::UsageStatisticsStore::new()
+            .getAllRequestRecords()
+            .ok()?;
+        let owned_models: HashSet<String> = provider
+            .models
+            .iter()
+            .map(|model| model.id.to_ascii_lowercase())
+            .collect();
+        let mut totals = LocalUsageTotals::default();
+        for record in records {
+            if !record.provider.eq_ignore_ascii_case(&provider.providerTypeId) {
+                continue;
+            }
+            if !owned_models.is_empty()
+                && !owned_models.contains(&record.modelName.to_ascii_lowercase())
+            {
+                continue;
+            }
+            totals.requests += 1;
+            totals.inputTokens += record.inputTokens;
+            totals.outputTokens += record.outputTokens;
+            totals.lastUsedAtMillis = totals.lastUsedAtMillis.max(record.createdAtMs);
+        }
+        (totals.requests > 0).then_some(totals)
     }
 
     /// Adds a model chosen from `getAvailableProviderModels`, keeping what the provider's

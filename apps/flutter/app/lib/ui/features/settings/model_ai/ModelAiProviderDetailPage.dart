@@ -45,7 +45,8 @@ class ModelAiProviderDetailPage extends StatefulWidget {
 
 class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
   Future<ModelAiHomeData>? _future;
-  Future<String>? _balanceFuture;
+  Future<String>? _usageFuture;
+  Future<core.CodexSubscriptionUsage>? _subscriptionFuture;
   bool _confirmLogout = false;
   final GlobalKey _accountGroupKey = GlobalKey();
   bool _accountFocusHandled = false;
@@ -54,22 +55,30 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
   void initState() {
     super.initState();
     _future = loadModelAiHomeData(widget.clients);
-    _balanceFuture = _loadBalance();
+    _usageFuture = _loadUsageInfo();
   }
 
-  /// Reads the provider's balance once when the page opens: the number is
-  /// reference data like the endpoint, so it should not need a second tap.
-  Future<String> _loadBalance() {
-    return widget.clients.preferencesModelConfigManager.getProviderBalance(
+  /// Reads balance and local totals once when the page opens: money and usage are
+  /// reference data like the endpoint, so they should not need a second tap.
+  Future<String> _loadUsageInfo() {
+    return widget.clients.preferencesModelConfigManager.getProviderUsageInfo(
       providerId: widget.providerId,
     );
+  }
+
+  void _reloadUsage() {
+    setState(() {
+      _usageFuture = _loadUsageInfo();
+      _subscriptionFuture = null;
+    });
   }
 
   void _reload() {
     setState(() {
       _confirmLogout = false;
       _future = loadModelAiHomeData(widget.clients);
-      _balanceFuture = _loadBalance();
+      _usageFuture = _loadUsageInfo();
+      _subscriptionFuture = null;
     });
   }
 
@@ -334,7 +343,11 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
                                   ? _statusDot(context, '已连接')
                                   : null,
                             ),
-                            _balanceTile(context, provider.providerTypeId),
+                            _usageTile(
+                              context,
+                              provider,
+                              accountMode: accountMode,
+                            ),
                             _rowDivider(context),
                             _kvRow(
                               context,
@@ -727,111 +740,171 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
 
   /// Shows the provider's remaining credit under 凭据, read when the page opens.
   ///
-  /// Providers whose catalog entry declares no balance endpoint collapse to
-  /// nothing, so the row never turns into a permanent "unavailable" notice.
-  Widget _balanceTile(BuildContext context, String providerTypeId) {
-    final palette = ModelAiPalette.of(context);
+  /// 「余额」与「用量」：进页面即读，不需要用户再点一次。
+  ///
+  /// 余额只在供应商目录项声明了余额接口时出现；用量对所有供应商都显示，账号
+  /// 订阅的供应商优先显示订阅窗口的已用比例，其余读本机 token 账本。
+  Widget _usageTile(
+    BuildContext context,
+    core.ProviderProfile provider, {
+    required bool accountMode,
+  }) {
     return FutureBuilder<String>(
-      future: _balanceFuture,
+      future: _usageFuture,
       builder: (context, snapshot) {
         final loading = snapshot.connectionState != ConnectionState.done;
-        final failed = !loading && snapshot.hasError;
-        final String label;
-        if (loading) {
-          label = '读取中';
-        } else if (failed) {
-          label = '未读到 · 点这里重试';
-        } else {
-          final balance = _formatBalance(snapshot.data ?? '', providerTypeId);
-          if (balance == null) {
-            return const SizedBox.shrink();
-          }
-          label = balance;
-        }
-        return Column(
-          children: <Widget>[
-            _rowDivider(context),
-            InkWell(
-              onTap: loading
-                  ? null
-                  : () => setState(() => _balanceFuture = _loadBalance()),
-              child: SizedBox(
-                height: 42,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Row(
-                    children: <Widget>[
-                      SizedBox(
-                        width: 60,
-                        child: Text(
-                          '余额',
-                          style: TextStyle(
-                            fontSize: 11.8,
-                            color: palette.textTertiary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12.2,
-                            fontWeight: loading || failed
-                                ? FontWeight.w400
-                                : FontWeight.w600,
-                            letterSpacing: -0.1,
-                            color: loading || failed
-                                ? palette.textTertiary
-                                : palette.text,
-                          ),
-                        ),
-                      ),
-                      if (loading) ...<Widget>[
-                        const SizedBox(width: 8),
-                        SizedBox(
-                          width: 9,
-                          height: 9,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 1.3,
-                            color: palette.textTertiary,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
+        final usage = loading ? null : _parseUsage(snapshot.data);
+        final subscription =
+            accountMode && provider.providerTypeId == 'OPENAI_CODEX';
+        final children = <Widget>[];
+        if (usage?.balanceDeclared ?? false) {
+          children.add(_rowDivider(context));
+          children.add(
+            _infoRow(
+              context,
+              label: '余额',
+              value: _balanceText(usage, loading, provider.providerTypeId),
+              strong: !loading && usage?.amount != null,
+              loading: loading,
+              onTap: loading ? null : _reloadUsage,
             ),
-          ],
+          );
+        }
+        children.add(_rowDivider(context));
+        children.add(
+          subscription
+              ? _subscriptionRow(context)
+              : _infoRow(
+                  context,
+                  label: '用量',
+                  value: _localUsageText(usage, loading),
+                  strong: !loading && (usage?.hasLocal ?? false),
+                  loading: loading,
+                  onTap: loading ? null : _reloadUsage,
+                ),
+        );
+        return Column(children: children);
+      },
+    );
+  }
+
+  /// Subscription windows for an account-signed provider, falling back to words
+  /// rather than a blank row when the account cannot report them.
+  Widget _subscriptionRow(BuildContext context) {
+    final future = _subscriptionFuture ??= widget
+        .clients
+        .servicesCodexOAuthService
+        .subscriptionUsage();
+    return FutureBuilder<core.CodexSubscriptionUsage>(
+      future: future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return _infoRow(context, label: '订阅用量', value: '读取中', loading: true);
+        }
+        final usage = snapshot.data;
+        if (snapshot.hasError || usage == null || !usage.signedIn) {
+          return _infoRow(
+            context,
+            label: '订阅用量',
+            value: '账号未返回用量 · 点这里重试',
+            onTap: _reloadUsage,
+          );
+        }
+        final windows = usage.windows
+            .take(2)
+            .map((window) => '${window.label} ${window.usedPercent}%')
+            .join(' · ');
+        return _infoRow(
+          context,
+          label: '订阅用量',
+          value: windows.isEmpty
+              ? usage.planType
+              : '${usage.planType} · $windows',
+          strong: true,
+          onTap: _reloadUsage,
         );
       },
     );
   }
 
-  /// Renders the fetched amount; `null` when this provider has no balance endpoint.
-  String? _formatBalance(String raw, String providerTypeId) {
-    final Object? decoded;
-    try {
-      decoded = jsonDecode(raw);
-    } on FormatException {
-      return null;
+  /// One label/value row in the 连接 section; a loading row keeps a small spinner.
+  Widget _infoRow(
+    BuildContext context, {
+    required String label,
+    required String value,
+    bool strong = false,
+    bool loading = false,
+    VoidCallback? onTap,
+  }) {
+    final palette = ModelAiPalette.of(context);
+    return InkWell(
+      onTap: onTap,
+      child: SizedBox(
+        height: 42,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Row(
+            children: <Widget>[
+              SizedBox(
+                width: 60,
+                child: Text(
+                  label,
+                  style: TextStyle(fontSize: 11.8, color: palette.textTertiary),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.left,
+                  style: TextStyle(
+                    fontSize: 12.2,
+                    fontWeight: strong ? FontWeight.w600 : FontWeight.w400,
+                    letterSpacing: -0.1,
+                    color: strong ? palette.text : palette.textTertiary,
+                  ),
+                ),
+              ),
+              if (loading) ...<Widget>[
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 9,
+                  height: 9,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 1.3,
+                    color: palette.textTertiary,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Balance wording: the amount when read, a retry hint when the provider failed,
+  /// and nothing when the catalog declares no balance endpoint.
+  String _balanceText(
+    _ProviderUsage? usage,
+    bool loading,
+    String providerTypeId,
+  ) {
+    if (loading) {
+      return '读取中';
     }
-    if (decoded is! Map) {
-      return null;
+    if (usage == null || usage.balanceError != null) {
+      return '未读到 · 点这里重试';
     }
-    if (decoded['supported'] != true) {
-      return null;
+    final amount = usage.amount;
+    if (amount == null) {
+      return '';
     }
-    final amount = '${decoded['amount'] ?? ''}'.trim();
-    if (amount.isEmpty) {
-      return null;
-    }
-    var currency = '${decoded['currency'] ?? ''}'.trim().toUpperCase();
+    var currency = (usage.currency ?? '').trim().toUpperCase();
     if (currency.isEmpty) {
-      // The catalog omits the currency where the provider's account is single-currency.
+      // The catalog omits the currency where the account is single-currency.
       currency = providerTypeId.toUpperCase().contains('SILICONFLOW')
           ? 'CNY'
           : 'USD';
@@ -845,6 +918,68 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
       default:
         return '$amount $currency';
     }
+  }
+
+  /// Local ledger wording: requests and tokens this provider actually served.
+  String _localUsageText(_ProviderUsage? usage, bool loading) {
+    if (loading) {
+      return '读取中';
+    }
+    if (usage == null) {
+      return '未读到 · 点这里重试';
+    }
+    if (!usage.hasLocal) {
+      return '本机暂无使用记录';
+    }
+    final tokens = _formatTokenCount(usage.inputTokens + usage.outputTokens);
+    return '本机 ${usage.requests} 次 · $tokens tokens';
+  }
+
+  /// Parses the usage payload; `null` when the core answered with something else.
+  _ProviderUsage? _parseUsage(String? raw) {
+    if (raw == null || raw.isEmpty) {
+      return null;
+    }
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(raw);
+    } on FormatException {
+      return null;
+    }
+    if (decoded is! Map) {
+      return null;
+    }
+    final balance = decoded['balance'];
+    final local = decoded['local'];
+    final amount = balance is Map ? '${balance['amount'] ?? ''}'.trim() : '';
+    final error = decoded['balanceError']?.toString().trim();
+    int readInt(Object? source, String key) {
+      if (source is! Map) {
+        return 0;
+      }
+      final value = source[key];
+      return value is num ? value.toInt() : 0;
+    }
+
+    return _ProviderUsage(
+      balanceDeclared: decoded['balanceDeclared'] == true,
+      amount: amount.isEmpty ? null : amount,
+      currency: balance is Map ? '${balance['currency'] ?? ''}'.trim() : null,
+      balanceError: error == null || error.isEmpty ? null : error,
+      requests: readInt(local, 'requests'),
+      inputTokens: readInt(local, 'inputTokens'),
+      outputTokens: readInt(local, 'outputTokens'),
+    );
+  }
+
+  String _formatTokenCount(int tokens) {
+    if (tokens >= 1000000) {
+      return '${(tokens / 1000000).toStringAsFixed(1)}M';
+    }
+    if (tokens >= 1000) {
+      return '${(tokens / 1000).toStringAsFixed(1)}K';
+    }
+    return '$tokens';
   }
 
   Widget _statusDot(BuildContext context, String label) {
@@ -1072,4 +1207,28 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
     }
     return value.toStringAsFixed(0);
   }
+}
+
+/// One provider's money and consumption read from the core.
+class _ProviderUsage {
+  const _ProviderUsage({
+    required this.balanceDeclared,
+    required this.amount,
+    required this.currency,
+    required this.balanceError,
+    required this.requests,
+    required this.inputTokens,
+    required this.outputTokens,
+  });
+
+  /// Whether the provider's catalog entry declares a balance endpoint at all.
+  final bool balanceDeclared;
+  final String? amount;
+  final String? currency;
+  final String? balanceError;
+  final int requests;
+  final int inputTokens;
+  final int outputTokens;
+
+  bool get hasLocal => requests > 0;
 }
