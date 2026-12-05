@@ -1065,8 +1065,10 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
           padding: const EdgeInsets.only(left: 10),
           child: Row(
             children: <Widget>[
-              // 标签只占自身宽度，剩下的宽度全给值。
-              Flexible(
+              // 标签不参与 flex：Flexible 和 Expanded 一起分宽度时，标签没
+              // 用完的那份会留在行尾，值就贴不到卡片右缘，四行还各差一截。
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 140),
                 child: Text(
                   label,
                   maxLines: 1,
