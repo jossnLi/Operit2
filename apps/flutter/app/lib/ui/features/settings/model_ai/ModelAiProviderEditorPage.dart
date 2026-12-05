@@ -14,6 +14,7 @@ import 'package:operit2/ui/features/settings/model/ApiKeyPoolEditor.dart';
 import 'package:operit2/ui/features/settings/model/ProviderBalanceService.dart';
 import 'package:operit2/ui/features/settings/model/ProviderLogo.dart';
 import 'package:operit2/ui/features/settings/model_ai/ProviderAccountTypes.dart';
+import 'package:operit2/ui/features/settings/model/CodexLoginDialog.dart';
 import 'package:operit2/ui/features/settings/model_ai/ProviderAuthLoginDialog.dart';
 import 'package:operit2/ui/theme/OperitInputDecoration.dart';
 
@@ -551,10 +552,25 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
         return;
       }
       setState(() => _authLoading = false);
+      if (account.providerTypeId == 'OPENAI_CODEX') {
+        // Codex needs its own listener on the fixed 1455 callback and its
+        // login has to land on this provider instance.
+        final codexResult = await showCodexLoginDialog(
+          context: context,
+          clients: widget.clients,
+          providerId: widget.provider?.id ?? '',
+        );
+        if (codexResult != null && mounted) {
+          setState(() => _signedInAccount = codexResult.email);
+        }
+        await _loadAccountStatus();
+        return;
+      }
       final result = await showProviderAuthLoginDialog(
         context: context,
         clients: widget.clients,
         provider: account,
+        providerId: widget.provider?.id ?? '',
         reauthenticate: _account?.needsReauthentication ?? false,
       );
       if (result != null && mounted) {

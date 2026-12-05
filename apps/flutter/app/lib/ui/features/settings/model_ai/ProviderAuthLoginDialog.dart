@@ -20,6 +20,9 @@ import 'ProviderLoginCallback.dart';
 /// must reuse the exact port and path or the provider rejects the request.
 const Map<String, String> _fixedRedirectUris = <String, String>{
   'XAI': 'http://127.0.0.1:56121/callback',
+  // Codex pins localhost:1455 for its callback. Without the exact port the
+  // listener lands on an ephemeral one and the browser hits a dead link.
+  'OPENAI_CODEX': 'http://localhost:1455/auth/callback',
 };
 
 /// Starts and completes one account authorization for a provider.
