@@ -1,5 +1,7 @@
 use super::ThemeConfigManager::{validateConfig, ThemeConfig, THEME_CONFIG_PREFIX};
-use super::ThemePreferenceSnapshot::{migrateLegacyThemePreferences, migrateLegacyThemeSnapshot};
+use super::ThemePreferenceSnapshot::{
+    migrateLegacyThemePreferences, migrateLegacyThemeSnapshot, repairStoredThemeSnapshot,
+};
 use operit_host_api::RuntimeStorageHost;
 use operit_store::PreferencesDataStore::{
     stringPreferencesKey, Flow, Preferences, PreferencesDataStore, PreferencesDataStoreError,
@@ -33,7 +35,7 @@ impl UserPreferencesManager {
     /// Opens the single versioned owner of global user and appearance preferences.
     pub(crate) fn store(storage: Arc<dyn RuntimeStorageHost>) -> PreferencesDataStore {
         PreferencesDataStore::newWithStorage(storage, OperitPaths::USER_PREFERENCES_PATH)
-            .withMigration(5, Self::migration)
+            .withMigration(6, Self::migration)
     }
 
     /// Applies user preference migrations through the shared transaction context.
@@ -129,6 +131,34 @@ impl UserPreferencesManager {
                     }
                     validateConfig(&config)?;
                     preferences.set(&stringPreferencesKey(&key), serde_json::to_value(config)?);
+                }
+                Ok(())
+            }
+            5 => {
+                // A saved theme merged in from a device whose schema predates a required appearance
+                // field must not leave the appearance page unreadable. Repair runs only at this
+                // migration boundary and never replaces a declared value; records that stay
+                // invalid are left untouched so strict reads keep reporting them.
+                let records = preferences
+                    .iterEntries()
+                    .filter(|(key, _)| key.starts_with(THEME_CONFIG_PREFIX))
+                    .map(|(key, value)| (key.to_string(), value.clone()))
+                    .collect::<Vec<_>>();
+                for (key, value) in records {
+                    let Ok(mut config) = serde_json::from_value::<ThemeConfig>(value.clone()) else {
+                        continue;
+                    };
+                    if repairStoredThemeSnapshot(&mut config.snapshot).is_err() {
+                        continue;
+                    }
+                    if validateConfig(&config).is_err() {
+                        continue;
+                    }
+                    let repaired = serde_json::to_value(config)?;
+                    // A complete record keeps its exact bytes, so healthy catalogs are not rewritten.
+                    if repaired != value {
+                        preferences.set(&stringPreferencesKey(&key), repaired);
+                    }
                 }
                 Ok(())
             }

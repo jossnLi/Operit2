@@ -193,6 +193,73 @@ fn incomplete_and_unknown_snapshots_are_rejected() {
     );
 }
 
+/// Repairs a saved theme that predates a required field at the schema migration boundary.
+#[test]
+fn saved_theme_missing_a_required_field_is_repaired_by_migration() {
+    let fixture = StoreFixture::new();
+    let mut legacy = snapshot();
+    legacy.remove("themeMode");
+    legacy.insert("useSystemTheme".into(), json!(true));
+    let record = ThemeConfig {
+        id: "legacy-record".into(),
+        name: "Legacy".into(),
+        snapshot: legacy,
+        createdAt: 10,
+        updatedAt: 20,
+    };
+    fixture
+        .host
+        .writeBytes(
+            OperitPaths::USER_PREFERENCES_PATH,
+            &serde_json::to_vec(&json!({
+                "__operit_preferences_schema_version": 5,
+                "theme_config_legacy-record": record
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+
+    let configs = fixture.manager().list().unwrap();
+    assert_eq!(configs.len(), 1);
+    assert_eq!(configs[0].snapshot["themeMode"], json!("system"));
+    assert!(!configs[0].snapshot.contains_key("useSystemTheme"));
+    validateThemePreferenceSnapshot(&configs[0].snapshot).unwrap();
+
+    // The repair is committed by the migration instead of recurring on every read.
+    let entries = fixture.preferences().data().unwrap();
+    let stored: ThemeConfig = entries
+        .getTyped(&stringPreferencesKey("theme_config_legacy-record"))
+        .unwrap()
+        .unwrap();
+    assert_eq!(stored.snapshot["themeMode"], json!("system"));
+    assert!(!stored.snapshot.contains_key("useSystemTheme"));
+}
+
+/// Leaves a saved theme with a mistyped required field for strict reads instead of inventing a value.
+#[test]
+fn mistyped_saved_theme_survives_migration_for_strict_reads() {
+    let fixture = StoreFixture::new();
+    let record = ThemeConfig {
+        id: "mistyped-record".into(),
+        name: "Mistyped".into(),
+        snapshot: changedSnapshot("themeMode", json!(3)),
+        createdAt: 10,
+        updatedAt: 20,
+    };
+    fixture
+        .host
+        .writeBytes(
+            OperitPaths::USER_PREFERENCES_PATH,
+            &serde_json::to_vec(&json!({
+                "__operit_preferences_schema_version": 5,
+                "theme_config_mistyped-record": record
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+    assert!(fixture.manager().list().is_err());
+}
+
 /// Rejects JSON type substitutions, enum mismatches and out-of-range numeric values.
 #[test]
 fn invalid_types_enums_and_ranges_are_rejected() {
@@ -294,7 +361,7 @@ fn initial_catalog_initializes_only_schema_metadata() {
         values.get(&stringPreferencesKey(
             operit_store::PreferencesDataStore::PREFERENCES_SCHEMA_VERSION_KEY_NAME
         )),
-        Some(&json!(5))
+        Some(&json!(6))
     );
 }
 
@@ -905,7 +972,7 @@ fn user_schema_one_migration_preserves_declared_native_types() {
     })).unwrap()).unwrap();
     let preferences = fixture.preferences();
     let values = preferences.data().unwrap();
-    assert_eq!(preferences.schemaVersion().unwrap(), 5);
+    assert_eq!(preferences.schemaVersion().unwrap(), 6);
     assert_eq!(
         values.get(&stringPreferencesKey("font_scale")),
         Some(&json!(1.25))
@@ -1113,7 +1180,7 @@ fn user_schema_two_migration_preserves_records_and_active_appearance() {
     let writes = fixture.writes();
     let entries = fixture.preferences().data().unwrap();
     assert_eq!(fixture.writes(), writes + 1);
-    assert_eq!(entries.get(&stringPreferencesKey("__operit_preferences_schema_version")), Some(&json!(5)));
+    assert_eq!(entries.get(&stringPreferencesKey("__operit_preferences_schema_version")), Some(&json!(6)));
     let migratedBytes = fixture.bytes();
     let manager = fixture.manager();
     assert_eq!(manager.list().unwrap(), vec![first.clone(), second.clone()]);
@@ -1173,7 +1240,7 @@ fn user_schema_four_migration_preserves_chat_styles_and_saved_themes() {
             let writes = fixture.writes();
 
             let values = fixture.preferences().data().unwrap();
-            assert_eq!(fixture.preferences().schemaVersion().unwrap(), 5);
+            assert_eq!(fixture.preferences().schemaVersion().unwrap(), 6);
             assert_eq!(
                 values.get(&stringPreferencesKey("user_chat_style")),
                 Some(&json!(user.unwrap_or(style)))
@@ -1224,7 +1291,7 @@ fn user_schema_four_migration_does_not_invent_chat_style_preferences() {
         )
         .unwrap();
     let values = fixture.preferences().data().unwrap();
-    assert_eq!(fixture.preferences().schemaVersion().unwrap(), 5);
+    assert_eq!(fixture.preferences().schemaVersion().unwrap(), 6);
     assert_eq!(
         values.get(&stringPreferencesKey("user_chat_style")),
         Some(&json!("bubble"))
@@ -1301,7 +1368,7 @@ fn user_schema_four_sync_snapshot_migrates_chat_styles_and_saved_themes() {
     let before = legacy.syncSnapshot().unwrap();
     let preferences = fixture.preferences();
     let migrated = preferences.syncSnapshot().unwrap();
-    assert_eq!(migrated.data.owner.format, 5);
+    assert_eq!(migrated.data.owner.format, 6);
     assert_eq!(migrated.data.revision, before.data.revision);
     assert_eq!(migrated.covered, before.covered);
     let values = preferences.data().unwrap();
@@ -1483,7 +1550,7 @@ fn legacy_color_migration_covers_existing_user_schema_versions() {
             )
             .unwrap();
         let entries = fixture.preferences().data().unwrap();
-        assert_eq!(fixture.preferences().schemaVersion().unwrap(), 5);
+        assert_eq!(fixture.preferences().schemaVersion().unwrap(), 6);
         let mut expected = old;
         expected.snapshot.remove("retiredHistoricalSetting");
         for field in snapshotFields().filter(|field| matches!(field.kind, FieldKind::OptionalColor))
@@ -1569,7 +1636,7 @@ fn october_eighth_preferences_migrate_all_released_field_types() {
         let initial_writes = fixture.writes();
         let preferences = fixture.preferences();
         let migrated = preferences.data().unwrap();
-        assert_eq!(preferences.schemaVersion().unwrap(), 5);
+        assert_eq!(preferences.schemaVersion().unwrap(), 6);
         assert_eq!(
             readThemePreferenceSnapshot(&migrated, &snapshot()).unwrap(),
             expected

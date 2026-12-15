@@ -670,6 +670,47 @@ pub(crate) fn migrateLegacyThemeSnapshot(
     validateThemePreferenceSnapshot(snapshot)
 }
 
+/// Restores the required fields of one stored saved-theme snapshot without replacing declared values.
+///
+/// A saved theme written by an older build, or merged in from a device whose preference schema
+/// predates a required field, must not make the whole appearance catalog unreadable: unknown keys
+/// are dropped exactly as the migration boundary does, released string scalars are decoded, and a
+/// required field that is absent regains its frozen released default. Values the record already
+/// declares are never substituted, so a genuinely malformed record still fails the strict
+/// validation that follows this repair.
+pub(crate) fn repairStoredThemeSnapshot(
+    snapshot: &mut BTreeMap<String, Value>,
+) -> Result<(), PreferencesDataStoreError> {
+    snapshot.retain(|key, _| snapshotFields().any(|field| field.json_key == key));
+    let defaults = migrationThemeDefaults()?;
+    for field in SNAPSHOT_FIELDS {
+        match snapshot.get(field.json_key).cloned() {
+            Some(value) if !value.is_null() => {
+                snapshot.insert(
+                    field.json_key.to_string(),
+                    decodeLegacyThemePreference(field, value)?,
+                );
+            }
+            // Required fields reject null, so an absent or null value regains the same default
+            // the released schema used before the field was written.
+            _ => {
+                if let Some(default) = defaults.get(field.json_key) {
+                    snapshot.insert(field.json_key.to_string(), default.clone());
+                }
+            }
+        }
+    }
+    for field in EXTENDED_SNAPSHOT_FIELDS {
+        if let Some(value) = snapshot.get(field.json_key).cloned() {
+            snapshot.insert(
+                field.json_key.to_string(),
+                decodeLegacyThemePreference(field, value)?,
+            );
+        }
+    }
+    Ok(())
+}
+
 /// Collects exact cleanup inputs and converts only legacy settings supported by the current theme schema.
 pub(crate) fn readLegacyCharacterThemeSnapshot(
     preferences: &Preferences,
