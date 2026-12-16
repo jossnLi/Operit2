@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core;
 import 'package:operit2/ui/components/model_ai/ModelAiSurfaces.dart';
+import 'package:operit2/ui/features/settings/model/ProviderBalanceService.dart';
 import 'package:operit2/ui/features/settings/model/ProviderLogo.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiHomeData.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiModelParamsSheet.dart';
@@ -40,6 +41,9 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
   int? _latencyMs;
   String? _testError;
   bool _deleting = false;
+  bool _loadingBalance = false;
+  bool _balanceRequested = false;
+  ProviderBalanceInfo? _balanceInfo;
   final Set<String> _togglingModels = <String>{};
 
   @override
@@ -359,6 +363,49 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
     }
   }
 
+  bool _supportsBalance(core.ProviderProfile provider) {
+    final typeId = provider.providerTypeId.trim().toUpperCase();
+    return (typeId == 'DEEPSEEK' ||
+            typeId == 'OPENROUTER' ||
+            typeId == 'SILICONFLOW' ||
+            typeId == 'MOONSHOT') &&
+        _effectiveBalanceKey(provider).isNotEmpty;
+  }
+
+  String _effectiveBalanceKey(core.ProviderProfile provider) {
+    final direct = provider.apiKey.trim();
+    if (direct.isNotEmpty) return direct;
+    if (provider.useMultipleApiKeys) {
+      for (final item in provider.apiKeyPool) {
+        if (item.isEnabled && item.key.trim().isNotEmpty) {
+          return item.key.trim();
+        }
+      }
+    }
+    return '';
+  }
+
+  Future<void> _fetchBalance(core.ProviderProfile provider) async {
+    if (_loadingBalance) return;
+    final key = _effectiveBalanceKey(provider);
+    if (key.isEmpty) return;
+    setState(() => _loadingBalance = true);
+    try {
+      final info = await ProviderBalanceService.instance.fetchBalance(
+        providerTypeId: provider.providerTypeId,
+        apiKey: key,
+        endpoint: provider.endpoint,
+      );
+      if (mounted) {
+        setState(() => _balanceInfo = info);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _loadingBalance = false);
+      }
+    }
+  }
+
   Future<void> _deleteProvider(
     ModelAiHomeData data,
     core.ProviderProfile provider,
@@ -598,6 +645,26 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
                         error: _testError,
                         onTest: () => _testSpeed(data, provider),
                       ),
+                      if (_supportsBalance(provider)) ...<Widget>[
+                        Builder(
+                          builder: (context) {
+                            if (!_balanceRequested) {
+                              _balanceRequested = true;
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                if (mounted) _fetchBalance(provider);
+                              });
+                            }
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: _BalanceOverviewCard(
+                                loading: _loadingBalance,
+                                info: _balanceInfo,
+                                onRefresh: () => _fetchBalance(provider),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       Text(
                         '连接与凭据',
@@ -972,6 +1039,88 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _BalanceOverviewCard extends StatelessWidget {
+  const _BalanceOverviewCard({
+    required this.loading,
+    required this.info,
+    required this.onRefresh,
+  });
+
+  final bool loading;
+  final ProviderBalanceInfo? info;
+  final VoidCallback onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    final cardBg = Theme.of(context).colorScheme.surfaceContainerLow;
+    final hasBalance =
+        info != null &&
+        info!.success &&
+        (info!.balanceText?.isNotEmpty ?? false);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: palette.border.withValues(alpha: 0.75)),
+      ),
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: palette.accent.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              Icons.account_balance_wallet_outlined,
+              size: 18,
+              color: palette.accent,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  hasBalance
+                      ? '账户余额 ${info!.balanceText}'
+                      : (loading ? '正在查询余额...' : '账户余额'),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: palette.text,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  info == null
+                      ? '点击右侧按钮获取实时额度'
+                      : (info!.success
+                            ? (info!.details ?? info!.usageText ?? '实时余额已更新')
+                            : (info!.error ?? '查询失败')),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: palette.textSecondary),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: loading ? null : onRefresh,
+            child: Text(loading ? '刷新中...' : '刷新'),
+          ),
+        ],
       ),
     );
   }

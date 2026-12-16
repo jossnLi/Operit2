@@ -6,6 +6,7 @@ import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core;
 import 'package:operit2/ui/components/model_ai/ModelAiSurfaces.dart';
 import 'package:operit2/ui/features/settings/model/CodexLoginDialog.dart';
+import 'package:operit2/ui/features/settings/model/ProviderBalanceService.dart';
 import 'package:operit2/ui/features/settings/model/ProviderLogo.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiGenerationSettingsPage.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiHomeData.dart';
@@ -39,6 +40,9 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
   final Set<String> _collapsedProviders = <String>{};
   final Map<String, int?> _latencyMs = <String, int?>{};
   final Set<String> _testingProviders = <String>{};
+  final Map<String, ProviderBalanceInfo> _balances =
+      <String, ProviderBalanceInfo>{};
+  final Set<String> _loadingBalances = <String>{};
   String? _settingChatKey;
 
   @override
@@ -58,8 +62,64 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
 
   void _reload() {
     setState(() {
+      _balances.clear();
       _future = loadModelAiHomeData(widget.clients);
     });
+  }
+
+  bool _supportsBalanceQuery(core.ProviderProfile provider) {
+    final typeId = provider.providerTypeId.trim().toUpperCase();
+    return (typeId == 'DEEPSEEK' ||
+            typeId == 'OPENROUTER' ||
+            typeId == 'SILICONFLOW' ||
+            typeId == 'MOONSHOT') &&
+        _effectiveBalanceKey(provider).isNotEmpty;
+  }
+
+  String _effectiveBalanceKey(core.ProviderProfile provider) {
+    final direct = provider.apiKey.trim();
+    if (direct.isNotEmpty) return direct;
+    if (provider.useMultipleApiKeys) {
+      for (final item in provider.apiKeyPool) {
+        if (item.isEnabled && item.key.trim().isNotEmpty) {
+          return item.key.trim();
+        }
+      }
+    }
+    return '';
+  }
+
+  Future<void> _fetchBalance(core.ProviderProfile provider) async {
+    if (_loadingBalances.contains(provider.id)) return;
+    final key = _effectiveBalanceKey(provider);
+    if (key.isEmpty) return;
+    setState(() => _loadingBalances.add(provider.id));
+    try {
+      final info = await ProviderBalanceService.instance.fetchBalance(
+        providerTypeId: provider.providerTypeId,
+        apiKey: key,
+        endpoint: provider.endpoint,
+      );
+      if (mounted) {
+        setState(() => _balances[provider.id] = info);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _loadingBalances.remove(provider.id));
+      }
+    }
+  }
+
+  void _scheduleMissingBalances(List<core.ProviderProfile> providers) {
+    for (final provider in providers) {
+      if (_supportsBalanceQuery(provider) &&
+          !_balances.containsKey(provider.id) &&
+          !_loadingBalances.contains(provider.id)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _fetchBalance(provider);
+        });
+      }
+    }
   }
 
   Future<void> _openContextBudget(ModelAiHomeData data) async {
@@ -790,25 +850,34 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 for (final provider in data.providers) ...<Widget>[
-                  _ProviderCard(
-                    provider: provider,
-                    modelCount: data.modelCountFor(provider.id),
-                    authBadge: _providerAuthBadge(data, provider),
-                    isOAuthConnected:
-                        provider.apiKey.trim().isEmpty &&
-                        !provider.useMultipleApiKeys &&
-                        _hasAccount(
-                          data,
-                          provider.providerTypeId,
-                          provider.id,
-                        ) &&
-                        !_accountIsExpired(data, provider.providerTypeId),
-                    testing: _testingProviders.contains(provider.id),
-                    latencyMs: _latencyMs[provider.id],
-                    onOpenDetail: () => _openProvider(provider),
-                    onTestSpeed: () => _testProviderSpeed(data, provider),
-                    onSyncModels: () => _syncProviderModels(provider),
-                    onOpenCredentials: () => _openProvider(provider),
+                  Builder(
+                    builder: (context) {
+                      _scheduleMissingBalances(data.providers);
+                      return _ProviderCard(
+                        provider: provider,
+                        modelCount: data.modelCountFor(provider.id),
+                        authBadge: _providerAuthBadge(data, provider),
+                        isOAuthConnected:
+                            provider.apiKey.trim().isEmpty &&
+                            !provider.useMultipleApiKeys &&
+                            _hasAccount(
+                              data,
+                              provider.providerTypeId,
+                              provider.id,
+                            ) &&
+                            !_accountIsExpired(data, provider.providerTypeId),
+                        testing: _testingProviders.contains(provider.id),
+                        latencyMs: _latencyMs[provider.id],
+                        supportsBalance: _supportsBalanceQuery(provider),
+                        loadingBalance: _loadingBalances.contains(provider.id),
+                        balanceInfo: _balances[provider.id],
+                        onRefreshBalance: () => _fetchBalance(provider),
+                        onOpenDetail: () => _openProvider(provider),
+                        onTestSpeed: () => _testProviderSpeed(data, provider),
+                        onSyncModels: () => _syncProviderModels(provider),
+                        onOpenCredentials: () => _openProvider(provider),
+                      );
+                    },
                   ),
                   const SizedBox(height: 12),
                 ],
@@ -1541,6 +1610,10 @@ class _ProviderCard extends StatelessWidget {
     required this.isOAuthConnected,
     required this.testing,
     required this.latencyMs,
+    required this.supportsBalance,
+    required this.loadingBalance,
+    required this.balanceInfo,
+    required this.onRefreshBalance,
     required this.onOpenDetail,
     required this.onTestSpeed,
     required this.onSyncModels,
@@ -1553,6 +1626,10 @@ class _ProviderCard extends StatelessWidget {
   final bool isOAuthConnected;
   final bool testing;
   final int? latencyMs;
+  final bool supportsBalance;
+  final bool loadingBalance;
+  final ProviderBalanceInfo? balanceInfo;
+  final VoidCallback onRefreshBalance;
   final VoidCallback onOpenDetail;
   final VoidCallback onTestSpeed;
   final VoidCallback onSyncModels;
@@ -1633,6 +1710,44 @@ class _ProviderCard extends StatelessWidget {
                                     ),
                               ),
                             ),
+                            if (supportsBalance) ...<Widget>[
+                              const SizedBox(width: 6),
+                              GestureDetector(
+                                onTap: loadingBalance ? null : onRefreshBalance,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: balanceInfo?.success == true
+                                        ? palette.accent.withValues(alpha: 0.12)
+                                        : palette.inset,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    loadingBalance
+                                        ? '余额查询中...'
+                                        : (balanceInfo?.success == true &&
+                                                  (balanceInfo!
+                                                          .balanceText
+                                                          ?.isNotEmpty ??
+                                                      false)
+                                              ? '余额 ${balanceInfo!.balanceText}'
+                                              : '查余额'),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                          color: balanceInfo?.success == true
+                                              ? palette.accent
+                                              : palette.textSecondary,
+                                        ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                         const SizedBox(height: 3),

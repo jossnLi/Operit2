@@ -908,12 +908,8 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
                             ),
                             _FormRow(
                               label: 'API Key',
-                              actionLabel: _useKeyPool
-                                  ? '管理 Key 池 (${_keyPool.length})'
-                                  : '从剪贴板粘贴',
-                              onAction: _useKeyPool
-                                  ? _openKeyPoolEditor
-                                  : _pasteFromClipboard,
+                              actionLabel: '从剪贴板粘贴',
+                              onAction: _pasteFromClipboard,
                               child: TextFormField(
                                 controller: _apiKeyController,
                                 obscureText: _obscureKey,
@@ -948,6 +944,128 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
                                 ),
                               ),
                             ),
+                            Divider(
+                              height: 1,
+                              indent: 14,
+                              endIndent: 14,
+                              color: palette.border.withValues(alpha: 0.5),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(14, 8, 12, 8),
+                              child: Row(
+                                children: <Widget>[
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: <Widget>[
+                                        Text(
+                                          '启用 API Key 池',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodyMedium
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '多 Key 轮询与异常自动切换',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall
+                                              ?.copyWith(
+                                                color: palette.textTertiary,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Switch.adaptive(
+                                    value: _useKeyPool,
+                                    onChanged: (value) {
+                                      setState(() {
+                                        _useKeyPool = value;
+                                        if (value &&
+                                            _keyPool.isEmpty &&
+                                            _apiKeyController.text
+                                                .trim()
+                                                .isNotEmpty) {
+                                          _keyPool.add(
+                                            core.ApiKeyInfo(
+                                              id: 'key_${DateTime.now().millisecondsSinceEpoch}',
+                                              key: _apiKeyController.text
+                                                  .trim(),
+                                              name: 'Key 1',
+                                              isEnabled: true,
+                                              availabilityStatus: core
+                                                  .ApiKeyAvailabilityStatus
+                                                  .untested,
+                                              usageCount: 0,
+                                              lastUsed: 0,
+                                              errorCount: 0,
+                                            ),
+                                          );
+                                        }
+                                      });
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (_useKeyPool) ...<Widget>[
+                              Divider(
+                                height: 1,
+                                indent: 14,
+                                endIndent: 14,
+                                color: palette.border.withValues(alpha: 0.5),
+                              ),
+                              InkWell(
+                                onTap: _openKeyPoolEditor,
+                                child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    14,
+                                    12,
+                                    14,
+                                    12,
+                                  ),
+                                  child: Row(
+                                    children: <Widget>[
+                                      Expanded(
+                                        child: Text(
+                                          _keyPool.isEmpty
+                                              ? '管理 Key 池 · 尚未添加 Key'
+                                              : '管理 Key 池 · 已添加 ${_keyPool.length} 个 Key',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall
+                                              ?.copyWith(
+                                                color: palette.textSecondary,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                        ),
+                                      ),
+                                      Text(
+                                        '添加 / 管理',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(
+                                              color: palette.accent,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                      ),
+                                      const SizedBox(width: 2),
+                                      Icon(
+                                        Icons.chevron_right_rounded,
+                                        size: 18,
+                                        color: palette.accent,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
                             Divider(
                               height: 1,
                               indent: 14,
