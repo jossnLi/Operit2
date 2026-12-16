@@ -432,8 +432,6 @@ class _AgentModelSheetState extends State<AgentModelSheet> {
                         selection: data.selection,
                         providers: data.providers,
                       ),
-                    const _AgentModelSheetDivider(),
-                    const _AgentModelSheetLabel(text: '全部模型'),
                     Flexible(
                       child: ValueListenableBuilder<TextEditingValue>(
                         valueListenable: _search,
@@ -574,42 +572,6 @@ class _AgentModelSearchField extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Small gray section label that separates the pinned block from the list.
-class _AgentModelSheetLabel extends StatelessWidget {
-  const _AgentModelSheetLabel({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.2,
-          color: _sheetSecondary(Theme.of(context).colorScheme),
-        ),
-      ),
-    );
-  }
-}
-
-class _AgentModelSheetDivider extends StatelessWidget {
-  const _AgentModelSheetDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 1,
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      color: OperitPalette.of(context).lineSoft,
     );
   }
 }
@@ -792,9 +754,8 @@ class _AgentModelSheetBodyState extends State<_AgentModelSheetBody> {
               ],
               if (isCollapsed && models.length > 1)
                 InkWell(
-                  onTap: () => setState(
-                    () => _collapsedProviders.remove(provider.id),
-                  ),
+                  onTap: () =>
+                      setState(() => _collapsedProviders.remove(provider.id)),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(46, 4, 14, 10),
                     child: Align(

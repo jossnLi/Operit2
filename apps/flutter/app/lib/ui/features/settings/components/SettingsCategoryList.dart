@@ -5,7 +5,6 @@ import 'package:operit_ui/operit_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../../l10n/generated/app_localizations.dart';
-import '../../../common/icons/operit_icons.dart';
 import '../../../theme/OperitGlassSurface.dart';
 import '../models/SettingsModels.dart';
 import '../profile/UserProfileSummaryTile.dart';
@@ -82,10 +81,7 @@ class _SettingsCategoryListState extends State<SettingsCategoryList> {
       ),
       _SettingsCategoryGroup(
         title: l10n.settingsCategoryGroupSystem,
-        categories: const <SettingsCategory>[
-          SettingsCategory.data,
-          SettingsCategory.accessLinks,
-        ],
+        categories: const <SettingsCategory>[SettingsCategory.data],
       ),
     ];
 
@@ -107,13 +103,7 @@ class _SettingsCategoryListState extends State<SettingsCategoryList> {
       l10n,
       normalizedQuery,
     );
-    final showAbout = _matchesCategory(
-      SettingsCategory.about,
-      l10n,
-      normalizedQuery,
-    );
-    final hasAnyResult =
-        showProfile || filteredGroups.isNotEmpty || showAbout;
+    final hasAnyResult = showProfile || filteredGroups.isNotEmpty;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -152,7 +142,8 @@ class _SettingsCategoryListState extends State<SettingsCategoryList> {
               child: UserProfileSummaryTile(
                 selected: widget.selectedCategory == SettingsCategory.profile,
                 revision: 0,
-                onTap: () => widget.onCategorySelected(SettingsCategory.profile),
+                onTap: () =>
+                    widget.onCategorySelected(SettingsCategory.profile),
               ),
             ),
           );
@@ -193,36 +184,10 @@ class _SettingsCategoryListState extends State<SettingsCategoryList> {
           );
         }
 
-        if (showAbout) {
-          children.add(
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                horizontalPad,
-                compact ? 14 : 18,
-                horizontalPad,
-                0,
-              ),
-              child: _GroupedCategoryCard(
-                categories: const <SettingsCategory>[SettingsCategory.about],
-                selectedCategory: widget.selectedCategory,
-                compact: compact,
-                trailingBuilder: (category) =>
-                    category == SettingsCategory.about
-                    ? const SettingsAppVersionValue()
-                    : null,
-                onCategorySelected: widget.onCategorySelected,
-              ),
-            ),
-          );
-        }
-
         if (!hasAnyResult) {
           children.add(
             Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 24,
-                vertical: 48,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
@@ -353,7 +318,10 @@ class _SettingsSearchFieldState extends State<_SettingsSearchField> {
                         controller: widget.controller,
                         focusNode: _focusNode,
                         onChanged: widget.onChanged,
-                        style: TextStyle(fontSize: fontSize, color: palette.ink),
+                        style: TextStyle(
+                          fontSize: fontSize,
+                          color: palette.ink,
+                        ),
                         decoration: InputDecoration(
                           isDense: true,
                           border: InputBorder.none,
@@ -414,14 +382,12 @@ class _GroupedCategoryCard extends StatelessWidget {
     required this.selectedCategory,
     required this.compact,
     required this.onCategorySelected,
-    this.trailingBuilder,
   });
 
   final List<SettingsCategory> categories;
   final SettingsCategory? selectedCategory;
   final bool compact;
   final ValueChanged<SettingsCategory> onCategorySelected;
-  final Widget? Function(SettingsCategory category)? trailingBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -449,7 +415,6 @@ class _GroupedCategoryCard extends StatelessWidget {
               category: categories[i],
               selected: selectedCategory == categories[i],
               compact: compact,
-              trailing: trailingBuilder?.call(categories[i]),
               onTap: () => onCategorySelected(categories[i]),
             ),
           ],
@@ -503,11 +468,7 @@ class SettingsCategoryTile extends StatelessWidget {
           ),
           child: Row(
             children: <Widget>[
-              Icon(
-                spec.icon,
-                size: compact ? 17 : 20,
-                color: iconColor,
-              ),
+              Icon(spec.icon, size: compact ? 17 : 20, color: iconColor),
               SizedBox(width: compact ? 10 : 13),
               Expanded(
                 child: Column(
