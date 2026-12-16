@@ -11,27 +11,6 @@ import '../models/SettingsModels.dart';
 import '../profile/UserProfileSummaryTile.dart';
 import 'SettingsIndexSurface.dart';
 
-/// Resolves a calm, semantic accent color for each settings category badge,
-/// inspired by modern AI clients (Gemini / Claude / ChatGPT).
-Color _categoryAccentColor(SettingsCategory category, OperitPalette palette) {
-  return switch (category) {
-    SettingsCategory.profile => palette.accent,
-    SettingsCategory.model => const Color(0xFF3B82F6),
-    SettingsCategory.characters => const Color(0xFFEC4899),
-    SettingsCategory.memory => const Color(0xFF8B5CF6),
-    SettingsCategory.localModels => const Color(0xFF06B6D4),
-    SettingsCategory.usage => const Color(0xFF10B981),
-    SettingsCategory.tts => const Color(0xFFF59E0B),
-    SettingsCategory.globalBehavior => const Color(0xFF6366F1),
-    SettingsCategory.appearance => const Color(0xFFD946EF),
-    SettingsCategory.tools => const Color(0xFFD97706),
-    SettingsCategory.workspace => const Color(0xFF0284C7),
-    SettingsCategory.data => const Color(0xFF64748B),
-    SettingsCategory.accessLinks => const Color(0xFF14B8A6),
-    SettingsCategory.about => palette.ink2,
-  };
-}
-
 /// Settings index: live search bar, profile card, and grouped inset list cards.
 ///
 /// Narrow hosts (the desktop side rail) render compact single-line rows inside
@@ -406,7 +385,7 @@ class _GroupedCategoryCard extends StatelessWidget {
             if (i > 0)
               Container(
                 height: 1,
-                margin: EdgeInsets.only(left: compact ? 42 : 58),
+                margin: EdgeInsets.only(left: compact ? 39 : 48),
                 color: palette.lineSoft,
               ),
             SettingsCategoryTile(
@@ -453,9 +432,7 @@ class SettingsCategoryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = OperitPalette.of(context);
-    final accent = category != null
-        ? _categoryAccentColor(category!, palette)
-        : palette.accent;
+    final iconColor = selected ? palette.accent : palette.ink2;
     final background = selected ? palette.accentSoft : Colors.transparent;
 
     return Material(
@@ -465,33 +442,17 @@ class SettingsCategoryTile extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: compact ? 10 : 14,
-            vertical: compact ? 8 : 11,
+            horizontal: compact ? 10 : 15,
+            vertical: compact ? 8 : 12,
           ),
           child: Row(
             children: <Widget>[
-              if (compact)
-                Icon(
-                  spec.icon,
-                  size: 17,
-                  color: selected ? palette.accent : accent,
-                )
-              else
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: palette.isDark ? 0.18 : 0.11),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(
-                    spec.icon,
-                    size: 18,
-                    color: accent,
-                  ),
-                ),
-              SizedBox(width: compact ? 10 : 12),
+              Icon(
+                spec.icon,
+                size: compact ? 17 : 20,
+                color: iconColor,
+              ),
+              SizedBox(width: compact ? 10 : 13),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
