@@ -13,7 +13,8 @@ abstract final class OperitIcons {
   static const IconData add_circle_outline_rounded = LucideIcons.circlePlus;
   static const IconData add_outlined = LucideIcons.plus;
   static const IconData add_rounded = LucideIcons.plus;
-  static const IconData add_to_home_screen_outlined = LucideIcons.monitorSmartphone;
+  static const IconData add_to_home_screen_outlined =
+      LucideIcons.monitorSmartphone;
   static const IconData admin_panel_settings_outlined = LucideIcons.shield;
   static const IconData admin_panel_settings_rounded = LucideIcons.shield;
   static const IconData ads_click_outlined = LucideIcons.mousePointerClick;
@@ -54,9 +55,9 @@ abstract final class OperitIcons {
   static const IconData cancel_outlined = LucideIcons.circleX;
   static const IconData category_outlined = LucideIcons.shapes;
   static const IconData chat_bubble_outline_rounded = LucideIcons.messageCircle;
-  static const IconData check_circle_outline_rounded = LucideIcons.squareCheck;
-  static const IconData check_circle_rounded = LucideIcons.squareCheck;
-  static const IconData check_rounded = LucideIcons.check;
+  static const IconData check_circle_outline_rounded = LucideIcons.circleCheck;
+  static const IconData check_circle_rounded = LucideIcons.circleCheck;
+  static const IconData check_rounded = LucideIcons.circleCheck;
   static const IconData checklist_rounded = LucideIcons.list;
   static const IconData chevron_left_rounded = LucideIcons.chevronLeft;
   static const IconData chevron_right_rounded = LucideIcons.chevronRight;
@@ -86,7 +87,8 @@ abstract final class OperitIcons {
   static const IconData crop_free_outlined = LucideIcons.scan;
   static const IconData crop_square_outlined = LucideIcons.square;
   static const IconData dark_mode_outlined = LucideIcons.moon;
-  static const IconData dashboard_customize_outlined = LucideIcons.layoutDashboard;
+  static const IconData dashboard_customize_outlined =
+      LucideIcons.layoutDashboard;
   static const IconData data_array_outlined = LucideIcons.braces;
   static const IconData data_object_outlined = LucideIcons.braces;
   static const IconData data_usage_outlined = LucideIcons.chartPie;
@@ -106,7 +108,8 @@ abstract final class OperitIcons {
   static const IconData devices_rounded = LucideIcons.monitorSmartphone;
   static const IconData dns_outlined = LucideIcons.server;
   static const IconData done_all_rounded = LucideIcons.circleDot;
-  static const IconData download_for_offline_outlined = LucideIcons.circleArrowDown;
+  static const IconData download_for_offline_outlined =
+      LucideIcons.circleArrowDown;
   static const IconData download_outlined = LucideIcons.download;
   static const IconData download_rounded = LucideIcons.download;
   static const IconData downloading_rounded = LucideIcons.download;
@@ -259,7 +262,8 @@ abstract final class OperitIcons {
   static const IconData remove_rounded = LucideIcons.minus;
   static const IconData repeat_outlined = LucideIcons.repeat;
   static const IconData reply_rounded = LucideIcons.reply;
-  static const IconData report_gmailerrorred_rounded = LucideIcons.triangleAlert;
+  static const IconData report_gmailerrorred_rounded =
+      LucideIcons.triangleAlert;
   static const IconData restart_alt_rounded = LucideIcons.rotateCcw;
   static const IconData restore_outlined = LucideIcons.history;
   static const IconData restore_rounded = LucideIcons.history;
@@ -324,7 +328,8 @@ abstract final class OperitIcons {
   static const IconData unfold_more_rounded = LucideIcons.chevronsDown;
   static const IconData update_rounded = LucideIcons.history;
   static const IconData verified_user_outlined = LucideIcons.shield;
-  static const IconData vertical_align_bottom_outlined = LucideIcons.arrowDownToLine;
+  static const IconData vertical_align_bottom_outlined =
+      LucideIcons.arrowDownToLine;
   static const IconData vertical_align_top_rounded = LucideIcons.arrowUpToLine;
   static const IconData video_file_outlined = LucideIcons.fileVideo;
   static const IconData videocam_outlined = LucideIcons.video;
@@ -617,16 +622,16 @@ const materialIconNamesToLucide = <String, IconData>{
   'chat_bubble_outlined': LucideIcons.messageCircle,
   'chat_bubble_rounded': LucideIcons.messageCircle,
   'chat_bubble_sharp': LucideIcons.messageCircle,
-  'check': LucideIcons.check,
-  'check_circle': LucideIcons.squareCheck,
-  'check_circle_outline': LucideIcons.squareCheck,
-  'check_circle_outline_rounded': LucideIcons.squareCheck,
-  'check_circle_outlined': LucideIcons.squareCheck,
-  'check_circle_rounded': LucideIcons.squareCheck,
-  'check_circle_sharp': LucideIcons.squareCheck,
-  'check_outlined': LucideIcons.check,
-  'check_rounded': LucideIcons.check,
-  'check_sharp': LucideIcons.check,
+  'check': LucideIcons.circleCheck,
+  'check_circle': LucideIcons.circleCheck,
+  'check_circle_outline': LucideIcons.circleCheck,
+  'check_circle_outline_rounded': LucideIcons.circleCheck,
+  'check_circle_outlined': LucideIcons.circleCheck,
+  'check_circle_rounded': LucideIcons.circleCheck,
+  'check_circle_sharp': LucideIcons.circleCheck,
+  'check_outlined': LucideIcons.circleCheck,
+  'check_rounded': LucideIcons.circleCheck,
+  'check_sharp': LucideIcons.circleCheck,
   'checklist': LucideIcons.list,
   'checklist_outlined': LucideIcons.list,
   'checklist_rounded': LucideIcons.list,

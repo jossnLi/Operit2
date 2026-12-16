@@ -3,9 +3,7 @@
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:operit_ui/operit_ui.dart'
-    show
-        OperitPalette,
-        ThemeGlassSurfaceGroup;
+    show OperitPalette, ThemeGlassSurfaceGroup;
 
 import '../../../../core/bridge/ProxyCoreRuntimeBridge.dart';
 import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
@@ -95,7 +93,9 @@ class _AppearanceThemeEditorState extends State<_AppearanceThemeEditor> {
         label: 'images',
         extensions: <String>['png', 'jpg', 'jpeg', 'webp'],
       );
-      final file = await openFile(acceptedTypeGroups: const <XTypeGroup>[group]);
+      final file = await openFile(
+        acceptedTypeGroups: const <XTypeGroup>[group],
+      );
       if (file == null || !mounted) {
         return;
       }
@@ -124,7 +124,9 @@ class _AppearanceThemeEditorState extends State<_AppearanceThemeEditor> {
         label: 'videos',
         extensions: <String>['mp4', 'mov', 'webm'],
       );
-      final file = await openFile(acceptedTypeGroups: const <XTypeGroup>[group]);
+      final file = await openFile(
+        acceptedTypeGroups: const <XTypeGroup>[group],
+      );
       if (file == null || !mounted) {
         return;
       }
@@ -169,9 +171,9 @@ class _AppearanceThemeEditorState extends State<_AppearanceThemeEditor> {
           children: <Widget>[
             Text(
               '自定义背景',
-              style: Theme.of(sheetCtx).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+              style: Theme.of(
+                sheetCtx,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 10),
             ListTile(
@@ -231,15 +233,18 @@ class _AppearanceThemeEditorState extends State<_AppearanceThemeEditor> {
           children: <Widget>[
             Text(
               '全局字体',
-              style: Theme.of(sheetCtx).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+              style: Theme.of(
+                sheetCtx,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             ListTile(
               title: const Text('系统默认'),
               trailing: snap.fontType == UserPreferencesManager.FONT_TYPE_SYSTEM
-                  ? Icon(Icons.check_rounded, color: scheme.primary)
+                  ? Icon(
+                      OperitIcons.check_circle_outline_rounded,
+                      color: scheme.primary,
+                    )
                   : null,
               onTap: () {
                 Navigator.of(sheetCtx).pop();
@@ -324,9 +329,9 @@ class _AppearanceThemeEditorState extends State<_AppearanceThemeEditor> {
           children: <Widget>[
             Text(
               '气泡背景图与独立字体',
-              style: Theme.of(sheetCtx).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+              style: Theme.of(
+                sheetCtx,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             ListTile(
@@ -380,24 +385,25 @@ class _AppearanceThemeEditorState extends State<_AppearanceThemeEditor> {
                             repeatYEndRatio: snap.bubbleUserImageRepeatYEnd,
                             imageScale: snap.bubbleUserImageScale,
                           ),
-                          onChanged: (result) => controller.saveAppearanceFields(
-                            <String, Object?>{
-                              'bubbleUserImageCropLeft': result.cropLeftRatio,
-                              'bubbleUserImageCropTop': result.cropTopRatio,
-                              'bubbleUserImageCropRight': result.cropRightRatio,
-                              'bubbleUserImageCropBottom':
-                                  result.cropBottomRatio,
-                              'bubbleUserImageRepeatStart':
-                                  result.repeatXStartRatio,
-                              'bubbleUserImageRepeatEnd': result.repeatXEndRatio,
-                              'bubbleUserImageRepeatYStart':
-                                  result.repeatYStartRatio,
-                              'bubbleUserImageRepeatYEnd':
-                                  result.repeatYEndRatio,
-                              'bubbleUserImageScale': result.imageScale,
-                              'bubbleUserImageRenderMode': result.renderMode,
-                            },
-                          ),
+                          onChanged: (result) =>
+                              controller.saveAppearanceFields(<String, Object?>{
+                                'bubbleUserImageCropLeft': result.cropLeftRatio,
+                                'bubbleUserImageCropTop': result.cropTopRatio,
+                                'bubbleUserImageCropRight':
+                                    result.cropRightRatio,
+                                'bubbleUserImageCropBottom':
+                                    result.cropBottomRatio,
+                                'bubbleUserImageRepeatStart':
+                                    result.repeatXStartRatio,
+                                'bubbleUserImageRepeatEnd':
+                                    result.repeatXEndRatio,
+                                'bubbleUserImageRepeatYStart':
+                                    result.repeatYStartRatio,
+                                'bubbleUserImageRepeatYEnd':
+                                    result.repeatYEndRatio,
+                                'bubbleUserImageScale': result.imageScale,
+                                'bubbleUserImageRenderMode': result.renderMode,
+                              }),
                           previewBuilder: (ctx, style) => Container(
                             padding: const EdgeInsets.all(16),
                             alignment: Alignment.center,
@@ -473,16 +479,19 @@ class _AppearanceThemeEditorState extends State<_AppearanceThemeEditor> {
           children: <Widget>[
             Text(
               '生成指示动画',
-              style: Theme.of(sheetCtx).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+              style: Theme.of(
+                sheetCtx,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             for (final opt in options)
               ListTile(
                 title: Text(opt.$2),
                 trailing: snap.aiTypingStyle == opt.$1
-                    ? Icon(Icons.check_rounded, color: scheme.primary)
+                    ? Icon(
+                        OperitIcons.check_circle_outline_rounded,
+                        color: scheme.primary,
+                      )
                     : null,
                 onTap: () {
                   Navigator.of(sheetCtx).pop();
@@ -712,8 +721,10 @@ class _AppearanceThemeEditorState extends State<_AppearanceThemeEditor> {
                 _SectionHeader(
                   title: '色彩与表面材质',
                   actionLabel: '自定义配色 ›',
-                  onAction: () =>
-                      showAppearanceColorsSheet(context: context, initialTab: 0),
+                  onAction: () => showAppearanceColorsSheet(
+                    context: context,
+                    initialTab: 0,
+                  ),
                 ),
                 _GroupedCard(
                   color: cardBg,
@@ -1025,7 +1036,9 @@ class _AppearanceThemeEditorState extends State<_AppearanceThemeEditor> {
         snap.aiChatStyle == UserPreferencesManager.CHAT_STYLE_CURSOR;
 
     final currentPadding = snap.bubbleAiContentPaddingLeft;
-    final densityIndex = currentPadding <= 10 ? 0 : (currentPadding >= 18 ? 2 : 1);
+    final densityIndex = currentPadding <= 10
+        ? 0
+        : (currentPadding >= 18 ? 2 : 1);
 
     return ListView(
       key: const PageStorageKey<String>('appearance-settings-list:bubbles'),
@@ -1142,14 +1155,13 @@ class _AppearanceThemeEditorState extends State<_AppearanceThemeEditor> {
                         title: '无框流式',
                         description: 'ChatGPT / Claude 风格，全宽排版适合长文阅读',
                         selected: isStream,
-                        onTap: () => controller.saveAppearanceFields(
-                          const <String, Object?>{
-                            'aiChatStyle':
-                                UserPreferencesManager.CHAT_STYLE_CURSOR,
-                            'userChatStyle':
-                                UserPreferencesManager.CHAT_STYLE_CURSOR,
-                          },
-                        ),
+                        onTap: () => controller
+                            .saveAppearanceFields(const <String, Object?>{
+                              'aiChatStyle':
+                                  UserPreferencesManager.CHAT_STYLE_CURSOR,
+                              'userChatStyle':
+                                  UserPreferencesManager.CHAT_STYLE_CURSOR,
+                            }),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1158,14 +1170,13 @@ class _AppearanceThemeEditorState extends State<_AppearanceThemeEditor> {
                         title: '经典气泡',
                         description: '左右对话气泡，支持独立配色与贴纸背景',
                         selected: !isStream,
-                        onTap: () => controller.saveAppearanceFields(
-                          const <String, Object?>{
-                            'aiChatStyle':
-                                UserPreferencesManager.CHAT_STYLE_BUBBLE,
-                            'userChatStyle':
-                                UserPreferencesManager.CHAT_STYLE_BUBBLE,
-                          },
-                        ),
+                        onTap: () => controller
+                            .saveAppearanceFields(const <String, Object?>{
+                              'aiChatStyle':
+                                  UserPreferencesManager.CHAT_STYLE_BUBBLE,
+                              'userChatStyle':
+                                  UserPreferencesManager.CHAT_STYLE_BUBBLE,
+                            }),
                       ),
                     ),
                   ],
@@ -1521,12 +1532,11 @@ class _AppearanceThemeEditorState extends State<_AppearanceThemeEditor> {
                         title: '经典底栏',
                         description: '贴底工具栏，适合单手快速发送消息',
                         selected: !isAgentInput,
-                        onTap: () => controller.saveAppearanceFields(
-                          const <String, Object?>{
-                            'inputStyle':
-                                UserPreferencesManager.INPUT_STYLE_CLASSIC,
-                          },
-                        ),
+                        onTap: () => controller
+                            .saveAppearanceFields(const <String, Object?>{
+                              'inputStyle':
+                                  UserPreferencesManager.INPUT_STYLE_CLASSIC,
+                            }),
                       ),
                     ),
                   ],
@@ -1803,7 +1813,9 @@ class _ThemeModeCard extends StatelessWidget {
               height: 4,
               width: 18,
               decoration: BoxDecoration(
-                color: light ? const Color(0xFF2563EB) : const Color(0xFF3B82F6),
+                color: light
+                    ? const Color(0xFF2563EB)
+                    : const Color(0xFF3B82F6),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),

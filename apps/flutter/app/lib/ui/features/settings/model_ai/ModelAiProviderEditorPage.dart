@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core;
+import 'package:operit2/ui/common/icons/operit_icons.dart';
 import 'package:operit2/ui/components/model_ai/ModelAiSurfaces.dart';
 import 'package:operit2/ui/features/settings/model/ApiKeyPoolEditor.dart';
 import 'package:operit2/ui/features/settings/model/CodexLoginDialog.dart';
@@ -435,7 +436,10 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
                           overflow: TextOverflow.ellipsis,
                         ),
                         trailing: entry.providerTypeId == _providerTypeId
-                            ? Icon(Icons.check_rounded, color: palette.accent)
+                            ? Icon(
+                                OperitIcons.check_circle_outline_rounded,
+                                color: palette.accent,
+                              )
                             : null,
                         onTap: () => Navigator.of(sheetContext).pop(entry),
                       ),

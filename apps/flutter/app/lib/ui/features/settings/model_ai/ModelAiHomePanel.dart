@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:operit2/core/bridge/ProxyCoreRuntimeBridge.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core;
+import 'package:operit2/ui/common/icons/operit_icons.dart';
 import 'package:operit2/ui/components/model_ai/ModelAiSurfaces.dart';
 import 'package:operit2/ui/features/settings/model/CodexLoginDialog.dart';
 import 'package:operit2/ui/features/settings/model/ProviderBalanceService.dart';
@@ -333,9 +334,9 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: EdgeInsets.fromLTRB(
-            16,
+            12,
             10,
-            16,
+            12,
             16 + MediaQuery.of(sheetContext).viewPadding.bottom,
           ),
           child: Column(
@@ -353,19 +354,30 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
                 ),
               ),
               const SizedBox(height: 12),
-              Text(
-                '选择「$title」默认模型',
-                style: Theme.of(
-                  sheetContext,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Text(
+                  '选择「$title」默认模型',
+                  style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               Flexible(
                 child: ListView(
                   shrinkWrap: true,
                   children: <Widget>[
                     if (type != core.FunctionType.chat)
                       ListTile(
+                        dense: true,
+                        visualDensity: const VisualDensity(vertical: -1),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        horizontalTitleGap: 12,
+                        minLeadingWidth: 24,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -380,7 +392,11 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
                               : '当前主对话：${data.chatBinding.modelId}',
                         ),
                         trailing: (current == null || current.followsChat)
-                            ? Icon(Icons.check_rounded, color: palette.accent)
+                            ? Icon(
+                                OperitIcons.check_circle_outline_rounded,
+                                size: 20,
+                                color: palette.accent,
+                              )
                             : null,
                         onTap: () => Navigator.of(
                           sheetContext,
@@ -388,6 +404,14 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
                       ),
                     for (final model in data.summaries)
                       ListTile(
+                        dense: true,
+                        visualDensity: const VisualDensity(vertical: -1),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        horizontalTitleGap: 12,
+                        minLeadingWidth: 24,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -395,7 +419,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
                           providerId: model.providerId,
                           providerTypeId: model.providerTypeId,
                           fallbackName: model.providerName,
-                          size: 22,
+                          size: 24,
                           preserveBrandColor: true,
                         ),
                         title: Text(
@@ -409,7 +433,11 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
                                 !current.followsChat &&
                                 current.providerId == model.providerId &&
                                 current.modelId == model.modelId)
-                            ? Icon(Icons.check_rounded, color: palette.accent)
+                            ? Icon(
+                                OperitIcons.check_circle_outline_rounded,
+                                size: 20,
+                                color: palette.accent,
+                              )
                             : null,
                         onTap: () => Navigator.of(
                           sheetContext,
