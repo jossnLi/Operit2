@@ -19,7 +19,6 @@ import '../../../../../../../l10n/generated/app_localizations.dart';
 import '../../../../../../common/layout/OverlayGeometry.dart';
 import '../../../../../../theme/OperitTheme.dart';
 import '../../../../../packages/utils/PackageDisplayUtils.dart';
-import '../../../../../settings/model/ProviderLogo.dart';
 import '../../../../viewmodel/ChatViewModel.dart';
 import '../../../ChatLayoutMetrics.dart';
 import '../common/ChatAttachmentImagePreview.dart';
@@ -35,7 +34,7 @@ import '../common/InputProcessingStatusLane.dart';
 import '../common/PendingQueueMessageItem.dart';
 import 'AgentInputMenuPopup.dart';
 import 'AgentModelSelectorPopup.dart';
-import 'agent_thinking_selector.dart';
+import 'AgentModelThinkingSeat.dart';
 
 class AgentChatInputSection extends StatefulWidget {
   /// Creates the Agent composer with the shared registered attachment menu.
@@ -138,6 +137,8 @@ class _AgentChatInputSectionState extends State<AgentChatInputSection>
   int _inputMenuContextGeneration = 0;
   bool _attachmentSheetOpen = false;
   final GlobalKey _modelPopupWidgetKey = GlobalKey();
+  final GlobalKey<AgentModelThinkingSeatState> _seatKey =
+      GlobalKey<AgentModelThinkingSeatState>();
   StreamSubscription<
     Map<core_proxy.FunctionType, core_proxy.FunctionModelBinding>
   >?
@@ -299,6 +300,8 @@ class _AgentChatInputSectionState extends State<AgentChatInputSection>
                   currentChatId: widget.currentChatId,
                   onDismiss: _dismissModelSettingsPopup,
                   onModelChanged: _handleModelChanged,
+                  onThinkingChanged: (_) =>
+                      unawaited(_seatKey.currentState?.reloadThinkingSettings()),
                 ),
               ),
             ),
@@ -459,6 +462,26 @@ class _AgentChatInputSectionState extends State<AgentChatInputSection>
     String? providerTypeId,
     String? providerName,
   }) {
+    _requestModelRefresh();
+  }
+
+  /// Switches the chat model directly from the vertical quick-select gesture.
+  Future<void> _handleQuickModelSelected(
+    core_proxy.ProviderProfile provider,
+    core_proxy.ModelProfile model,
+  ) async {
+    final clients = widget.viewModel.clients;
+    final selection = await ToolPkgChatUiCatalog(
+      clients: clients,
+    ).loadModelSelection(chatId: widget.currentChatId);
+    if (!mounted || !selection.canSelectGlobal) {
+      return;
+    }
+    await clients.preferencesFunctionalConfigManager.setModelForFunction(
+      functionType: core_proxy.FunctionType.chat,
+      providerId: provider.id,
+      modelId: model.id,
+    );
     _requestModelRefresh();
   }
 
@@ -640,11 +663,14 @@ class _AgentChatInputSectionState extends State<AgentChatInputSection>
                     inputState: widget.inputState,
                     modelLabel: _modelLabel,
                     chatBinding: _chatBinding,
+                    modelProfiles: _modelProfiles,
                     modelProviderTypeId: _modelProviderTypeId,
                     modelProviderName: _modelProviderName,
+                    seatKey: _seatKey,
                     modelSelectorOpen: _modelPopupEntry != null,
                     modelSelectorLink: _modelPopupLink,
                     modelSelectorKey: _modelPopupTargetKey,
+                    onSelectQuickModel: _handleQuickModelSelected,
                     settingsLink: _inputMenuPopupLink,
                     settingsKey: _inputMenuPopupTargetKey,
                     attachmentKey: _attachmentPopupTargetKey,
@@ -686,69 +712,6 @@ class _AgentChatInputSectionState extends State<AgentChatInputSection>
   }
 }
 
-class _ModelSelectorIdentity extends StatelessWidget {
-  const _ModelSelectorIdentity({
-    required this.label,
-    required this.style,
-    required this.providerTypeId,
-    required this.fallbackName,
-    required this.chevronColor,
-    required this.expanded,
-    this.logoSize = 18,
-    this.showChevron = true,
-  });
-  final String label;
-
-  final TextStyle style;
-  final String providerTypeId;
-  final String fallbackName;
-  final Color chevronColor;
-  final bool expanded;
-
-  /// Mark size; the model line above the draft runs a smaller one than the
-  /// action row used to.
-  final double logoSize;
-
-  /// The composer hides the disclosure arrow: the pill itself is the target.
-  final bool showChevron;
-
-  @override
-  Widget build(BuildContext context) => ThemeComposerModelIdentity(
-    label: label,
-    style: style,
-    chevronColor: chevronColor,
-    chevronSize: 12,
-    showChevron: showChevron,
-    expanded: expanded,
-    logoSize: logoSize,
-    logoBuilder: providerTypeId.isNotEmpty || label.isNotEmpty
-        ? (size) => Container(
-            width: size,
-            height: size,
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.96),
-              borderRadius: BorderRadius.circular(7),
-              border: Border.all(
-                color: Colors.black.withValues(alpha: 0.08),
-                width: 0.5,
-              ),
-            ),
-            child: Center(
-              child: ProviderLogo(
-                providerTypeId: providerTypeId,
-                fallbackName: fallbackName,
-                size: size - 8,
-                cornerRadius: (size - 8) * 0.3,
-                showBackdrop: false,
-                preserveBrandColor: true,
-              ),
-            ),
-          )
-        : null,
-  );
-}
-
 class _InputBody extends StatelessWidget {
   const _InputBody({
     required this.clients,
@@ -759,11 +722,14 @@ class _InputBody extends StatelessWidget {
     required this.inputState,
     required this.modelLabel,
     required this.chatBinding,
+    required this.modelProfiles,
     required this.modelProviderTypeId,
     required this.modelProviderName,
+    required this.seatKey,
     required this.modelSelectorOpen,
     required this.modelSelectorLink,
     required this.modelSelectorKey,
+    required this.onSelectQuickModel,
     required this.settingsLink,
     required this.settingsKey,
     required this.attachmentKey,
@@ -804,12 +770,17 @@ class _InputBody extends StatelessWidget {
   final core_proxy.InputProcessingState inputState;
   final String modelLabel;
   final core_proxy.FunctionModelBinding? chatBinding;
+  final List<core_proxy.ProviderProfile> modelProfiles;
   final String modelProviderTypeId;
   final String modelProviderName;
-
+  final GlobalKey<AgentModelThinkingSeatState> seatKey;
   final bool modelSelectorOpen;
   final LayerLink modelSelectorLink;
   final GlobalKey modelSelectorKey;
+  final Future<void> Function(
+    core_proxy.ProviderProfile provider,
+    core_proxy.ModelProfile model,
+  ) onSelectQuickModel;
   final LayerLink settingsLink;
   final GlobalKey settingsKey;
   final GlobalKey attachmentKey;
@@ -864,26 +835,6 @@ class _InputBody extends StatelessWidget {
         !showMissingHost &&
         !isSpeechRecording &&
         !isSpeechTranscribing;
-    final palette = OperitPalette.of(context);
-    // The line above the draft reads at label weight, not headline weight: the
-    // composer still belongs to the draft.
-    final modelLabelStyle =
-        theme.textTheme.bodyMedium?.copyWith(
-          color: palette.ink.withValues(alpha: 0.86),
-          fontSize: 13,
-          fontWeight: FontWeight.w500,
-          letterSpacing: -0.15,
-          height: 1,
-          leadingDistribution: TextLeadingDistribution.even,
-        ) ??
-        TextStyle(
-          color: palette.ink.withValues(alpha: 0.86),
-          fontSize: 13,
-          fontWeight: FontWeight.w500,
-          letterSpacing: -0.15,
-          height: 1,
-          leadingDistribution: TextLeadingDistribution.even,
-        );
     final inputContent = Padding(
       // One left axis for the whole column: the provider mark, the draft hint
       // and the `+` all start 16 from the card edge (12 card + 4 here).
@@ -922,42 +873,20 @@ class _InputBody extends StatelessWidget {
             ),
           ),
         ),
-        // The model sits right after `+`, paired with the compact thinking chip.
-        modelSelector: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: <Widget>[
-            Flexible(
-              child: CompositedTransformTarget(
-                key: modelSelectorKey,
-                link: modelSelectorLink,
-                child: ThemeComposerModelSelector(
-                  expanded: modelSelectorOpen,
-                  onTap: onModelSelector,
-                  height: 32,
-                  padding: const EdgeInsetsDirectional.only(start: 4, end: 6),
-                  identity: _ModelSelectorIdentity(
-                    label: modelLabel,
-                    style: modelLabelStyle,
-                    providerTypeId: modelProviderTypeId,
-                    fallbackName: modelProviderName.isNotEmpty
-                        ? modelProviderName
-                        : modelLabel,
-                    chevronColor: colorScheme.onSurfaceVariant,
-                    expanded: modelSelectorOpen,
-                    logoSize: 24,
-                    showChevron: false,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 2),
-            AgentThinkingSelector(
-              clients: clients,
-              binding: chatBinding,
-              height: 28,
-            ),
-          ],
+        // Unified OpenMinis-style model seat + vertical quick-switch + horizontal effort slider.
+        modelSelector: AgentModelThinkingSeat(
+          key: seatKey,
+          clients: clients,
+          modelLabel: modelLabel,
+          providerTypeId: modelProviderTypeId,
+          providerName: modelProviderName,
+          chatBinding: chatBinding,
+          modelProfiles: modelProfiles,
+          fullModelPickerOpen: modelSelectorOpen,
+          anchorLink: modelSelectorLink,
+          anchorKey: modelSelectorKey,
+          onOpenFullModelPicker: onModelSelector,
+          onSelectQuickModel: onSelectQuickModel,
         ),
         settings: null,
         attachment: CompositedTransformTarget(
