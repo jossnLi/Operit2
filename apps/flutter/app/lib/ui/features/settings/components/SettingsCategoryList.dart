@@ -268,7 +268,7 @@ class _SettingsCategoryListState extends State<SettingsCategoryList> {
   }
 }
 
-class _SettingsSearchField extends StatelessWidget {
+class _SettingsSearchField extends StatefulWidget {
   const _SettingsSearchField({
     required this.controller,
     required this.compact,
@@ -284,61 +284,117 @@ class _SettingsSearchField extends StatelessWidget {
   final VoidCallback onClear;
 
   @override
+  State<_SettingsSearchField> createState() => _SettingsSearchFieldState();
+}
+
+class _SettingsSearchFieldState extends State<_SettingsSearchField> {
+  final FocusNode _focusNode = FocusNode();
+  bool _editing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(_onFocusChange);
+  }
+
+  @override
+  void dispose() {
+    _focusNode.removeListener(_onFocusChange);
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _onFocusChange() {
+    if (!_focusNode.hasFocus && widget.controller.text.isEmpty && _editing) {
+      setState(() => _editing = false);
+    }
+  }
+
+  void _activate() {
+    setState(() => _editing = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _focusNode.requestFocus();
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final palette = OperitPalette.of(context);
     final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      height: compact ? 36 : 42,
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.52),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: palette.lineSoft, width: 0.8),
-      ),
-      padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14),
-      child: Row(
-        children: <Widget>[
-          Icon(
-            OperitIcons.search_rounded,
-            size: compact ? 16 : 18,
-            color: palette.ink3,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              onChanged: onChanged,
-              style: TextStyle(
-                fontSize: compact ? 12.5 : 13.5,
-                color: palette.ink,
-              ),
-              decoration: InputDecoration(
-                isDense: true,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                contentPadding: EdgeInsets.zero,
-                hintText: '搜索设置...',
-                hintStyle: TextStyle(
-                  fontSize: compact ? 12.5 : 13.5,
-                  color: palette.ink3,
+    final active = _editing || widget.hasQuery;
+    final fontSize = widget.compact ? 12.5 : 13.5;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: active ? null : _activate,
+      child: Container(
+        height: widget.compact ? 36 : 42,
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.52),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: palette.lineSoft, width: 0.8),
+        ),
+        padding: EdgeInsets.symmetric(horizontal: widget.compact ? 10 : 14),
+        child: Row(
+          children: <Widget>[
+            Icon(
+              OperitIcons.search_rounded,
+              size: widget.compact ? 16 : 18,
+              color: palette.ink3,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: active
+                  ? Material(
+                      type: MaterialType.transparency,
+                      child: TextField(
+                        controller: widget.controller,
+                        focusNode: _focusNode,
+                        onChanged: widget.onChanged,
+                        style: TextStyle(fontSize: fontSize, color: palette.ink),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: EdgeInsets.zero,
+                          hintText: '搜索设置...',
+                          hintStyle: TextStyle(
+                            fontSize: fontSize,
+                            color: palette.ink3,
+                          ),
+                        ),
+                      ),
+                    )
+                  : Text(
+                      '搜索设置...',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: fontSize, color: palette.ink3),
+                    ),
+            ),
+            if (widget.hasQuery)
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  widget.onClear();
+                  if (!_focusNode.hasFocus) {
+                    setState(() => _editing = false);
+                  }
+                },
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: Icon(
+                    OperitIcons.close_rounded,
+                    size: widget.compact ? 15 : 17,
+                    color: palette.ink3,
+                  ),
                 ),
               ),
-            ),
-          ),
-          if (hasQuery)
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onClear,
-              child: Padding(
-                padding: const EdgeInsets.only(left: 6),
-                child: Icon(
-                  OperitIcons.close_rounded,
-                  size: compact ? 15 : 17,
-                  color: palette.ink3,
-                ),
-              ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
