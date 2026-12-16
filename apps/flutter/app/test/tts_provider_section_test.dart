@@ -145,7 +145,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('编辑 TTS 供应商'), findsOneWidget);
-    expect(find.text('调整 TTS 连接'), findsOneWidget);
+    expect(find.text('供应商类型'), findsOneWidget);
     expect(find.text('SILICONFLOW_TTS'), findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.byType(DropdownButtonFormField<String>), findsNothing);

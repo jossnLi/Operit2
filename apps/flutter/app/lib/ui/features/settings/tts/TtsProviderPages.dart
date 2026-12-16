@@ -248,6 +248,8 @@ class _TtsProviderDetailPageState extends State<_TtsProviderDetailPage> {
       context: context,
       config: configs.first,
       providerCatalogEntries: widget.providerCatalogEntries,
+      loadAiProviders:
+          widget.clients.preferencesModelConfigManager.getProviderProfiles,
       deleteBlockedReason: _ttsProviderDeleteBlockedReason(
         configs,
         _currentConfigId,

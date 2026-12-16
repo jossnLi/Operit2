@@ -65,7 +65,7 @@ void main() {
         'new-b',
       ]);
       expect(state.entries.map((entry) => entry.id).toSet(), hasLength(3));
-      await tester.tap(find.byTooltip('Edit key').first);
+      await tester.tap(find.byKey(const ValueKey('api-key-pool-row-original')));
       await tester.pumpAndSettle();
       final keyInput = find.descendant(
         of: find.byKey(const ValueKey('pool-key-input')),

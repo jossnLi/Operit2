@@ -23,6 +23,7 @@ class _SttConfigPage extends StatefulWidget {
     required this.config,
     required this.providerCatalogEntries,
     required this.loadModels,
+    this.loadAiProviders,
   });
 
   final core_proxy.SttConfig? config;
@@ -31,6 +32,7 @@ class _SttConfigPage extends StatefulWidget {
     String providerTypeId,
   )
   loadModels;
+  final Future<List<core_proxy.ProviderProfile>> Function()? loadAiProviders;
 
   /// Opens the STT provider editor and returns one validated configuration.
   static Future<_SttConfigEditResult?> show({
@@ -41,6 +43,7 @@ class _SttConfigPage extends StatefulWidget {
       String providerTypeId,
     )
     loadModels,
+    Future<List<core_proxy.ProviderProfile>> Function()? loadAiProviders,
   }) {
     return Navigator.of(context).push<_SttConfigEditResult>(
       MaterialPageRoute<_SttConfigEditResult>(
@@ -49,6 +52,7 @@ class _SttConfigPage extends StatefulWidget {
           config: config,
           providerCatalogEntries: providerCatalogEntries,
           loadModels: loadModels,
+          loadAiProviders: loadAiProviders,
         ),
       ),
     );
@@ -74,6 +78,12 @@ class _SttConfigPageState extends State<_SttConfigPage> {
   List<core_proxy.AvailableSttModel> _availableModels = const [];
   bool _loadingModels = true;
   String? _modelLoadError;
+  bool _reuseMode = false;
+  bool _advancedExpanded = false;
+  bool _loadingAiProviders = false;
+  String? _aiProviderError;
+  List<core_proxy.ProviderProfile> _aiProviders = const [];
+  String? _selectedAiProviderId;
 
   /// Initializes controllers from one config or the first catalog entry.
   @override
@@ -112,6 +122,7 @@ class _SttConfigPageState extends State<_SttConfigPage> {
     _headersController = TextEditingController(
       text: _encodeJsonList(config?.headers ?? catalog.defaultHeaders),
     );
+    _advancedExpanded = _providerType.trim().toUpperCase() == 'HTTP_STT';
     _loadAvailableModels();
   }
 
@@ -201,15 +212,6 @@ class _SttConfigPageState extends State<_SttConfigPage> {
     return null;
   }
 
-  /// Names the service and its shape in the action bar, where the voice editor
-  /// names the voice it is about to audition.
-  String get _barLabel {
-    final name = _selectedProviderChoice?.label ?? _providerType;
-    return _isLocalSttProviderType(_providerType)
-        ? '$name · 本地模型'
-        : '$name · 远程接口';
-  }
-
   Future<void> _pickProviderType() async {
     final providerType = await showProviderCatalogChoicePicker(
       context: context,
@@ -225,47 +227,162 @@ class _SttConfigPageState extends State<_SttConfigPage> {
     _selectProviderType(providerType);
   }
 
+  Future<void> _loadAiProvidersIfNeeded() async {
+    final loader = widget.loadAiProviders;
+    if (loader == null || _loadingAiProviders || _aiProviders.isNotEmpty) {
+      return;
+    }
+    setState(() {
+      _loadingAiProviders = true;
+      _aiProviderError = null;
+    });
+    try {
+      final list = await loader();
+      if (!mounted) return;
+      setState(() {
+        _aiProviders = list;
+        _loadingAiProviders = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loadingAiProviders = false;
+        _aiProviderError = '$error';
+      });
+    }
+  }
+
+  void _applyAiProvider(core_proxy.ProviderProfile profile) {
+    final reused = _buildSttReuseResult(profile, widget.providerCatalogEntries);
+    _selectProviderType(reused.providerTypeId);
+    setState(() {
+      _selectedAiProviderId = profile.id;
+      _nameController.text = reused.name;
+      _endpointController.text = reused.endpoint;
+      if (reused.apiKey.isNotEmpty) {
+        _apiKeyController.text = reused.apiKey;
+      }
+      _advancedExpanded =
+          reused.providerTypeId.trim().toUpperCase() == 'HTTP_STT';
+    });
+  }
+
+  Future<void> _pasteApiKey() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text?.trim() ?? '';
+    if (text.isNotEmpty && mounted) {
+      setState(() => _apiKeyController.text = text);
+    }
+  }
+
+  void _restoreDefaultEndpoint() {
+    final catalog = _requiredSttProviderCatalog(
+      widget.providerCatalogEntries,
+      _providerType,
+    );
+    setState(() => _endpointController.text = catalog.defaultEndpoint);
+  }
+
+  List<_SpeechPlatformItem> _buildSttPlatformItems() {
+    const preferredIds = <String>[
+      'SILICONFLOW_STT',
+      'OPENAI_COMPATIBLE',
+      'DEEPSEEK_STT',
+      'ZHIPU_STT',
+      'LOCAL_MODEL',
+      'HTTP_STT',
+    ];
+    final byId = <String, core_proxy.SttProviderCatalogEntry>{
+      for (final e in widget.providerCatalogEntries)
+        e.providerTypeId.trim().toUpperCase(): e,
+    };
+    final picked = <core_proxy.SttProviderCatalogEntry>[];
+    for (final id in preferredIds) {
+      final entry = byId[id];
+      if (entry != null) picked.add(entry);
+    }
+    for (final entry in widget.providerCatalogEntries) {
+      if (picked.length >= 6) break;
+      if (!picked.any((e) => e.providerTypeId == entry.providerTypeId)) {
+        picked.add(entry);
+      }
+    }
+    final normalizedSelected = _providerType.trim().toUpperCase();
+    if (picked.isNotEmpty &&
+        !picked.any(
+          (e) => e.providerTypeId.trim().toUpperCase() == normalizedSelected,
+        )) {
+      final current = byId[normalizedSelected];
+      if (current != null) {
+        picked[picked.length - 1] = current;
+      }
+    }
+    return picked.map((entry) {
+      final id = entry.providerTypeId.trim().toUpperCase();
+      final IconData? icon;
+      if (id == 'LOCAL_MODEL') {
+        icon = OperitIcons.memory_rounded;
+      } else if (id == 'HTTP_STT') {
+        icon = OperitIcons.code_rounded;
+      } else {
+        icon = null;
+      }
+      final shortLabel = id == 'OPENAI_COMPATIBLE'
+          ? 'OpenAI'
+          : id == 'SILICONFLOW_STT'
+          ? '硅基流动'
+          : id == 'HTTP_STT'
+          ? '自定义端点'
+          : entry.displayName;
+      return _SpeechPlatformItem(
+        id: entry.providerTypeId,
+        label: shortLabel,
+        fallbackIcon: icon,
+      );
+    }).toList(growable: false);
+  }
+
   /// Builds the STT provider configuration form.
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final palette = _SpeechEditorPalette.of(context);
     final localModel = _isLocalSttProviderType(_providerType);
     final editing = widget.config != null;
+    final canSave = !_loadingModels && _modelLoadError == null;
     return Scaffold(
-      // Pushed editor route: the sheet every other settings page uses, so the
-      // wallpaper stays behind the form instead of a flat fill under the bar.
-      backgroundColor:
-          OperitSurfaceScrim.colorOf(context) ?? colorScheme.surface,
+      backgroundColor: palette.pageBg,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: palette.pageBg,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
+        centerTitle: true,
         leading: IconButton(
           tooltip: '返回',
           onPressed: () => Navigator.of(context).pop(),
           icon: Icon(
-            OperitIcons.chevron_left_rounded,
-            color: OperitPalette.of(context).ink2,
+            editing
+                ? OperitIcons.chevron_left_rounded
+                : OperitIcons.close_rounded,
+            color: palette.text,
           ),
         ),
-        title: Text(editing ? '编辑 STT 供应商' : '新建 STT 供应商'),
-        titleTextStyle: _speechPageTitleStyle(context),
+        title: Text(
+          editing ? '编辑语音识别' : '添加语音识别',
+          style: TextStyle(
+            fontSize: 16.5,
+            fontWeight: FontWeight.w600,
+            color: palette.text,
+          ),
+        ),
       ),
-      // Same bar as the voice editor: the app bar keeps the back button, and
-      // saving stays under the thumb below a form that scrolls two screens.
-      bottomNavigationBar: _VoiceActionBar(
-        label: _barLabel,
-        onSave: _loadingModels || _modelLoadError != null ? null : _submit,
-        onDelete: editing
+      bottomNavigationBar: _SpeechBottomActionBar(
+        primaryLabel: '保存',
+        onPrimary: canSave ? _submit : null,
+        secondaryLabel: editing ? '删除' : null,
+        destructiveSecondary: editing,
+        onSecondary: editing
             ? () => Navigator.of(context).pop(const _SttConfigRemoved())
             : null,
-        deleteLabel: '删除',
-        hint: switch (true) {
-          _ when _loadingModels => '正在读取模型列表，读完才能保存。',
-          _ when _modelLoadError != null => '模型列表加载失败，重新加载后再保存。',
-          _ => null,
-        },
       ),
       body: SafeArea(
         top: false,
@@ -276,46 +393,125 @@ class _SttConfigPageState extends State<_SttConfigPage> {
             child: Form(
               key: _formKey,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
+                padding: const EdgeInsets.fromLTRB(18, 6, 18, 24),
                 children: <Widget>[
-                  Text(
-                    editing ? '调整 STT 连接' : '添加 STT 供应商',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.4,
+                  if (!_reuseMode || localModel) ...<Widget>[
+                    _SpeechSectionHeader(
+                      title: '选择平台',
+                      actionLabel:
+                          widget.providerCatalogEntries.length > 6
+                          ? '更多平台'
+                          : null,
+                      onAction:
+                          widget.providerCatalogEntries.length > 6
+                          ? _pickProviderType
+                          : null,
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '配置语音识别服务、模型和请求字段映射。',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      height: 1.45,
+                    const SizedBox(height: 8),
+                    _SpeechPlatformGrid(
+                      items: _buildSttPlatformItems(),
+                      selectedId: _providerType,
+                      onSelected: (id) {
+                        _selectProviderType(id);
+                        setState(() {
+                          _advancedExpanded =
+                              id.trim().toUpperCase() == 'HTTP_STT';
+                        });
+                      },
                     ),
-                  ),
-                  const SizedBox(height: 20),
-                  ProviderCatalogChoiceField(
-                    label: '供应商类型',
-                    choice: _selectedProviderChoice,
-                    onTap: _pickProviderType,
-                  ),
-                  const SizedBox(height: 16),
-                  _SpeechProviderSection(
-                    title: '基础信息',
-                    description: '用于区分不同的语音识别服务与凭据。',
+                  ],
+                  if (!localModel && widget.loadAiProviders != null) ...<Widget>[
+                    SizedBox(height: _reuseMode ? 0 : 14),
+                    const _SpeechSectionHeader(title: '配置方式'),
+                    const SizedBox(height: 8),
+                    _SpeechModeSegment(
+                      reuseMode: _reuseMode,
+                      onChanged: (value) {
+                        setState(() => _reuseMode = value);
+                        if (value) _loadAiProvidersIfNeeded();
+                      },
+                    ),
+                  ],
+                  if (!localModel && _reuseMode) ...<Widget>[
+                    const SizedBox(height: 14),
+                    _SpeechSectionHeader(
+                      title: '选择已有 AI 供应商 (${_aiProviders.length})',
+                    ),
+                    const SizedBox(height: 8),
+                    _SpeechReuseProviderList(
+                      loading: _loadingAiProviders,
+                      error: _aiProviderError,
+                      profiles: _aiProviders,
+                      selectedProfileId: _selectedAiProviderId,
+                      describeMatch: (p) {
+                        final r = _buildSttReuseResult(
+                          p,
+                          widget.providerCatalogEntries,
+                        );
+                        final host = Uri.tryParse(p.endpoint.trim())?.host ?? '';
+                        return host.isNotEmpty
+                            ? '$host · 自动适配 ${r.providerTypeId}'
+                            : '自动适配 ${r.providerTypeId}';
+                      },
+                      onSelect: _applyAiProvider,
+                      onRetry: () {
+                        setState(() => _aiProviderError = null);
+                        _loadAiProvidersIfNeeded();
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    _SpeechSectionHeader(
+                      title: '自动适配结果',
+                      actionLabel: '切换类型',
+                      onAction: _pickProviderType,
+                    ),
+                    const SizedBox(height: 8),
+                  ] else
+                    const SizedBox(height: 14),
+                  _SpeechFormCard(
                     children: <Widget>[
-                      _field(_nameController, '供应商名称', requiredField: true),
-                      if (!localModel) ...<Widget>[
-                        _field(
-                          _endpointController,
-                          'Endpoint',
-                          requiredField: true,
+                      _SpeechLabeledField(
+                        label: '显示名称',
+                        child: TextFormField(
+                          controller: _nameController,
+                          decoration: _speechInputDecoration(
+                            context,
+                            hintText: '供应商名称',
+                          ),
+                          validator: (v) => (v?.trim().isEmpty ?? true)
+                              ? '供应商名称不能为空'
+                              : null,
                         ),
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: ApiKeyTextField(
-                            controller: _apiKeyController,
-                            labelText: 'API Key',
+                      ),
+                      if (!localModel) ...<Widget>[
+                        if (!_reuseMode)
+                          _SpeechLabeledField(
+                            label: 'API Key',
+                            actionLabel: '从剪贴板粘贴',
+                            onAction: _pasteApiKey,
+                            child: _SpeechApiKeyInput(
+                              controller: _apiKeyController,
+                              labelText: 'API Key',
+                            ),
+                          ),
+                        _SpeechLabeledField(
+                          label: _reuseMode ? '识别端点' : 'API 端点',
+                          actionLabel: _reuseMode ? null : '恢复默认',
+                          onAction: _reuseMode ? null : _restoreDefaultEndpoint,
+                          child: TextFormField(
+                            controller: _endpointController,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontFamily: 'monospace',
+                              color: palette.text,
+                            ),
+                            decoration: _speechInputDecoration(
+                              context,
+                              hintText: 'https://...',
+                            ),
+                            validator: (v) => (v?.trim().isEmpty ?? true)
+                                ? 'Endpoint不能为空'
+                                : null,
                           ),
                         ),
                       ],
@@ -323,35 +519,83 @@ class _SttConfigPageState extends State<_SttConfigPage> {
                     ],
                   ),
                   if (!localModel) ...<Widget>[
-                    const SizedBox(height: 14),
-                    _SpeechProviderSection(
-                      title: 'Multipart 请求配置',
-                      description: '定义音频、模型、语言字段以及识别文本的 JSON 路径。',
-                      children: <Widget>[
-                        _field(
-                          _fileFieldController,
-                          '音频字段名',
-                          requiredField: true,
-                        ),
-                        _field(
-                          _modelFieldController,
-                          '模型字段名',
-                          helperText: '留空表示接口不接收模型参数',
-                          onChanged: (_) => setState(() {}),
-                        ),
-                        _field(_languageFieldController, '语言字段名'),
-                        _field(
-                          _responsePathController,
-                          '识别文本 JSONPath',
-                          requiredField: true,
-                        ),
-                        _field(_headersController, 'Headers JSON', minLines: 3),
-                      ],
+                    const SizedBox(height: 12),
+                    _SpeechAdvancedCollapseRow(
+                      title: 'Multipart 与字段映射',
+                      summary:
+                          '${_fileFieldController.text.trim().isEmpty ? 'file' : _fileFieldController.text.trim()} · '
+                          '${_modelFieldController.text.trim().isEmpty ? '无模型' : _modelFieldController.text.trim()} · '
+                          '${_responsePathController.text.trim()}',
+                      expanded: _advancedExpanded,
+                      onToggle: () => setState(
+                        () => _advancedExpanded = !_advancedExpanded,
+                      ),
+                      child: Column(
+                        children: <Widget>[
+                          _SpeechLabeledField(
+                            label: '音频字段名',
+                            child: TextFormField(
+                              controller: _fileFieldController,
+                              decoration: _speechInputDecoration(
+                                context,
+                                hintText: 'file',
+                              ),
+                              validator: (v) => (v?.trim().isEmpty ?? true)
+                                  ? '音频字段名不能为空'
+                                  : null,
+                            ),
+                          ),
+                          _SpeechLabeledField(
+                            label: '模型字段名（留空表示免模型）',
+                            child: TextFormField(
+                              controller: _modelFieldController,
+                              onChanged: (_) => setState(() {}),
+                              decoration: _speechInputDecoration(
+                                context,
+                                hintText: 'model',
+                              ),
+                            ),
+                          ),
+                          _SpeechLabeledField(
+                            label: '语言字段名',
+                            child: TextFormField(
+                              controller: _languageFieldController,
+                              decoration: _speechInputDecoration(
+                                context,
+                                hintText: 'language',
+                              ),
+                            ),
+                          ),
+                          _SpeechLabeledField(
+                            label: '识别文本 JSONPath',
+                            child: TextFormField(
+                              controller: _responsePathController,
+                              decoration: _speechInputDecoration(
+                                context,
+                                hintText: r'$.text',
+                              ),
+                              validator: (v) => (v?.trim().isEmpty ?? true)
+                                  ? '识别文本 JSONPath不能为空'
+                                  : null,
+                            ),
+                          ),
+                          _SpeechLabeledField(
+                            label: 'Headers JSON',
+                            bottomGap: 0,
+                            child: TextFormField(
+                              controller: _headersController,
+                              minLines: 2,
+                              maxLines: 6,
+                              decoration: _speechInputDecoration(
+                                context,
+                                hintText: '[]',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
-
-                  // Delete moved into the fixed bar so it is reachable from the
-                  // top of a form that scrolls well past one screen.
                 ],
               ),
             ),

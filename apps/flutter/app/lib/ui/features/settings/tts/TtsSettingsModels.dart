@@ -378,3 +378,163 @@ String _encodeJsonList(List<Object> value) {
     '  ',
   ).convert(value.map((item) => (item as dynamic).toJson()).toList());
 }
+
+/// Normalized TTS/STT values derived from an existing Model & AI provider.
+class _AiProviderReuseResult {
+  const _AiProviderReuseResult({
+    required this.providerTypeId,
+    required this.name,
+    required this.endpoint,
+    required this.apiKey,
+  });
+
+  final String providerTypeId;
+  final String name;
+  final String endpoint;
+  final String apiKey;
+}
+
+/// Extracts the active credential from a Model & AI provider profile.
+String _resolveAiProviderApiKey(core_proxy.ProviderProfile profile) {
+  if (profile.useMultipleApiKeys && profile.apiKeyPool.isNotEmpty) {
+    final pool = profile.apiKeyPool;
+    final idx = profile.currentKeyIndex;
+    if (idx >= 0 && idx < pool.length && pool[idx].isEnabled) {
+      final candidate = pool[idx].key.trim();
+      if (candidate.isNotEmpty) return candidate;
+    }
+    for (final item in pool) {
+      if (item.isEnabled && item.key.trim().isNotEmpty) {
+        return item.key.trim();
+      }
+    }
+  }
+  return profile.apiKey.trim();
+}
+
+/// Maps an AI provider profile onto a TTS catalog entry and endpoint.
+_AiProviderReuseResult _buildTtsReuseResult(
+  core_proxy.ProviderProfile profile,
+  List<core_proxy.TtsProviderCatalogEntry> entries,
+) {
+  final matched = _matchSpeechCatalogEntry<core_proxy.TtsProviderCatalogEntry>(
+    profile: profile,
+    entries: entries,
+    idOf: (entry) => entry.providerTypeId,
+    fallbackId: _TtsProviderTypes.http,
+    keywordToCatalogId: const <String, String>{
+      'DEEPSEEK': 'DEEPSEEK_TTS',
+      'SILICONFLOW': 'SILICONFLOW_TTS',
+      'ZHIPU': 'ZHIPU_TTS',
+      'BIGMODEL': 'ZHIPU_TTS',
+      'GROQ': 'GROQ_TTS',
+      'MINIMAX': 'MINIMAX_TTS',
+      'STEPFUN': 'STEPFUN_TTS',
+      'GEMINI': 'GEMINI_TTS',
+      'GOOGLE': 'GEMINI_TTS',
+      'QWEN': 'QWEN_TTS',
+      'DASHSCOPE': 'QWEN_TTS',
+      'MIMO': 'MIMO_TTS',
+    },
+  );
+  return _AiProviderReuseResult(
+    providerTypeId: matched.providerTypeId,
+    name: profile.name.trim().isNotEmpty
+        ? profile.name.trim()
+        : matched.displayName,
+    endpoint: _deriveSpeechEndpoint(
+      profile.endpoint,
+      catalogDefaultEndpoint: matched.defaultEndpoint,
+      audioSuffix: '/audio/speech',
+    ),
+    apiKey: _resolveAiProviderApiKey(profile),
+  );
+}
+
+/// Maps an AI provider profile onto an STT catalog entry and endpoint.
+_AiProviderReuseResult _buildSttReuseResult(
+  core_proxy.ProviderProfile profile,
+  List<core_proxy.SttProviderCatalogEntry> entries,
+) {
+  final matched = _matchSpeechCatalogEntry<core_proxy.SttProviderCatalogEntry>(
+    profile: profile,
+    entries: entries,
+    idOf: (entry) => entry.providerTypeId,
+    fallbackId: 'HTTP_STT',
+    keywordToCatalogId: const <String, String>{
+      'DEEPSEEK': 'DEEPSEEK_STT',
+      'SILICONFLOW': 'SILICONFLOW_STT',
+      'ZHIPU': 'ZHIPU_STT',
+      'BIGMODEL': 'ZHIPU_STT',
+      'GROQ': 'GROQ_STT',
+    },
+  );
+  return _AiProviderReuseResult(
+    providerTypeId: matched.providerTypeId,
+    name: profile.name.trim().isNotEmpty
+        ? profile.name.trim()
+        : matched.displayName,
+    endpoint: _deriveSpeechEndpoint(
+      profile.endpoint,
+      catalogDefaultEndpoint: matched.defaultEndpoint,
+      audioSuffix: '/audio/transcriptions',
+    ),
+    apiKey: _resolveAiProviderApiKey(profile),
+  );
+}
+
+T _matchSpeechCatalogEntry<T>({
+  required core_proxy.ProviderProfile profile,
+  required List<T> entries,
+  required String Function(T) idOf,
+  required String fallbackId,
+  required Map<String, String> keywordToCatalogId,
+}) {
+  final byId = <String, T>{
+    for (final entry in entries) idOf(entry).trim().toUpperCase(): entry,
+  };
+  final hint = '${profile.providerTypeId} ${profile.endpoint}'.toUpperCase();
+  for (final mapEntry in keywordToCatalogId.entries) {
+    if (hint.contains(mapEntry.key)) {
+      final matched = byId[mapEntry.value];
+      if (matched != null) return matched;
+    }
+  }
+  return byId['OPENAI_COMPATIBLE'] ?? byId[fallbackId] ?? entries.first;
+}
+
+String _deriveSpeechEndpoint(
+  String aiEndpoint, {
+  required String catalogDefaultEndpoint,
+  required String audioSuffix,
+}) {
+  final raw = aiEndpoint.trim();
+  if (raw.isEmpty) return catalogDefaultEndpoint;
+  final aiUri = Uri.tryParse(raw);
+  final defaultUri = Uri.tryParse(catalogDefaultEndpoint);
+  if (aiUri != null &&
+      defaultUri != null &&
+      aiUri.host.isNotEmpty &&
+      aiUri.host.toLowerCase() == defaultUri.host.toLowerCase()) {
+    return catalogDefaultEndpoint;
+  }
+  var trimmed = raw.endsWith('/') ? raw.substring(0, raw.length - 1) : raw;
+  for (final chatSuffix in const <String>[
+    '/chat/completions',
+    '/completions',
+    '/responses',
+    '/messages',
+  ]) {
+    if (trimmed.endsWith(chatSuffix)) {
+      trimmed = trimmed.substring(0, trimmed.length - chatSuffix.length);
+      return '$trimmed$audioSuffix';
+    }
+  }
+  if (trimmed.endsWith('/v1')) {
+    return '$trimmed$audioSuffix';
+  }
+  if (trimmed.contains('/audio/')) {
+    return trimmed;
+  }
+  return '$trimmed/v1$audioSuffix';
+}

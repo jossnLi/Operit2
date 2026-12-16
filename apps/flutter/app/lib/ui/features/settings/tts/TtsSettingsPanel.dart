@@ -3,6 +3,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/bridge/ProxyCoreRuntimeBridge.dart';
 import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
@@ -18,12 +19,13 @@ import '../../../theme/OperitGlassSurface.dart';
 import '../../../theme/OperitInputDecoration.dart';
 import '../../../theme/OperitSurfaceScrim.dart';
 import '../../chat/tts/TtsPlaybackController.dart';
-import '../components/ApiKeyTextField.dart';
+import '../model/ProviderLogo.dart';
 import '../model/ProviderTypePicker.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 part 'TtsProviderWidgets.dart';
+part 'SpeechEditorWidgets.dart';
 part 'TtsProviderPages.dart';
 part 'TtsProviderDialogs.dart';
 part 'TtsSettingsModels.dart';
@@ -88,6 +90,8 @@ class _TtsProviderSectionState extends State<TtsProviderSection> {
     final edited = await _TtsConfigPage.show(
       context: context,
       providerCatalogEntries: providerCatalogEntries,
+      loadAiProviders:
+          widget.clients.preferencesModelConfigManager.getProviderProfiles,
     );
     if (edited == null || !mounted) {
       return;
@@ -251,6 +255,8 @@ class _SttProviderSectionState extends State<SttProviderSection> {
       providerCatalogEntries: providerCatalogEntries,
       loadModels: (providerTypeId) => widget.clients.preferencesSttConfigManager
           .getAvailableSttModels(providerTypeId: providerTypeId),
+      loadAiProviders:
+          widget.clients.preferencesModelConfigManager.getProviderProfiles,
     );
     if (result case _SttConfigSaved(:final config)) {
       await _saveSttConfig(config);
@@ -268,6 +274,8 @@ class _SttProviderSectionState extends State<SttProviderSection> {
       providerCatalogEntries: providerCatalogEntries,
       loadModels: (providerTypeId) => widget.clients.preferencesSttConfigManager
           .getAvailableSttModels(providerTypeId: providerTypeId),
+      loadAiProviders:
+          widget.clients.preferencesModelConfigManager.getProviderProfiles,
     );
     switch (result) {
       case null:

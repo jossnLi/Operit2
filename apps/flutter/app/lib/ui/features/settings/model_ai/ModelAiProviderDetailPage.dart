@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core;
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit2/ui/components/model_ai/ModelAiSheetChrome.dart';
 import 'package:operit2/ui/components/model_ai/ModelAiSurfaces.dart';
 import 'package:operit2/ui/features/settings/model/ProviderBalanceService.dart';
 import 'package:operit2/ui/features/settings/model/ProviderLogo.dart';
@@ -275,28 +276,124 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
 
   Future<void> _addCustomModel(core.ProviderProfile provider) async {
     final controller = TextEditingController();
-    final modelId = await showDialog<String>(
+    final palette = ModelAiPalette.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = dark ? palette.group : const Color(0xFFF9FAFB);
+    final borderColor = dark ? palette.border : const Color(0xFFECEEF2);
+    final accentColor = dark ? palette.accent : const Color(0xFF34507B);
+    final modelId = await showModalBottomSheet<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('添加自定义模型'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: '输入模型 ID，例如 claude-sonnet-4',
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) => ModelAiSheetShell(
+        title: '手动添加模型',
+        leading: ProviderLogo(
+          providerId: provider.id,
+          providerTypeId: provider.providerTypeId,
+          fallbackName: provider.name,
+          size: 20,
+          preserveBrandColor: true,
+        ),
+        footer: Row(
+          children: <Widget>[
+            Expanded(
+              flex: 7,
+              child: SizedBox(
+                height: 44,
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    backgroundColor: dark
+                        ? palette.group
+                        : const Color(0xFFEAECEF),
+                    foregroundColor: palette.text,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                  ),
+                  onPressed: () => Navigator.of(sheetContext).pop(),
+                  child: const Text(
+                    '取消',
+                    style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 14,
+              child: SizedBox(
+                height: 44,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: accentColor,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                  ),
+                  onPressed: () =>
+                      Navigator.of(sheetContext).pop(controller.text.trim()),
+                  child: const Text(
+                    '添加到列表',
+                    style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: cardBg,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: borderColor),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  '模型 ID',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                    color: palette.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    hintText: '输入模型 ID，例如 claude-sonnet-4',
+                    filled: true,
+                    fillColor: dark ? palette.background : Colors.white,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 11,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(11),
+                      borderSide: BorderSide(color: borderColor),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(11),
+                      borderSide: BorderSide(color: borderColor),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(11),
+                      borderSide: BorderSide(color: accentColor, width: 1.5),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(controller.text.trim()),
-            child: const Text('添加'),
-          ),
-        ],
       ),
     );
     controller.dispose();
@@ -365,38 +462,15 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
   }
 
   bool _supportsBalance(core.ProviderProfile provider) {
-    final typeId = provider.providerTypeId.trim().toUpperCase();
-    return (typeId == 'DEEPSEEK' ||
-            typeId == 'OPENROUTER' ||
-            typeId == 'SILICONFLOW' ||
-            typeId == 'MOONSHOT') &&
-        _effectiveBalanceKey(provider).isNotEmpty;
-  }
-
-  String _effectiveBalanceKey(core.ProviderProfile provider) {
-    final direct = provider.apiKey.trim();
-    if (direct.isNotEmpty) return direct;
-    if (provider.useMultipleApiKeys) {
-      for (final item in provider.apiKeyPool) {
-        if (item.isEnabled && item.key.trim().isNotEmpty) {
-          return item.key.trim();
-        }
-      }
-    }
-    return '';
+    return ProviderBalanceService.supportsBalanceOrUsage(provider);
   }
 
   Future<void> _fetchBalance(core.ProviderProfile provider) async {
     if (_loadingBalance) return;
-    final key = _effectiveBalanceKey(provider);
-    if (key.isEmpty) return;
     setState(() => _loadingBalance = true);
     try {
-      final info = await ProviderBalanceService.instance.fetchBalance(
-        providerTypeId: provider.providerTypeId,
-        apiKey: key,
-        endpoint: provider.endpoint,
-      );
+      final info = await ProviderBalanceService.instance
+          .fetchProviderBalanceOrUsage(widget.clients, provider);
       if (mounted) {
         setState(() => _balanceInfo = info);
       }
@@ -1064,6 +1138,9 @@ class _BalanceOverviewCard extends StatelessWidget {
         info != null &&
         info!.success &&
         (info!.balanceText?.isNotEmpty ?? false);
+    final titlePrefix = info?.title ?? '账户余额';
+    final windows = info?.windows ?? const <ProviderUsageWindow>[];
+    final usageDetails = info?.usageDetails ?? const <ProviderUsageDetail>[];
 
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
@@ -1072,49 +1149,167 @@ class _BalanceOverviewCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: palette.border.withValues(alpha: 0.75)),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Icon(
-            OperitIcons.account_balance_wallet_outlined,
-            size: 20,
-            color: palette.textSecondary,
+          Row(
+            children: <Widget>[
+              Icon(
+                OperitIcons.account_balance_wallet_outlined,
+                size: 20,
+                color: palette.textSecondary,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Flexible(
+                          child: Text(
+                            hasBalance && windows.isEmpty
+                                ? '$titlePrefix ${info!.balanceText}'
+                                : (loading ? '正在查询额度...' : titlePrefix),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: palette.text,
+                                ),
+                          ),
+                        ),
+                        if (info?.planLabel?.isNotEmpty ?? false) ...<Widget>[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: palette.accent.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              info!.planLabel!,
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: palette.accent,
+                                  ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      info == null
+                          ? '点击右侧按钮获取实时额度'
+                          : (info!.success
+                                ? (info!.details ??
+                                      info!.usageText ??
+                                      '实时额度已更新')
+                                : (info!.error ?? '查询失败')),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: palette.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton(
+                onPressed: loading ? null : onRefresh,
+                child: Text(loading ? '刷新中...' : '刷新'),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          if (windows.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 10),
+            for (var i = 0; i < windows.length; i++) ...<Widget>[
+              if (i > 0) const SizedBox(height: 8),
+              _UsageWindowBar(window: windows[i]),
+            ],
+          ],
+          if (usageDetails.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 12,
+              runSpacing: 4,
               children: <Widget>[
-                Text(
-                  hasBalance
-                      ? '账户余额 ${info!.balanceText}'
-                      : (loading ? '正在查询余额...' : '账户余额'),
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: palette.text,
+                for (final d in usageDetails)
+                  Text(
+                    '${d.label}: ${d.value}',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: palette.textSecondary,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  info == null
-                      ? '点击右侧按钮获取实时额度'
-                      : (info!.success
-                            ? (info!.details ?? info!.usageText ?? '实时余额已更新')
-                            : (info!.error ?? '查询失败')),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: palette.textSecondary),
-                ),
               ],
             ),
-          ),
-          TextButton(
-            onPressed: loading ? null : onRefresh,
-            child: Text(loading ? '刷新中...' : '刷新'),
-          ),
+          ],
         ],
       ),
+    );
+  }
+}
+
+class _UsageWindowBar extends StatelessWidget {
+  const _UsageWindowBar({required this.window});
+
+  final ProviderUsageWindow window;
+
+  String _formatReset(DateTime? dt) {
+    if (dt == null) return '';
+    final local = dt.toLocal();
+    final hh = local.hour.toString().padLeft(2, '0');
+    final mm = local.minute.toString().padLeft(2, '0');
+    return '重置 ${local.month}/${local.day} $hh:$mm';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    final pct = window.usedPercent.clamp(0, 100);
+    final resetText = _formatReset(window.resetAt);
+    final barColor = pct >= 90
+        ? palette.danger
+        : pct >= 70
+        ? palette.warning
+        : palette.accent;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                window.label,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: palette.text,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            Text(
+              resetText.isEmpty ? '已用 $pct%' : '已用 $pct% · $resetText',
+              style: Theme.of(
+                context,
+              ).textTheme.labelSmall?.copyWith(color: palette.textSecondary),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: LinearProgressIndicator(
+            value: pct / 100.0,
+            minHeight: 5,
+            backgroundColor: palette.border.withValues(alpha: 0.45),
+            valueColor: AlwaysStoppedAnimation<Color>(barColor),
+          ),
+        ),
+      ],
     );
   }
 }

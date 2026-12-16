@@ -5,6 +5,7 @@ import 'package:operit2/core/bridge/ProxyCoreRuntimeBridge.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core;
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit2/ui/components/model_ai/ModelAiSheetChrome.dart';
 import 'package:operit2/ui/components/model_ai/ModelAiSurfaces.dart';
 import 'package:operit2/ui/features/settings/model/CodexLoginDialog.dart';
 import 'package:operit2/ui/features/settings/model/ProviderBalanceService.dart';
@@ -68,39 +69,26 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     });
   }
 
-  bool _supportsBalanceQuery(core.ProviderProfile provider) {
-    final typeId = provider.providerTypeId.trim().toUpperCase();
-    return (typeId == 'DEEPSEEK' ||
-            typeId == 'OPENROUTER' ||
-            typeId == 'SILICONFLOW' ||
-            typeId == 'MOONSHOT') &&
-        _effectiveBalanceKey(provider).isNotEmpty;
-  }
-
-  String _effectiveBalanceKey(core.ProviderProfile provider) {
-    final direct = provider.apiKey.trim();
-    if (direct.isNotEmpty) return direct;
-    if (provider.useMultipleApiKeys) {
-      for (final item in provider.apiKeyPool) {
-        if (item.isEnabled && item.key.trim().isNotEmpty) {
-          return item.key.trim();
-        }
-      }
-    }
-    return '';
+  bool _supportsBalanceQuery(
+    ModelAiHomeData data,
+    core.ProviderProfile provider,
+  ) {
+    final codexSignedIn =
+        provider.providerTypeId.trim().toUpperCase() == 'OPENAI_CODEX' &&
+        _hasAccount(data, provider.providerTypeId, provider.id) &&
+        !_accountIsExpired(data, provider.providerTypeId);
+    return ProviderBalanceService.supportsBalanceOrUsage(
+      provider,
+      codexSignedIn: codexSignedIn,
+    );
   }
 
   Future<void> _fetchBalance(core.ProviderProfile provider) async {
     if (_loadingBalances.contains(provider.id)) return;
-    final key = _effectiveBalanceKey(provider);
-    if (key.isEmpty) return;
     setState(() => _loadingBalances.add(provider.id));
     try {
-      final info = await ProviderBalanceService.instance.fetchBalance(
-        providerTypeId: provider.providerTypeId,
-        apiKey: key,
-        endpoint: provider.endpoint,
-      );
+      final info = await ProviderBalanceService.instance
+          .fetchProviderBalanceOrUsage(widget.clients, provider);
       if (mounted) {
         setState(() => _balances[provider.id] = info);
       }
@@ -111,9 +99,9 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     }
   }
 
-  void _scheduleMissingBalances(List<core.ProviderProfile> providers) {
-    for (final provider in providers) {
-      if (_supportsBalanceQuery(provider) &&
+  void _scheduleMissingBalances(ModelAiHomeData data) {
+    for (final provider in data.providers) {
+      if (_supportsBalanceQuery(data, provider) &&
           !_balances.containsKey(provider.id) &&
           !_loadingBalances.contains(provider.id)) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -319,137 +307,17 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     core.FunctionType type,
     String title,
   ) async {
-    final palette = ModelAiPalette.of(context);
     final current = data.functionBindings[type];
     final choice = await showModalBottomSheet<_SceneSelection>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (sheetContext) {
-        final maxHeight = MediaQuery.of(sheetContext).size.height * 0.7;
-        return Container(
-          constraints: BoxConstraints(maxHeight: maxHeight),
-          decoration: BoxDecoration(
-            color: palette.background,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          padding: EdgeInsets.fromLTRB(
-            12,
-            10,
-            12,
-            16 + MediaQuery.of(sheetContext).viewPadding.bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: palette.border,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Text(
-                  '选择「$title」默认模型',
-                  style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  children: <Widget>[
-                    if (type != core.FunctionType.chat)
-                      ListTile(
-                        dense: true,
-                        visualDensity: const VisualDensity(vertical: -1),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        horizontalTitleGap: 12,
-                        minLeadingWidth: 24,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        leading: Icon(
-                          Icons.link_rounded,
-                          color: palette.accent,
-                        ),
-                        title: const Text('跟随主对话'),
-                        subtitle: Text(
-                          data.chatBinding.modelId.isEmpty
-                              ? '自动使用主对话配置'
-                              : '当前主对话：${data.chatBinding.modelId}',
-                        ),
-                        trailing: (current == null || current.followsChat)
-                            ? Icon(
-                                OperitIcons.check_circle_outline_rounded,
-                                size: 20,
-                                color: palette.accent,
-                              )
-                            : null,
-                        onTap: () => Navigator.of(
-                          sheetContext,
-                        ).pop(const _SceneSelection(followChat: true)),
-                      ),
-                    for (final model in data.summaries)
-                      ListTile(
-                        dense: true,
-                        visualDensity: const VisualDensity(vertical: -1),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        horizontalTitleGap: 12,
-                        minLeadingWidth: 24,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        leading: ProviderLogo(
-                          providerId: model.providerId,
-                          providerTypeId: model.providerTypeId,
-                          fallbackName: model.providerName,
-                          size: 24,
-                          preserveBrandColor: true,
-                        ),
-                        title: Text(
-                          model.modelId,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text(model.providerName),
-                        trailing:
-                            (current != null &&
-                                !current.followsChat &&
-                                current.providerId == model.providerId &&
-                                current.modelId == model.modelId)
-                            ? Icon(
-                                OperitIcons.check_circle_outline_rounded,
-                                size: 20,
-                                color: palette.accent,
-                              )
-                            : null,
-                        onTap: () => Navigator.of(
-                          sheetContext,
-                        ).pop(_SceneSelection(model: model)),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+      builder: (sheetContext) => _SceneModelPickerSheet(
+        data: data,
+        type: type,
+        title: title,
+        current: current,
+      ),
     );
     if (choice == null || !mounted) {
       return;
@@ -880,7 +748,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
                 for (final provider in data.providers) ...<Widget>[
                   Builder(
                     builder: (context) {
-                      _scheduleMissingBalances(data.providers);
+                      _scheduleMissingBalances(data);
                       return _ProviderCard(
                         provider: provider,
                         modelCount: data.modelCountFor(provider.id),
@@ -896,7 +764,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
                             !_accountIsExpired(data, provider.providerTypeId),
                         testing: _testingProviders.contains(provider.id),
                         latencyMs: _latencyMs[provider.id],
-                        supportsBalance: _supportsBalanceQuery(provider),
+                        supportsBalance: _supportsBalanceQuery(data, provider),
                         loadingBalance: _loadingBalances.contains(provider.id),
                         balanceInfo: _balances[provider.id],
                         onRefreshBalance: () => _fetchBalance(provider),
@@ -1393,20 +1261,8 @@ class _ProviderModelsGroupCard extends StatelessWidget {
   final ValueChanged<core.ProviderModelSummary> onOpenParams;
   final ValueChanged<core.ProviderModelSummary> onSetChat;
 
-  String _metaLine(core.ProviderModelSummary model) {
-    final tokens = model.context.maxContextLength;
-    final ctx = tokens >= 1000000
-        ? '${(tokens / 1000000).toStringAsFixed(tokens % 1000000 == 0 ? 0 : 1)}M 上下文'
-        : '${(tokens / 1000).round()}K 上下文';
-    final tags = <String>[
-      ctx,
-      if (model.capabilities.directImage) '视觉',
-      if (model.thinking.supported) '推理',
-      if (model.capabilities.toolCall) '工具',
-      if (model.capabilities.directAudio) '语音',
-    ];
-    return tags.join(' · ');
-  }
+  String _metaLine(core.ProviderModelSummary model) =>
+      _formatModelMetaLine(model);
 
   @override
   Widget build(BuildContext context) {
@@ -1754,15 +1610,11 @@ class _ProviderCard extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(999),
                                   ),
                                   child: Text(
-                                    loadingBalance
-                                        ? '余额查询中...'
-                                        : (balanceInfo?.success == true &&
-                                                  (balanceInfo!
-                                                          .balanceText
-                                                          ?.isNotEmpty ??
-                                                      false)
-                                              ? '余额 ${balanceInfo!.balanceText}'
-                                              : '查余额'),
+                                    _balanceChipLabel(
+                                      provider: provider,
+                                      loading: loadingBalance,
+                                      info: balanceInfo,
+                                    ),
                                     style: Theme.of(context)
                                         .textTheme
                                         .labelSmall
@@ -2029,4 +1881,440 @@ class _EmptyModelsCard extends StatelessWidget {
       ),
     );
   }
+}
+
+String _formatModelMetaLine(core.ProviderModelSummary model) {
+  final tokens = model.context.maxContextLength;
+  final ctx = tokens >= 1000000
+      ? '${(tokens / 1000000).toStringAsFixed(tokens % 1000000 == 0 ? 0 : 1)}M'
+      : '${(tokens / 1000).round()}K';
+  final tags = <String>[
+    ctx,
+    if (model.capabilities.directImage) '视觉',
+    if (model.thinking.supported) '推理',
+    if (model.capabilities.toolCall) '工具',
+    if (model.capabilities.directAudio) '语音',
+  ];
+  return tags.join(' · ');
+}
+
+class _SceneModelPickerSheet extends StatefulWidget {
+  const _SceneModelPickerSheet({
+    required this.data,
+    required this.type,
+    required this.title,
+    required this.current,
+  });
+
+  final ModelAiHomeData data;
+  final core.FunctionType type;
+  final String title;
+  final core.FunctionModelBinding? current;
+
+  @override
+  State<_SceneModelPickerSheet> createState() => _SceneModelPickerSheetState();
+}
+
+class _SceneModelPickerSheetState extends State<_SceneModelPickerSheet> {
+  final TextEditingController _searchController = TextEditingController();
+  final Set<String> _collapsedProviders = <String>{};
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController.addListener(() {
+      final next = _searchController.text.trim().toLowerCase();
+      if (next != _query) setState(() => _query = next);
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Color _dotColor(String providerTypeId, String providerId) {
+    final hash = (providerTypeId + providerId).hashCode.abs();
+    const palette = <Color>[
+      Color(0xFF34507B),
+      Color(0xFF3B82F6),
+      Color(0xFF10B981),
+      Color(0xFF8B5CF6),
+      Color(0xFFF59E0B),
+    ];
+    return palette[hash % palette.length];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = dark ? palette.group : const Color(0xFFF9FAFB);
+    final rowBg = dark ? palette.background : const Color(0xFFFFFFFF);
+    final activeRowBg = dark ? palette.accentTint : const Color(0xFFF5F8FC);
+    final borderColor = dark ? palette.border : const Color(0xFFECEEF2);
+
+    final filtered = widget.data.summaries.where((m) {
+      if (_query.isEmpty) return true;
+      return m.modelId.toLowerCase().contains(_query) ||
+          m.providerName.toLowerCase().contains(_query);
+    }).toList(growable: false);
+
+    final groups = <String, List<core.ProviderModelSummary>>{};
+    for (final m in filtered) {
+      groups
+          .putIfAbsent(m.providerId, () => <core.ProviderModelSummary>[])
+          .add(m);
+    }
+
+    final followsChat = widget.current == null || widget.current!.followsChat;
+
+    return ModelAiSheetShell(
+      title: '选择「${widget.title}」默认模型',
+      searchController: _searchController,
+      searchHint: '搜索模型或供应商',
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+        children: <Widget>[
+          if (widget.type != core.FunctionType.chat) ...<Widget>[
+            Container(
+              decoration: BoxDecoration(
+                color: followsChat ? activeRowBg : rowBg,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: borderColor),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () => Navigator.of(
+                    context,
+                  ).pop(const _SceneSelection(followChat: true)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 11,
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        ModelAiRadioCircle(selected: followsChat),
+                        const SizedBox(width: 11),
+                        Icon(
+                          Icons.link_rounded,
+                          size: 18,
+                          color: dark
+                              ? palette.accent
+                              : const Color(0xFF34507B),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                '跟随主对话',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: followsChat
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                  color: palette.text,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                widget.data.chatBinding.modelId.isEmpty
+                                    ? '自动使用主对话配置'
+                                    : '当前主对话：${widget.data.chatBinding.modelId}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: palette.textTertiary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (groups.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 32),
+              child: Center(
+                child: Text(
+                  '没有匹配的模型',
+                  style: TextStyle(fontSize: 13.5, color: palette.textTertiary),
+                ),
+              ),
+            )
+          else
+            for (final entry in groups.entries) ...<Widget>[
+              _buildProviderCard(
+                context: context,
+                palette: palette,
+                dark: dark,
+                cardBg: cardBg,
+                rowBg: rowBg,
+                activeRowBg: activeRowBg,
+                borderColor: borderColor,
+                providerId: entry.key,
+                models: entry.value,
+              ),
+              const SizedBox(height: 10),
+            ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProviderCard({
+    required BuildContext context,
+    required ModelAiPalette palette,
+    required bool dark,
+    required Color cardBg,
+    required Color rowBg,
+    required Color activeRowBg,
+    required Color borderColor,
+    required String providerId,
+    required List<core.ProviderModelSummary> models,
+  }) {
+    final first = models.first;
+    final collapsed =
+        _query.isEmpty && _collapsedProviders.contains(providerId);
+    final dotColor = _dotColor(first.providerTypeId, providerId);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderColor),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: <Widget>[
+          Material(
+            color: cardBg,
+            child: InkWell(
+              onTap: () {
+                setState(() {
+                  if (!_collapsedProviders.remove(providerId)) {
+                    _collapsedProviders.add(providerId);
+                  }
+                });
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 11,
+                ),
+                child: Row(
+                  children: <Widget>[
+                    ProviderLogo(
+                      providerId: first.providerId,
+                      providerTypeId: first.providerTypeId,
+                      fallbackName: first.providerName,
+                      size: 20,
+                      preserveBrandColor: true,
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Row(
+                        children: <Widget>[
+                          Flexible(
+                            child: Text(
+                              first.providerName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: palette.text,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '${models.length}',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w500,
+                              color: palette.textTertiary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color: dark ? palette.inset : const Color(0xFFECEEF2),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        collapsed
+                            ? OperitIcons.keyboard_arrow_down_rounded
+                            : OperitIcons.keyboard_arrow_up_rounded,
+                        size: 16,
+                        color: palette.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (!collapsed)
+            for (var i = 0; i < models.length; i++) ...<Widget>[
+              Divider(
+                height: 1,
+                color: i == 0
+                    ? borderColor
+                    : (dark ? palette.border : const Color(0xFFF1F3F5)),
+              ),
+              _buildModelRow(
+                context: context,
+                palette: palette,
+                dark: dark,
+                rowBg: rowBg,
+                activeRowBg: activeRowBg,
+                dotColor: dotColor,
+                model: models[i],
+              ),
+            ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModelRow({
+    required BuildContext context,
+    required ModelAiPalette palette,
+    required bool dark,
+    required Color rowBg,
+    required Color activeRowBg,
+    required Color dotColor,
+    required core.ProviderModelSummary model,
+  }) {
+    final selected =
+        widget.current != null &&
+        !widget.current!.followsChat &&
+        widget.current!.providerId == model.providerId &&
+        widget.current!.modelId == model.modelId;
+
+    return Material(
+      color: selected ? activeRowBg : rowBg,
+      child: InkWell(
+        onTap: () =>
+            Navigator.of(context).pop(_SceneSelection(model: model)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: <Widget>[
+              ModelAiRadioCircle(selected: selected),
+              const SizedBox(width: 11),
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Flexible(
+                          child: Text(
+                            model.modelId,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: selected
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: palette.text,
+                            ),
+                          ),
+                        ),
+                        if (selected) ...<Widget>[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: dark
+                                  ? palette.accentTint
+                                  : const Color(0xFFEBF0F7),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '当前',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: dark
+                                    ? palette.accent
+                                    : const Color(0xFF34507B),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      _formatModelMetaLine(model),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: palette.textTertiary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String _balanceChipLabel({
+  required core.ProviderProfile provider,
+  required bool loading,
+  required ProviderBalanceInfo? info,
+}) {
+  final isCodex =
+      provider.providerTypeId.trim().toUpperCase() == 'OPENAI_CODEX';
+  if (loading) {
+    return isCodex ? '用量查询中...' : '余额查询中...';
+  }
+  if (info?.success == true && (info!.balanceText?.isNotEmpty ?? false)) {
+    if (isCodex || info.windows.isNotEmpty || info.title == '订阅用量') {
+      return '用量 ${info.balanceText}';
+    }
+    return '余额 ${info.balanceText}';
+  }
+  return isCodex ? '查用量' : '查余额';
 }

@@ -2,6 +2,8 @@
 
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
+import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core;
 
 /// Result representing provider balance and subscription usage details.
 class ProviderBalanceInfo {
@@ -251,5 +253,123 @@ class ProviderBalanceService {
       success: false,
       error: '查询失败 (${response.statusCode})',
     );
+  }
+
+  /// Extracts the active API key from direct credential or enabled pool entry.
+  static String effectiveCredentialKey(core.ProviderProfile provider) {
+    final direct = provider.apiKey.trim();
+    if (direct.isNotEmpty) return direct;
+    if (provider.useMultipleApiKeys) {
+      for (final item in provider.apiKeyPool) {
+        if (item.isEnabled && item.key.trim().isNotEmpty) {
+          return item.key.trim();
+        }
+      }
+    }
+    return '';
+  }
+
+  /// Returns true if the provider supports either API balance or Codex usage.
+  static bool supportsBalanceOrUsage(
+    core.ProviderProfile provider, {
+    bool codexSignedIn = true,
+  }) {
+    final typeId = provider.providerTypeId.trim().toUpperCase();
+    if (typeId == 'OPENAI_CODEX') {
+      return codexSignedIn;
+    }
+    return (typeId == 'DEEPSEEK' ||
+            typeId == 'OPENROUTER' ||
+            typeId == 'SILICONFLOW' ||
+            typeId == 'MOONSHOT') &&
+        effectiveCredentialKey(provider).isNotEmpty;
+  }
+
+  /// Queries either API-key balance or signed-in Codex subscription usage.
+  Future<ProviderBalanceInfo> fetchProviderBalanceOrUsage(
+    GeneratedCoreProxyClients clients,
+    core.ProviderProfile provider,
+  ) async {
+    final typeId = provider.providerTypeId.trim().toUpperCase();
+    if (typeId == 'OPENAI_CODEX') {
+      try {
+        final usage = await clients.servicesCodexOAuthService.subscriptionUsage(
+          providerId: provider.id,
+        );
+        return _fromCodexUsage(usage);
+      } catch (e) {
+        return ProviderBalanceInfo(
+          success: false,
+          title: '订阅用量',
+          error: '获取 Codex 用量失败: $e',
+        );
+      }
+    }
+    return fetchBalance(
+      providerTypeId: provider.providerTypeId,
+      apiKey: effectiveCredentialKey(provider),
+      endpoint: provider.endpoint,
+    );
+  }
+
+  ProviderBalanceInfo _fromCodexUsage(core.CodexSubscriptionUsage usage) {
+    if (!usage.signedIn) {
+      return const ProviderBalanceInfo(
+        success: false,
+        title: '订阅用量',
+        error: '请先登录 ChatGPT Codex 账号',
+      );
+    }
+    final plan = usage.planType.trim().isNotEmpty
+        ? usage.planType.trim().toUpperCase()
+        : 'CODEX';
+    final windows = usage.windows
+        .map(
+          (w) => ProviderUsageWindow(
+            label: w.label,
+            usedPercent: w.usedPercent,
+            resetAt: w.resetAtEpochSeconds > 0
+                ? DateTime.fromMillisecondsSinceEpoch(
+                    w.resetAtEpochSeconds * 1000,
+                  )
+                : null,
+          ),
+        )
+        .toList(growable: false);
+    final detailsList = usage.details
+        .map((d) => ProviderUsageDetail(label: d.label, value: d.value))
+        .toList(growable: false);
+
+    final summaryParts = windows
+        .map((w) => '${_shortWindowLabel(w.label)} ${w.usedPercent}%')
+        .toList(growable: false);
+    final balanceText = summaryParts.isNotEmpty ? summaryParts.join(' · ') : plan;
+    final detailText = windows.isNotEmpty
+        ? windows.map((w) => '${w.label} 已用 ${w.usedPercent}%').join(' · ')
+        : detailsList.map((d) => '${d.label}: ${d.value}').join(' · ');
+
+    return ProviderBalanceInfo(
+      success: true,
+      title: '订阅用量',
+      planLabel: plan,
+      balanceText: balanceText,
+      usageText: detailText.isNotEmpty ? detailText : null,
+      details: detailText.isNotEmpty ? detailText : '已连接 $plan 订阅',
+      windows: windows,
+      usageDetails: detailsList,
+    );
+  }
+
+  String _shortWindowLabel(String label) {
+    final lower = label.toLowerCase();
+    if (lower.contains('5') && (lower.contains('h') || lower.contains('小时'))) {
+      return '5h';
+    }
+    if (lower.contains('7') ||
+        lower.contains('week') ||
+        lower.contains('周')) {
+      return '周';
+    }
+    return label;
   }
 }

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core;
-import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'package:operit2/ui/components/model_ai/ModelAiSheetChrome.dart';
 import 'package:operit2/ui/components/model_ai/ModelAiSurfaces.dart';
 import 'package:operit2/ui/features/settings/model/ApiKeyPoolEditor.dart';
 import 'package:operit2/ui/features/settings/model/CodexLoginDialog.dart';
@@ -370,86 +370,14 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
   }
 
   Future<void> _openMorePlatformsPicker() async {
-    final palette = ModelAiPalette.of(context);
     final chosen = await showModalBottomSheet<core.ProviderCatalogEntry>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (sheetContext) {
-        return Container(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(sheetContext).size.height * 0.72,
-          ),
-          decoration: BoxDecoration(
-            color: palette.background,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          padding: EdgeInsets.fromLTRB(
-            16,
-            10,
-            16,
-            16 + MediaQuery.of(sheetContext).viewPadding.bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: palette.border,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                '全部内置平台',
-                style: Theme.of(
-                  sheetContext,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 8),
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  children: <Widget>[
-                    for (final entry in widget.catalogEntries)
-                      ListTile(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        leading: ProviderLogo(
-                          providerTypeId: entry.providerTypeId,
-                          fallbackName: entry.displayName,
-                          size: 24,
-                          preserveBrandColor: true,
-                        ),
-                        title: Text(entry.displayName),
-                        subtitle: Text(
-                          entry.defaultEndpoint.isEmpty
-                              ? '自定义端点'
-                              : entry.defaultEndpoint,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: entry.providerTypeId == _providerTypeId
-                            ? Icon(
-                                OperitIcons.check_circle_outline_rounded,
-                                color: palette.accent,
-                              )
-                            : null,
-                        onTap: () => Navigator.of(sheetContext).pop(entry),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+      builder: (sheetContext) => _MorePlatformsPickerSheet(
+        entries: widget.catalogEntries,
+        selectedTypeId: _providerTypeId ?? '',
+      ),
     );
     if (chosen != null && mounted) {
       _selectTypeId(
@@ -463,33 +391,88 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
   Future<void> _openKeyPoolEditor() async {
     var draftEnabled = _useKeyPool;
     var draftEntries = List<core.ApiKeyInfo>.from(_keyPool);
+    final baseProvider = widget.provider;
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (pageContext) => StatefulBuilder(
           builder: (context, setModalState) {
-            return Scaffold(
-              appBar: AppBar(
-                title: const Text('API Key 池'),
-                actions: <Widget>[
-                  TextButton(
-                    onPressed: () => Navigator.of(pageContext).pop(true),
-                    child: const Text('完成'),
+            final palette = ModelAiPalette.of(context);
+            return ModelAiPageScaffold(
+              title: 'API Key 池',
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(pageContext).pop(true),
+                  child: Text(
+                    '完成',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: palette.accent,
+                    ),
                   ),
-                ],
-              ),
-              body: ListView(
-                padding: const EdgeInsets.all(16),
-                children: <Widget>[
-                  ApiKeyPoolEditor(
-                    enabled: draftEnabled,
-                    entries: draftEntries,
-                    singleKey: _apiKeyController.text,
-                    onEnabledChanged: (val) =>
-                        setModalState(() => draftEnabled = val),
-                    onChanged: (list) =>
-                        setModalState(() => draftEntries = list),
+                ),
+              ],
+              body: SafeArea(
+                top: false,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 720),
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+                      children: <Widget>[
+                        ApiKeyPoolEditor(
+                          enabled: draftEnabled,
+                          entries: draftEntries,
+                          singleKey: _apiKeyController.text,
+                          onEnabledChanged: (val) =>
+                              setModalState(() => draftEnabled = val),
+                          onChanged: (list) =>
+                              setModalState(() => draftEntries = list),
+                          onTestEntry: baseProvider == null
+                              ? null
+                              : (entry) async {
+                                  final hasEntry = draftEntries.any(
+                                    (item) => item.id == entry.id,
+                                  );
+                                  final probePool = hasEntry
+                                      ? <core.ApiKeyInfo>[
+                                          for (final item in draftEntries)
+                                            item.id == entry.id ? entry : item,
+                                        ]
+                                      : <core.ApiKeyInfo>[
+                                          ...draftEntries,
+                                          entry,
+                                        ];
+                                  final probeProvider =
+                                      core.ProviderProfile.fromJson(<String, Object?>{
+                                        ...baseProvider.toJson(),
+                                        'name': _nameController.text.trim(),
+                                        'endpoint': _endpointController.text
+                                            .trim(),
+                                        'useMultipleApiKeys': true,
+                                        'apiKeyPool': probePool
+                                            .map((item) => item.toJson())
+                                            .toList(),
+                                      });
+                                  return widget.clients.application
+                                      .testProviderApiKey(
+                                        provider: probeProvider,
+                                        keyId: entry.id,
+                                      );
+                                },
+                          onResetHealth: baseProvider == null
+                              ? null
+                              : () => widget
+                                    .clients
+                                    .preferencesModelConfigManager
+                                    .clearProviderApiKeyFailures(
+                                      providerId: baseProvider.id,
+                                    ),
+                        ),
+                      ],
+                    ),
                   ),
-                ],
+                ),
               ),
             );
           },
@@ -1372,6 +1355,171 @@ class _FormRow extends StatelessWidget {
           const SizedBox(height: 4),
           child,
         ],
+      ),
+    );
+  }
+}
+
+class _MorePlatformsPickerSheet extends StatefulWidget {
+  const _MorePlatformsPickerSheet({
+    required this.entries,
+    required this.selectedTypeId,
+  });
+
+  final List<core.ProviderCatalogEntry> entries;
+  final String selectedTypeId;
+
+  @override
+  State<_MorePlatformsPickerSheet> createState() =>
+      _MorePlatformsPickerSheetState();
+}
+
+class _MorePlatformsPickerSheetState extends State<_MorePlatformsPickerSheet> {
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController.addListener(() {
+      final next = _searchController.text.trim().toLowerCase();
+      if (next != _query) setState(() => _query = next);
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final rowBg = dark ? palette.background : const Color(0xFFFFFFFF);
+    final activeRowBg = dark ? palette.accentTint : const Color(0xFFF5F8FC);
+    final borderColor = dark ? palette.border : const Color(0xFFECEEF2);
+
+    final filtered = widget.entries.where((e) {
+      if (_query.isEmpty) return true;
+      return e.displayName.toLowerCase().contains(_query) ||
+          e.providerTypeId.toLowerCase().contains(_query) ||
+          e.defaultEndpoint.toLowerCase().contains(_query);
+    }).toList(growable: false);
+
+    return ModelAiSheetShell(
+      title: '选择供应商平台',
+      searchController: _searchController,
+      searchHint: '搜索平台名称或协议',
+      child: filtered.isEmpty
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: 36),
+              child: Center(
+                child: Text(
+                  '没有匹配的平台',
+                  style: TextStyle(fontSize: 13.5, color: palette.textTertiary),
+                ),
+              ),
+            )
+          : ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+              children: <Widget>[
+                Container(
+                  decoration: BoxDecoration(
+                    color: rowBg,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: borderColor),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: <Widget>[
+                      for (var i = 0; i < filtered.length; i++) ...<Widget>[
+                        if (i > 0)
+                          Divider(
+                            height: 1,
+                            color: dark
+                                ? palette.border
+                                : const Color(0xFFF1F3F5),
+                          ),
+                        _buildRow(
+                          context: context,
+                          palette: palette,
+                          dark: dark,
+                          rowBg: rowBg,
+                          activeRowBg: activeRowBg,
+                          entry: filtered[i],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _buildRow({
+    required BuildContext context,
+    required ModelAiPalette palette,
+    required bool dark,
+    required Color rowBg,
+    required Color activeRowBg,
+    required core.ProviderCatalogEntry entry,
+  }) {
+    final selected = entry.providerTypeId == widget.selectedTypeId;
+    return Material(
+      color: selected ? activeRowBg : rowBg,
+      child: InkWell(
+        onTap: () => Navigator.of(context).pop(entry),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          child: Row(
+            children: <Widget>[
+              ModelAiRadioCircle(selected: selected),
+              const SizedBox(width: 11),
+              ProviderLogo(
+                providerTypeId: entry.providerTypeId,
+                fallbackName: entry.displayName,
+                size: 22,
+                preserveBrandColor: true,
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      entry.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                        color: palette.text,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      entry.defaultEndpoint.isEmpty
+                          ? '自定义端点'
+                          : entry.defaultEndpoint,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: palette.textTertiary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

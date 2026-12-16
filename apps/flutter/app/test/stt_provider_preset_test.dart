@@ -60,9 +60,103 @@ void main() {
     expect(bridge.methods, isNot(contains('setCurrentSttConfigId')));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('reuses Model & AI provider key and derives audio endpoint', (
+    tester,
+  ) async {
+    final bridge = _SttPresetBridge(
+      extraCatalog: const <core.SttProviderCatalogEntry>[
+        core.SttProviderCatalogEntry(
+          providerTypeId: 'OPENAI_COMPATIBLE',
+          displayName: 'OpenAI 兼容',
+          defaultEndpoint: 'https://api.openai.com/v1/audio/transcriptions',
+          defaultModel: 'whisper-1',
+          defaultFileFieldName: 'file',
+          defaultModelFieldName: 'model',
+          defaultLanguageFieldName: 'language',
+          defaultResponseTextJsonPath: r'$.text',
+          defaultHeaders: [],
+        ),
+      ],
+      aiProviders: <core.ProviderProfile>[
+        core.ProviderProfile(
+          id: 'ai-gw',
+          name: 'getway',
+          providerTypeId: 'OPENAI',
+          providerType: core.ApiProviderType.openaiGeneric,
+          endpoint: 'http://127.0.0.1:8790/v1/chat/completions',
+          apiKey: '',
+          useMultipleApiKeys: true,
+          apiKeyPool: <core.ApiKeyInfo>[
+            core.ApiKeyInfo(
+              id: 'k1',
+              key: 'sk-pool-key',
+              name: 'Key 1',
+              isEnabled: true,
+              availabilityStatus: core.ApiKeyAvailabilityStatus.values.first,
+              usageCount: 0,
+              lastUsed: 0,
+              errorCount: 0,
+            ),
+          ],
+          currentKeyIndex: 0,
+          keyRotationMode: 'round_robin',
+          customHeaders: '',
+          requestLimitPerMinute: 0,
+          maxConcurrentRequests: 0,
+          models: <core.ModelProfile>[],
+        ),
+      ],
+    );
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 1200);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(
+      OperitTheme(
+        initialThemePreferenceSnapshot:
+            UserPreferencesManager.defaultThemePreferenceSnapshot,
+        initialThemeIsReady: false,
+        unconfiguredChildEnabled: true,
+        hostInteractionHostsEnabled: false,
+        child: Scaffold(
+          body: SingleChildScrollView(
+            child: SttProviderSection(
+              clients: GeneratedCoreProxyClients(bridge),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('添加 STT 供应商'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('复用 AI 供应商'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('getway'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+
+    final config = bridge.saved!;
+    expect(config.providerType, 'OPENAI_COMPATIBLE');
+    expect(config.name, 'getway');
+    expect(config.endpoint, 'http://127.0.0.1:8790/v1/audio/transcriptions');
+    expect(config.apiKey, 'sk-pool-key');
+    expect(tester.takeException(), isNull);
+  });
 }
 
 class _SttPresetBridge extends OperitRuntimeBridge {
+  _SttPresetBridge({
+    this.extraCatalog = const <core.SttProviderCatalogEntry>[],
+    this.aiProviders = const <core.ProviderProfile>[],
+  });
+
+  final List<core.SttProviderCatalogEntry> extraCatalog;
+  final List<core.ProviderProfile> aiProviders;
   final methods = <String>[];
   core.SttConfig? saved;
 
@@ -89,7 +183,10 @@ class _SttPresetBridge extends OperitRuntimeBridge {
             defaultResponseTextJsonPath: r'$.text',
             defaultHeaders: [],
           ).toJson(),
+          for (final entry in extraCatalog) entry.toJson(),
         ];
+      case 'getProviderProfiles':
+        result = aiProviders.map((item) => item.toJson()).toList();
       case 'getAvailableSttModels':
         result = <Object?>[];
       case 'createSttConfig':
