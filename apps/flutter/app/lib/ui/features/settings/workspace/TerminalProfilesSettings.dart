@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:operit_ui/operit_ui.dart';
 
 import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart';
@@ -12,11 +13,9 @@ import '../../../common/TerminalLabels.dart';
 import '../../../common/components/M3LoadingIndicator.dart';
 import '../../../common/components/OperitDialog.dart';
 import '../../../components/forms/OperitFieldRow.dart';
+import '../../../theme/OperitGlassSurface.dart';
 import '../../../theme/OperitInputDecoration.dart';
 import '../../../theme/OperitPageSurface.dart';
-
-import 'package:operit_ui/operit_ui.dart';
-import 'WorkspaceSettingsPanel.dart';
 
 /// Edits device-owned profiles using fields registered by the active Core host.
 class TerminalProfilesSettings extends StatefulWidget {
@@ -25,13 +24,12 @@ class TerminalProfilesSettings extends StatefulWidget {
 
   final GeneratedCoreProxyClients clients;
 
-  /// Creates the profile editor state.
   @override
   State<TerminalProfilesSettings> createState() =>
-      _TerminalProfilesSettingsState();
+      TerminalProfilesSettingsState();
 }
 
-class _TerminalProfilesSettingsState extends State<TerminalProfilesSettings> {
+class TerminalProfilesSettingsState extends State<TerminalProfilesSettings> {
   TerminalProfileSettings? _settings;
   List<TerminalProfileSupport> _support = [];
   List<TerminalDistribution> _distributions = [];
@@ -41,14 +39,20 @@ class _TerminalProfilesSettingsState extends State<TerminalProfilesSettings> {
   Object? _error;
   bool _saving = false;
 
-  /// Loads the saved profiles and host-registered editing capabilities together.
+  /// Opens the standalone profile creator when triggered from the page bar.
+  void addProfile() {
+    if (_saving || _support.isEmpty || _settings == null) {
+      return;
+    }
+    unawaited(_edit());
+  }
+
   @override
   void initState() {
     super.initState();
     unawaited(_load());
   }
 
-  /// Replaces the visible snapshot only after both Core reads complete.
   Future<void> _load() async {
     try {
       final api = widget.clients.servicesRuntimeTerminalService;
@@ -72,18 +76,15 @@ class _TerminalProfilesSettingsState extends State<TerminalProfilesSettings> {
     }
   }
 
-  /// Stops UI observation while Core-owned installation workers retain their lifetime.
   @override
   void dispose() {
     _pollTimer?.cancel();
     super.dispose();
   }
 
-  /// Recognizes terminal job states from the shared installation protocol.
   bool _finished(RuntimeTerminalInstall job) =>
       const {'completed', 'failed', 'cancelled'}.contains(job.state);
 
-  /// Polls only while a Core-owned job is active, including jobs started before reconnecting.
   void _schedulePoll() {
     _pollTimer?.cancel();
     if (_installs.any((job) => !_finished(job))) {
@@ -94,7 +95,6 @@ class _TerminalProfilesSettingsState extends State<TerminalProfilesSettings> {
     }
   }
 
-  /// Refreshes completed profiles without issuing overlapping polling requests.
   Future<void> _pollInstalls() async {
     if (_polling) return;
     _polling = true;
@@ -124,7 +124,6 @@ class _TerminalProfilesSettingsState extends State<TerminalProfilesSettings> {
     }
   }
 
-  /// Names a fresh instance so the same distribution can be installed more than once.
   Future<void> _download(TerminalDistribution distribution) async {
     final l10n = AppLocalizations.of(context)!;
     var instanceName = distribution.name;
@@ -183,7 +182,6 @@ class _TerminalProfilesSettingsState extends State<TerminalProfilesSettings> {
     }
   }
 
-  /// Requests cancellation and lets Core finish cleaning its private staging files.
   Future<void> _cancelInstall(RuntimeTerminalInstall job) async {
     try {
       await widget.clients.servicesRuntimeTerminalService
@@ -194,7 +192,6 @@ class _TerminalProfilesSettingsState extends State<TerminalProfilesSettings> {
     }
   }
 
-  /// Translates installation protocol phases into localized user-facing text.
   String _installState(AppLocalizations l10n, String state) => switch (state) {
     'queued' => l10n.terminalInstallQueued,
     'downloading' => l10n.terminalInstallDownloading,
@@ -206,7 +203,6 @@ class _TerminalProfilesSettingsState extends State<TerminalProfilesSettings> {
     _ => state,
   };
 
-  /// Publishes a complete validated registry and retains the last saved UI state on failure.
   Future<void> _save(TerminalProfileSettings settings) async {
     setState(() => _saving = true);
     try {
@@ -225,7 +221,6 @@ class _TerminalProfilesSettingsState extends State<TerminalProfilesSettings> {
     }
   }
 
-  /// Opens the standalone profile editor page without changing the default implicitly.
   Future<void> _edit([TerminalProfile? existing]) async {
     final profile = await Navigator.of(context).push<TerminalProfile>(
       MaterialPageRoute<TerminalProfile>(
@@ -253,7 +248,6 @@ class _TerminalProfilesSettingsState extends State<TerminalProfilesSettings> {
     );
   }
 
-  /// Deletes a non-default profile after explaining that its running sessions stay open.
   Future<void> _delete(TerminalProfile profile) async {
     final l10n = AppLocalizations.of(context)!;
     final confirmed = await showOperitDialog<bool>(
@@ -282,385 +276,147 @@ class _TerminalProfilesSettingsState extends State<TerminalProfilesSettings> {
     );
   }
 
-  /// Shows saved profiles, download options, and running installs as one
-  /// themed surface that matches the surrounding settings cards.
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final settings = _settings;
+    final palette = OperitPalette.of(context);
     final scheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // 卡片区块 1：终端配置
-        WorkspaceSectionCard(
-          title: l10n.terminalProfilesTitle,
+        const _TerminalSectionHeader(label: '已配置终端 · 点击设为默认'),
+        _TerminalCard(
           children: [
-            Text(
-              l10n.terminalProfilesDescription,
-              style: TextStyle(
-                fontSize: 11.5,
-                height: 1.7,
-                color: OperitPalette.of(context).ink3,
-              ),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 10),
-              SelectableText('$_error', style: TextStyle(color: scheme.error)),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(onPressed: _load, child: Text(l10n.retry)),
-              ),
-            ],
-            if (settings == null && _error == null)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 18),
-                child: M3LoadingIndicator(),
-              ),
-            if (settings != null) ...[
-              const SizedBox(height: 12),
-              RadioGroup<String>(
-                groupValue: settings.defaultProfileId,
-                onChanged: (id) {
-                  if (id != null && !_saving) {
-                    unawaited(
-                      _save(
-                        TerminalProfileSettings(
-                          schemaVersion: settings.schemaVersion,
-                          revision: settings.revision,
-                          defaultProfileId: id,
-                          profiles: settings.profiles,
-                        ),
-                      ),
-                    );
-                  }
-                },
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.all(15),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final profile in settings.profiles)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: _TerminalProfileCard(
-                          profile: profile,
-                          selected: settings.defaultProfileId == profile.id,
-                          saving: _saving,
-                          onSelect: () => _save(
-                            TerminalProfileSettings(
-                              schemaVersion: settings.schemaVersion,
-                              revision: settings.revision,
-                              defaultProfileId: profile.id,
-                              profiles: settings.profiles,
-                            ),
-                          ),
-                          onEdit: () => _edit(profile),
-                          onDelete: settings.defaultProfileId == profile.id
-                              ? null
-                              : () => _delete(profile),
-                        ),
-                      ),
+                    SelectableText(
+                      '$_error',
+                      style: TextStyle(color: scheme.error),
+                    ),
+                    const SizedBox(height: 6),
+                    TextButton(onPressed: _load, child: Text(l10n.retry)),
                   ],
                 ),
               ),
-              if (_saving)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(2),
-                    child: LinearProgressIndicator(
-                      minHeight: 2,
-                      backgroundColor: OperitPalette.of(context).line,
-                      color: OperitPalette.of(context).ink,
+            if (settings == null && _error == null)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 22),
+                child: M3LoadingIndicator(),
+              ),
+            if (settings != null) ...[
+              for (var i = 0; i < settings.profiles.length; i++)
+                _TerminalProfileRow(
+                  profile: settings.profiles[i],
+                  selected: settings.defaultProfileId == settings.profiles[i].id,
+                  saving: _saving,
+                  showTopDivider: i > 0,
+                  onSelect: () => _save(
+                    TerminalProfileSettings(
+                      schemaVersion: settings.schemaVersion,
+                      revision: settings.revision,
+                      defaultProfileId: settings.profiles[i].id,
+                      profiles: settings.profiles,
                     ),
                   ),
+                  onEdit: () => _edit(settings.profiles[i]),
+                  onDelete: settings.defaultProfileId == settings.profiles[i].id
+                      ? null
+                      : () => _delete(settings.profiles[i]),
                 ),
-              _TerminalAddTile(
-                enabled: !_saving && _support.isNotEmpty,
-                label: l10n.terminalProfileAdd,
-                onTap: _edit,
-              ),
+              if (_saving)
+                LinearProgressIndicator(
+                  minHeight: 2,
+                  backgroundColor: palette.lineSoft,
+                  color: palette.ink,
+                ),
             ],
           ],
         ),
-
-        // 卡片区块 2：下载 Linux 发行版
-        if (_distributions.isNotEmpty || _installs.isNotEmpty)
-          WorkspaceSectionCard(
-            title: l10n.terminalDistributionsTitle,
+        if (_distributions.isNotEmpty || _installs.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          _TerminalSectionHeader(label: l10n.terminalDistributionsTitle),
+          _TerminalCard(
             children: [
-              Text(
-                l10n.terminalDistributionsDescription,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  height: 1.7,
-                  color: OperitPalette.of(context).ink3,
+              for (var i = 0; i < _installs.length; i++)
+                _TerminalInstallRow(
+                  job: _installs[i],
+                  stateLabel: _installState(l10n, _installs[i].state),
+                  finished: _finished(_installs[i]),
+                  showTopDivider: i > 0,
+                  onCancel: () => _cancelInstall(_installs[i]),
                 ),
-              ),
-              const SizedBox(height: 12),
-              for (final distribution in _distributions)
-                _TerminalDistributionTile(
-                  distribution: distribution,
+              for (var i = 0; i < _distributions.length; i++)
+                _TerminalDistributionRow(
+                  distribution: _distributions[i],
                   enabled: !_saving,
-                  onDownload: () => _download(distribution),
-                ),
-              for (final job in _installs)
-                _TerminalInstallTile(
-                  job: job,
-                  stateLabel: _installState(l10n, job.state),
-                  finished: _finished(job),
-                  onCancel: () => _cancelInstall(job),
+                  showTopDivider: _installs.isNotEmpty || i > 0,
+                  onDownload: () => _download(_distributions[i]),
                 ),
             ],
           ),
+        ],
       ],
     );
   }
 }
 
-/// Rounded tile that opens the standalone profile editor page.
-class _TerminalAddTile extends StatelessWidget {
-  const _TerminalAddTile({
-    required this.enabled,
-    required this.label,
-    required this.onTap,
-  });
+class _TerminalSectionHeader extends StatelessWidget {
+  const _TerminalSectionHeader({required this.label});
 
-  final bool enabled;
   final String label;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final palette = OperitPalette.of(context);
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        borderRadius: BorderRadius.circular(10),
-        child: SizedBox(
-          height: 44,
-          child: Row(
-            children: [
-              Icon(
-                OperitIcons.add_rounded,
-                size: 16,
-                color: enabled ? palette.ink2 : palette.ink3,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: enabled ? palette.ink : palette.ink3,
-                  ),
-                ),
-              ),
-            ],
-          ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(6, 0, 6, 7),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: palette.ink3,
         ),
       ),
     );
   }
 }
 
-/// Download option for one Linux distribution.
-class _TerminalDistributionTile extends StatelessWidget {
-  const _TerminalDistributionTile({
-    required this.distribution,
-    required this.enabled,
-    required this.onDownload,
-  });
+class _TerminalCard extends StatelessWidget {
+  const _TerminalCard({required this.children});
 
-  final TerminalDistribution distribution;
-  final bool enabled;
-  final VoidCallback onDownload;
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
     final palette = OperitPalette.of(context);
-    final size = (distribution.downloadBytes / 1048576).toStringAsFixed(1);
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: palette.line)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 11),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    distribution.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      height: 1.35,
-                      color: palette.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${distribution.architecture} · $size MB',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, color: palette.ink3),
-                  ),
-                  if (distribution.notice.isNotEmpty) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      distribution.notice,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        height: 1.45,
-                        color: palette.ink3,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                onTap: enabled ? onDownload : null,
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
-                  ),
-                  child: Text(
-                    '下载',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: enabled ? palette.ink : palette.ink3,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+    return OperitGlassSurface(
+      color: palette.surface,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: palette.line),
+      layer: OperitGlassSurfaceLayer.card,
+      clip: true,
+      material: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
       ),
     );
   }
 }
 
-/// Progress row for one running or finished install job.
-class _TerminalInstallTile extends StatelessWidget {
-  const _TerminalInstallTile({
-    required this.job,
-    required this.stateLabel,
-    required this.finished,
-    required this.onCancel,
-  });
-
-  final RuntimeTerminalInstall job;
-  final String stateLabel;
-  final bool finished;
-  final VoidCallback onCancel;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = OperitPalette.of(context);
-    final progress = job.state == 'downloading' && job.totalBytes > 0
-        ? (job.downloadedBytes / job.totalBytes).clamp(0.0, 1.0)
-        : null;
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: palette.line)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 11),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    job.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      height: 1.35,
-                      color: palette.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    stateLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, color: palette.ink3),
-                  ),
-                  if (!finished) ...[
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(2),
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 2,
-                        backgroundColor: palette.line,
-                        color: palette.ink,
-                      ),
-                    ),
-                  ],
-                  if (job.error != null) ...[
-                    const SizedBox(height: 4),
-                    SelectableText(
-                      job.error!,
-                      style: TextStyle(
-                        fontSize: 11,
-                        height: 1.5,
-                        color: palette.bad,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            if (!finished) ...[
-              const SizedBox(width: 10),
-              Material(
-                type: MaterialType.transparency,
-                child: InkWell(
-                  onTap: onCancel,
-                  borderRadius: BorderRadius.circular(8),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 6,
-                    ),
-                    child: Text(
-                      '取消',
-                      style: TextStyle(fontSize: 12, color: palette.ink3),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// One saved terminal profile as a selectable card with inline actions.
-class _TerminalProfileCard extends StatelessWidget {
-  const _TerminalProfileCard({
+class _TerminalProfileRow extends StatelessWidget {
+  const _TerminalProfileRow({
     required this.profile,
     required this.selected,
     required this.saving,
+    required this.showTopDivider,
     required this.onSelect,
     required this.onEdit,
     required this.onDelete,
@@ -669,6 +425,7 @@ class _TerminalProfileCard extends StatelessWidget {
   final TerminalProfile profile;
   final bool selected;
   final bool saving;
+  final bool showTopDivider;
   final VoidCallback onSelect;
   final VoidCallback onEdit;
   final VoidCallback? onDelete;
@@ -678,18 +435,38 @@ class _TerminalProfileCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final palette = OperitPalette.of(context);
     return Container(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: palette.line)),
-      ),
+      decoration: showTopDivider
+          ? BoxDecoration(
+              border: Border(top: BorderSide(color: palette.lineSoft)),
+            )
+          : null,
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
           onTap: saving || selected ? null : onSelect,
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 11),
+            padding: const EdgeInsets.fromLTRB(15, 12, 8, 12),
             child: Row(
               children: [
+                if (selected)
+                  Icon(
+                    OperitIcons.check_circle_outline_rounded,
+                    size: 18,
+                    color: palette.ink,
+                  )
+                else
+                  Container(
+                    width: 17,
+                    height: 17,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: palette.ink3.withValues(alpha: 0.45),
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -703,39 +480,36 @@ class _TerminalProfileCard extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 13,
-                                height: 1.35,
-                                fontWeight: selected
-                                    ? FontWeight.w600
-                                    : FontWeight.w400,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
                                 color: palette.ink,
                               ),
                             ),
                           ),
                           if (selected) ...[
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 7),
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
+                                horizontal: 7,
+                                vertical: 1.5,
                               ),
                               decoration: BoxDecoration(
                                 color: palette.surfaceAlt,
-                                borderRadius: BorderRadius.circular(5),
+                                borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
                                 '默认',
                                 style: TextStyle(
-                                  fontSize: 10,
-                                  height: 1.2,
-                                  color: palette.ink3,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: palette.ink2,
                                 ),
                               ),
                             ),
                           ],
                         ],
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 2),
                       Text(
                         TerminalLabels.implementation(
                           l10n,
@@ -744,27 +518,19 @@ class _TerminalProfileCard extends StatelessWidget {
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11, color: palette.ink3),
+                        style: TextStyle(fontSize: 12, color: palette.ink3),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 10),
-                Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(
-                    onTap: saving ? null : onEdit,
-                    borderRadius: BorderRadius.circular(8),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 6,
-                      ),
-                      child: Text(
-                        l10n.edit,
-                        style: TextStyle(fontSize: 12, color: palette.ink2),
-                      ),
-                    ),
+                IconButton(
+                  tooltip: l10n.edit,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: saving ? null : onEdit,
+                  icon: Icon(
+                    OperitIcons.edit_outlined,
+                    size: 16,
+                    color: palette.ink3,
                   ),
                 ),
                 IconButton(
@@ -775,7 +541,7 @@ class _TerminalProfileCard extends StatelessWidget {
                     OperitIcons.delete_outline_rounded,
                     size: 16,
                     color: onDelete == null
-                        ? palette.ink3.withValues(alpha: 0.5)
+                        ? palette.ink3.withValues(alpha: 0.35)
                         : palette.ink3,
                   ),
                 ),
@@ -788,14 +554,233 @@ class _TerminalProfileCard extends StatelessWidget {
   }
 }
 
+class _TerminalDistributionRow extends StatelessWidget {
+  const _TerminalDistributionRow({
+    required this.distribution,
+    required this.enabled,
+    required this.showTopDivider,
+    required this.onDownload,
+  });
+
+  final TerminalDistribution distribution;
+  final bool enabled;
+  final bool showTopDivider;
+  final VoidCallback onDownload;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final size = (distribution.downloadBytes / 1048576).toStringAsFixed(1);
+    return Container(
+      decoration: showTopDivider
+          ? BoxDecoration(
+              border: Border(top: BorderSide(color: palette.lineSoft)),
+            )
+          : null,
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+      child: Row(
+        children: [
+          Icon(OperitIcons.memory_rounded, size: 18, color: palette.ink3),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  distribution.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: palette.ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  distribution.notice.isNotEmpty
+                      ? '${distribution.architecture} · $size MB · ${distribution.notice}'
+                      : '${distribution.architecture} · $size MB',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.4,
+                    color: palette.ink3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Material(
+            color: palette.surfaceAlt,
+            borderRadius: BorderRadius.circular(999),
+            child: InkWell(
+              onTap: enabled ? onDownload : null,
+              borderRadius: BorderRadius.circular(999),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      OperitIcons.download_outlined,
+                      size: 14,
+                      color: enabled ? palette.ink : palette.ink3,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '下载',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: enabled ? palette.ink : palette.ink3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TerminalInstallRow extends StatelessWidget {
+  const _TerminalInstallRow({
+    required this.job,
+    required this.stateLabel,
+    required this.finished,
+    required this.showTopDivider,
+    required this.onCancel,
+  });
+
+  final RuntimeTerminalInstall job;
+  final String stateLabel;
+  final bool finished;
+  final bool showTopDivider;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final progress = job.state == 'downloading' && job.totalBytes > 0
+        ? (job.downloadedBytes / job.totalBytes).clamp(0.0, 1.0)
+        : null;
+    final pctText = progress != null
+        ? ' · ${(progress * 100).round()}%'
+        : '';
+    return Container(
+      decoration: showTopDivider
+          ? BoxDecoration(
+              border: Border(top: BorderSide(color: palette.lineSoft)),
+            )
+          : null,
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(
+              OperitIcons.memory_rounded,
+              size: 18,
+              color: palette.ink3,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  job.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: palette.ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '$stateLabel$pctText',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: palette.ink3),
+                ),
+                if (!finished) ...[
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 2.5,
+                      backgroundColor: palette.lineSoft,
+                      color: palette.ink,
+                    ),
+                  ),
+                ],
+                if (job.error != null) ...[
+                  const SizedBox(height: 4),
+                  SelectableText(
+                    job.error!,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.45,
+                      color: palette.bad,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (!finished) ...[
+            const SizedBox(width: 10),
+            Material(
+              color: palette.surfaceAlt,
+              borderRadius: BorderRadius.circular(999),
+              child: InkWell(
+                onTap: onCancel,
+                borderRadius: BorderRadius.circular(999),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  child: Text(
+                    '取消',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: palette.ink,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// Edits a host-declared implementation on its own themed page.
 class _TerminalProfileEditorPage extends StatefulWidget {
-  /// Creates an editor page for a new profile or an existing saved profile.
   const _TerminalProfileEditorPage({this.profile, required this.support});
   final TerminalProfile? profile;
   final List<TerminalProfileSupport> support;
 
-  /// Creates the form state.
   @override
   State<_TerminalProfileEditorPage> createState() =>
       _TerminalProfileEditorPageState();
@@ -809,7 +794,6 @@ class _TerminalProfileEditorPageState
   final Map<String, TextEditingController> _options = {};
   late TerminalProfileSupport _implementation;
 
-  /// Initializes the saved implementation and its registered fields.
   @override
   void initState() {
     super.initState();
@@ -829,7 +813,6 @@ class _TerminalProfileEditorPageState
     }
   }
 
-  /// Shows the translated default while retaining its stored name on an unchanged save.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -841,7 +824,6 @@ class _TerminalProfileEditorPageState
     _name.text = _initialDisplayName!;
   }
 
-  /// Releases all text controllers when the dialog closes.
   @override
   void dispose() {
     _name.dispose();
@@ -851,7 +833,6 @@ class _TerminalProfileEditorPageState
     super.dispose();
   }
 
-  /// Validates structured arguments before returning the edited profile.
   void _submit() {
     if (!_form.currentState!.validate()) return;
     Navigator.pop(
@@ -877,7 +858,6 @@ class _TerminalProfileEditorPageState
     );
   }
 
-  /// Labels the protocol field registered by the host.
   String _label(AppLocalizations l10n, String field) => switch (field) {
     'rootfs' => l10n.terminalProfileRootfs,
     'executable' => l10n.terminalProfileExecutable,
@@ -886,7 +866,6 @@ class _TerminalProfileEditorPageState
     _ => field,
   };
 
-  /// Validates the JSON argument array without interpreting shell text.
   String? _validateOption(String field, String? text) {
     if (field != 'arguments' || text == null || text.trim().isEmpty) {
       return null;
@@ -905,17 +884,30 @@ class _TerminalProfileEditorPageState
     return AppLocalizations.of(context)!.terminalProfileArgumentsError;
   }
 
-  /// Builds a themed editor page from the host's supported configuration fields.
+  Future<void> _pickImplementation() async {
+    final chosen = await _ImplementationPickerSheet.show(
+      context: context,
+      options: widget.support,
+      selected: _implementation,
+    );
+    if (chosen != null && mounted) {
+      setState(() => _implementation = chosen);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final palette = OperitPalette.of(context);
     final isEditing = widget.profile != null;
+    final implLabel = TerminalLabels.implementation(
+      l10n,
+      _implementation.terminal,
+      _implementation.terminalType,
+    );
     return OperitPageSurface.backdrop(
       context,
       Scaffold(
-        // The editor is a pushed route: it fills from the shared page surface
-        // rule, so an enabled wallpaper keeps running and a solid theme keeps
-        // its own fill without either one showing the previous page through.
         backgroundColor: OperitPageSurface.fill(context),
         appBar: AppBar(
           leadingWidth: 44,
@@ -924,37 +916,67 @@ class _TerminalProfileEditorPageState
           surfaceTintColor: Colors.transparent,
           scrolledUnderElevation: 0,
           leading: IconButton(
-            tooltip: '返回',
+            tooltip: l10n.cancel,
             onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(OperitIcons.chevron_left_rounded),
+            icon: const Icon(OperitIcons.close_rounded, size: 20),
           ),
           title: Text(
             isEditing ? l10n.terminalProfileEdit : l10n.terminalProfileAdd,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
           ),
           actions: [
             Padding(
-              padding: const EdgeInsets.only(right: 10),
-              child: TextButton(onPressed: _submit, child: Text(l10n.save)),
+              padding: const EdgeInsets.only(right: 14),
+              child: Center(
+                child: Material(
+                  color: palette.ink,
+                  borderRadius: BorderRadius.circular(999),
+                  child: InkWell(
+                    onTap: _submit,
+                    borderRadius: BorderRadius.circular(999),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 15,
+                        vertical: 6,
+                      ),
+                      child: Text(
+                        l10n.save,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: palette.surface,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ],
         ),
         body: SafeArea(
           top: false,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
-            children: [
-              Form(
-                key: _form,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Form(
+            key: _form,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+              children: [
+                const _TerminalSectionHeader(label: '基础信息'),
+                _TerminalCard(
                   children: [
-                    OperitFieldRow(
+                    _InlineFormRow(
                       label: l10n.terminalProfileName,
                       child: TextFormField(
                         controller: _name,
                         textInputAction: TextInputAction.next,
-                        decoration: operitSettingsFieldDecoration(
-                          hint: l10n.terminalProfileName,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: palette.ink,
+                        ),
+                        decoration: InputDecoration.collapsed(
+                          hintText: l10n.terminalProfileName,
+                          hintStyle: TextStyle(color: palette.ink3),
                         ),
                         validator: (value) =>
                             value == null || value.trim().isEmpty
@@ -962,53 +984,86 @@ class _TerminalProfileEditorPageState
                             : null,
                       ),
                     ),
-                    const SizedBox(height: 20),
-                    _TerminalImplementationSelector(
+                    _InlineFormRow(
                       label: l10n.terminalProfileImplementation,
-                      options: widget.support,
-                      selected: _implementation,
-                      onSelected: (entry) =>
-                          setState(() => _implementation = entry),
+                      showTopDivider: true,
+                      onTap: widget.support.length > 1
+                          ? _pickImplementation
+                          : null,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              implLabel.replaceAll(' / ', ' · '),
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: palette.ink,
+                              ),
+                            ),
+                          ),
+                          if (widget.support.length > 1)
+                            Icon(
+                              OperitIcons.chevron_right_rounded,
+                              size: 16,
+                              color: palette.ink3,
+                            ),
+                        ],
+                      ),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                const _TerminalSectionHeader(label: '环境与启动参数'),
+                _TerminalCard(
+                  children: [
                     if (_implementation.fields.isEmpty)
                       Padding(
-                        padding: const EdgeInsets.only(top: 14),
+                        padding: const EdgeInsets.all(15),
                         child: Text(
                           l10n.terminalProfileNoOptions,
                           style: TextStyle(
-                            fontSize: 11.5,
-                            height: 1.6,
-                            color: OperitPalette.of(context).ink3,
+                            fontSize: 12.5,
+                            height: 1.5,
+                            color: palette.ink3,
                           ),
                         ),
                       ),
-                    for (final field in _implementation.fields)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 18),
-                        child: OperitFieldRow(
-                          label: _label(l10n, field),
-                          multiLine: field == 'arguments',
-                          helperText: switch (field) {
-                            'rootfs' => l10n.terminalProfileRootfsHelp,
-                            'arguments' => l10n.terminalProfileArgumentsHelp,
-                            'wslDistribution' => l10n.terminalProfileWslHelp,
-                            _ => null,
-                          },
-                          child: TextFormField(
-                            controller: _options[field],
-                            minLines: 1,
-                            maxLines: field == 'arguments' ? 4 : 2,
-                            decoration: operitSettingsFieldDecoration(
-                              hint: _label(l10n, field),
-                            ),
-                            validator: (value) => _validateOption(field, value),
+                    for (var i = 0; i < _implementation.fields.length; i++)
+                      _InlineFormRow(
+                        label: _label(l10n, _implementation.fields[i]),
+                        showTopDivider: i > 0,
+                        helpText: switch (_implementation.fields[i]) {
+                          'rootfs' => l10n.terminalProfileRootfsHelp,
+                          'arguments' => l10n.terminalProfileArgumentsHelp,
+                          'wslDistribution' => l10n.terminalProfileWslHelp,
+                          _ => null,
+                        },
+                        child: TextFormField(
+                          controller: _options[_implementation.fields[i]],
+                          minLines: 1,
+                          maxLines:
+                              _implementation.fields[i] == 'arguments' ? 4 : 2,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontFamily: 'monospace',
+                            color: palette.ink,
                           ),
+                          decoration: InputDecoration.collapsed(
+                            hintText: _label(l10n, _implementation.fields[i]),
+                            hintStyle: TextStyle(
+                              fontFamily: null,
+                              color: palette.ink3.withValues(alpha: 0.7),
+                            ),
+                          ),
+                          validator: (value) =>
+                              _validateOption(_implementation.fields[i], value),
                         ),
                       ),
                   ],
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1016,22 +1071,92 @@ class _TerminalProfileEditorPageState
   }
 }
 
-/// Implementation choice drawn as themed glass tiles instead of a dropdown
-/// menu, so the hierarchy (field → options → helper text) stays readable.
-class _TerminalImplementationSelector extends StatelessWidget {
-  const _TerminalImplementationSelector({
+class _InlineFormRow extends StatelessWidget {
+  const _InlineFormRow({
     required this.label,
-    required this.options,
-    required this.selected,
-    required this.onSelected,
+    required this.child,
+    this.helpText,
+    this.showTopDivider = false,
+    this.onTap,
   });
 
   final String label;
+  final Widget child;
+  final String? helpText;
+  final bool showTopDivider;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final body = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: palette.ink3,
+            ),
+          ),
+          const SizedBox(height: 6),
+          child,
+          if (helpText != null && helpText!.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              helpText!,
+              style: TextStyle(
+                fontSize: 11.5,
+                height: 1.45,
+                color: palette.ink3,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+    return Container(
+      decoration: showTopDivider
+          ? BoxDecoration(
+              border: Border(top: BorderSide(color: palette.lineSoft)),
+            )
+          : null,
+      child: onTap == null
+          ? body
+          : Material(
+              type: MaterialType.transparency,
+              child: InkWell(onTap: onTap, child: body),
+            ),
+    );
+  }
+}
+
+class _ImplementationPickerSheet extends StatelessWidget {
+  const _ImplementationPickerSheet({
+    required this.options,
+    required this.selected,
+  });
+
   final List<TerminalProfileSupport> options;
   final TerminalProfileSupport selected;
-  final ValueChanged<TerminalProfileSupport> onSelected;
 
-  /// Compares protocol identity rather than object identity from Core reads.
+  static Future<TerminalProfileSupport?> show({
+    required BuildContext context,
+    required List<TerminalProfileSupport> options,
+    required TerminalProfileSupport selected,
+  }) {
+    return showModalBottomSheet<TerminalProfileSupport>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) =>
+          _ImplementationPickerSheet(options: options, selected: selected),
+    );
+  }
+
   bool _isSelected(TerminalProfileSupport entry) =>
       entry.terminal == selected.terminal &&
       entry.terminalType == selected.terminalType;
@@ -1039,113 +1164,108 @@ class _TerminalImplementationSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
-          child: Text(
-            label,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.2,
-            ),
-          ),
-        ),
-        for (final entry in options)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: _TerminalImplementationTile(
-              label: TerminalLabels.implementation(
-                l10n,
-                entry.terminal,
-                entry.terminalType,
-              ),
-              selected: _isSelected(entry),
-              onTap: () => onSelected(entry),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// One selectable implementation row: icon, name, interpreter and a square
-/// check that mirrors the selection state used across settings pages.
-class _TerminalImplementationTile extends StatelessWidget {
-  const _TerminalImplementationTile({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
     final palette = OperitPalette.of(context);
-    final parts = label.split(' / ');
-    final name = parts.first;
-    final interpreter = parts.length > 1 ? parts.sublist(1).join(' / ') : '';
     return Container(
       decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: palette.line)),
+        color: palette.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
       ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 11),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          height: 1.35,
-                          fontWeight: selected
-                              ? FontWeight.w600
-                              : FontWeight.w400,
-                          color: palette.ink,
-                        ),
-                      ),
-                      if (interpreter.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(
-                            interpreter,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 11, color: palette.ink3),
-                          ),
-                        ),
-                    ],
-                  ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 10),
+            Center(
+              child: Container(
+                width: 34,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: palette.line,
+                  borderRadius: BorderRadius.circular(999),
                 ),
-                if (selected) ...[
-                  const SizedBox(width: 8),
-                  Text(
-                    '已选',
-                    style: TextStyle(fontSize: 11, color: palette.ink3),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 8, 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.terminalProfileImplementation,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: palette.ink,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: Icon(
+                      OperitIcons.close_rounded,
+                      size: 20,
+                      color: palette.ink3,
+                    ),
                   ),
                 ],
-              ],
+              ),
             ),
-          ),
+            Flexible(
+              child: ListView.separated(
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 20),
+                itemCount: options.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 4),
+                itemBuilder: (context, index) {
+                  final entry = options[index];
+                  final picked = _isSelected(entry);
+                  final label = TerminalLabels.implementation(
+                    l10n,
+                    entry.terminal,
+                    entry.terminalType,
+                  );
+                  return Material(
+                    color: picked ? palette.surfaceAlt : Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => Navigator.of(context).pop(entry),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                label.replaceAll(' / ', ' · '),
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: picked
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                  color: palette.ink,
+                                ),
+                              ),
+                            ),
+                            if (picked)
+                              Icon(
+                                OperitIcons.check_circle_outline_rounded,
+                                size: 18,
+                                color: palette.ink,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );
