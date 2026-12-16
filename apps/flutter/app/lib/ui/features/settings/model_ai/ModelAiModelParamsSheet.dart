@@ -51,7 +51,7 @@ class _ModelAiModelParamsSheet extends StatefulWidget {
 }
 
 class _ModelAiModelParamsSheetState extends State<_ModelAiModelParamsSheet> {
-  static const List<core.ThinkingLevel> _levels = <core.ThinkingLevel>[
+  static const List<core.ThinkingLevel> _defaultLevels = <core.ThinkingLevel>[
     core.ThinkingLevel.off,
     core.ThinkingLevel.low,
     core.ThinkingLevel.medium,
@@ -67,6 +67,7 @@ class _ModelAiModelParamsSheetState extends State<_ModelAiModelParamsSheet> {
   bool _changed = false;
 
   late bool _isChatModel;
+  late List<core.ThinkingLevel> _availableLevels;
   core.ThinkingLevel _thinkingLevel = core.ThinkingLevel.off;
   double _temperature = 0.7;
   bool _toolCallEnabled = false;
@@ -81,7 +82,24 @@ class _ModelAiModelParamsSheetState extends State<_ModelAiModelParamsSheet> {
     _isChatModel = widget.isChatModel;
     _toolCallEnabled = widget.model.capabilities.toolCall;
     _currentCapabilities = widget.model.capabilities;
+    _availableLevels = _initialLevels();
     _loadModelDetails();
+  }
+
+  List<core.ThinkingLevel> _initialLevels() {
+    final efforts = widget.model.thinking.efforts;
+    if (efforts.isNotEmpty) {
+      return <core.ThinkingLevel>[
+        if (widget.model.thinking.toggle &&
+            !efforts.contains(core.ThinkingLevel.off))
+          core.ThinkingLevel.off,
+        ...efforts,
+      ];
+    }
+    if (!widget.model.thinking.supported) {
+      return const <core.ThinkingLevel>[core.ThinkingLevel.off];
+    }
+    return _defaultLevels;
   }
 
   Future<void> _loadModelDetails() async {
@@ -96,11 +114,33 @@ class _ModelAiModelParamsSheetState extends State<_ModelAiModelParamsSheet> {
             providerId: widget.model.providerId,
             modelId: widget.model.modelId,
           );
+      core.ModelThinkingSettings? thinkingSettings;
+      try {
+        thinkingSettings = await widget.clients.preferencesModelConfigManager
+            .getThinkingSettingsForModel(
+              providerId: widget.model.providerId,
+              modelId: widget.model.modelId,
+            );
+      } catch (_) {}
       if (!mounted) {
         return;
       }
+      final offered =
+          thinkingSettings?.levels.map((item) => item.level).toList() ??
+          _initialLevels();
+      final effectiveLevels = offered.isEmpty
+          ? const <core.ThinkingLevel>[core.ThinkingLevel.off]
+          : offered;
+      final resolvedLevel =
+          thinkingSettings?.current ??
+          config.thinkingLevel ??
+          effectiveLevels.first;
+      final initialLevel = effectiveLevels.contains(resolvedLevel)
+          ? resolvedLevel
+          : effectiveLevels.first;
       setState(() {
-        _thinkingLevel = config.thinkingLevel ?? core.ThinkingLevel.off;
+        _availableLevels = effectiveLevels;
+        _thinkingLevel = initialLevel;
         _toolCallEnabled = config.capabilities.toolCall;
         _currentCapabilities = config.capabilities;
         _rawParameters = params;
@@ -145,7 +185,9 @@ class _ModelAiModelParamsSheetState extends State<_ModelAiModelParamsSheet> {
   }
 
   Future<void> _updateThinkingLevel(core.ThinkingLevel level) async {
-    if (_savingThinking || _thinkingLevel == level) {
+    if (_savingThinking ||
+        _thinkingLevel == level ||
+        !_availableLevels.contains(level)) {
       return;
     }
     final previous = _thinkingLevel;
@@ -155,20 +197,31 @@ class _ModelAiModelParamsSheetState extends State<_ModelAiModelParamsSheet> {
     });
     HapticFeedback.selectionClick();
     try {
-      await widget.clients.preferencesModelConfigManager
+      final updated = await widget.clients.preferencesModelConfigManager
           .setThinkingLevelForModel(
             providerId: widget.model.providerId,
             modelId: widget.model.modelId,
             level: level,
           );
+      if (mounted) {
+        final nextLevels = updated.levels.map((item) => item.level).toList();
+        setState(() {
+          if (nextLevels.isNotEmpty) {
+            _availableLevels = nextLevels;
+          }
+          if (updated.current != null) {
+            _thinkingLevel = updated.current!;
+          }
+        });
+      }
       _changed = true;
       widget.onUpdated?.call();
     } catch (error) {
       if (mounted) {
         setState(() => _thinkingLevel = previous);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('更新推理等级失败：$error')),
-        );
+        final messenger = ScaffoldMessenger.of(context);
+        messenger.clearSnackBars();
+        messenger.showSnackBar(SnackBar(content: Text('更新推理等级失败：$error')));
       }
     } finally {
       if (mounted) {
@@ -485,11 +538,18 @@ class _ModelAiModelParamsSheetState extends State<_ModelAiModelParamsSheet> {
                           ],
                         ),
                         const SizedBox(height: 10),
-                        _StarfieldThinkingSlider(
-                          levels: _levels,
-                          selected: _thinkingLevel,
-                          onChanged: _updateThinkingLevel,
-                        ),
+                        if (_availableLevels.length > 1)
+                          _StarfieldThinkingSlider(
+                            levels: _availableLevels,
+                            selected: _thinkingLevel,
+                            onChanged: _updateThinkingLevel,
+                          )
+                        else
+                          Text(
+                            '当前模型不支持切换推理等级',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: palette.textTertiary),
+                          ),
                         Divider(
                           height: 24,
                           color: palette.border.withValues(alpha: 0.55),

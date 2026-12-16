@@ -139,124 +139,276 @@ class ConversationActionDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return OperitDialogScaffold(
-      title: l10n.chatHistory,
-      maxWidth: 420,
-      // A finite height puts the action list in a loose [Flexible]. The list
-      // then scrolls on a short window instead of pushing Cancel past the
-      // dialog's max height.
-      maxHeight: MediaQuery.sizeOf(context).height,
-      expandContent: false,
-      contentPadding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
+    final palette = OperitPalette.of(context);
+    final listActions = <Widget>[
+      if (canOpenInWindow)
+        _ConversationActionTile(
+          icon: OperitIcons.open_in_new_rounded,
+          label: '在新窗口打开',
+          onTap: () =>
+              Navigator.of(context).pop(ConversationAction.openInWindow),
         ),
-      ],
+      _ConversationActionTile(
+        icon: OperitIcons.edit_outlined,
+        label: l10n.editTitle,
+        onTap: () => Navigator.of(context).pop(ConversationAction.rename),
+      ),
+      _ConversationOrderRow(
+        upLabel: l10n.moveUp,
+        downLabel: l10n.moveDown,
+        onMoveUp: canMoveUp
+            ? () => Navigator.of(context).pop(ConversationAction.moveUp)
+            : null,
+        onMoveDown: canMoveDown
+            ? () => Navigator.of(context).pop(ConversationAction.moveDown)
+            : null,
+      ),
+      _ConversationActionTile(
+        icon: OperitIcons.folder_open_outlined,
+        label: '项目绑定',
+        onTap: () =>
+            Navigator.of(context).pop(ConversationAction.bindWorkspace),
+      ),
+      if (canMoveToWorkspace)
+        _ConversationActionTile(
+          icon: OperitIcons.drive_file_move_outlined,
+          label: '移动到项目',
+          onTap: () =>
+              Navigator.of(context).pop(ConversationAction.moveToWorkspace),
+        ),
+      _ConversationActionTile(
+        icon: OperitIcons.push_pin_outlined,
+        label: history.pinned ? l10n.unpin : l10n.pin,
+        onTap: () => Navigator.of(context).pop(ConversationAction.togglePinned),
+      ),
+      _ConversationActionTile(
+        icon: history.locked
+            ? OperitIcons.lock_open_rounded
+            : OperitIcons.lock_outline_rounded,
+        label: history.locked ? l10n.unlock : l10n.lock,
+        onTap: () => Navigator.of(context).pop(ConversationAction.toggleLocked),
+      ),
+      if (history.workspaceId?.trim().isNotEmpty == true)
+        _ConversationActionTile(
+          icon: OperitIcons.link_off_rounded,
+          label: l10n.workspaceUnbindTitle,
+          onTap: () =>
+              Navigator.of(context).pop(ConversationAction.unbindWorkspace),
+        ),
+      if (history.parentChatId != null)
+        _ConversationActionTile(
+          icon: OperitIcons.vertical_align_top_rounded,
+          label: l10n.chatPromoteToRoot,
+          onTap: () =>
+              Navigator.of(context).pop(ConversationAction.promoteToRoot),
+        ),
+    ];
+
+    return OperitDialogScaffold(
+      title: history.title,
+      maxWidth: 400,
+      maxHeight: MediaQuery.sizeOf(context).height * 0.86,
+      expandContent: false,
+      showCloseButton: true,
+      contentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text(
-                history.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: _ConversationQuickButton(
+                    icon: OperitIcons.search_rounded,
+                    label: l10n.messageLocatorSearchMessages,
+                    onTap: () => Navigator.of(
+                      context,
+                    ).pop(ConversationAction.searchMessages),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _ConversationQuickButton(
+                    icon: OperitIcons.star_outline_rounded,
+                    label: l10n.messageLocatorViewFavorites,
+                    onTap: () => Navigator.of(
+                      context,
+                    ).pop(ConversationAction.viewFavorites),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Container(
+              decoration: BoxDecoration(
+                color: Theme.of(
+                  context,
+                ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.48),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: palette.lineSoft),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  for (var i = 0; i < listActions.length; i++) ...<Widget>[
+                    if (i > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 42),
+                        child: Container(height: 1, color: palette.lineSoft),
+                      ),
+                    listActions[i],
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              decoration: BoxDecoration(
+                color: palette.bad.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: palette.bad.withValues(alpha: 0.16)),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: _ConversationActionTile(
+                icon: OperitIcons.delete_outline_rounded,
+                label: l10n.delete,
+                danger: true,
+                centered: true,
+                onTap: () =>
+                    Navigator.of(context).pop(ConversationAction.delete),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ConversationQuickButton extends StatelessWidget {
+  const _ConversationQuickButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return Material(
+      color: Theme.of(
+        context,
+      ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.48),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: palette.lineSoft),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Icon(icon, size: 16, color: palette.ink2),
+              const SizedBox(width: 7),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                    color: palette.ink,
+                  ),
                 ),
               ),
-            ),
-            _ConversationActionTile(
-              icon: OperitIcons.search_rounded,
-              label: l10n.messageLocatorSearchMessages,
-              onTap: () =>
-                  Navigator.of(context).pop(ConversationAction.searchMessages),
-            ),
-            _ConversationActionTile(
-              icon: OperitIcons.star_outline_rounded,
-              label: l10n.messageLocatorViewFavorites,
-              onTap: () =>
-                  Navigator.of(context).pop(ConversationAction.viewFavorites),
-            ),
-            const Divider(height: 16),
-            if (canOpenInWindow)
-              _ConversationActionTile(
-                icon: OperitIcons.open_in_new_rounded,
-                label: '在新窗口打开',
-                onTap: () =>
-                    Navigator.of(context).pop(ConversationAction.openInWindow),
-              ),
-            _ConversationActionTile(
-              icon: OperitIcons.edit_outlined,
-              label: l10n.editTitle,
-              onTap: () => Navigator.of(context).pop(ConversationAction.rename),
-            ),
-            _ConversationActionTile(
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ConversationOrderRow extends StatelessWidget {
+  const _ConversationOrderRow({
+    required this.upLabel,
+    required this.downLabel,
+    required this.onMoveUp,
+    required this.onMoveDown,
+  });
+
+  final String upLabel;
+  final String downLabel;
+  final VoidCallback? onMoveUp;
+  final VoidCallback? onMoveDown;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return SizedBox(
+      height: 42,
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: _ConversationOrderSegment(
               icon: OperitIcons.keyboard_arrow_up_rounded,
-              label: l10n.moveUp,
-              onTap: canMoveUp
-                  ? () => Navigator.of(context).pop(ConversationAction.moveUp)
-                  : null,
+              label: upLabel,
+              onTap: onMoveUp,
             ),
-            _ConversationActionTile(
+          ),
+          Container(width: 1, height: 20, color: palette.lineSoft),
+          Expanded(
+            child: _ConversationOrderSegment(
               icon: OperitIcons.keyboard_arrow_down_rounded,
-              label: l10n.moveDown,
-              onTap: canMoveDown
-                  ? () => Navigator.of(context).pop(ConversationAction.moveDown)
-                  : null,
+              label: downLabel,
+              onTap: onMoveDown,
             ),
-            _ConversationActionTile(
-              icon: OperitIcons.folder_open_outlined,
-              label: '项目绑定',
-              onTap: () =>
-                  Navigator.of(context).pop(ConversationAction.bindWorkspace),
-            ),
-            if (canMoveToWorkspace)
-              _ConversationActionTile(
-                icon: OperitIcons.drive_file_move_outlined,
-                label: '移动到项目',
-                onTap: () => Navigator.of(
-                  context,
-                ).pop(ConversationAction.moveToWorkspace),
-              ),
-            _ConversationActionTile(
-              icon: OperitIcons.push_pin_outlined,
-              label: history.pinned ? l10n.unpin : l10n.pin,
-              onTap: () =>
-                  Navigator.of(context).pop(ConversationAction.togglePinned),
-            ),
-            _ConversationActionTile(
-              icon: history.locked
-                  ? OperitIcons.lock_open_rounded
-                  : OperitIcons.lock_outline_rounded,
-              label: history.locked ? l10n.unlock : l10n.lock,
-              onTap: () =>
-                  Navigator.of(context).pop(ConversationAction.toggleLocked),
-            ),
-            if (history.workspaceId?.trim().isNotEmpty == true)
-              _ConversationActionTile(
-                icon: OperitIcons.link_off_rounded,
-                label: l10n.workspaceUnbindTitle,
-                onTap: () => Navigator.of(
-                  context,
-                ).pop(ConversationAction.unbindWorkspace),
-              ),
-            if (history.parentChatId != null)
-              _ConversationActionTile(
-                icon: OperitIcons.vertical_align_top_rounded,
-                label: l10n.chatPromoteToRoot,
-                onTap: () =>
-                    Navigator.of(context).pop(ConversationAction.promoteToRoot),
-              ),
-            _ConversationActionTile(
-              icon: OperitIcons.delete_outline_rounded,
-              label: l10n.delete,
-              danger: true,
-              onTap: () => Navigator.of(context).pop(ConversationAction.delete),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ConversationOrderSegment extends StatelessWidget {
+  const _ConversationOrderSegment({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final color = onTap == null ? palette.ink3.withValues(alpha: 0.55) : palette.ink2;
+    return InkWell(
+      onTap: onTap,
+      child: SizedBox(
+        height: 42,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Icon(icon, size: 17, color: color),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(fontSize: 12.5, color: color),
             ),
           ],
         ),
@@ -271,12 +423,14 @@ class _ConversationActionTile extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.danger = false,
+    this.centered = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
   final bool danger;
+  final bool centered;
 
   @override
   Widget build(BuildContext context) {
@@ -285,25 +439,42 @@ class _ConversationActionTile extends StatelessWidget {
         ? palette.ink3
         : danger
         ? palette.bad
-        : palette.ink2;
+        : palette.ink;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
       child: SizedBox(
-        height: 44,
-        child: Row(
-          children: <Widget>[
-            Icon(icon, size: 17, color: color),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12.5, height: 1.4, color: color),
-              ),
-            ),
-          ],
+        height: 42,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            mainAxisAlignment: centered
+                ? MainAxisAlignment.center
+                : MainAxisAlignment.start,
+            children: <Widget>[
+              Icon(icon, size: 17, color: danger ? palette.bad : palette.ink2),
+              const SizedBox(width: 11),
+              if (centered)
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: color,
+                  ),
+                )
+              else
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13, height: 1.4, color: color),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

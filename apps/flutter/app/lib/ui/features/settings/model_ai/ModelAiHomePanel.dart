@@ -1166,7 +1166,7 @@ class _SearchBar extends StatelessWidget {
       ),
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
           Icon(Icons.search_rounded, size: 18, color: palette.textTertiary),
           const SizedBox(width: 8),
@@ -1177,7 +1177,14 @@ class _SearchBar extends StatelessWidget {
               style: Theme.of(context).textTheme.bodyMedium,
               decoration: InputDecoration(
                 isDense: true,
+                filled: false,
+                contentPadding: EdgeInsets.zero,
                 border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                disabledBorder: InputBorder.none,
+                errorBorder: InputBorder.none,
+                focusedErrorBorder: InputBorder.none,
                 hintText: '搜索模型名称或供应商...',
                 hintStyle: Theme.of(
                   context,

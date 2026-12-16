@@ -146,25 +146,41 @@ export function renderMemoryWorkspace(ctx: ComposeDslContext, target: MemoryTarg
     const projection = ctx.useMemo(key + ":page", () => filtered === null ? null : memoryGraphPage(filtered, page), [filtered, page]);
     const selected = data?.items.find(item => item.uuid === state.selected), edge = data?.graph.edges.find(item => item.id === state.selectedEdge);
     const colors = ctx.MaterialTheme.colorScheme;
-    const header = ctx.UI.Row({ fillMaxWidth: true, paddingHorizontal: 12, paddingVertical: 8, spacing: 8, verticalAlignment: "center" }, [
-      ui.iconButton("memory-workspace-back", "关闭", "ArrowBack", close),
-      ctx.UI.Text({ text: target.name, fontSize: 17, fontWeight: "700", maxLines: 1, overflow: "ellipsis", weight: 1 }),
-      ui.menu("memory-more", "更多操作", "MoreHoriz", [
-        { key: "memory-settings-open", label: "记忆设置", name: "Tune", action: () => open({ type: "settings" }) },
-        { key: "memory-user-profile", label: "用户资料 (USER.md)", name: "PersonOutline", action: () => open({ type: "profile", content: "", loaded: false }) },
-        { key: "memory-link-toggle", label: state.linking ? "退出链接模式" : "建立记忆链接", name: "HubOutlined", enabled: data !== null && data.items.length > 1, action: () => update({ linking: !live.current.linking, linkSource: null }) },
-        { key: "memory-refresh", label: "刷新", name: "Refresh", enabled: data !== null, action: () => act(refresh) },
-        { key: "memory-import", label: "导入记忆 JSON", name: "Upload", enabled: data !== null, action: () => open({ type: "import", strategy: "SKIP", content: "" }) },
-        { key: "memory-export", label: "导出记忆 JSON", name: "Download", enabled: data !== null, action: () => act(async () => { const result = await uiRequest({ action: "exportMemory", ownerKey }); if (alive.current) open({ type: "export", name: "memory-backup.json", content: result.content }); }) },
-      ], true),
-    ]);
+    const floatingHeader = ctx.UI.Surface(
+      {
+        key: "memory-floating-header",
+        fillMaxWidth: true,
+        color: colors.surfaceContainerHigh.copy({ alpha: 0.96 }),
+        shape: { cornerRadius: 999 },
+        shadowElevation: 6,
+        modifier: ctx.Modifier.border(1, colors.outlineVariant.copy({ alpha: 0.7 }), { cornerRadius: 999 }),
+      },
+      ctx.UI.Row(
+        { fillMaxWidth: true, paddingHorizontal: 10, paddingVertical: 4, spacing: 6, verticalAlignment: "center" },
+        [
+          ui.iconButton("memory-workspace-back", "关闭", "ArrowBack", close),
+          ctx.UI.Text({ text: target.name, fontSize: 15.5, fontWeight: "700", maxLines: 1, overflow: "ellipsis", weight: 1 }),
+          ui.menu("memory-more", "更多操作", "MoreHoriz", [
+            { key: "memory-settings-open", label: "记忆设置", name: "Tune", action: () => open({ type: "settings" }) },
+            { key: "memory-user-profile", label: "用户资料 (USER.md)", name: "PersonOutline", action: () => open({ type: "profile", content: "", loaded: false }) },
+            { key: "memory-link-toggle", label: state.linking ? "退出链接模式" : "建立记忆链接", name: "HubOutlined", enabled: data !== null && data.items.length > 1, action: () => update({ linking: !live.current.linking, linkSource: null }) },
+            { key: "memory-refresh", label: "刷新", name: "Refresh", enabled: data !== null, action: () => act(refresh) },
+            { key: "memory-import", label: "导入记忆 JSON", name: "Upload", enabled: data !== null, action: () => open({ type: "import", strategy: "SKIP", content: "" }) },
+            { key: "memory-export", label: "导出记忆 JSON", name: "Download", enabled: data !== null, action: () => act(async () => { const result = await uiRequest({ action: "exportMemory", ownerKey }); if (alive.current) open({ type: "export", name: "memory-backup.json", content: result.content }); }) },
+          ], true),
+        ],
+      ),
+    );
     let body: ComposeNode;
     if (data === null || projection === null) {
-      body = ui.list("memory-loading", [...messages, ui.text(state.busy ? "正在读取记忆库…" : "记忆库未加载成功，未开放写入。"), ui.button("memory-load-retry", "重试", () => act(refresh))]);
+      body = ctx.UI.Box(
+        { fillMaxSize: true, paddingTop: 64 },
+        ui.list("memory-loading", [...messages, ui.text(state.busy ? "正在读取记忆库…" : "记忆库未加载成功，未开放写入。"), ui.button("memory-load-retry", "重试", () => act(refresh))]),
+      );
     } else {
       const folders = ctx.useMemo(key + ":folders", () => [...new Set(["", ...data.items.map(item => item.folderPath ?? "")])].sort(), [data]);
       const viewTabs = ctx.UI.Box(
-        { fillMaxWidth: true, paddingHorizontal: 16, paddingBottom: 10 },
+        { fillMaxWidth: true, paddingHorizontal: 16, paddingTop: 64, paddingBottom: 10 },
         ui.segmented("memory-view-tabs", [
           { id: "list", label: "列表", icon: "FormatListBulleted" },
           { id: "graph", label: "图谱", icon: "HubOutlined" },
@@ -377,7 +393,18 @@ export function renderMemoryWorkspace(ctx: ComposeDslContext, target: MemoryTarg
         ]);
       }
     }
-    layers.push(ctx.UI.Surface({ key: "memory-graph-page", fillMaxSize: true, color: ctx.MaterialTheme.colorScheme.surface }, ctx.UI.Column({ fillMaxSize: true }, [header, ctx.UI.Box({ weight: 1, fillMaxWidth: true }, body)])));
+    layers.push(
+      ctx.UI.Surface(
+        { key: "memory-graph-page", fillMaxSize: true, color: ctx.MaterialTheme.colorScheme.surface },
+        ctx.UI.Box({ fillMaxSize: true }, [
+          body,
+          ctx.UI.Box(
+            { modifier: ctx.Modifier.align("topCenter"), fillMaxWidth: true, paddingHorizontal: 16, paddingTop: 8 },
+            floatingHeader,
+          ),
+        ]),
+      ),
+    );
 
   }
   if (state.panel?.type === "settings") layers.push(renderMemorySettings(ctx, target, back, key + ":settings:" + state.panelSequence));
