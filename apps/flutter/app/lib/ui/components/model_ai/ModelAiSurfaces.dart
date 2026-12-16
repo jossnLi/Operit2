@@ -343,7 +343,7 @@ class ModelAiSectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = ModelAiPalette.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 20, 6, 8),
+      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -353,10 +353,10 @@ class ModelAiSectionLabel extends StatelessWidget {
                 child: Text(
                   title,
                   style: TextStyle(
-                    fontSize: 12.2,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    letterSpacing: 0.3,
-                    color: palette.textTertiary,
+                    letterSpacing: 0.15,
+                    color: palette.textSecondary,
                   ),
                 ),
               ),
@@ -364,13 +364,13 @@ class ModelAiSectionLabel extends StatelessWidget {
             ],
           ),
           if (subtitle != null) ...<Widget>[
-            const SizedBox(height: 5),
+            const SizedBox(height: 4),
             Text(
               subtitle!,
               style: TextStyle(
-                fontSize: 10.4,
-                height: 1.45,
-                color: palette.textTertiary.withValues(alpha: 0.85),
+                fontSize: 11.5,
+                height: 1.4,
+                color: palette.textTertiary,
               ),
             ),
           ],
