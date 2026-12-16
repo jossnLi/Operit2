@@ -5,8 +5,6 @@ import 'package:operit_ui/operit_ui.dart';
 
 import '../../../../l10n/generated/app_localizations.dart';
 import '../appearance/AppearanceSettingsPanel.dart';
-import '../access_links/AccessLinksSettingsPanel.dart';
-import '../about/AboutOperitScreen.dart';
 import '../data/DataSettingsPanel.dart';
 import '../data/UsageStatisticsDetailScreen.dart';
 import '../global_behavior/GlobalBehaviorSettingsPanel.dart';
@@ -89,10 +87,6 @@ class SettingsDetailView extends StatelessWidget {
       SettingsCategory.globalBehavior => const GlobalBehaviorSettingsPanel(),
       SettingsCategory.appearance => const AppearanceSettingsPanel(),
       SettingsCategory.data => const DataSettingsPanel(),
-      SettingsCategory.accessLinks => AccessLinksSettingsPanel(
-        onOpenProfile: onOpenProfile,
-      ),
-      SettingsCategory.about => const AboutOperitScreen(),
     };
 
     // Panels written in Flutter already read the palette, but plugin-rendered

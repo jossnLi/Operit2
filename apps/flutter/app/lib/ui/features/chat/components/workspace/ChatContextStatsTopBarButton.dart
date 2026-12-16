@@ -9,10 +9,6 @@ import '../../../../../core/proxy/generated/CoreProxyModels.g.dart'
     as core_proxy;
 import '../../../../../l10n/generated/app_localizations.dart';
 import '../../../../common/components/M3LoadingIndicator.dart';
-import '../../../../main/navigation/AppNavigationModels.dart';
-import '../../../../main/screens/OperitScreens.dart';
-import '../../../../main/screens/ScreenRouteRegistry.dart';
-import '../../../settings/models/SettingsModels.dart';
 import '../../viewmodel/ChatViewModel.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
@@ -229,19 +225,6 @@ class _ChatContextStatsTopBarButtonState
     return _summary!.currentWindowSize / limit * 100;
   }
 
-  /// Opens the existing device settings through the menu's only add-device action.
-  void _openDeviceSpaceSettings() {
-    _menuController.close();
-    final entry = ScreenRouteRegistry.toEntry(
-      screen: const SettingsScreenRoute(category: SettingsCategory.accessLinks),
-    );
-    AppRouterGateway.navigate(
-      routeId: entry.routeId,
-      args: entry.args,
-      source: entry.source,
-    );
-  }
-
   /// Builds a native Material menu without nested status cards or duplicate actions.
   @override
   Widget build(BuildContext context) {
@@ -377,13 +360,6 @@ class _ChatContextStatsTopBarButtonState
                               '设备',
                               style: Theme.of(context).textTheme.titleSmall,
                             ),
-                          ),
-                          IconButton(
-                            tooltip: '添加设备',
-                            onPressed: _openDeviceSpaceSettings,
-                            icon: const Icon(OperitIcons.add_rounded, size: 18),
-                            color: colorScheme.onSurfaceVariant,
-                            visualDensity: VisualDensity.compact,
                           ),
                         ],
                       ),

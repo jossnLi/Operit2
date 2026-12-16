@@ -42,7 +42,7 @@ void main() {
               fit: StackFit.expand,
               children: const [
                 CustomPaint(painter: _StripePainter()),
-                SettingsScreen(initialCategory: SettingsCategory.about),
+                SettingsScreen(initialCategory: SettingsCategory.data),
               ],
             ),
           ),
@@ -56,7 +56,7 @@ void main() {
     expect(categoryKeys.toSet(), hasLength(1));
     final outgoingKeys = _filterKeys(
       tester,
-      find.byKey(const ValueKey<SettingsCategory>(SettingsCategory.about)),
+      find.byKey(const ValueKey<SettingsCategory>(SettingsCategory.data)),
     );
     expect(outgoingKeys, isNotEmpty);
     expect(outgoingKeys, everyElement(isNotNull));
@@ -107,7 +107,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final category in <SettingsCategory?>[null, SettingsCategory.about]) {
+  for (final category in <SettingsCategory?>[null, SettingsCategory.data]) {
     testWidgets('phone settings $category keep frost during touch scrolling', (
       tester,
     ) async {
