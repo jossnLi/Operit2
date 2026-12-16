@@ -134,9 +134,9 @@ export function renderMemorySettings(ctx: ComposeDslContext, target: MemoryTarge
     }
 
   }
-  const tabs = [{ id: "automatic", label: "自动提取" }, { id: "search", label: "检索" }, { id: "rebuild", label: "历史重建" }];
+  const tabs = [{ id: "automatic", label: "自动提取" }, { id: "search", label: "检索与向量" }, { id: "rebuild", label: "历史重建" }];
   return ui.dialog("memory-settings-root", target.name + " · 记忆设置", ctx.UI.Column({ fillMaxSize: true }, [
-    ctx.UI.PrimaryTabRow({ key: "memory-settings-tabs", fillMaxWidth: true, selectedTabIndex: tabs.findIndex(tab => tab.id === state.tab), tabs: tabs.map(tab => ctx.UI.Tab({ key: "memory-settings-tabs:" + tab.id, selected: state.tab === tab.id, enabled: !state.busy, onClick: () => update({ tab: tab.id }) }, ctx.UI.Text({ text: tab.label, style: "titleSmall" }))) }),
+    ctx.UI.Box({ fillMaxWidth: true, paddingHorizontal: 16, paddingBottom: 8 }, ui.segmented("memory-settings-tabs", tabs, state.tab, tab => update({ tab: tab as "automatic" | "search" | "rebuild" }))),
     ui.list("memory-settings-body", children),
   ]), [ui.button("memory-settings-back", "关闭", close), ...(settings !== null && config !== null && state.listing !== null ? [ui.primary("memory-settings-save", "保存", save)] : [])], close, "large", load);
 }

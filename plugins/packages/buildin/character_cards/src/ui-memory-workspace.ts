@@ -12,7 +12,7 @@ type MemoryPanel = { type: "memory"; draft: MemoryDraft } | { type: "link"; draf
   | { type: "import"; strategy: "SKIP" | "UPDATE" | "CREATE_NEW"; content: string }
   | { type: "export"; content: string; name: string }
   | { type: "delete-memory"; title: string } | { type: "delete-link"; id: string }  | { type: "settings" };
-interface WorkspaceState { data: MemoryGraphResult | null; panel: MemoryPanel | null; busy: boolean; error: string; notice: string; query: string; appliedQuery: string; searchIds: string[] | null; folder: string; page: number; searchResult: MemorySearchDebug | null; selected: string | null; selectedEdge: string | null; linkSource: string | null; linking: boolean; panelSequence: number }
+interface WorkspaceState { data: MemoryGraphResult | null; panel: MemoryPanel | null; busy: boolean; error: string; notice: string; query: string; appliedQuery: string; searchIds: string[] | null; folder: string; page: number; searchResult: MemorySearchDebug | null; selected: string | null; selectedEdge: string | null; linkSource: string | null; linking: boolean; panelSequence: number; viewMode: "list" | "graph" }
 
 export const MEMORY_GRAPH_PAGE_SIZE = 200;
 export const MEMORY_GRAPH_EDGE_LIMIT = 1000;
@@ -36,7 +36,7 @@ export function memoryGraphPage(data: MemoryGraphResult, page: number): MemoryGr
 /** Provides native memory browsing, editing and tools with an optional read-only web canvas. */
 export function renderMemoryWorkspace(ctx: ComposeDslContext, target: MemoryTarget, close: () => void, instance: string): ComposeNode {
   const key = instance + ":" + target.ownerKey;
-  const { state, live, update } = uiState<WorkspaceState>(ctx, key, { data: null, panel: target.initial === "settings" ? { type: "settings" } : target.initial === "profile" ? { type: "profile", content: "", loaded: false } : null, busy: false, error: "", notice: "", query: "", appliedQuery: "", searchIds: null, folder: "*", page: 0, searchResult: null, selected: null, selectedEdge: null, linkSource: null, linking: false, panelSequence: 0 });
+  const { state, live, update } = uiState<WorkspaceState>(ctx, key, { data: null, panel: target.initial === "settings" ? { type: "settings" } : target.initial === "profile" ? { type: "profile", content: "", loaded: false } : null, busy: false, error: "", notice: "", query: "", appliedQuery: "", searchIds: null, folder: "*", page: 0, searchResult: null, selected: null, selectedEdge: null, linkSource: null, linking: false, panelSequence: 0, viewMode: "list" });
   const ui = nativeUi(ctx, !state.busy), ownerKey = target.ownerKey;
   const alive = ctx.useRef(key + ":alive", true);
   ctx.useEffect(key + ":lifetime", () => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -145,49 +145,237 @@ export function renderMemoryWorkspace(ctx: ComposeDslContext, target: MemoryTarg
     const page = Math.min(state.page, Math.max(0, Math.ceil((filtered?.items.length ?? 0) / MEMORY_GRAPH_PAGE_SIZE) - 1));
     const projection = ctx.useMemo(key + ":page", () => filtered === null ? null : memoryGraphPage(filtered, page), [filtered, page]);
     const selected = data?.items.find(item => item.uuid === state.selected), edge = data?.graph.edges.find(item => item.id === state.selectedEdge);
+    const colors = ctx.MaterialTheme.colorScheme;
     const header = ctx.UI.Row({ fillMaxWidth: true, paddingHorizontal: 12, paddingVertical: 8, spacing: 8, verticalAlignment: "center" }, [
-      ui.iconButton("memory-workspace-back", "关闭", "ArrowBack", close), ctx.UI.Column({ weight: 1 }, [ctx.UI.Text({ text: "记忆图谱", fontSize: 18, fontWeight: "600" }), ctx.UI.Text({ text: target.name, fontSize: 12, color: ctx.MaterialTheme.colorScheme.onSurfaceVariant, maxLines: 1, overflow: "ellipsis" })]),
-      ui.menu("memory-more", "更多操作", "MoreVert", [
+      ui.iconButton("memory-workspace-back", "关闭", "ArrowBack", close),
+      ctx.UI.Text({ text: target.name, fontSize: 17, fontWeight: "700", maxLines: 1, overflow: "ellipsis", weight: 1 }),
+      ui.menu("memory-more", "更多操作", "MoreHoriz", [
         { key: "memory-settings-open", label: "记忆设置", name: "Tune", action: () => open({ type: "settings" }) },
+        { key: "memory-user-profile", label: "用户资料 (USER.md)", name: "PersonOutline", action: () => open({ type: "profile", content: "", loaded: false }) },
+        { key: "memory-link-toggle", label: state.linking ? "退出链接模式" : "建立记忆链接", name: "HubOutlined", enabled: data !== null && data.items.length > 1, action: () => update({ linking: !live.current.linking, linkSource: null }) },
         { key: "memory-refresh", label: "刷新", name: "Refresh", enabled: data !== null, action: () => act(refresh) },
         { key: "memory-import", label: "导入记忆 JSON", name: "Upload", enabled: data !== null, action: () => open({ type: "import", strategy: "SKIP", content: "" }) },
         { key: "memory-export", label: "导出记忆 JSON", name: "Download", enabled: data !== null, action: () => act(async () => { const result = await uiRequest({ action: "exportMemory", ownerKey }); if (alive.current) open({ type: "export", name: "memory-backup.json", content: result.content }); }) },
       ], true),
     ]);
     let body: ComposeNode;
-    if (data === null || projection === null) body = ui.list("memory-loading", [...messages, ui.text(state.busy ? "正在读取记忆图谱…" : "记忆图谱未加载成功，未开放写入。"), ui.button("memory-load-retry", "重试", () => act(refresh))]);
-    else {
+    if (data === null || projection === null) {
+      body = ui.list("memory-loading", [...messages, ui.text(state.busy ? "正在读取记忆库…" : "记忆库未加载成功，未开放写入。"), ui.button("memory-load-retry", "重试", () => act(refresh))]);
+    } else {
       const folders = ctx.useMemo(key + ":folders", () => [...new Set(["", ...data.items.map(item => item.folderPath ?? "")])].sort(), [data]);
-      const filters = ctx.UI.Column({ fillMaxWidth: true, paddingHorizontal: 12, paddingBottom: 10, spacing: 8 }, [
-        ctx.UI.Row({ fillMaxWidth: true, height: 40, verticalAlignment: "center", spacing: 4, modifier: ctx.Modifier.clip({ cornerRadius: 12 }).background(ctx.MaterialTheme.colorScheme.surfaceContainerHigh) }, [ui.iconButton("memory-search", "搜索", "Search", search), ctx.UI.TextField({ key: "memory-search-query", placeholder: "搜索记忆…", decoration: { borderless: true, isDense: true, contentPadding: { horizontal: 4, vertical: 8 } }, style: { fontSize: 14 }, value: state.query, readOnly: state.busy, singleLine: true, imeAction: "search", weight: 1, onValueChange: query => update({ query }), onSubmitted: query => { if (live.current.busy) return; update({ query }); return search(); } }), ui.iconButton("memory-search-clear", "清除搜索", "Close", () => update({ query: "", appliedQuery: "", searchIds: null, searchResult: null, page: 0, selected: null, selectedEdge: null, linkSource: null }))]),
-        ctx.UI.Row({ fillMaxWidth: true, verticalAlignment: "center", spacing: 12 }, [ui.choose("memory-folder-filter", "文件夹", state.folder, [{ id: "*", label: "全部文件夹" }, ...folders.map(folder => ({ id: folder, label: folder === "" ? "根目录" : folder }))], folder => { update({ folder, page: 0, selected: null, selectedEdge: null, linkSource: null }); if (live.current.appliedQuery !== "") void search(); }, true), ctx.UI.FilterChip({ key: "memory-graph-link-mode", selected: state.linking, enabled: !state.busy && data.items.length > 1, label: ctx.UI.Text({ text: "链接" }), onClick: () => update({ linking: !live.current.linking, linkSource: null }) })]),
-        ...(state.searchResult ? [ctx.UI.Text({ text: `模拟聊天检索 · 阈值 ${state.searchResult.relevanceThreshold} · 使用记忆注入条数限制`, fontSize: 12, color: ctx.MaterialTheme.colorScheme.onSurfaceVariant })] : []),
-        ...(state.linking ? [ui.text(state.linkSource === null ? "选择两条记忆以建立链接 · 请选择源记忆" : "请选择目标记忆")] : []),
-        ...(state.panel === null ? messages : []),
-      ]);
-      const details: ComposeNode[] = [];
-      if (selected !== undefined) {
-        details.push(ui.text("记忆详情"), ui.text(selected.title, true), ui.text(`${selected.contentType === "text/plain" ? "文本" : selected.contentType} · ${selected.source === "manual" ? "手动记录" : selected.source} · 可信度 ${selected.credibility.toFixed(2)} · 重要性 ${selected.importance.toFixed(2)}`), ui.text(selected.content), ui.actions([ui.button("memory-edit-selected", "编辑", () => editMemory(selected)), ui.button("memory-delete-selected", "删除", () => open({ type: "delete-memory", title: selected.title }))]));
-        for (const relation of data.graph.edges.filter(item => item.sourceId === selected.uuid || item.targetId === selected.uuid)) details.push(ctx.UI.Row({ fillMaxWidth: true, verticalAlignment: "center" }, [ctx.UI.Text({ text: `${relation.label ?? ""} · ${relation.weight.toFixed(2)}`, weight: 1 }), ui.iconButton("link-delete:" + relation.id, "删除关系", "DeleteOutline", () => open({ type: "delete-link", id: relation.id }))]));
-      } else if (edge !== undefined) details.push(ui.text("关系详情"), ui.text("记忆关系", true), ui.text(edge.label ?? ""), ui.text("强度 " + edge.weight.toFixed(2)), ui.text(String(edge.metadata.description ?? "")), ui.actions([ui.button("link-edit-selected", "编辑关系", () => editLink(edge.id)), ui.button("link-delete-selected", "删除关系", () => open({ type: "delete-link", id: edge.id }))]));
-      const scores = new Map(state.searchResult?.candidates.map(hit => [hit.memory.uuid, hit]) ?? []);
-      const items = projection.items.map((item, index) => {
-        const hit = scores.get(item.uuid);
-        return ctx.UI.Row({ key: "memory-select:" + item.uuid, fillMaxWidth: true, verticalAlignment: "center", spacing: 10, padding: 10, onClick: () => select("memory", item.uuid) }, [ctx.UI.Icon({ name: selected?.uuid === item.uuid ? "Check" : "PsychologyOutlined", size: 22 }), ctx.UI.Column({ weight: 1 }, [ctx.UI.Text({ text: (hit ? `${index + 1}. ` : "") + item.title, fontSize: 13, fontWeight: "500" }), ctx.UI.Text({ text: item.content.slice(0, 160), fontSize: 12, color: ctx.MaterialTheme.colorScheme.onSurfaceVariant, maxLines: 2, overflow: "ellipsis" }), ...(hit ? [ctx.UI.Text({ text: `相关性 ${hit.score.toFixed(4)} · 关键词 ${hit.keywordScore.toFixed(4)} · 标签 ${hit.tagScore.toFixed(4)} · 语义 ${hit.vectorScore.toFixed(4)} · 关系 ${hit.edgeScore.toFixed(4)}`, fontSize: 11, color: ctx.MaterialTheme.colorScheme.onSurfaceVariant })] : [])])]);
-      });
+      const viewTabs = ctx.UI.Box(
+        { fillMaxWidth: true, paddingHorizontal: 16, paddingBottom: 10 },
+        ui.segmented("memory-view-tabs", [
+          { id: "list", label: "列表", icon: "FormatListBulleted" },
+          { id: "graph", label: "图谱", icon: "HubOutlined" },
+        ], state.viewMode, viewMode => update({ viewMode: viewMode as "list" | "graph" })),
+      );
       const total = filtered!.items.length, pages = Math.max(1, Math.ceil(total / MEMORY_GRAPH_PAGE_SIZE));
       function changePage(next: number): void { update({ page: next, selected: null, selectedEdge: null, linkSource: null }); }
-      const inspector = ctx.UI.Column({ key: "memory-inspector", weight: 2, fillMaxWidth: true, modifier: ctx.Modifier.background(ctx.MaterialTheme.colorScheme.surfaceContainer) }, [
-        ctx.UI.Row({ fillMaxWidth: true, paddingHorizontal: 16, paddingVertical: 6, verticalAlignment: "center", spacing: 6 }, [ctx.UI.Text({ text: state.searchResult ? `搜索结果 ${total} · 按相关性排序` : `记忆库 ${total}`, fontSize: 14, fontWeight: "600", weight: 1 }), ...(pages > 1 ? [ui.button("memory-page-previous", "上一页", () => changePage(page - 1), page > 0), ui.text(`${page + 1}/${pages}`), ui.button("memory-page-next", "下一页", () => changePage(page + 1), page + 1 < pages)] : [])]),
-        ...(total > MEMORY_GRAPH_PAGE_SIZE ? [ctx.UI.Text({ text: `图谱与列表显示第 ${page * MEMORY_GRAPH_PAGE_SIZE + 1}–${Math.min(total, (page + 1) * MEMORY_GRAPH_PAGE_SIZE)} 条，切换页码查看更多记忆`, fontSize: 12, paddingHorizontal: 16 })] : []),
-        ...(projection.graph.edges.length === MEMORY_GRAPH_EDGE_LIMIT ? [ui.text(`当前页最多展示 ${MEMORY_GRAPH_EDGE_LIMIT} 条关系；选择记忆可查看其全部关系`)] : []),
-        ui.list("memory-inspector-list", [...details, ...items, ...(items.length === 0 ? [ui.text(state.searchResult ? "没有达到聊天检索阈值的记忆" : "没有匹配的记忆")] : [])]),
-      ]);
-      const canvas = ctx.UI.Box({ key: "memory-canvas", weight: 3, fillMaxWidth: true }, [
-        ...(state.panel === null ? [renderMemoryGraph(ctx, key + ":canvas", { data: projection, selected: state.linkSource ?? state.selected, selectedEdge: state.selectedEdge, theme: ctx.Theme.getCurrent() }, select, error => update({ error }))] : []),
-        ctx.UI.Box({ modifier: ctx.Modifier.align("bottomEnd"), padding: 16 }, ctx.UI.FloatingActionButton({ key: "memory-create", shape: { cornerRadius: 16 }, icon: "Add", text: "创建记忆", onClick: () => editMemory(null) })),
-      ]);
-      body = ctx.UI.Column({ fillMaxSize: true }, [filters, ...(state.busy ? [ctx.UI.LinearProgressIndicator({ fillMaxWidth: true })] : []), canvas, inspector]);
+      const scores = new Map(state.searchResult?.candidates.map(hit => [hit.memory.uuid, hit]) ?? []);
+
+      if (state.viewMode === "list") {
+        const filters = ctx.UI.Column({ fillMaxWidth: true, paddingHorizontal: 16, paddingBottom: 10, spacing: 10 }, [
+          ctx.UI.Row(
+            {
+              fillMaxWidth: true,
+              height: 40,
+              paddingHorizontal: 10,
+              verticalAlignment: "center",
+              spacing: 6,
+              modifier: ctx.Modifier.clip({ cornerRadius: 12 }).background(colors.surfaceContainerLow).border(1, colors.outlineVariant.copy({ alpha: 0.65 }), { cornerRadius: 12 }),
+            },
+            [
+              ctx.UI.Icon({ name: "Search", size: 16, tint: colors.onSurfaceVariant }),
+              ctx.UI.TextField({
+                key: "memory-search-query",
+                placeholder: "输入语义词模拟检索记忆...",
+                decoration: { borderless: true, isDense: true, contentPadding: { horizontal: 2, vertical: 8 } },
+                style: { fontSize: 13 },
+                value: state.query,
+                readOnly: state.busy,
+                singleLine: true,
+                imeAction: "search",
+                weight: 1,
+                onValueChange: query => update({ query }),
+                onSubmitted: query => { if (live.current.busy) return; update({ query }); return search(); },
+              }),
+              ...(state.query === "" ? [] : [ui.iconButton("memory-search-clear", "清除搜索", "Close", () => update({ query: "", appliedQuery: "", searchIds: null, searchResult: null, page: 0, selected: null, selectedEdge: null, linkSource: null }))]),
+              ui.sectionAction("memory-search", "检索", "", search),
+            ],
+          ),
+          ctx.UI.FlowRow({ fillMaxWidth: true, spacing: 8, runSpacing: 6 }, [
+            { id: "*", label: `全部 (${data.items.length})` },
+            ...folders.map(folder => ({ id: folder, label: folder === "" ? "根目录" : folder })),
+          ].map(f => ctx.UI.Surface(
+            {
+              key: "memory-folder-chip:" + (f.id === "" ? "root" : f.id),
+              color: state.folder === f.id ? colors.primary : colors.surfaceContainerHigh,
+              shape: { cornerRadius: 999 },
+              onClick: () => {
+                update({ folder: f.id, page: 0, selected: null, selectedEdge: null, linkSource: null });
+                if (live.current.appliedQuery !== "") void search();
+              },
+            },
+            ctx.UI.Text({
+              text: f.label,
+              fontSize: 12,
+              fontWeight: "600",
+              color: state.folder === f.id ? colors.onPrimary : colors.onSurfaceVariant,
+              paddingHorizontal: 12,
+              paddingVertical: 5,
+            }),
+          ))),
+          ...(state.searchResult ? [ctx.UI.Text({ text: `模拟聊天检索 · 阈值 ${state.searchResult.relevanceThreshold} · 命中 ${total} 条`, fontSize: 12, color: colors.primary })] : []),
+          ...(state.linking ? [ui.text(state.linkSource === null ? "选择两条记忆以建立链接 · 请选择源记忆" : "请选择目标记忆")] : []),
+          ...(state.panel === null ? messages : []),
+        ]);
+
+        const listNodes: ComposeNode[] = [];
+        if (selected !== undefined) {
+          listNodes.push(
+            ctx.UI.Surface(
+              {
+                fillMaxWidth: true,
+                color: colors.surfaceContainerLow,
+                shape: { cornerRadius: 16 },
+                modifier: ctx.Modifier.border(1.5, colors.primary, { cornerRadius: 16 }),
+              },
+              ctx.UI.Column({ fillMaxWidth: true, padding: 14, spacing: 6 }, [
+                ctx.UI.Text({ text: "当前选中 · " + selected.title, fontSize: 14.5, fontWeight: "700" }),
+                ctx.UI.Text({ text: selected.content, fontSize: 12.5, color: colors.onSurfaceVariant }),
+                ui.actions([
+                  ui.button("memory-edit-selected", "编辑", () => editMemory(selected)),
+                  ui.button("memory-delete-selected", "删除", () => open({ type: "delete-memory", title: selected.title })),
+                ]),
+                ...data.graph.edges
+                  .filter(item => item.sourceId === selected.uuid || item.targetId === selected.uuid)
+                  .map(relation => ctx.UI.Row({ fillMaxWidth: true, verticalAlignment: "center" }, [
+                    ctx.UI.Text({ text: `${relation.label ?? ""} · ${relation.weight.toFixed(2)}`, fontSize: 12, color: colors.onSurfaceVariant, weight: 1 }),
+                    ui.iconButton("link-delete:" + relation.id, "删除关系", "DeleteOutline", () => open({ type: "delete-link", id: relation.id })),
+                  ])),
+              ]),
+            ),
+          );
+        }
+
+        for (const [index, item] of projection.items.entries()) {
+          const hit = scores.get(item.uuid);
+          const relCount = data.graph.edges.filter(e => e.sourceId === item.uuid || e.targetId === item.uuid).length;
+          const isSelected = selected?.uuid === item.uuid;
+          listNodes.push(
+            ctx.UI.Surface(
+              {
+                key: "memory-select:" + item.uuid,
+                fillMaxWidth: true,
+                color: colors.surfaceContainerLow,
+                shape: { cornerRadius: 16 },
+                modifier: ctx.Modifier.border(isSelected ? 1.5 : 1, isSelected ? colors.primary : colors.outlineVariant.copy({ alpha: 0.6 }), { cornerRadius: 16 }),
+                onClick: () => select("memory", item.uuid),
+              },
+              ctx.UI.Column({ fillMaxWidth: true, padding: 14, spacing: 6 }, [
+                ctx.UI.Row({ fillMaxWidth: true, verticalAlignment: "center", spacing: 8 }, [
+                  ctx.UI.Icon({ name: isSelected ? "CheckCircle" : (item.source === "manual" ? "EditOutlined" : "AutoAwesome"), size: 17, tint: isSelected ? colors.primary : colors.primary }),
+                  ctx.UI.Text({ text: (hit ? `${index + 1}. ` : "") + item.title, fontSize: 14.5, fontWeight: "700", weight: 1, maxLines: 1, overflow: "ellipsis" }),
+                  ctx.UI.Surface(
+                    { color: colors.primary.copy({ alpha: 0.1 }), shape: { cornerRadius: 999 } },
+                    ctx.UI.Text({
+                      text: hit ? `相关性 ${hit.score.toFixed(2)}` : `${relCount} 条关联`,
+                      fontSize: 11,
+                      fontWeight: "600",
+                      color: colors.primary,
+                      paddingHorizontal: 8,
+                      paddingVertical: 2,
+                    }),
+                  ),
+                ]),
+                ctx.UI.Text({ text: item.content.slice(0, 160), fontSize: 12.5, color: colors.onSurfaceVariant, maxLines: 2, overflow: "ellipsis", lineHeight: 1.45 }),
+                ctx.UI.Text({
+                  text: `${item.folderPath || "根目录"} · ${item.source === "manual" ? "手动记录" : item.source} · 重要度 ${item.importance.toFixed(2)}`,
+                  fontSize: 11,
+                  color: colors.onSurfaceVariant.copy({ alpha: 0.72 }),
+                }),
+              ]),
+            ),
+          );
+        }
+
+        if (pages > 1) {
+          listNodes.push(
+            ctx.UI.Row({ fillMaxWidth: true, horizontalArrangement: "center", verticalAlignment: "center", spacing: 8 }, [
+              ui.button("memory-page-previous", "上一页", () => changePage(page - 1), page > 0),
+              ui.text(`${page + 1}/${pages}`),
+              ui.button("memory-page-next", "下一页", () => changePage(page + 1), page + 1 < pages),
+            ]),
+          );
+        }
+
+        body = ctx.UI.Box({ fillMaxSize: true }, [
+          ctx.UI.Column({ fillMaxSize: true }, [
+            viewTabs,
+            filters,
+            ...(state.busy ? [ctx.UI.LinearProgressIndicator({ fillMaxWidth: true })] : []),
+            ui.list("memory-inspector-list", [...listNodes, ...(listNodes.length === 0 ? [ui.note(state.searchResult ? "没有达到聊天检索阈值的记忆" : "暂无匹配的记忆，点击右下角 + 记一条")] : [])]),
+          ]),
+          ctx.UI.Box(
+            { modifier: ctx.Modifier.align("bottomEnd"), padding: 18 },
+            ctx.UI.FloatingActionButton({ key: "memory-create", shape: { cornerRadius: 999 }, icon: "Add", text: "记一条", onClick: () => editMemory(null) }),
+          ),
+        ]);
+      } else {
+        const canvas = ctx.UI.Box(
+          { key: "memory-canvas", weight: 1, fillMaxWidth: true, paddingHorizontal: 16 },
+          ctx.UI.Surface(
+            {
+              fillMaxSize: true,
+              color: colors.surfaceContainerLow,
+              shape: { cornerRadius: 18 },
+              modifier: ctx.Modifier.border(1, colors.outlineVariant.copy({ alpha: 0.65 }), { cornerRadius: 18 }),
+            },
+            [
+              ...(state.panel === null ? [renderMemoryGraph(ctx, key + ":canvas", { data: projection, selected: state.linkSource ?? state.selected, selectedEdge: state.selectedEdge, theme: ctx.Theme.getCurrent() }, select, error => update({ error }))] : []),
+            ],
+          ),
+        );
+        const inspectorCard = ctx.UI.Surface(
+          {
+            key: "memory-inspector",
+            fillMaxWidth: true,
+            color: colors.surfaceContainerLow,
+            shape: { cornerRadius: 18 },
+            modifier: ctx.Modifier.padding(16).border(1, colors.outlineVariant.copy({ alpha: 0.65 }), { cornerRadius: 18 }),
+          },
+          ctx.UI.Column({ fillMaxWidth: true, padding: 14, spacing: 6 }, selected !== undefined
+            ? [
+                ctx.UI.Row({ fillMaxWidth: true, verticalAlignment: "center", spacing: 6 }, [
+                  ctx.UI.Icon({ name: "HubOutlined", size: 17, tint: colors.primary }),
+                  ctx.UI.Text({ text: selected.title, fontSize: 14.5, fontWeight: "700", weight: 1, maxLines: 1, overflow: "ellipsis" }),
+                  ui.sectionAction("memory-edit-selected", "编辑节点 ›", "", () => editMemory(selected)),
+                  ui.sectionAction("memory-delete-selected", "删除", "", () => open({ type: "delete-memory", title: selected.title })),
+                ]),
+                ctx.UI.Text({ text: selected.content, fontSize: 12.5, color: colors.onSurfaceVariant, maxLines: 2, overflow: "ellipsis" }),
+              ]
+            : edge !== undefined
+              ? [
+                  ctx.UI.Row({ fillMaxWidth: true, verticalAlignment: "center", spacing: 6 }, [
+                    ctx.UI.Text({ text: "关系 · " + (edge.label ?? ""), fontSize: 14.5, fontWeight: "700", weight: 1 }),
+                    ui.sectionAction("link-edit-selected", "编辑关系 ›", "", () => editLink(edge.id)),
+                    ui.sectionAction("link-delete-selected", "删除", "", () => open({ type: "delete-link", id: edge.id })),
+                  ]),
+                  ctx.UI.Text({ text: `强度 ${edge.weight.toFixed(2)} ${String(edge.metadata.description ?? "")}`, fontSize: 12.5, color: colors.onSurfaceVariant }),
+                ]
+              : [
+                  ctx.UI.Text({ text: `共 ${total} 个节点 · ${projection.graph.edges.length} 条关联`, fontSize: 13.5, fontWeight: "600" }),
+                  ctx.UI.Text({ text: "点击画布中的节点或连线即可查看并编辑详情", fontSize: 12, color: colors.onSurfaceVariant }),
+                ]),
+        );
+        body = ctx.UI.Column({ fillMaxSize: true }, [
+          viewTabs,
+          ...(state.busy ? [ctx.UI.LinearProgressIndicator({ fillMaxWidth: true })] : []),
+          canvas,
+          inspectorCard,
+        ]);
+      }
     }
     layers.push(ctx.UI.Surface({ key: "memory-graph-page", fillMaxSize: true, color: ctx.MaterialTheme.colorScheme.surface }, ctx.UI.Column({ fillMaxSize: true }, [header, ctx.UI.Box({ weight: 1, fillMaxWidth: true }, body)])));
 

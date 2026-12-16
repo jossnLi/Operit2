@@ -12,7 +12,7 @@ type ManagementPanel = { type: "store"; store: StoreValues; create: boolean }
   | { type: "delete-store"; id: string; name: string }
   | { type: "import"; entity: "card" | "group"; format: "operit" | "tavern" }
   | { type: "binding"; draft: BindingDraft };
-interface ManagementState { snapshot: Snapshot | null; busy: boolean; error: string; notice: string; panel: ManagementPanel | null; memory: MemoryTarget | null; navigation: number; defaultAvatar: string | null }
+interface ManagementState { snapshot: Snapshot | null; busy: boolean; error: string; notice: string; panel: ManagementPanel | null; memory: MemoryTarget | null; navigation: number; defaultAvatar: string | null; tab: "cards" | "groups"; query: string }
 
 /** Resolves the memory owner selected in the persisted character configuration. */
 export function cardMemoryTarget(card: Card): MemoryTarget {
@@ -34,7 +34,7 @@ export function chatBindingLabel(selection: string | null, snapshot: Snapshot): 
 
 /** Owns both management routes entirely in DSL, reusing the existing entity editor. */
 export function renderManagement(ctx: ComposeDslContext, view: "characters" | "memory"): ComposeNode {
-  const { state, live, update } = uiState<ManagementState>(ctx, "management:" + view, { snapshot: null, busy: false, error: "", notice: "", panel: null, memory: null, navigation: 0, defaultAvatar: null });
+  const { state, live, update } = uiState<ManagementState>(ctx, "management:" + view, { snapshot: null, busy: false, error: "", notice: "", panel: null, memory: null, navigation: 0, defaultAvatar: null, tab: "cards", query: "" });
   const [managed, setManaged] = ctx.useState<ManagedEntityRequest | null>("managed-entity", null);
   const sequence = ctx.useRef("management-entity-sequence", 0);
   const recovery = initializationRecoveryUi(ctx, () => { void load(); });
@@ -124,48 +124,342 @@ export function renderManagement(ctx: ComposeDslContext, view: "characters" | "m
   }
   if (recovery.panel !== null) return recovery.panel;
 
+  const colors = ctx.MaterialTheme.colorScheme;
   const snapshot = state.snapshot;
   const children: ComposeNode[] = [];
-  let sections = 0;
-  if (state.error !== "") children.push(ctx.UI.Text({ key: "management-error", text: state.error, color: ctx.MaterialTheme.colorScheme.error }));
+  if (state.error !== "") children.push(ctx.UI.Text({ key: "management-error", text: state.error, color: colors.error }));
   if (state.notice !== "") children.push(ui.text(state.notice));
   if (snapshot !== null) {
     if (view === "characters") {
-      const cards = snapshot.cards.map(card => {
-        const active = "CharacterCard" in snapshot.active && snapshot.active.CharacterCard.id === card.id;
-        return ui.tile("card:" + card.id, card.name, card.description, [card.chatModelBindingMode === "FIXED_MODEL" ? "固定模型配置" : "跟随全局模型", card.memoryBindingMode === "SHARED" ? "共享记忆" : "角色记忆", ...snapshot.tags.filter(tag => card.attachedTagIds.includes(tag.id)).map(tag => tag.name)], [
-          ui.sectionAction("card-bind:" + card.id, "绑定", "", () => bindings("card:" + card.id)),
-          ui.sectionAction("card-memory:" + card.id, "图谱", "", () => act(async () => memory(cardMemoryTarget(card)))),
-          ui.sectionAction("card-user:" + card.id, "资料", "", () => act(async () => memory(cardMemoryTarget(card), "profile"))),
-          active ? ui.activePill() : ui.sectionAction("card-activate:" + card.id, "使用", "", () => act(async () => update({ snapshot: await uiRequest({ action: "activate", type: "card", id: card.id }) }))),
-        ], active, () => entity({ mode: "edit", entity: "card", id: card.id }), card.avatarUri ?? state.defaultAvatar);
-      });
-      children.push(ui.section("character-section", "角色", "BadgeOutlined", [ui.sectionAction("bind-chats", "绑定对话", "ChatBubbleOutline", () => bindings(""), snapshot.cards.length + snapshot.groups.length > 0), ui.menu("add-card", "添加", "Add", [{ key: "create-card", label: "新建角色卡", name: "Add", action: () => entity({ mode: "create", entity: "card", id: "" }) }, { key: "import-card", label: "导入角色卡", name: "Upload", action: () => update({ panel: { type: "import", entity: "card", format: "operit" } }) }])], cards.length === 0 ? [ui.note("还没有角色卡，点击创建添加角色。")] : cards, sections++ === 0));
-      const groups = snapshot.groups.map(group => {
-        const active = "CharacterGroup" in snapshot.active && snapshot.active.CharacterGroup.id === group.id;
-        return ui.tile("group:" + group.id, group.name, group.members.map(member => snapshot.cards.find(card => card.id === member.characterCardId)?.name ?? "已删除角色").join("、"), [`${group.members.length} 个角色`], [ui.sectionAction("group-bind:" + group.id, "绑定", "", () => bindings("group:" + group.id)), active ? ui.activePill() : ui.sectionAction("group-activate:" + group.id, "使用", "", () => act(async () => update({ snapshot: await uiRequest({ action: "activate", type: "group", id: group.id }) })))], active, () => entity({ mode: "edit", entity: "group", id: group.id }), null, "GroupsOutlined", renderGroupAvatar(ctx, groupPortrait(group, snapshot.cards), state.defaultAvatar, 32, "management-avatar:" + group.id));
-      });
-      children.push(ui.section("group-section", "群组", "GroupsOutlined", [ui.menu("add-group", "添加", "Add", [{ key: "create-group", label: "新建群组", name: "Add", action: () => entity({ mode: "create", entity: "group", id: "" }) }, { key: "import-group", label: "导入群组", name: "Upload", action: () => update({ panel: { type: "import", entity: "group", format: "operit" } }) }])], groups.length === 0 ? [ui.note("还没有群组，点击添加创建或导入群组。")] : groups, sections++ === 0));
+      const q = state.query.trim().toLowerCase();
+      children.push(
+        ctx.UI.Row({ fillMaxWidth: true, paddingTop: 4, paddingBottom: 10, spacing: 10, verticalAlignment: "center" }, [
+          ctx.UI.Box({ weight: 1 }, ui.segmented("character-view-tabs", [
+            { id: "cards", label: "角色", count: snapshot.cards.length },
+            { id: "groups", label: "群组", count: snapshot.groups.length },
+          ], state.tab, tab => update({ tab: tab as "cards" | "groups" }))),
+          ui.menu(
+            state.tab === "cards" ? "add-card" : "add-group",
+            "添加",
+            "Add",
+            state.tab === "cards"
+              ? [
+                  { key: "create-card", label: "新建角色卡", name: "Add", action: () => entity({ mode: "create", entity: "card", id: "" }) },
+                  { key: "import-card", label: "导入角色卡", name: "Upload", action: () => update({ panel: { type: "import", entity: "card", format: "operit" } }) },
+                  { key: "bind-chats", label: "批量绑定对话", name: "ChatBubbleOutline", enabled: snapshot.cards.length + snapshot.groups.length > 0, action: () => bindings("") },
+                ]
+              : [
+                  { key: "create-group", label: "新建群组", name: "Add", action: () => entity({ mode: "create", entity: "group", id: "" }) },
+                  { key: "import-group", label: "导入群组", name: "Upload", action: () => update({ panel: { type: "import", entity: "group", format: "operit" } }) },
+                  { key: "bind-chats", label: "批量绑定对话", name: "ChatBubbleOutline", enabled: snapshot.cards.length + snapshot.groups.length > 0, action: () => bindings("") },
+                ],
+            true,
+          ),
+        ]),
+        ctx.UI.Row(
+          {
+            fillMaxWidth: true,
+            height: 40,
+            paddingHorizontal: 12,
+            spacing: 8,
+            verticalAlignment: "center",
+            modifier: ctx.Modifier.clip({ cornerRadius: 12 }).background(colors.surfaceContainerHigh),
+          },
+          [
+            ctx.UI.Icon({ name: "Search", size: 16, tint: colors.onSurfaceVariant }),
+            ctx.UI.TextField({
+              key: "character-search-query",
+              placeholder: state.tab === "cards" ? "搜索角色名称或人设..." : "搜索群组名称...",
+              value: state.query,
+              singleLine: true,
+              decoration: { borderless: true, isDense: true, contentPadding: { horizontal: 0, vertical: 8 } },
+              style: { fontSize: 13 },
+              weight: 1,
+              onValueChange: query => update({ query }),
+            }),
+            ...(state.query === "" ? [] : [ui.iconButton("character-search-clear", "清除", "Close", () => update({ query: "" }))]),
+          ],
+        ),
+        ctx.UI.Spacer({ height: 14 }),
+      );
+
+      if (state.tab === "cards") {
+        const filteredCards = snapshot.cards.filter(c => q === "" || c.name.toLowerCase().includes(q) || c.description.toLowerCase().includes(q));
+        const activeCard = filteredCards.find(c => "CharacterCard" in snapshot.active && snapshot.active.CharacterCard.id === c.id);
+        const otherCards = filteredCards.filter(c => c.id !== activeCard?.id);
+
+        if (activeCard !== undefined) {
+          children.push(
+            ctx.UI.Text({ text: "当前使用中", fontSize: 12.5, fontWeight: "700", color: colors.onSurfaceVariant, paddingBottom: 8 }),
+            ctx.UI.Surface(
+              {
+                key: "card:" + activeCard.id,
+                fillMaxWidth: true,
+                color: colors.surfaceContainerLow,
+                shape: { cornerRadius: 16 },
+                modifier: ctx.Modifier.border(1.5, colors.primary, { cornerRadius: 16 }),
+              },
+              ctx.UI.Column({ fillMaxWidth: true, spacing: 0 }, [
+                ctx.UI.Row(
+                  {
+                    key: "card-open:" + activeCard.id,
+                    fillMaxWidth: true,
+                    paddingHorizontal: 14,
+                    paddingVertical: 14,
+                    spacing: 12,
+                    verticalAlignment: "center",
+                    onClick: () => entity({ mode: "edit", entity: "card", id: activeCard.id }),
+                  },
+                  [
+                    activeCard.avatarUri
+                      ? ctx.UI.Image({ uri: activeCard.avatarUri, width: 32, height: 32, contentScale: "crop", modifier: ctx.Modifier.clip({ type: "circle" }) })
+                      : ctx.UI.Icon({ name: "SmartToyOutlined", size: 24, tint: colors.primary }),
+                    ctx.UI.Column({ weight: 1, spacing: 3 }, [
+                      ctx.UI.Row({ spacing: 6, verticalAlignment: "center" }, [
+                        ctx.UI.Text({ text: activeCard.name, fontSize: 15, fontWeight: "700", maxLines: 1, overflow: "ellipsis" }),
+                        ctx.UI.Surface(
+                          { color: colors.primary.copy({ alpha: 0.12 }), shape: { cornerRadius: 999 } },
+                          ctx.UI.Text({ text: "● 使用中", fontSize: 10.5, fontWeight: "600", color: colors.primary, paddingHorizontal: 8, paddingVertical: 2 }),
+                        ),
+                      ]),
+                      ctx.UI.Text({
+                        text: (activeCard.description.trim() || "个人 AI 角色") + " · " + (activeCard.memoryBindingMode === "SHARED" ? "共享记忆" : "独立记忆"),
+                        fontSize: 12,
+                        color: colors.onSurfaceVariant,
+                        maxLines: 1,
+                        overflow: "ellipsis",
+                      }),
+                    ]),
+                    ctx.UI.Icon({ name: "CheckCircle", size: 20, tint: colors.primary }),
+                  ],
+                ),
+                ctx.UI.Box({ fillMaxWidth: true, height: 1, modifier: ctx.Modifier.background(colors.outlineVariant.copy({ alpha: 0.45 })) }),
+                ctx.UI.Row({ fillMaxWidth: true, height: 40, verticalAlignment: "center" }, [
+                  ctx.UI.Surface({ key: "card-edit:" + activeCard.id, weight: 1, fillMaxHeight: true, color: colors.surface.copy({ alpha: 0 }), onClick: () => entity({ mode: "edit", entity: "card", id: activeCard.id }) }, ctx.UI.Box({ fillMaxSize: true, contentAlignment: "center" }, ctx.UI.Text({ text: "编辑人设", fontSize: 12, fontWeight: "600", color: colors.onSurface }))),
+                  ctx.UI.Box({ width: 1, fillMaxHeight: true, modifier: ctx.Modifier.background(colors.outlineVariant.copy({ alpha: 0.45 })) }),
+                  ctx.UI.Surface({ key: "card-memory:" + activeCard.id, weight: 1, fillMaxHeight: true, color: colors.surface.copy({ alpha: 0 }), onClick: () => act(async () => memory(cardMemoryTarget(activeCard))) }, ctx.UI.Box({ fillMaxSize: true, contentAlignment: "center" }, ctx.UI.Text({ text: "记忆图谱", fontSize: 12, fontWeight: "600", color: colors.onSurface }))),
+                  ctx.UI.Box({ width: 1, fillMaxHeight: true, modifier: ctx.Modifier.background(colors.outlineVariant.copy({ alpha: 0.45 })) }),
+                  ctx.UI.Surface({ key: "card-bind:" + activeCard.id, weight: 1, fillMaxHeight: true, color: colors.surface.copy({ alpha: 0 }), onClick: () => bindings("card:" + activeCard.id) }, ctx.UI.Box({ fillMaxSize: true, contentAlignment: "center" }, ctx.UI.Text({ text: "绑定对话", fontSize: 12, fontWeight: "600", color: colors.onSurface }))),
+                ]),
+              ]),
+            ),
+            ctx.UI.Spacer({ height: 16 }),
+          );
+        }
+
+        children.push(ctx.UI.Text({ text: `全部角色 (${otherCards.length})`, fontSize: 12.5, fontWeight: "700", color: colors.onSurfaceVariant, paddingBottom: 8 }));
+        if (otherCards.length === 0 && activeCard === undefined) {
+          children.push(ui.note("还没有符合条件的角色卡，点击右上角 + 添加角色。"));
+        } else {
+          for (const card of otherCards) {
+            children.push(
+              ctx.UI.Surface(
+                {
+                  key: "card:" + card.id,
+                  fillMaxWidth: true,
+                  color: colors.surfaceContainerLow,
+                  shape: { cornerRadius: 16 },
+                  modifier: ctx.Modifier.border(1, colors.outlineVariant.copy({ alpha: 0.6 }), { cornerRadius: 16 }),
+                },
+                ctx.UI.Row(
+                  {
+                    fillMaxWidth: true,
+                    paddingHorizontal: 14,
+                    paddingVertical: 13,
+                    spacing: 12,
+                    verticalAlignment: "center",
+                    onClick: () => entity({ mode: "edit", entity: "card", id: card.id }),
+                  },
+                  [
+                    card.avatarUri
+                      ? ctx.UI.Image({ uri: card.avatarUri, width: 30, height: 30, contentScale: "crop", modifier: ctx.Modifier.clip({ type: "circle" }) })
+                      : ctx.UI.Icon({ name: "PersonOutline", size: 22, tint: colors.onSurfaceVariant }),
+                    ctx.UI.Column({ weight: 1, spacing: 3 }, [
+                      ctx.UI.Row({ spacing: 6, verticalAlignment: "center" }, [
+                        ctx.UI.Text({ text: card.name, fontSize: 14.5, fontWeight: "700", maxLines: 1, overflow: "ellipsis" }),
+                        ctx.UI.Surface(
+                          { color: colors.surfaceContainerHighest, shape: { cornerRadius: 999 } },
+                          ctx.UI.Text({ text: card.memoryBindingMode === "SHARED" ? "共享记忆" : "独立记忆", fontSize: 10.5, fontWeight: "600", color: colors.onSurfaceVariant, paddingHorizontal: 7, paddingVertical: 2 }),
+                        ),
+                      ]),
+                      ctx.UI.Text({ text: card.description.trim() || "点击编辑角色人设与模型偏好", fontSize: 12, color: colors.onSurfaceVariant, maxLines: 1, overflow: "ellipsis" }),
+                    ]),
+                    ctx.UI.IconButton(
+                      { key: "card-activate:" + card.id, tooltip: "设为使用中", width: 32, height: 32, onClick: () => act(async () => update({ snapshot: await uiRequest({ action: "activate", type: "card", id: card.id }) })) },
+                      ctx.UI.Icon({ name: "CircleOutlined", size: 20, tint: colors.outline }),
+                    ),
+                  ],
+                ),
+              ),
+              ctx.UI.Spacer({ height: 10 }),
+            );
+          }
+        }
+      } else {
+        const filteredGroups = snapshot.groups.filter(g => q === "" || g.name.toLowerCase().includes(q));
+        if (filteredGroups.length === 0) {
+          children.push(ui.note("还没有群组，点击右上角 + 创建或导入群组。"));
+        } else {
+          for (const group of filteredGroups) {
+            const active = "CharacterGroup" in snapshot.active && snapshot.active.CharacterGroup.id === group.id;
+            const memberNames = group.members.map(member => snapshot.cards.find(card => card.id === member.characterCardId)?.name ?? "已删除角色").join("、");
+            children.push(
+              ctx.UI.Surface(
+                {
+                  key: "group:" + group.id,
+                  fillMaxWidth: true,
+                  color: colors.surfaceContainerLow,
+                  shape: { cornerRadius: 16 },
+                  modifier: ctx.Modifier.border(active ? 1.5 : 1, active ? colors.primary : colors.outlineVariant.copy({ alpha: 0.6 }), { cornerRadius: 16 }),
+                },
+                ctx.UI.Row(
+                  {
+                    fillMaxWidth: true,
+                    paddingHorizontal: 14,
+                    paddingVertical: 13,
+                    spacing: 12,
+                    verticalAlignment: "center",
+                    onClick: () => entity({ mode: "edit", entity: "group", id: group.id }),
+                  },
+                  [
+                    renderGroupAvatar(ctx, groupPortrait(group, snapshot.cards), state.defaultAvatar, 34, "management-avatar:" + group.id),
+                    ctx.UI.Column({ weight: 1, spacing: 3 }, [
+                      ctx.UI.Row({ spacing: 6, verticalAlignment: "center" }, [
+                        ctx.UI.Text({ text: group.name, fontSize: 14.5, fontWeight: "700", maxLines: 1, overflow: "ellipsis" }),
+                        ctx.UI.Surface(
+                          { color: colors.surfaceContainerHighest, shape: { cornerRadius: 999 } },
+                          ctx.UI.Text({ text: `${group.members.length} 个角色`, fontSize: 10.5, fontWeight: "600", color: colors.onSurfaceVariant, paddingHorizontal: 7, paddingVertical: 2 }),
+                        ),
+                      ]),
+                      ctx.UI.Text({ text: memberNames || "暂无成员", fontSize: 12, color: colors.onSurfaceVariant, maxLines: 1, overflow: "ellipsis" }),
+                    ]),
+                    ui.sectionAction("group-bind:" + group.id, "绑定", "", () => bindings("group:" + group.id)),
+                    ctx.UI.IconButton(
+                      { key: "group-activate:" + group.id, tooltip: active ? "使用中" : "使用群组", width: 32, height: 32, enabled: !active, onClick: () => act(async () => update({ snapshot: await uiRequest({ action: "activate", type: "group", id: group.id }) })) },
+                      ctx.UI.Icon({ name: active ? "CheckCircle" : "CircleOutlined", size: 20, tint: active ? colors.primary : colors.outline }),
+                    ),
+                  ],
+                ),
+              ),
+              ctx.UI.Spacer({ height: 10 }),
+            );
+          }
+        }
+      }
     } else {
-      const global: ComposeNode[] = [];
-      for (const [key, label, description] of [["userDescriptionEnabled", "向模型提供用户资料", "聊天执行时提供用户资料；关闭不会删除 USER.md 或改写历史记录。"], ["autoUpdateEnabled", "自动更新记忆库", "允许自动候选入队和定时提取；关闭不会取消手动历史重建。"]] as const) {
-        global.push(ctx.UI.Row({ key: "pref-card:" + key, fillMaxWidth: true, spacing: 12, paddingHorizontal: 15, paddingVertical: 10, verticalAlignment: "center" }, [ctx.UI.Column({ weight: 1, spacing: 3 }, [ctx.UI.Text({ text: label, fontSize: 13, fontWeight: "500" }), ctx.UI.Text({ text: description, fontSize: 10.5, color: ctx.MaterialTheme.colorScheme.onSurfaceVariant.copy({ alpha: 0.58 }), lineHeight: 1.45 })]), ctx.UI.Switch({ key: "memory-preference:" + key, checked: snapshot.memoryPreferences[key], enabled: !state.busy, onCheckedChange: value => act(async () => { const memoryPreferences = await uiRequest({ action: "writeGlobalMemoryPreference", key, value }); update({ snapshot: { ...live.current.snapshot!, memoryPreferences } }); }) })]));
-      }
-      children.push(ui.section("global-memory-section", "全局记忆", "Tune", [], global, sections++ === 0));
-      /** Keeps graph, USER.md and settings as three separate original entries. */
+      const autoOn = snapshot.memoryPreferences.autoUpdateEnabled;
+      const profileOn = snapshot.memoryPreferences.userDescriptionEnabled;
+      children.push(
+        ctx.UI.Surface(
+          {
+            key: "global-memory-section",
+            fillMaxWidth: true,
+            color: colors.surfaceContainerLow,
+            shape: { cornerRadius: 18 },
+            modifier: ctx.Modifier.border(1, colors.outlineVariant.copy({ alpha: 0.65 }), { cornerRadius: 18 }),
+          },
+          ctx.UI.Column({ fillMaxWidth: true, padding: 14, spacing: 12 }, [
+            ctx.UI.Row({ fillMaxWidth: true, spacing: 10, verticalAlignment: "center" }, [
+              ctx.UI.Icon({ name: "PsychologyOutlined", size: 22, tint: colors.primary }),
+              ctx.UI.Column({ weight: 1, spacing: 2 }, [
+                ctx.UI.Text({ text: "记忆自动提取与召回", fontSize: 15, fontWeight: "700" }),
+                ctx.UI.Text({ text: "对话中自动沉淀关键事实与偏好", fontSize: 12, color: colors.onSurfaceVariant }),
+              ]),
+              ctx.UI.Switch({
+                key: "memory-preference:autoUpdateEnabled",
+                checked: autoOn,
+                enabled: !state.busy,
+                onCheckedChange: value => act(async () => {
+                  const memoryPreferences = await uiRequest({ action: "writeGlobalMemoryPreference", key: "autoUpdateEnabled", value });
+                  update({ snapshot: { ...live.current.snapshot!, memoryPreferences } });
+                }),
+              }),
+            ]),
+            ctx.UI.Row({ fillMaxWidth: true, spacing: 8 }, [
+              ctx.UI.Surface(
+                { weight: 1, color: colors.surfaceContainerHighest.copy({ alpha: 0.5 }), shape: { cornerRadius: 12 } },
+                ctx.UI.Column({ padding: 10, spacing: 2 }, [
+                  ctx.UI.Text({ text: String(snapshot.stores.length), fontSize: 16, fontWeight: "700" }),
+                  ctx.UI.Text({ text: "共享记忆库", fontSize: 11, color: colors.onSurfaceVariant }),
+                ]),
+              ),
+              ctx.UI.Surface(
+                { weight: 1, color: colors.surfaceContainerHighest.copy({ alpha: 0.5 }), shape: { cornerRadius: 12 } },
+                ctx.UI.Column({ padding: 10, spacing: 2 }, [
+                  ctx.UI.Text({ text: String(snapshot.cards.length), fontSize: 16, fontWeight: "700" }),
+                  ctx.UI.Text({ text: "角色配置数", fontSize: 11, color: colors.onSurfaceVariant }),
+                ]),
+              ),
+              ctx.UI.Surface(
+                {
+                  key: "memory-preference:userDescriptionEnabled",
+                  weight: 1,
+                  color: profileOn ? colors.primary.copy({ alpha: 0.08 }) : colors.surfaceContainerHighest.copy({ alpha: 0.5 }),
+                  shape: { cornerRadius: 12 },
+                  onClick: () => act(async () => {
+                    const memoryPreferences = await uiRequest({ action: "writeGlobalMemoryPreference", key: "userDescriptionEnabled", value: !profileOn });
+                    update({ snapshot: { ...live.current.snapshot!, memoryPreferences } });
+                  }),
+                },
+                ctx.UI.Column({ padding: 10, spacing: 2 }, [
+                  ctx.UI.Text({ text: profileOn ? "已开启" : "已关闭", fontSize: 14, fontWeight: "700", color: profileOn ? colors.primary : colors.onSurfaceVariant }),
+                  ctx.UI.Text({ text: "用户资料注入", fontSize: 11, color: colors.onSurfaceVariant }),
+                ]),
+              ),
+            ]),
+          ]),
+        ),
+      );
+
+      /** Keeps graph, USER.md and settings accessible without cluttering rows. */
       function ownerActions(target: MemoryTarget, scope = ""): ComposeNode[] {
-        if (!snapshot!.memoryOwnerKeys.includes(target.ownerKey)) return [ui.sectionAction("library-create:" + target.ownerKey + scope, target.ownerKey.startsWith("character:") ? "新建角色卡记忆库" : "新建共享记忆库", "Add", () => act(async () => update({ snapshot: await uiRequest({ action: "createMemoryLibrary", ownerKey: target.ownerKey }) })))];
-        return [ui.sectionAction("library-open:" + target.ownerKey + scope, "图谱", "", () => memory(target)), ui.sectionAction("library-user:" + target.ownerKey + scope, "资料", "", () => memory(target, "profile")), ui.sectionAction("library-settings:" + target.ownerKey + scope, "设置", "", () => memory(target, "settings"))];
+        if (!snapshot!.memoryOwnerKeys.includes(target.ownerKey)) return [ui.sectionAction("library-create:" + target.ownerKey + scope, "初始化", "Add", () => act(async () => update({ snapshot: await uiRequest({ action: "createMemoryLibrary", ownerKey: target.ownerKey }) })))];
+        return [
+          ui.sectionAction("library-open:" + target.ownerKey + scope, "图谱", "", () => memory(target)),
+          ui.sectionAction("library-user:" + target.ownerKey + scope, "资料", "", () => memory(target, "profile")),
+          ui.sectionAction("library-settings:" + target.ownerKey + scope, "设置", "", () => memory(target, "settings")),
+        ];
       }
-      const stores = snapshot.stores.map(store => ui.tile("store:" + store.id, store.name, "", [`${snapshot.cards.filter(card => card.memoryBindingMode === "SHARED" && card.sharedMemoryId === store.id).length} 个角色绑定`], [...ownerActions({ ownerKey: "shared:" + store.id, name: store.name }), ui.sectionAction("store-edit:" + store.id, "编辑", "", () => update({ panel: { type: "store", create: false, store: { id: store.id, name: store.name } } })), ui.sectionAction("store-delete:" + store.id, "删除", "", () => update({ panel: { type: "delete-store", id: store.id, name: store.name } }))], false, undefined, null, "HubOutlined"));
-      children.push(ui.section("shared-memory-section", "共享记忆库", "HubOutlined", [ui.sectionAction("create-store", "创建", "Add", () => update({ panel: { type: "store", create: true, store: { id: "", name: "" } } }))], stores.length === 0 ? [ui.note("当前还没有共享记忆库，创建后可被多个角色卡挂载共享。")] : stores, sections++ === 0));
+
+      const stores = snapshot.stores.map(store => {
+        const boundCount = snapshot.cards.filter(card => card.memoryBindingMode === "SHARED" && card.sharedMemoryId === store.id).length;
+        return ui.tile(
+          "store:" + store.id,
+          store.name,
+          `${boundCount} 个角色共享使用`,
+          [],
+          [
+            ...ownerActions({ ownerKey: "shared:" + store.id, name: store.name }),
+            ui.sectionAction("store-edit:" + store.id, "编辑", "", () => update({ panel: { type: "store", create: false, store: { id: store.id, name: store.name } } })),
+            ui.sectionAction("store-delete:" + store.id, "删除", "", () => update({ panel: { type: "delete-store", id: store.id, name: store.name } })),
+          ],
+          false,
+          () => memory({ ownerKey: "shared:" + store.id, name: store.name }),
+          null,
+          "Storage",
+        );
+      });
+      children.push(ui.section("shared-memory-section", `共享记忆库 (${snapshot.stores.length})`, "Storage", [ui.sectionAction("create-store", "+ 新建记忆库", "Add", () => update({ panel: { type: "store", create: true, store: { id: "", name: "" } } }))], stores.length === 0 ? [ui.note("当前还没有共享记忆库，创建后可被多个角色卡挂载共享。")] : stores, false));
+
       const cards = snapshot.cards.map(card => {
         const missing = card.memoryBindingMode === "SHARED" && !snapshot.stores.some(store => store.id === card.sharedMemoryId);
         const target = missing ? null : cardMemoryTarget(card);
         const active = "CharacterCard" in snapshot.active && snapshot.active.CharacterCard.id === card.id;
-        return ui.tile("memory-card:" + card.id, card.name, "", [card.memoryBindingMode === "SHARED" ? "共享记忆" : "角色记忆", ...(missing ? ["需要重新绑定记忆库"] : target !== null && !snapshot.memoryOwnerKeys.includes(target.ownerKey) ? ["当前角色无记忆库"] : []), ...(active ? ["当前使用"] : [])], target === null ? [ui.sectionAction("memory-rebind:" + card.id, "重新绑定记忆库", "EditOutlined", () => entity({ mode: "edit", entity: "card", id: card.id }))] : ownerActions(target, card.memoryBindingMode === "SHARED" ? ":card:" + card.id : ""), active, undefined, card.avatarUri ?? state.defaultAvatar);
+        return ui.tile(
+          "memory-card:" + card.id,
+          card.name,
+          missing ? "需要重新绑定记忆库" : card.memoryBindingMode === "SHARED" ? "已绑定共享记忆" : "角色独立记忆",
+          [],
+          target === null
+            ? [ui.sectionAction("memory-rebind:" + card.id, "重新绑定", "EditOutlined", () => entity({ mode: "edit", entity: "card", id: card.id }))]
+            : ownerActions(target, card.memoryBindingMode === "SHARED" ? ":card:" + card.id : ""),
+          active,
+          target === null ? undefined : () => memory(target),
+          card.avatarUri ?? state.defaultAvatar,
+          "SmartToyOutlined",
+        );
       });
-      children.push(ui.section("character-memory-section", "角色记忆库", "BadgeOutlined", [], cards, sections++ === 0));
+      children.push(ui.section("character-memory-section", `角色专属记忆 (${snapshot.cards.length})`, "SmartToyOutlined", [], cards, false));
     }
   } else children.push(ui.text(state.busy ? "正在读取…" : "尚未读取成功，请重试"));
   const overlays: ComposeNode[] = [];

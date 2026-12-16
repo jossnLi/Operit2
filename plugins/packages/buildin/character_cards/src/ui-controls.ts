@@ -80,9 +80,11 @@ export function nativeUi(ctx: ComposeDslContext, enabled = true) {
         ctx.UI.Column({ fillMaxWidth: true, spacing: 0 }, children.flatMap((child, index) => index === 0 ? [child] : [ctx.UI.Box({ fillMaxWidth: true, height: 1, modifier: ctx.Modifier.background(rule) }), child]))),
     ]));
   }
-  /** Entity row inside a section block: 30pt portrait, 13/500 title, text actions. */
+  /** Entity row inside a section block: clean icon without backdrop container, 13/500 title, text actions. */
   function tile(key: string, title: string, subtitle: string, badges: string[], controls: ComposeNode[], active = false, onClick?: () => void, avatar?: string | null, name = "PersonOutline", portraitNode?: ComposeNode): ComposeNode {
-    const portrait = portraitNode ?? ctx.UI.Box({ width: 30, height: 30, contentAlignment: "center", modifier: ctx.Modifier.clip({ cornerRadius: 9 }).background(colors.onSurface.copy({ alpha: 0.07 })) }, avatar ? ctx.UI.Image({ uri: avatar, width: 30, height: 30, contentScale: "crop" }) : ctx.UI.Icon({ name, size: 17, tint: colors.onSurfaceVariant }));
+    const portrait = portraitNode ?? (avatar
+      ? ctx.UI.Image({ uri: avatar, width: 30, height: 30, contentScale: "crop", modifier: ctx.Modifier.clip({ type: "circle" }) })
+      : ctx.UI.Icon({ name, size: 22, tint: active ? colors.primary : colors.onSurfaceVariant }));
     const content = ctx.UI.Row({ key: key + "-open", weight: 1, verticalAlignment: "center", spacing: 10, ...(enabled && onClick ? { onClick } : {}) }, [
       portrait,
       ctx.UI.Column({ weight: 1, spacing: 3 }, [
@@ -160,5 +162,40 @@ export function nativeUi(ctx: ComposeDslContext, enabled = true) {
       ...(footer.length === 0 ? [] : [ctx.UI.FlowRow({ fillMaxWidth: true, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 18, horizontalArrangement: "end", spacing: 8, runSpacing: 8 }, footer)]),
     ])));
   }
-  return { primary, menu, size, measure, choose, score, dialog, text, button, iconButton, sectionAction, section, tile, note, activePill, actions, field, toggle, list, choices, card };
+  /** Capsule segmented selector matching the modern AI app pill bar. */
+  function segmented(
+    key: string,
+    options: readonly { id: string; label: string; icon?: string; count?: number }[],
+    selected: string,
+    onSelect: (id: string) => void,
+  ): ComposeNode {
+    return ctx.UI.Surface(
+      { key, fillMaxWidth: true, height: 40, color: colors.surfaceContainerHigh, shape: { cornerRadius: 12 } },
+      ctx.UI.Row({ fillMaxSize: true, padding: 3, spacing: 2, verticalAlignment: "center" }, options.map(option => {
+        const isSelected = option.id === selected;
+        return ctx.UI.Surface(
+          {
+            key: key + ":" + option.id,
+            weight: 1,
+            fillMaxHeight: true,
+            color: isSelected ? colors.surface : colors.surface.copy({ alpha: 0 }),
+            shape: { cornerRadius: 9 },
+            ...(isSelected ? { shadowElevation: 1 } : {}),
+            ...(enabled ? { onClick: () => onSelect(option.id) } : {}),
+          },
+          ctx.UI.Row({ fillMaxSize: true, horizontalArrangement: "center", verticalAlignment: "center", spacing: 6 }, [
+            ...(option.icon ? [ctx.UI.Icon({ name: option.icon, size: 15, tint: isSelected ? colors.onSurface : colors.onSurfaceVariant })] : []),
+            ctx.UI.Text({ text: option.label, fontSize: 13.5, fontWeight: isSelected ? "600" : "500", color: isSelected ? colors.onSurface : colors.onSurfaceVariant }),
+            ...(option.count === undefined ? [] : [
+              ctx.UI.Surface(
+                { color: colors.surfaceContainerHighest, shape: { cornerRadius: 999 } },
+                ctx.UI.Text({ text: String(option.count), fontSize: 11, fontWeight: "600", color: colors.onSurfaceVariant, paddingHorizontal: 7, paddingVertical: 1 }),
+              ),
+            ]),
+          ]),
+        );
+      })),
+    );
+  }
+  return { primary, menu, size, measure, choose, score, dialog, text, button, iconButton, sectionAction, section, tile, note, activePill, actions, field, toggle, list, choices, card, segmented };
 }
