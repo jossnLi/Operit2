@@ -1,55 +1,29 @@
 // ignore_for_file: file_names
 
-import 'dart:async';
-import 'dart:typed_data';
-import 'dart:ui' as ui;
-
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
-import 'package:fvp/fvp.dart' show FvpCreateCancelledException;
 import 'package:operit_ui/operit_ui.dart'
     show
-        ThemeAssetFailure,
-        ThemeAssetFailureKind,
-        ThemeAssetPurpose,
-        ThemeAssetStage,
-        ThemeGlassSurfaceGroup,
-        themeImageFittedSize,
-        themeImageMaxDimension,
-        themeImageMaxPixels,
-        OperitPalette;
+        OperitPalette,
+        ThemeGlassSurfaceGroup;
 
 import '../../../../core/bridge/ProxyCoreRuntimeBridge.dart';
-import '../../../../core/host/AppToastController.dart';
-import '../../../../core/logging/ClientLogger.dart';
 import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../data/preferences/UserPreferencesManager.dart';
 import '../../../../l10n/generated/app_localizations.dart';
-import '../../chat/components/style/bubble/AiTypingIndicator.dart';
-import '../../chat/components/style/bubble/BubbleSurface.dart';
-import '../../../common/components/OperitDialog.dart';
-import '../../../common/layout/ApplicationZoom.dart';
+import '../../../common/icons/operit_icons.dart';
 import '../../../theme/OperitTheme.dart';
 import '../../../theme/OperitThemeAssets.dart';
-import '../../../theme/ThemeVideoAssetLoader.dart';
-import '../components/SettingsAssetTile.dart';
-import '../components/SettingsControlStyles.dart';
+import '../../chat/components/style/bubble/AiTypingIndicator.dart';
+import '../../chat/components/style/bubble/BubbleSurface.dart';
+import 'AppearanceColorsSheet.dart';
+import 'AppearanceMetaSheet.dart';
 import 'BubbleImageAdjustEditor.dart';
 import 'ChatAppearancePreview.dart';
 import 'DeviceFontPicker.dart';
 import 'ThemeConfigurationControl.dart';
 
-import 'package:operit2/ui/common/icons/operit_icons.dart';
-
-enum _AppearanceSettingsTab { theme, background, bubbles, interaction }
-
-const List<_AppearanceSettingsTab> _appearanceSettingsTabs =
-    <_AppearanceSettingsTab>[
-      _AppearanceSettingsTab.theme,
-      _AppearanceSettingsTab.background,
-      _AppearanceSettingsTab.bubbles,
-      _AppearanceSettingsTab.interaction,
-    ];
+enum _AppearanceTab { theme, bubbles, interaction }
 
 class AppearanceSettingsPanel extends StatelessWidget {
   const AppearanceSettingsPanel({
@@ -59,7 +33,6 @@ class AppearanceSettingsPanel extends StatelessWidget {
 
   final GeneratedCoreProxyClients clients;
 
-  /// Opens appearance settings at the visual theme library.
   @override
   Widget build(BuildContext context) {
     return ThemeConfigurationControl(
@@ -82,7 +55,9 @@ class AppearanceSettingsPanel extends StatelessWidget {
               ),
               centerTitle: true,
             ),
-            body: const ThemeGlassSurfaceGroup(child: _AppearanceThemeEditor()),
+            body: ThemeGlassSurfaceGroup(
+              child: _AppearanceThemeEditor(clients: clients),
+            ),
           ),
         ),
       ),
@@ -90,3950 +65,1865 @@ class AppearanceSettingsPanel extends StatelessWidget {
   }
 }
 
-/// Edits the selected theme with a live preview in each appearance category.
-class _AppearanceThemeEditor extends StatelessWidget {
-  const _AppearanceThemeEditor();
+class _AppearanceThemeEditor extends StatefulWidget {
+  const _AppearanceThemeEditor({required this.clients});
+
+  final GeneratedCoreProxyClients clients;
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
-    return DefaultTabController(
-      length: _appearanceSettingsTabs.length,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // The live chat preview owns the top of the screen; the settings
-          // themselves rise from the bottom as one quiet sheet.
-          final sheetHeight = (constraints.maxHeight * 0.54).clamp(
-            360.0,
-            constraints.maxHeight - 120,
-          );
-          return Stack(
-            children: <Widget>[
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                bottom: sheetHeight - 22,
-                child: const _AppearancePreviewStage(),
+  State<_AppearanceThemeEditor> createState() => _AppearanceThemeEditorState();
+}
+
+class _AppearanceThemeEditorState extends State<_AppearanceThemeEditor> {
+  static const List<int> _quickThemeColors = <int>[
+    0xFF2563EB,
+    0xFFD97757,
+    0xFF6366F1,
+    0xFF10A37F,
+    0xFF18181B,
+  ];
+
+  bool _busyBackground = false;
+
+  Future<void> _pickBackgroundImage(OperitThemeController controller) async {
+    if (_busyBackground) {
+      return;
+    }
+    setState(() => _busyBackground = true);
+    try {
+      const group = XTypeGroup(
+        label: 'images',
+        extensions: <String>['png', 'jpg', 'jpeg', 'webp'],
+      );
+      final file = await openFile(acceptedTypeGroups: const <XTypeGroup>[group]);
+      if (file == null || !mounted) {
+        return;
+      }
+      final imported = await ThemeAssetStore(
+        runtimeStorage: widget.clients.repositoryRuntimeStorageRepository,
+      ).importFile(file);
+      await controller.saveThemeSettings(
+        useBackgroundImage: true,
+        backgroundImageUri: imported.storagePath,
+        backgroundMediaType: UserPreferencesManager.MEDIA_TYPE_IMAGE,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _busyBackground = false);
+      }
+    }
+  }
+
+  Future<void> _pickBackgroundVideo(OperitThemeController controller) async {
+    if (_busyBackground) {
+      return;
+    }
+    setState(() => _busyBackground = true);
+    try {
+      const group = XTypeGroup(
+        label: 'videos',
+        extensions: <String>['mp4', 'mov', 'webm'],
+      );
+      final file = await openFile(acceptedTypeGroups: const <XTypeGroup>[group]);
+      if (file == null || !mounted) {
+        return;
+      }
+      final imported = await ThemeAssetStore(
+        runtimeStorage: widget.clients.repositoryRuntimeStorageRepository,
+      ).importFile(file);
+      await controller.saveThemeSettings(
+        useBackgroundImage: true,
+        backgroundImageUri: imported.storagePath,
+        backgroundMediaType: UserPreferencesManager.MEDIA_TYPE_VIDEO,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _busyBackground = false);
+      }
+    }
+  }
+
+  Future<void> _showBackgroundPicker(
+    BuildContext context,
+    OperitThemeController controller,
+    ThemePreferenceSnapshot snap,
+  ) async {
+    final scheme = Theme.of(context).colorScheme;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) => Container(
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          12,
+          16,
+          16 + MediaQuery.of(sheetCtx).viewPadding.bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              '自定义背景',
+              style: Theme.of(sheetCtx).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
               ),
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: Container(
-                  height: sheetHeight,
-                  decoration: BoxDecoration(
-                    color: colorScheme.surface,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(26),
-                    ),
-                    border: Border(
-                      top: BorderSide(
-                        color: colorScheme.outlineVariant.withValues(
-                          alpha: 0.32,
+            ),
+            const SizedBox(height: 10),
+            ListTile(
+              leading: const Icon(Icons.image_outlined),
+              title: const Text('选择静态图片'),
+              onTap: () {
+                Navigator.of(sheetCtx).pop();
+                _pickBackgroundImage(controller);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.videocam_outlined),
+              title: const Text('选择动态视频'),
+              onTap: () {
+                Navigator.of(sheetCtx).pop();
+                _pickBackgroundVideo(controller);
+              },
+            ),
+            if (snap.useBackgroundImage)
+              ListTile(
+                leading: Icon(Icons.hide_image_outlined, color: scheme.error),
+                title: Text('关闭背景壁纸', style: TextStyle(color: scheme.error)),
+                onTap: () {
+                  Navigator.of(sheetCtx).pop();
+                  controller.saveThemeSettings(useBackgroundImage: false);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showFontPicker(
+    BuildContext context,
+    OperitThemeController controller,
+    ThemePreferenceSnapshot snap,
+  ) async {
+    final scheme = Theme.of(context).colorScheme;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) => Container(
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          12,
+          16,
+          16 + MediaQuery.of(sheetCtx).viewPadding.bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              '全局字体',
+              style: Theme.of(sheetCtx).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 8),
+            ListTile(
+              title: const Text('系统默认'),
+              trailing: snap.fontType == UserPreferencesManager.FONT_TYPE_SYSTEM
+                  ? Icon(Icons.check_rounded, color: scheme.primary)
+                  : null,
+              onTap: () {
+                Navigator.of(sheetCtx).pop();
+                controller.saveThemeSettings(
+                  useCustomFont: false,
+                  fontType: UserPreferencesManager.FONT_TYPE_SYSTEM,
+                );
+              },
+            ),
+            ListTile(
+              title: const Text('选择设备已安装字体'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () async {
+                Navigator.of(sheetCtx).pop();
+                final picked = await showDeviceFontPicker(
+                  context,
+                  selectedName: snap.systemFontName,
+                );
+                if (picked != null && mounted) {
+                  await controller.saveThemeSettings(
+                    useCustomFont: true,
+                    fontType: UserPreferencesManager.FONT_TYPE_DEVICE,
+                    systemFontName: picked.family,
+                  );
+                }
+              },
+            ),
+            ListTile(
+              title: const Text('导入字体文件 (.ttf / .otf)'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () async {
+                Navigator.of(sheetCtx).pop();
+                const group = XTypeGroup(
+                  label: 'fonts',
+                  extensions: <String>['ttf', 'otf'],
+                );
+                final file = await openFile(
+                  acceptedTypeGroups: const <XTypeGroup>[group],
+                );
+                if (file != null && mounted) {
+                  final imported = await ThemeAssetStore(
+                    runtimeStorage:
+                        widget.clients.repositoryRuntimeStorageRepository,
+                  ).importFontFile(file);
+                  await controller.saveThemeSettings(
+                    useCustomFont: true,
+                    fontType: UserPreferencesManager.FONT_TYPE_FILE,
+                    customFontPath: imported.storagePath,
+                  );
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showBubbleAdvancedSheet(
+    BuildContext context,
+    OperitThemeController controller,
+    ThemePreferenceSnapshot snap,
+  ) async {
+    final scheme = Theme.of(context).colorScheme;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) => Container(
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          12,
+          16,
+          16 + MediaQuery.of(sheetCtx).viewPadding.bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              '气泡背景图与独立字体',
+              style: Theme.of(sheetCtx).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 8),
+            ListTile(
+              leading: const Icon(Icons.wallpaper_rounded),
+              title: const Text('设置用户气泡背景图'),
+              subtitle: Text(snap.bubbleUserUseImage ? '已启用自定义背景图' : '未启用'),
+              onTap: () async {
+                Navigator.of(sheetCtx).pop();
+                const group = XTypeGroup(
+                  label: 'images',
+                  extensions: <String>['png', 'jpg', 'jpeg', 'webp'],
+                );
+                final file = await openFile(
+                  acceptedTypeGroups: const <XTypeGroup>[group],
+                );
+                if (file == null || !mounted) {
+                  return;
+                }
+                final imported = await ThemeAssetStore(
+                  runtimeStorage:
+                      widget.clients.repositoryRuntimeStorageRepository,
+                ).importFile(file);
+                await controller.saveAppearanceFields(<String, Object?>{
+                  'bubbleUserUseImage': true,
+                  'bubbleUserImageUri': imported.storagePath,
+                });
+              },
+            ),
+            if (snap.bubbleUserUseImage &&
+                (snap.bubbleUserImageUri?.isNotEmpty ?? false))
+              ListTile(
+                leading: const Icon(Icons.crop_rounded),
+                title: const Text('调整用户气泡图片裁剪'),
+                onTap: () async {
+                  Navigator.of(sheetCtx).pop();
+                  await Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => Scaffold(
+                        appBar: AppBar(title: const Text('用户气泡图片裁剪')),
+                        body: BubbleImageAdjustEditor(
+                          initialStyle: BubbleImageStyle(
+                            imagePath: snap.bubbleUserImageUri!,
+                            renderMode: snap.bubbleUserImageRenderMode,
+                            cropLeftRatio: snap.bubbleUserImageCropLeft,
+                            cropTopRatio: snap.bubbleUserImageCropTop,
+                            cropRightRatio: snap.bubbleUserImageCropRight,
+                            cropBottomRatio: snap.bubbleUserImageCropBottom,
+                            repeatXStartRatio: snap.bubbleUserImageRepeatStart,
+                            repeatXEndRatio: snap.bubbleUserImageRepeatEnd,
+                            repeatYStartRatio: snap.bubbleUserImageRepeatYStart,
+                            repeatYEndRatio: snap.bubbleUserImageRepeatYEnd,
+                            imageScale: snap.bubbleUserImageScale,
+                          ),
+                          onChanged: (result) => controller.saveAppearanceFields(
+                            <String, Object?>{
+                              'bubbleUserImageCropLeft': result.cropLeftRatio,
+                              'bubbleUserImageCropTop': result.cropTopRatio,
+                              'bubbleUserImageCropRight': result.cropRightRatio,
+                              'bubbleUserImageCropBottom':
+                                  result.cropBottomRatio,
+                              'bubbleUserImageRepeatStart':
+                                  result.repeatXStartRatio,
+                              'bubbleUserImageRepeatEnd': result.repeatXEndRatio,
+                              'bubbleUserImageRepeatYStart':
+                                  result.repeatYStartRatio,
+                              'bubbleUserImageRepeatYEnd':
+                                  result.repeatYEndRatio,
+                              'bubbleUserImageScale': result.imageScale,
+                              'bubbleUserImageRenderMode': result.renderMode,
+                            },
+                          ),
+                          previewBuilder: (ctx, style) => Container(
+                            padding: const EdgeInsets.all(16),
+                            alignment: Alignment.center,
+                            child: BubbleSurface(
+                              imageStyle: style,
+                              color: Theme.of(ctx).colorScheme.primary,
+                              borderRadius: BorderRadius.circular(16),
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                                child: Text(
+                                  '气泡图片实时裁剪预览',
+                                  style: TextStyle(color: Colors.white),
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                    boxShadow: <BoxShadow>[
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.42),
-                        blurRadius: 44,
-                        offset: const Offset(0, -18),
+                  );
+                },
+              ),
+            ListTile(
+              leading: const Icon(Icons.font_download_outlined),
+              title: const Text('重置气泡独立字体为跟随全局'),
+              onTap: () {
+                Navigator.of(sheetCtx).pop();
+                controller.saveAppearanceFields(<String, Object?>{
+                  'bubbleUserUseCustomFont': false,
+                  'bubbleAiUseCustomFont': false,
+                });
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showTypingStyleSheet(
+    BuildContext context,
+    OperitThemeController controller,
+    ThemePreferenceSnapshot snap,
+  ) async {
+    final scheme = Theme.of(context).colorScheme;
+    final options = <(String, String)>[
+      (AiTypingStyle.dots.name, '跳动圆点 (默认)'),
+      (AiTypingStyle.sparkle.name, '星芒闪烁'),
+      (AiTypingStyle.orbit.name, '星环旋转'),
+      (AiTypingStyle.waveform.name, '声波律动'),
+      (AiTypingStyle.none.name, '关闭动画'),
+    ];
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) => Container(
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          12,
+          16,
+          16 + MediaQuery.of(sheetCtx).viewPadding.bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              '生成指示动画',
+              style: Theme.of(sheetCtx).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 8),
+            for (final opt in options)
+              ListTile(
+                title: Text(opt.$2),
+                trailing: snap.aiTypingStyle == opt.$1
+                    ? Icon(Icons.check_rounded, color: scheme.primary)
+                    : null,
+                onTap: () {
+                  Navigator.of(sheetCtx).pop();
+                  controller.saveAppearanceFields(<String, Object?>{
+                    'aiTypingStyle': opt.$1,
+                  });
+                },
+              ),
+            SwitchListTile.adaptive(
+              title: const Text('附带状态文本'),
+              value: snap.aiTypingShowText,
+              onChanged: (v) {
+                controller.saveAppearanceFields(<String, Object?>{
+                  'aiTypingShowText': v,
+                });
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _fontLabel(ThemePreferenceSnapshot snap) {
+    if (!snap.useCustomFont ||
+        snap.fontType == UserPreferencesManager.FONT_TYPE_SYSTEM) {
+      return '系统默认';
+    }
+    if (snap.fontType == UserPreferencesManager.FONT_TYPE_DEVICE) {
+      return snap.systemFontName?.isNotEmpty == true
+          ? snap.systemFontName!
+          : '设备字体';
+    }
+    return '自定义字体';
+  }
+
+  String _metaSummary(ThemePreferenceSnapshot snap) {
+    final items = <String>[
+      if (snap.showModelName) '模型名',
+      if (snap.showModelProvider) '供应商',
+      if (snap.showMessageTimingStats) '耗时',
+      if (snap.showMessageTokenStats) 'Token',
+    ];
+    return items.isEmpty ? '未开启' : items.join(' · ');
+  }
+
+  String _typingStyleName(String style) {
+    if (style == AiTypingStyle.sparkle.name) return '星芒闪烁';
+    if (style == AiTypingStyle.orbit.name) return '星环旋转';
+    if (style == AiTypingStyle.waveform.name) return '声波律动';
+    if (style == AiTypingStyle.none.name) return '已关闭';
+    return '标准';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+
+    return DefaultTabController(
+      length: _AppearanceTab.values.length,
+      child: Column(
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: Container(
+                  height: 38,
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: TabBar(
+                    dividerColor: Colors.transparent,
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    indicator: BoxDecoration(
+                      color: dark ? scheme.surfaceContainerHigh : Colors.white,
+                      borderRadius: BorderRadius.circular(9),
+                      boxShadow: dark
+                          ? null
+                          : <BoxShadow>[
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.06),
+                                blurRadius: 2,
+                                offset: const Offset(0, 1),
+                              ),
+                            ],
+                    ),
+                    labelColor: scheme.onSurface,
+                    unselectedLabelColor: scheme.onSurfaceVariant,
+                    labelStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    unselectedLabelStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    tabs: const <Widget>[
+                      Tab(text: '主题'),
+                      Tab(text: '对话'),
+                      Tab(text: '交互'),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: TabBarView(
+              children: <Widget>[
+                _buildThemeTab(context),
+                _buildBubblesTab(context),
+                _buildInteractionTab(context),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildThemeTab(BuildContext context) {
+    final controller = OperitTheme.of(context);
+    final snap = controller.themePreferenceSnapshot;
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = dark ? scheme.surfaceContainerHigh : const Color(0xFFF8F9FB);
+
+    final activeColor = snap.useCustomColors
+        ? (snap.customPrimaryColor ?? 0xFF2563EB)
+        : 0xFF2563EB;
+
+    return ListView(
+      key: const PageStorageKey<String>('appearance-settings-list:theme'),
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 28),
+      children: <Widget>[
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                // 实时主题预览窗（包含 ChatAppearancePreview 保障兼容与实时渲染）
+                Container(
+                  decoration: BoxDecoration(
+                    color: scheme.primary.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: scheme.primary.withValues(alpha: 0.16),
+                    ),
+                  ),
+                  padding: const EdgeInsets.all(10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scheme.surface.withValues(alpha: 0.9),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '实时预览',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: scheme.primary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 168),
+                          child: const SingleChildScrollView(
+                            physics: NeverScrollableScrollPhysics(),
+                            child: ChatAppearancePreview(
+                              showInputPreview: false,
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                  child: Column(
-                    children: <Widget>[
-                      const _AppearanceSheetGrabber(),
-                      const _AppearanceHeaderBar(),
-                      Expanded(
-                        child: TabBarView(
+                ),
+                const SizedBox(height: 16),
+                _SectionHeader(title: '外观模式'),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: _ThemeModeCard(
+                        label: '跟随系统',
+                        selected: snap.themeMode == ThemeMode.system,
+                        mode: ThemeMode.system,
+                        onTap: () => controller.setThemeMode(ThemeMode.system),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _ThemeModeCard(
+                        label: '浅色',
+                        selected: snap.themeMode == ThemeMode.light,
+                        mode: ThemeMode.light,
+                        onTap: () => controller.setThemeMode(ThemeMode.light),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _ThemeModeCard(
+                        label: '深色',
+                        selected: snap.themeMode == ThemeMode.dark,
+                        mode: ThemeMode.dark,
+                        onTap: () => controller.setThemeMode(ThemeMode.dark),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                _SectionHeader(
+                  title: '色彩与表面材质',
+                  actionLabel: '自定义配色 ›',
+                  onAction: () =>
+                      showAppearanceColorsSheet(context: context, initialTab: 0),
+                ),
+                _GroupedCard(
+                  color: cardBg,
+                  children: <Widget>[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: <Widget>[
+                          const Text(
+                            '主题强调色',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          Row(
+                            children: <Widget>[
+                              for (final hex in _quickThemeColors) ...<Widget>[
+                                GestureDetector(
+                                  onTap: () => controller.saveThemeSettings(
+                                    useCustomColors: hex != 0xFF2563EB,
+                                    customPrimaryColor: hex,
+                                  ),
+                                  child: Container(
+                                    width: 24,
+                                    height: 24,
+                                    margin: const EdgeInsets.only(left: 8),
+                                    decoration: BoxDecoration(
+                                      color: Color(hex),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: activeColor == hex
+                                            ? scheme.primary
+                                            : Colors.transparent,
+                                        width: 2,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    _hairline(scheme),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 11,
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                const Text(
+                                  '消息表面质感',
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '磨砂玻璃可透出背景层次',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: OperitPalette.of(context).ink3,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          _MiniSegment(
+                            options: const <String>['纯色', '磨砂'],
+                            selectedIndex: snap.transparentSurfaceEnabled
+                                ? 1
+                                : 0,
+                            onSelected: (idx) => controller.saveThemeSettings(
+                              transparentSurfaceEnabled: idx == 1,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                _SectionHeader(title: '背景壁纸'),
+                _GroupedCard(
+                  color: cardBg,
+                  children: <Widget>[
+                    InkWell(
+                      onTap: () =>
+                          _showBackgroundPicker(context, controller, snap),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        child: Row(
                           children: <Widget>[
-                            for (final tab in _appearanceSettingsTabs)
-                              _RetainedAppearanceTab(
-                                key: ValueKey(tab),
-                                builder: (context) {
-                                  final controller = OperitTheme.of(context);
-                                  final snapshot =
-                                      controller.themePreferenceSnapshot;
-                                  return switch (tab) {
-                                    _AppearanceSettingsTab.theme =>
-                                      _buildThemeTab(
-                                        context,
-                                        l10n,
-                                        controller,
-                                        snapshot,
-                                      ),
-                                    _AppearanceSettingsTab.background =>
-                                      _buildBackgroundTab(
-                                        context,
-                                        l10n,
-                                        controller,
-                                        snapshot,
-                                      ),
-                                    _AppearanceSettingsTab.bubbles =>
-                                      _buildBubblesTab(
-                                        context,
-                                        l10n,
-                                        controller,
-                                        snapshot,
-                                      ),
-                                    _AppearanceSettingsTab.interaction =>
-                                      _buildInteractionTab(
-                                        context,
-                                        l10n,
-                                        controller,
-                                        snapshot,
-                                      ),
-                                  };
-                                },
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  const Text(
+                                    '自定义背景',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    snap.useBackgroundImage
+                                        ? '已启用${snap.backgroundMediaType == UserPreferencesManager.MEDIA_TYPE_VIDEO ? "动态视频" : "静态壁纸"}'
+                                        : '当前未开启 · 默认纯净底色',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: OperitPalette.of(context).ink3,
+                                    ),
+                                  ),
+                                ],
                               ),
+                            ),
+                            Text(
+                              snap.useBackgroundImage ? '更换' : '选择图片/视频',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                              color: OperitPalette.of(context).ink3,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (snap.useBackgroundImage) ...<Widget>[
+                      _hairline(scheme),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: <Widget>[
+                            const Text(
+                              '背景不透明度',
+                              style: TextStyle(fontSize: 13),
+                            ),
+                            Text(
+                              '${(snap.backgroundImageOpacity * 100).round()}%',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: scheme.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Slider(
+                        value: snap.backgroundImageOpacity.clamp(0.1, 1.0),
+                        min: 0.1,
+                        max: 1.0,
+                        onChanged: (v) => controller.previewThemeSettings(
+                          backgroundImageOpacity: v,
+                        ),
+                        onChangeEnd: (v) => controller.saveThemeSettings(
+                          backgroundImageOpacity: v,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 16),
+                _SectionHeader(title: '字体与缩放'),
+                _GroupedCard(
+                  color: cardBg,
+                  children: <Widget>[
+                    InkWell(
+                      onTap: () => _showFontPicker(context, controller, snap),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            const Text(
+                              '全局字体',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const Spacer(),
+                            Text(
+                              _fontLabel(snap),
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                              color: OperitPalette.of(context).ink3,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    _hairline(scheme),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: <Widget>[
+                          const Text(
+                            '文字大小',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          Row(
+                            children: <Widget>[
+                              for (final opt in const <(String, double)>[
+                                ('小', 0.9),
+                                ('标准', 1.0),
+                                ('大', 1.12),
+                                ('特大', 1.25),
+                              ]) ...<Widget>[
+                                GestureDetector(
+                                  onTap: () => controller.saveThemeSettings(
+                                    fontScale: opt.$2,
+                                  ),
+                                  child: Container(
+                                    margin: const EdgeInsets.only(left: 6),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          (snap.fontScale - opt.$2).abs() < 0.05
+                                          ? scheme.onSurface
+                                          : scheme.surface,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color:
+                                            (snap.fontScale - opt.$2).abs() <
+                                                0.05
+                                            ? scheme.onSurface
+                                            : scheme.outlineVariant,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      opt.$1,
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        color:
+                                            (snap.fontScale - opt.$2).abs() <
+                                                0.05
+                                            ? scheme.surface
+                                            : scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBubblesTab(BuildContext context) {
+    final controller = OperitTheme.of(context);
+    final snap = controller.themePreferenceSnapshot;
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = dark ? scheme.surfaceContainerHigh : const Color(0xFFF8F9FB);
+    final isStream =
+        snap.aiChatStyle == UserPreferencesManager.CHAT_STYLE_CURSOR;
+
+    final currentPadding = snap.bubbleAiContentPaddingLeft;
+    final densityIndex = currentPadding <= 10 ? 0 : (currentPadding >= 18 ? 2 : 1);
+
+    return ListView(
+      key: const PageStorageKey<String>('appearance-settings-list:bubbles'),
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 28),
+      children: <Widget>[
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: cardBg,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: scheme.outlineVariant.withValues(alpha: 0.75),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Text(
+                            '对比一下流式阅读和气泡模式',
+                            style: TextStyle(fontSize: 11.5),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          if (snap.bubbleShowAvatar) ...<Widget>[
+                            CircleAvatar(
+                              radius: 11,
+                              backgroundColor: scheme.primary.withValues(
+                                alpha: 0.14,
+                              ),
+                              child: Text(
+                                'AI',
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: scheme.primary,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  'gemini-2.5-pro · 1.2s',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: OperitPalette.of(context).ink3,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Container(
+                                  padding: isStream
+                                      ? EdgeInsets.zero
+                                      : const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 6,
+                                        ),
+                                  decoration: isStream
+                                      ? null
+                                      : BoxDecoration(
+                                          color: scheme.surface,
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                          border: Border.all(
+                                            color: scheme.outlineVariant,
+                                          ),
+                                        ),
+                                  child: const Text(
+                                    '无框流式更适合长文与代码阅读，减少视觉边框干扰。',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      height: 1.45,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _SectionHeader(title: '消息呈现方式'),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: _StyleOptionCard(
+                        title: '无框流式',
+                        description: 'ChatGPT / Claude 风格，全宽排版适合长文阅读',
+                        selected: isStream,
+                        onTap: () => controller.saveAppearanceFields(
+                          const <String, Object?>{
+                            'aiChatStyle':
+                                UserPreferencesManager.CHAT_STYLE_CURSOR,
+                            'userChatStyle':
+                                UserPreferencesManager.CHAT_STYLE_CURSOR,
+                          },
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _StyleOptionCard(
+                        title: '经典气泡',
+                        description: '左右对话气泡，支持独立配色与贴纸背景',
+                        selected: !isStream,
+                        onTap: () => controller.saveAppearanceFields(
+                          const <String, Object?>{
+                            'aiChatStyle':
+                                UserPreferencesManager.CHAT_STYLE_BUBBLE,
+                            'userChatStyle':
+                                UserPreferencesManager.CHAT_STYLE_BUBBLE,
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                _SectionHeader(title: '排版与头像'),
+                _GroupedCard(
+                  color: cardBg,
+                  children: <Widget>[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 11,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: <Widget>[
+                          const Text(
+                            '消息间距密度',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          _MiniSegment(
+                            options: const <String>['紧凑', '标准', '舒展'],
+                            selectedIndex: densityIndex,
+                            onSelected: (idx) {
+                              final pad = switch (idx) {
+                                0 => 8.0,
+                                2 => 20.0,
+                                _ => 14.0,
+                              };
+                              controller.saveAppearanceFields(<String, Object?>{
+                                'bubbleUserContentPaddingLeft': pad,
+                                'bubbleUserContentPaddingRight': pad,
+                                'bubbleAiContentPaddingLeft': pad,
+                                'bubbleAiContentPaddingRight': pad,
+                              });
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    _hairline(scheme),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                const Text(
+                                  '显示角色头像',
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '圆形头像 · 简洁对齐气泡边栏',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: OperitPalette.of(context).ink3,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Switch.adaptive(
+                            value: snap.bubbleShowAvatar,
+                            onChanged: (v) => controller.saveAppearanceFields(
+                              <String, Object?>{'bubbleShowAvatar': v},
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                _SectionHeader(title: '细节定制'),
+                _GroupedCard(
+                  color: cardBg,
+                  children: <Widget>[
+                    InkWell(
+                      onTap: () => showAppearanceMetaSheet(context),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            const Text(
+                              '消息元信息展示',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const Spacer(),
+                            Text(
+                              _metaSummary(snap),
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                              color: OperitPalette.of(context).ink3,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    _hairline(scheme),
+                    InkWell(
+                      onTap: () => showAppearanceColorsSheet(
+                        context: context,
+                        initialTab: 1,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            const Text(
+                              '消息配色定制',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const Spacer(),
+                            Container(
+                              width: 12,
+                              height: 12,
+                              decoration: BoxDecoration(
+                                color: Color(
+                                  snap.bubbleUserBubbleColor ?? 0xFF2563EB,
+                                ),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: scheme.outlineVariant,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Container(
+                              width: 12,
+                              height: 12,
+                              decoration: BoxDecoration(
+                                color: Color(
+                                  snap.bubbleAiBubbleColor ?? 0xFFF1F4F9,
+                                ),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: scheme.outlineVariant,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                              color: OperitPalette.of(context).ink3,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    _hairline(scheme),
+                    InkWell(
+                      onTap: () =>
+                          _showBubbleAdvancedSheet(context, controller, snap),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            const Text(
+                              '气泡背景图与独立字体',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const Spacer(),
+                            Text(
+                              snap.bubbleUserUseImage ? '已定制' : '跟随全局',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                              color: OperitPalette.of(context).ink3,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildInteractionTab(BuildContext context) {
+    final controller = OperitTheme.of(context);
+    final snap = controller.themePreferenceSnapshot;
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = dark ? scheme.surfaceContainerHigh : const Color(0xFFF8F9FB);
+    final isAgentInput =
+        snap.inputStyle == UserPreferencesManager.INPUT_STYLE_AGENT;
+
+    return ListView(
+      key: const PageStorageKey<String>('appearance-settings-list:interaction'),
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 28),
+      children: <Widget>[
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: cardBg,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: scheme.outlineVariant.withValues(alpha: 0.75),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scheme.surface,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: scheme.outlineVariant),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: scheme.primary,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              '已思考 2.4 秒 · 正在生成回复...',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scheme.surface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: scheme.outlineVariant),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: <Widget>[
+                            Text(
+                              '问点什么...',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: OperitPalette.of(context).ink3,
+                              ),
+                            ),
+                            Container(
+                              width: 24,
+                              height: 24,
+                              decoration: BoxDecoration(
+                                color: scheme.onSurface,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.arrow_upward_rounded,
+                                size: 14,
+                                color: scheme.surface,
+                              ),
+                            ),
                           ],
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildThemeTab(
-    BuildContext context,
-    AppLocalizations l10n,
-    OperitThemeController themeController,
-    ThemePreferenceSnapshot snapshot,
-  ) {
-    final applicationZoom = ApplicationZoomScope.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
-    final zoomIndex = ApplicationZoom.levels.indexOf(applicationZoom.zoom);
-    final hasCustomFont =
-        snapshot.fontType == UserPreferencesManager.FONT_TYPE_FILE &&
-        snapshot.customFontPath != null &&
-        snapshot.customFontPath!.isNotEmpty;
-    final fontScalePercent = (snapshot.fontScale * 100).round();
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 6, 18, 30),
-      children: <Widget>[
-        _QuietRow(
-          title: l10n.settingsAppearanceThemeMode,
-          trailing: _QuietSegments<ThemeMode>(
-            value: themeController.themeMode,
-            segments: <_QuietSegment<ThemeMode>>[
-              _QuietSegment<ThemeMode>(
-                value: ThemeMode.system,
-                label: l10n.settingsAppearanceThemeSystem,
-              ),
-              _QuietSegment<ThemeMode>(
-                value: ThemeMode.light,
-                label: l10n.settingsAppearanceThemeLight,
-              ),
-              _QuietSegment<ThemeMode>(
-                value: ThemeMode.dark,
-                label: l10n.settingsAppearanceThemeDark,
-              ),
-            ],
-            onChanged: (themeMode) {
-              unawaited(themeController.setThemeMode(themeMode));
-            },
-          ),
-        ),
-        _QuietRow(
-          title: l10n.settingsAppearanceMessageSurface,
-          trailing: _QuietSegments<_MessageSurface>(
-            value: _surfaceFromSnapshot(snapshot),
-            segments: <_QuietSegment<_MessageSurface>>[
-              _QuietSegment<_MessageSurface>(
-                value: _MessageSurface.normal,
-                label: l10n.settingsAppearanceMessageSurfaceNormal,
-              ),
-              _QuietSegment<_MessageSurface>(
-                value: _MessageSurface.transparent,
-                label: l10n.settingsAppearanceMessageSurfaceTransparent,
-              ),
-            ],
-            onChanged: (value) {
-              unawaited(_applyMessageSurface(themeController, value));
-            },
-          ),
-        ),
-        _QuietSectionHeading(label: l10n.settingsAppearanceColorSection),
-        Padding(
-          padding: const EdgeInsets.only(top: 4, bottom: 14),
-          child: _ThemeColorPresetSelector(
-            selectedId: _selectedColorPresetId(snapshot),
-            snapshot: snapshot,
-            onChanged: (preset) {
-              unawaited(
-                themeController.saveThemeSettings(
-                  useCustomColors: preset.useCustomColors,
-                  customPrimaryColor: preset.primaryColor,
-                  customSecondaryColor: preset.secondaryColor,
-                ),
-              );
-            },
-            onCustomTap: () {
-              unawaited(
-                _showThemeColorDialog(context, themeController, snapshot),
-              );
-            },
-          ),
-        ),
-        _QuietSectionHeading(label: l10n.settingsAppearanceTextSection),
-        _QuietRow(
-          title: l10n.settingsAppearanceFontFamily,
-          trailing: _QuietSegments<_FontFamilyPreset>(
-            value: _fontFamilyPresetFromSnapshot(snapshot),
-            hasSelection:
-                snapshot.fontType == UserPreferencesManager.FONT_TYPE_SYSTEM,
-            segments: <_QuietSegment<_FontFamilyPreset>>[
-              _QuietSegment<_FontFamilyPreset>(
-                value: _FontFamilyPreset.defaultFont,
-                label: l10n.settingsAppearanceFontDefault,
-              ),
-              _QuietSegment<_FontFamilyPreset>(
-                value: _FontFamilyPreset.serif,
-                label: l10n.settingsAppearanceFontSerif,
-              ),
-              _QuietSegment<_FontFamilyPreset>(
-                value: _FontFamilyPreset.monospace,
-                label: l10n.settingsAppearanceFontMonospace,
-              ),
-            ],
-            onChanged: (value) {
-              unawaited(
-                themeController.saveThemeSettings(
-                  fontType: UserPreferencesManager.FONT_TYPE_SYSTEM,
-                  systemFontName: _systemFontNameFromPreset(value),
-                  useCustomFont: false,
-                  customFontPath: '',
-                ),
-              );
-            },
-          ),
-        ),
-        _QuietRow(
-          title: l10n.settingsAppearanceDeviceFonts,
-          value: snapshot.fontType == UserPreferencesManager.FONT_TYPE_DEVICE
-              ? (snapshot.systemFontName ??
-                    l10n.settingsAppearanceChooseDeviceFont)
-              : null,
-          onTap: () => _pickDeviceFont(
-            context,
-            themeController,
-            snapshot.systemFontName,
-          ),
-        ),
-        _QuietRow(
-          title: l10n.settingsAppearanceCustomFont,
-          value: _customFontLabel(
-            l10n,
-            hasCustomFont ? snapshot.customFontPath : null,
-          ),
-          onTap: () {
-            unawaited(_pickCustomFont(context, themeController));
-          },
-          trailingAction: hasCustomFont
-              ? IconButton(
-                  tooltip: l10n.settingsAppearanceClearCustomFont,
-                  icon: const Icon(OperitIcons.close_rounded, size: 16),
-                  color: colorScheme.onSurfaceVariant,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () {
-                    unawaited(
-                      themeController.saveThemeSettings(
-                        useCustomFont: false,
-                        fontType: UserPreferencesManager.FONT_TYPE_SYSTEM,
-                        systemFontName:
-                            UserPreferencesManager.SYSTEM_FONT_DEFAULT,
-                        customFontPath: '',
+                const SizedBox(height: 16),
+                _SectionHeader(title: '输入栏布局'),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: _StyleOptionCard(
+                        title: 'Agent 悬浮胶囊',
+                        description: '集成模型席位与思考滑块，前沿工作台体验',
+                        selected: isAgentInput,
+                        onTap: () => controller.saveAppearanceFields(
+                          const <String, Object?>{
+                            'inputStyle':
+                                UserPreferencesManager.INPUT_STYLE_AGENT,
+                          },
+                        ),
                       ),
-                    );
-                  },
-                )
-              : null,
-        ),
-        _QuietRow(
-          title: l10n.settingsAppearanceInterfaceScale,
-          trailing: _QuietStepper(
-            valueText: '${(applicationZoom.zoom * 100).round()}%',
-            onDecrease: zoomIndex <= 0
-                ? null
-                : () => applicationZoom.onZoomChanged(
-                    ApplicationZoom.levels[zoomIndex - 1],
-                  ),
-            onIncrease:
-                zoomIndex < 0 || zoomIndex >= ApplicationZoom.levels.length - 1
-                ? null
-                : () => applicationZoom.onZoomChanged(
-                    ApplicationZoom.levels[zoomIndex + 1],
-                  ),
-          ),
-        ),
-        _QuietRow(
-          title: l10n.settingsAppearanceFontScale,
-          showDivider: false,
-          trailing: _QuietStepper(
-            valueText: '$fontScalePercent%',
-            onDecrease: snapshot.fontScale <= 0.851
-                ? null
-                : () => unawaited(
-                    themeController.saveThemeSettings(
-                      fontScale: (snapshot.fontScale - 0.05).clamp(0.85, 1.3),
                     ),
-                  ),
-            onIncrease: snapshot.fontScale >= 1.299
-                ? null
-                : () => unawaited(
-                    themeController.saveThemeSettings(
-                      fontScale: (snapshot.fontScale + 0.05).clamp(0.85, 1.3),
-                    ),
-                  ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(top: 22, bottom: 4),
-          child: Center(
-            child: TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: colorScheme.error.withValues(alpha: 0.85),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              onPressed: () {
-                unawaited(themeController.resetThemeSettings());
-              },
-              child: Text(
-                l10n.settingsAppearanceResetTheme,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontSize: 12.5,
-                  color: colorScheme.error.withValues(alpha: 0.85),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildBackgroundTab(
-    BuildContext context,
-    AppLocalizations l10n,
-    OperitThemeController themeController,
-    ThemePreferenceSnapshot snapshot,
-  ) {
-    final hasBackgroundMedia =
-        snapshot.backgroundImageUri != null &&
-        snapshot.backgroundImageUri!.isNotEmpty;
-    final isVideo =
-        snapshot.backgroundMediaType == UserPreferencesManager.MEDIA_TYPE_VIDEO;
-    final mediaLabel = _backgroundImageLabel(l10n, snapshot.backgroundImageUri);
-
-    void setOpacity(double value) {
-      final clamped = value.clamp(0.1, 0.8);
-      themeController.previewThemeSettings(backgroundImageOpacity: clamped);
-      unawaited(
-        themeController.saveThemeSettings(backgroundImageOpacity: clamped),
-      );
-    }
-
-    void setBlurRadius(double value) {
-      final clamped = value.clamp(0.0, 40.0);
-      themeController.previewThemeSettings(backgroundBlurRadius: clamped);
-      unawaited(
-        themeController.saveThemeSettings(backgroundBlurRadius: clamped),
-      );
-    }
-
-    return _ResponsivePreviewSplitTabView(
-      storageId: 'background',
-      previewCard: _ChatAppearanceLivePreviewCard(
-        snapshot: snapshot,
-        showInputPreview: true,
-      ),
-      children: <Widget>[
-        _SectionCard(
-          title: l10n.settingsAppearanceBackgroundSection,
-          children: <Widget>[
-            _QuietRow(
-              title: l10n.settingsAppearanceBackgroundEnabled,
-              trailing: _QuietToggle(
-                value: snapshot.useBackgroundImage,
-                onChanged: (value) {
-                  unawaited(
-                    themeController.saveThemeSettings(
-                      useBackgroundImage: value,
-                    ),
-                  );
-                },
-              ),
-              showDivider: false,
-            ),
-          ],
-        ),
-        _SectionCard(
-          title: l10n.settingsAppearanceBackgroundImage,
-          children: <Widget>[
-            _QuietRow(
-              title: l10n.settingsAppearanceBackgroundChooseImage,
-              value: isVideo ? null : mediaLabel,
-              onTap: () {
-                unawaited(_pickBackgroundImage(context, themeController));
-              },
-            ),
-            _QuietRow(
-              title: l10n.settingsAppearanceBackgroundChooseVideo,
-              value: isVideo ? mediaLabel : null,
-              onTap: () {
-                unawaited(_pickBackgroundVideo(context, themeController));
-              },
-              showDivider: hasBackgroundMedia && snapshot.useBackgroundImage,
-            ),
-            if (hasBackgroundMedia && snapshot.useBackgroundImage)
-              _QuietRow(
-                title: l10n.settingsAppearanceBackgroundDisable,
-                onTap: () {
-                  unawaited(
-                    themeController.saveThemeSettings(
-                      useBackgroundImage: false,
-                    ),
-                  );
-                },
-                showDivider: false,
-              ),
-          ],
-        ),
-        if (isVideo)
-          _SectionCard(
-            title: l10n.settingsAppearanceBackgroundVideoSection,
-            children: <Widget>[
-              _QuietRow(
-                title: l10n.settingsAppearanceBackgroundVideoMuted,
-                trailing: _QuietToggle(
-                  value: snapshot.videoBackgroundMuted,
-                  onChanged: (value) {
-                    unawaited(
-                      themeController.saveThemeSettings(
-                        videoBackgroundMuted: value,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _StyleOptionCard(
+                        title: '经典底栏',
+                        description: '贴底工具栏，适合单手快速发送消息',
+                        selected: !isAgentInput,
+                        onTap: () => controller.saveAppearanceFields(
+                          const <String, Object?>{
+                            'inputStyle':
+                                UserPreferencesManager.INPUT_STYLE_CLASSIC,
+                          },
+                        ),
                       ),
-                    );
-                  },
-                ),
-              ),
-              _QuietRow(
-                title: l10n.settingsAppearanceBackgroundVideoLoop,
-                trailing: _QuietToggle(
-                  value: snapshot.videoBackgroundLoop,
-                  onChanged: (value) {
-                    unawaited(
-                      themeController.saveThemeSettings(
-                        videoBackgroundLoop: value,
-                      ),
-                    );
-                  },
-                ),
-                showDivider: false,
-              ),
-            ],
-          ),
-        _SectionCard(
-          title: l10n.settingsAppearanceBackgroundEffectsSection,
-          children: <Widget>[
-            _QuietRow(
-              title: l10n.settingsAppearanceBackgroundOpacity,
-              trailing: _QuietStepper(
-                valueText:
-                    '${(snapshot.backgroundImageOpacity * 100).round()}%',
-                onDecrease: snapshot.backgroundImageOpacity <= 0.1
-                    ? null
-                    : () => setOpacity(snapshot.backgroundImageOpacity - 0.05),
-                onIncrease: snapshot.backgroundImageOpacity >= 0.8
-                    ? null
-                    : () => setOpacity(snapshot.backgroundImageOpacity + 0.05),
-              ),
-              showDivider: snapshot.useBackgroundBlur,
-            ),
-            _QuietRow(
-              title: l10n.settingsAppearanceBackgroundBlur,
-              trailing: _QuietToggle(
-                value: snapshot.useBackgroundBlur,
-                onChanged: (value) {
-                  unawaited(
-                    themeController.saveThemeSettings(useBackgroundBlur: value),
-                  );
-                },
-              ),
-              showDivider: snapshot.useBackgroundBlur,
-            ),
-            if (snapshot.useBackgroundBlur)
-              _QuietRow(
-                title: l10n.settingsAppearanceBackgroundBlurRadius,
-                trailing: _QuietStepper(
-                  valueText: '${snapshot.backgroundBlurRadius.round()} px',
-                  onDecrease: snapshot.backgroundBlurRadius <= 0
-                      ? null
-                      : () => setBlurRadius(snapshot.backgroundBlurRadius - 4),
-                  onIncrease: snapshot.backgroundBlurRadius >= 40
-                      ? null
-                      : () => setBlurRadius(snapshot.backgroundBlurRadius + 4),
-                ),
-                showDivider: false,
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildBubblesTab(
-    BuildContext context,
-    AppLocalizations l10n,
-    OperitThemeController themeController,
-    ThemePreferenceSnapshot snapshot,
-  ) {
-    final userImageActive =
-        snapshot.bubbleUserUseImage &&
-        snapshot.bubbleUserImageUri != null &&
-        snapshot.bubbleUserImageUri!.isNotEmpty;
-    final aiImageActive =
-        snapshot.bubbleAiUseImage &&
-        snapshot.bubbleAiImageUri != null &&
-        snapshot.bubbleAiImageUri!.isNotEmpty;
-    final roundedActive =
-        snapshot.bubbleUserRoundedCornersEnabled &&
-        snapshot.bubbleAiRoundedCornersEnabled;
-
-    Widget styleSegments(String value, ValueChanged<String> onChanged) {
-      return _QuietSegments<String>(
-        value: value,
-        segments: <_QuietSegment<String>>[
-          _QuietSegment<String>(
-            value: UserPreferencesManager.CHAT_STYLE_CURSOR,
-            label: l10n.settingsAppearanceMessageStyleClean,
-          ),
-          _QuietSegment<String>(
-            value: UserPreferencesManager.CHAT_STYLE_BUBBLE,
-            label: l10n.settingsAppearanceMessageStyleCard,
-          ),
-        ],
-        onChanged: onChanged,
-      );
-    }
-
-    return _ResponsivePreviewSplitTabView(
-      storageId: 'bubbles',
-      previewCard: _ChatAppearanceLivePreviewCard(
-        snapshot: snapshot,
-        showInputPreview: true,
-      ),
-      children: <Widget>[
-        _SectionCard(
-          title: l10n.settingsAppearanceBubbleStyleSection,
-          children: <Widget>[
-            _QuietRow(
-              title: l10n.settingsAppearanceUserMessageStyle,
-              trailing: styleSegments(snapshot.userChatStyle, (value) {
-                unawaited(
-                  themeController.saveThemeSettings(userChatStyle: value),
-                );
-              }),
-            ),
-            _QuietRow(
-              title: l10n.settingsAppearanceAiMessageStyle,
-              trailing: styleSegments(snapshot.aiChatStyle, (value) {
-                unawaited(
-                  themeController.saveThemeSettings(aiChatStyle: value),
-                );
-              }),
-            ),
-            _QuietRow(
-              title: l10n.settingsAppearanceMessageDensity,
-              trailing: _QuietSegments<_MessageDensity>(
-                value: _densityFromSnapshot(snapshot),
-                segments: <_QuietSegment<_MessageDensity>>[
-                  _QuietSegment<_MessageDensity>(
-                    value: _MessageDensity.comfortable,
-                    label: l10n.settingsAppearanceMessageDensityComfortable,
-                  ),
-                  _QuietSegment<_MessageDensity>(
-                    value: _MessageDensity.compact,
-                    label: l10n.settingsAppearanceMessageDensityCompact,
-                  ),
-                ],
-                onChanged: (value) {
-                  final padding = value == _MessageDensity.compact ? 8.0 : 12.0;
-                  unawaited(
-                    themeController.saveThemeSettings(
-                      bubbleUserContentPaddingLeft: padding,
-                      bubbleUserContentPaddingRight: padding,
-                      bubbleAiContentPaddingLeft: padding,
-                      bubbleAiContentPaddingRight: padding,
-                    ),
-                  );
-                },
-              ),
-            ),
-            _QuietRow(
-              title: l10n.settingsAppearanceWideLayout,
-              trailing: _QuietToggle(
-                value: snapshot.bubbleWideLayoutEnabled,
-                onChanged: (value) {
-                  unawaited(
-                    themeController.saveThemeSettings(
-                      bubbleWideLayoutEnabled: value,
-                    ),
-                  );
-                },
-              ),
-            ),
-            _QuietRow(
-              title: l10n.settingsAppearanceRoundedMessages,
-              trailing: _QuietToggle(
-                value: roundedActive,
-                onChanged: (value) {
-                  unawaited(
-                    themeController.saveThemeSettings(
-                      bubbleUserRoundedCornersEnabled: value,
-                      bubbleAiRoundedCornersEnabled: value,
-                    ),
-                  );
-                },
-              ),
-              showDivider: false,
-            ),
-          ],
-        ),
-        _SectionCard(
-          title: l10n.settingsAppearanceAvatarSection,
-          children: <Widget>[
-            _QuietRow(
-              title: l10n.settingsAppearanceShowAvatars,
-              trailing: _QuietToggle(
-                value: snapshot.bubbleShowAvatar,
-                onChanged: (value) {
-                  unawaited(
-                    themeController.saveThemeSettings(bubbleShowAvatar: value),
-                  );
-                },
-              ),
-              showDivider: snapshot.bubbleShowAvatar,
-            ),
-            if (snapshot.bubbleShowAvatar)
-              _QuietRow(
-                title: l10n.settingsAppearanceAvatarShape,
-                trailing: _QuietSegments<_AvatarShapePreset>(
-                  value: _avatarShapeFromSnapshot(snapshot.avatarShape),
-                  segments: <_QuietSegment<_AvatarShapePreset>>[
-                    _QuietSegment<_AvatarShapePreset>(
-                      value: _AvatarShapePreset.circle,
-                      label: l10n.settingsAppearanceAvatarShapeCircle,
-                    ),
-                    _QuietSegment<_AvatarShapePreset>(
-                      value: _AvatarShapePreset.square,
-                      label: l10n.settingsAppearanceAvatarShapeSquare,
                     ),
                   ],
-                  onChanged: (value) {
-                    unawaited(
-                      themeController.saveThemeSettings(
-                        avatarShape: _avatarShapeValue(value),
-                      ),
-                    );
-                  },
                 ),
-                showDivider: false,
-              ),
-          ],
-        ),
-        _SectionCard(
-          title: l10n.settingsAppearanceMessageColors,
-          children: <Widget>[
-            _QuietRow(
-              title: l10n.settingsAppearanceMessageColors,
-              trailing: _MessageColorPresetSelector(
-                value: _messageColorPresetFromSnapshot(snapshot),
-                onChanged: (value) {
-                  unawaited(_applyMessageColorPreset(themeController, value));
-                },
-                onCustomTap: () {
-                  unawaited(
-                    _showMessageColorDialog(context, themeController, snapshot),
-                  );
-                },
-              ),
-              showDivider: false,
-            ),
-          ],
-        ),
-        _SectionCard(
-          title: l10n.settingsAppearanceBubbleFontSection,
-          children: <Widget>[
-            _QuietRow(
-              title: l10n.settingsAppearanceUserBubbleFont,
-              value: _bubbleFontLabel(l10n, snapshot, isUser: true),
-              onTap: () {
-                unawaited(
-                  _showBubbleFontDialog(
-                    context,
-                    themeController,
-                    snapshot,
-                    isUser: true,
-                  ),
-                );
-              },
-            ),
-            _QuietRow(
-              title: l10n.settingsAppearanceAiBubbleFont,
-              value: _bubbleFontLabel(l10n, snapshot, isUser: false),
-              onTap: () {
-                unawaited(
-                  _showBubbleFontDialog(
-                    context,
-                    themeController,
-                    snapshot,
-                    isUser: false,
-                  ),
-                );
-              },
-              showDivider: false,
-            ),
-          ],
-        ),
-        _SectionCard(
-          title: l10n.settingsAppearanceBubbleImageSection,
-          children: <Widget>[
-            _QuietRow(
-              title: l10n.settingsAppearanceUserBubbleImage,
-              value: _fileNameOrNoneLabel(
-                l10n,
-                snapshot.bubbleUserImageUri,
-                snapshot.bubbleUserUseImage,
-              ),
-              onTap: () {
-                unawaited(
-                  _pickBubbleImage(context, themeController, isUser: true),
-                );
-              },
-              trailingAction: userImageActive
-                  ? Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        _QuietIconButton(
-                          tooltip: l10n.settingsAppearanceBubbleImageAdjustUser,
-                          icon: OperitIcons.tune_outlined,
-                          onPressed: () {
-                            unawaited(
-                              _showBubbleImageAdjustDialog(
-                                context,
-                                themeController,
-                                snapshot,
-                                isUser: true,
-                              ),
-                            );
-                          },
-                        ),
-                        _QuietIconButton(
-                          tooltip: l10n.settingsAppearanceClearUserBubbleImage,
-                          icon: OperitIcons.layers_clear_outlined,
-                          onPressed: () {
-                            unawaited(
-                              themeController.saveThemeSettings(
-                                bubbleUserUseImage: false,
-                                bubbleUserImageUri: '',
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                    )
-                  : null,
-            ),
-            if (userImageActive)
-              _QuietRow(
-                title: l10n.settingsAppearanceBubbleImageRenderMode,
-                trailing: _bubbleImageRenderModeSegments(
-                  l10n,
-                  snapshot.bubbleUserImageRenderMode,
-                  (value) {
-                    unawaited(
-                      themeController.saveThemeSettings(
-                        bubbleUserImageRenderMode: value,
-                      ),
-                    );
-                  },
-                ),
-              ),
-            _QuietRow(
-              title: l10n.settingsAppearanceAiBubbleImage,
-              value: _fileNameOrNoneLabel(
-                l10n,
-                snapshot.bubbleAiImageUri,
-                snapshot.bubbleAiUseImage,
-              ),
-              onTap: () {
-                unawaited(
-                  _pickBubbleImage(context, themeController, isUser: false),
-                );
-              },
-              trailingAction: aiImageActive
-                  ? Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        _QuietIconButton(
-                          tooltip: l10n.settingsAppearanceBubbleImageAdjustAi,
-                          icon: OperitIcons.tune_outlined,
-                          onPressed: () {
-                            unawaited(
-                              _showBubbleImageAdjustDialog(
-                                context,
-                                themeController,
-                                snapshot,
-                                isUser: false,
-                              ),
-                            );
-                          },
-                        ),
-                        _QuietIconButton(
-                          tooltip: l10n.settingsAppearanceClearAiBubbleImage,
-                          icon: OperitIcons.layers_clear_outlined,
-                          onPressed: () {
-                            unawaited(
-                              themeController.saveThemeSettings(
-                                bubbleAiUseImage: false,
-                                bubbleAiImageUri: '',
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                    )
-                  : null,
-            ),
-            if (aiImageActive)
-              _QuietRow(
-                title: l10n.settingsAppearanceBubbleImageRenderMode,
-                trailing: _bubbleImageRenderModeSegments(
-                  l10n,
-                  snapshot.bubbleAiImageRenderMode,
-                  (value) {
-                    unawaited(
-                      themeController.saveThemeSettings(
-                        bubbleAiImageRenderMode: value,
-                      ),
-                    );
-                  },
-                ),
-                showDivider: false,
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildInteractionTab(
-    BuildContext context,
-    AppLocalizations l10n,
-    OperitThemeController themeController,
-    ThemePreferenceSnapshot snapshot,
-  ) {
-    Widget toggleRow({
-      required String title,
-      required bool value,
-      required ValueChanged<bool> onChanged,
-      bool showDivider = true,
-    }) {
-      return _QuietRow(
-        title: title,
-        trailing: _QuietToggle(value: value, onChanged: onChanged),
-        showDivider: showDivider,
-      );
-    }
-
-    return _ResponsivePreviewSplitTabView(
-      storageId: 'interaction',
-      previewCard: _ChatAppearanceLivePreviewCard(
-        snapshot: snapshot,
-        showInputPreview: true,
-      ),
-      children: <Widget>[
-        _SectionCard(
-          title: l10n.settingsAppearanceInputSection,
-          children: <Widget>[
-            _QuietRow(
-              title: l10n.settingsAppearanceInputStyle,
-              trailing: _QuietSegments<String>(
-                value: _inputStyleValue(snapshot.inputStyle),
-                segments: <_QuietSegment<String>>[
-                  _QuietSegment<String>(
-                    value: UserPreferencesManager.INPUT_STYLE_CLASSIC,
-                    label: l10n.settingsAppearanceInputStyleClassic,
-                  ),
-                  _QuietSegment<String>(
-                    value: UserPreferencesManager.INPUT_STYLE_AGENT,
-                    label: l10n.settingsAppearanceInputStyleAgent,
-                  ),
-                ],
-                onChanged: (value) {
-                  unawaited(
-                    themeController.saveThemeSettings(inputStyle: value),
-                  );
-                },
-              ),
-            ),
-            toggleRow(
-              title: l10n.settingsAppearanceInputFloating,
-              value: snapshot.chatInputFloating,
-              onChanged: (value) {
-                unawaited(
-                  themeController.saveThemeSettings(chatInputFloating: value),
-                );
-              },
-              showDivider: false,
-            ),
-          ],
-        ),
-        _SectionCard(
-          title: l10n.settingsAppearanceInteractionStatusSection,
-          children: <Widget>[
-            toggleRow(
-              title: l10n.settingsAppearanceShowThinkingProcess,
-              value: snapshot.showThinkingProcess,
-              onChanged: (value) {
-                unawaited(
-                  themeController.saveThemeSettings(showThinkingProcess: value),
-                );
-              },
-            ),
-            toggleRow(
-              title: l10n.settingsAppearanceShowInputProcessingStatus,
-              value: snapshot.showInputProcessingStatus,
-              onChanged: (value) {
-                unawaited(
-                  themeController.saveThemeSettings(
-                    showInputProcessingStatus: value,
-                  ),
-                );
-              },
-              showDivider: false,
-            ),
-          ],
-        ),
-        _SectionCard(
-          title: '',
-          children: <Widget>[
-            _QuietRow(
-              title: l10n.settingsAppearanceTypingIndicatorSection,
-              value: _typingStyleName(
-                l10n,
-                AiTypingStyle.fromStorageName(snapshot.aiTypingStyle),
-              ),
-              onTap: () {
-                unawaited(
-                  _showTypingStylePicker(
-                    context,
-                    themeController,
-                    AiTypingStyle.fromStorageName(snapshot.aiTypingStyle),
-                  ),
-                );
-              },
-            ),
-            toggleRow(
-              title: l10n.settingsAppearanceTypingShowLabel,
-              value: snapshot.aiTypingShowText,
-              onChanged: (value) {
-                unawaited(
-                  themeController.saveThemeSettings(aiTypingShowText: value),
-                );
-              },
-            ),
-            toggleRow(
-              title: l10n.settingsAppearanceTypingReduceMotion,
-              value: snapshot.aiTypingRespectReduceMotion,
-              onChanged: (value) {
-                unawaited(
-                  themeController.saveThemeSettings(
-                    aiTypingRespectReduceMotion: value,
-                  ),
-                );
-              },
-              showDivider: false,
-            ),
-          ],
-        ),
-        _SectionCard(
-          title: l10n.settingsAppearanceMessageDisplaySection,
-          children: <Widget>[
-            toggleRow(
-              title: l10n.settingsAppearanceShowRoleName,
-              value: snapshot.showRoleName,
-              onChanged: (value) {
-                unawaited(
-                  themeController.saveThemeSettings(showRoleName: value),
-                );
-              },
-            ),
-            toggleRow(
-              title: l10n.settingsAppearanceShowUserName,
-              value: snapshot.showUserName,
-              onChanged: (value) {
-                unawaited(
-                  themeController.saveThemeSettings(showUserName: value),
-                );
-              },
-            ),
-            toggleRow(
-              title: l10n.settingsAppearanceShowModelName,
-              value: snapshot.showModelName,
-              onChanged: (value) {
-                unawaited(
-                  themeController.saveThemeSettings(showModelName: value),
-                );
-              },
-            ),
-            toggleRow(
-              title: l10n.settingsAppearanceShowModelProvider,
-              value: snapshot.showModelProvider,
-              onChanged: (value) {
-                unawaited(
-                  themeController.saveThemeSettings(showModelProvider: value),
-                );
-              },
-            ),
-            toggleRow(
-              title: l10n.settingsAppearanceShowMessageTokenStats,
-              value: snapshot.showMessageTokenStats,
-              onChanged: (value) {
-                unawaited(
-                  themeController.saveThemeSettings(
-                    showMessageTokenStats: value,
-                  ),
-                );
-              },
-            ),
-            toggleRow(
-              title: l10n.settingsAppearanceShowMessageTimingStats,
-              value: snapshot.showMessageTimingStats,
-              onChanged: (value) {
-                unawaited(
-                  themeController.saveThemeSettings(
-                    showMessageTimingStats: value,
-                  ),
-                );
-              },
-            ),
-            toggleRow(
-              title: l10n.settingsAppearanceShowMessageTimestamp,
-              value: snapshot.showMessageTimestamp,
-              onChanged: (value) {
-                unawaited(
-                  themeController.saveThemeSettings(
-                    showMessageTimestamp: value,
-                  ),
-                );
-              },
-              showDivider: false,
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// Builds visited categories lazily and retains their preview and scroll state.
-class _RetainedAppearanceTab extends StatefulWidget {
-  /// Creates one category without constructing its controls before it is visited.
-  const _RetainedAppearanceTab({super.key, required this.builder});
-
-  final WidgetBuilder builder;
-
-  /// Creates the retained tab page.
-  @override
-  State<_RetainedAppearanceTab> createState() => _RetainedAppearanceTabState();
-}
-
-class _RetainedAppearanceTabState extends State<_RetainedAppearanceTab>
-    with AutomaticKeepAliveClientMixin<_RetainedAppearanceTab> {
-  /// Preserves already loaded background media when navigating to another tab.
-  @override
-  bool get wantKeepAlive => true;
-
-  /// Registers retention before building this category's current controls.
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    return widget.builder(context);
-  }
-}
-
-/// Draws the four appearance categories as quiet text tabs.
-class _AppearanceHeaderBar extends StatelessWidget {
-  /// Creates the independent appearance-category header.
-  const _AppearanceHeaderBar();
-
-  /// Builds the tab row that sits directly under the sheet grabber.
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final controller = DefaultTabController.of(context);
-    final labels = <String>[
-      for (final tab in _appearanceSettingsTabs)
-        _appearanceSettingsTabLabel(l10n, tab),
-    ];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 2, 18, 0),
-      child: _AppearanceTabStrip(controller: controller, labels: labels),
-    );
-  }
-}
-
-/// Lays the categories out as text with one sliding underline.
-class _AppearanceTabStrip extends StatelessWidget {
-  const _AppearanceTabStrip({required this.controller, required this.labels});
-
-  final TabController controller;
-  final List<String> labels;
-
-  static const double _height = 40;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final theme = Theme.of(context);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final segmentWidth = constraints.maxWidth / labels.length;
-        return AnimatedBuilder(
-          animation: controller,
-          builder: (context, _) {
-            final position =
-                controller.animation?.value ?? controller.index.toDouble();
-            return SizedBox(
-              height: _height,
-              child: Stack(
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      for (var index = 0; index < labels.length; index++)
-                        Expanded(
-                          child: _AppearanceTabButton(
-                            label: labels[index],
-                            selected: controller.index == index,
-                            onTap: () => controller.animateTo(index),
-                            theme: theme,
-                          ),
-                        ),
-                    ],
-                  ),
-                  AnimatedPositioned(
-                    duration: const Duration(milliseconds: 180),
-                    curve: Curves.easeOutCubic,
-                    left: position * segmentWidth + segmentWidth / 2 - 7,
-                    bottom: 0,
-                    width: 14,
-                    height: 2,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: colorScheme.onSurface.withValues(alpha: 0.72),
-                        borderRadius: BorderRadius.circular(2),
+                const SizedBox(height: 16),
+                _SectionHeader(title: 'AI 响应与动态反馈'),
+                _GroupedCard(
+                  color: cardBg,
+                  children: <Widget>[
+                    _SwitchRow(
+                      title: '展示思考过程',
+                      subtitle: '在回复上方折叠展示模型的推理步骤',
+                      value: snap.showThinkingProcess,
+                      onChanged: (v) => controller.saveAppearanceFields(
+                        <String, Object?>{'showThinkingProcess': v},
                       ),
                     ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-}
-
-/// One tappable segment inside the appearance tab rail.
-class _AppearanceTabButton extends StatelessWidget {
-  const _AppearanceTabButton({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    required this.theme,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final ThemeData theme;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = theme.colorScheme;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(999),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(999),
-          onTap: onTap,
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontSize: 13,
-                  letterSpacing: -0.1,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: selected
-                      ? colorScheme.onSurface
-                      : colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
+                    _hairline(scheme),
+                    _SwitchRow(
+                      title: '输入处理状态指示',
+                      subtitle: '读取附件或调用工具时展示实时状态',
+                      value: snap.showInputProcessingStatus,
+                      onChanged: (v) => controller.saveAppearanceFields(
+                        <String, Object?>{'showInputProcessingStatus': v},
+                      ),
+                    ),
+                    _hairline(scheme),
+                    InkWell(
+                      onTap: () =>
+                          _showTypingStyleSheet(context, controller, snap),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 11,
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  const Text(
+                                    '生成指示动画',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '脉冲光点 · 附带状态文本',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: OperitPalette.of(context).ink3,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              _typingStyleName(snap.aiTypingStyle),
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                              color: OperitPalette.of(context).ink3,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
+                const SizedBox(height: 16),
+                _SectionHeader(title: '快捷行为'),
+                _GroupedCard(
+                  color: cardBg,
+                  children: <Widget>[
+                    _SwitchRow(
+                      title: '悬浮输入栏',
+                      subtitle: '底部留白悬浮，增强视野通透感',
+                      value: snap.chatInputFloating,
+                      onChanged: (v) => controller.saveAppearanceFields(
+                        <String, Object?>{'chatInputFloating': v},
+                      ),
+                    ),
+                    _hairline(scheme),
+                    _SwitchRow(
+                      title: '减弱动效',
+                      subtitle: '减少打字指示与界面过渡动画',
+                      value: snap.aiTypingRespectReduceMotion,
+                      onChanged: (v) => controller.saveAppearanceFields(
+                        <String, Object?>{'aiTypingRespectReduceMotion': v},
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _hairline(ColorScheme scheme) => Divider(
+    height: 1,
+    indent: 14,
+    endIndent: 14,
+    color: scheme.outlineVariant.withValues(alpha: 0.45),
+  );
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, this.actionLabel, this.onAction});
+
+  final String title;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 0, 2, 7),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: <Widget>[
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          if (actionLabel != null && onAction != null)
+            GestureDetector(
+              onTap: onAction,
+              child: Text(
+                actionLabel!,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.primary,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
 }
 
-class _ResponsivePreviewSplitTabView extends StatelessWidget {
-  const _ResponsivePreviewSplitTabView({
-    required this.storageId,
-    required this.previewCard,
-    required this.children,
-  });
+class _GroupedCard extends StatelessWidget {
+  const _GroupedCard({required this.color, required this.children});
 
-  /// Identifies this category's list scroll state across layout changes.
-  final String storageId;
-  final _ChatAppearanceLivePreviewCard previewCard;
+  final Color color;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth >= 820) {
-          final previewWidth = (constraints.maxWidth * 0.40).clamp(
-            340.0,
-            420.0,
-          );
-          return Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1200),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Expanded(
-                    child: ListView(
-                      key: PageStorageKey<String>(
-                        'appearance-settings-list:$storageId',
-                      ),
-                      padding: const EdgeInsets.fromLTRB(16, 12, 12, 24),
-                      children: children,
-                    ),
-                  ),
-                  Container(
-                    width: 1,
-                    margin: const EdgeInsets.only(top: 12, bottom: 24),
-                    color: colorScheme.outlineVariant.withValues(alpha: 0.14),
-                  ),
-                  SizedBox(
-                    width: previewWidth,
-                    child: SingleChildScrollView(
-                      primary: false,
-                      padding: const EdgeInsets.fromLTRB(12, 12, 16, 24),
-                      child: previewCard,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }
-
-        return ListView(
-          key: PageStorageKey<String>('appearance-settings-list:$storageId'),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          children: children,
-        );
-      },
-    );
-  }
-}
-
-class _ChatAppearanceLivePreviewCard extends StatelessWidget {
-  const _ChatAppearanceLivePreviewCard({
-    required this.snapshot,
-    required this.showInputPreview,
-  });
-
-  final ThemePreferenceSnapshot snapshot;
-  final bool showInputPreview;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return _SectionCard(
-      title: l10n.settingsAppearanceLivePreviewTitle,
-      icon: OperitIcons.preview_outlined,
-      children: <Widget>[
-        ChatAppearancePreview(showInputPreview: showInputPreview),
-      ],
-    );
-  }
-}
-
-/// Returns the localized tab label for one appearance settings section.
-String _appearanceSettingsTabLabel(
-  AppLocalizations l10n,
-  _AppearanceSettingsTab tab,
-) {
-  return switch (tab) {
-    _AppearanceSettingsTab.theme => l10n.settingsAppearanceThemeSection,
-    _AppearanceSettingsTab.background =>
-      l10n.settingsAppearanceBackgroundSection,
-    _AppearanceSettingsTab.bubbles => l10n.settingsAppearanceBubblesTab,
-    _AppearanceSettingsTab.interaction => l10n.settingsAppearanceInteractionTab,
-  };
-}
-
-/// Crops, imports, and saves a selected image as the active background asset.
-Future<void> _pickBackgroundImage(
-  BuildContext context,
-  OperitThemeController themeController,
-) async {
-  final screenSize = MediaQuery.sizeOf(context);
-  final requestStackTrace = StackTrace.current;
-  try {
-    final imported = await _pickCroppedThemeImage(
-      context,
-      aspectRatio: screenSize.width / screenSize.height,
-      outputRole: 'background',
-    );
-    if (imported == null || !context.mounted) return;
-    await themeController.saveThemeSettings(
-      useBackgroundImage: true,
-      backgroundImageUri: imported.storagePath,
-      backgroundMediaType: UserPreferencesManager.MEDIA_TYPE_IMAGE,
-    );
-  } catch (error, stackTrace) {
-    _reportBackgroundImportFailure(
-      context,
-      ThemeAssetFailure.capture(
-        reference: 'background-image-selection',
-        purpose: ThemeAssetPurpose.background,
-        stage: ThemeAssetStage.importAsset,
-        kind: ThemeAssetFailureKind.unknown,
-        cause: error,
-        originalStackTrace: stackTrace,
-        requestStackTrace: requestStackTrace,
-      ),
-    );
-  }
-}
-
-/// Activates selected video bytes only after a successful, cleaned-up probe.
-Future<void> _pickBackgroundVideo(
-  BuildContext context,
-  OperitThemeController themeController,
-) async {
-  const videoGroup = XTypeGroup(
-    label: 'video',
-    extensions: <String>['mp4', 'mov', 'm4v', 'webm', 'mkv', 'avi'],
-  );
-  final requestStackTrace = StackTrace.current;
-  var reference = 'background-video-selection';
-  var stage = ThemeAssetStage.read;
-  int? byteLength;
-  try {
-    final file = await openFile(acceptedTypeGroups: <XTypeGroup>[videoGroup]);
-    // Null can mean either cancellation or an unsuccessful provider copy.
-    if (file == null || !context.mounted) return;
-    reference = file.name;
-    final bytes = await file.readAsBytes();
-    byteLength = bytes.length;
-    if (!context.mounted) return;
-
-    stage = ThemeAssetStage.videoOpen;
-    final probe = ThemeVideoAssetLoader.fromBytes(
-      bytes: bytes,
-      reference: reference,
-    );
-    var initialized = false;
-    try {
-      await probe.initialize(autoplay: false);
-      initialized = true;
-    } finally {
-      // An initialization error stays primary. Cleanup errors on a successful
-      // probe must prevent import and activation too.
-      await probe.dispose(throwOnFailure: initialized);
-    }
-    if (!context.mounted) return;
-
-    stage = ThemeAssetStage.importAsset;
-    final imported = await ThemeAssetStore().importBytes(
-      bytes: bytes,
-      fileName: reference,
-    );
-    if (!context.mounted) return;
-    await themeController.saveThemeSettings(
-      useBackgroundImage: true,
-      backgroundImageUri: imported.storagePath,
-      backgroundMediaType: UserPreferencesManager.MEDIA_TYPE_VIDEO,
-      videoBackgroundMuted: true,
-      videoBackgroundLoop: true,
-    );
-  } on FvpCreateCancelledException {
-    // A replaced or cancelled request is not evidence of a broken video.
-    return;
-  } catch (error, stackTrace) {
-    _reportBackgroundImportFailure(
-      context,
-      ThemeAssetFailure.capture(
-        reference: reference,
-        purpose: ThemeAssetPurpose.background,
-        stage: stage,
-        kind: stage == ThemeAssetStage.read
-            ? ThemeAssetFailureKind.read
-            : ThemeAssetFailureKind.unknown,
-        cause: error,
-        originalStackTrace: stackTrace,
-        requestStackTrace: requestStackTrace,
-        byteLength: byteLength,
-      ),
-    );
-  }
-}
-
-/// Logs technical context separately from the concise import notice.
-void _reportBackgroundImportFailure(
-  BuildContext context,
-  ThemeAssetFailure failure,
-) {
-  ClientLogger.w(failure.details, tag: 'ThemeAppearance');
-  if (!context.mounted) return;
-  final l10n = AppLocalizations.of(context)!;
-  final reference = ThemeAssetFailure.safeReference(failure.reference);
-  final name = reference.replaceAll('\\', '/').split('/').last.trim();
-  final readableReference =
-      reference.contains('<data URI>') ||
-          name.isEmpty ||
-          name == 'background-image-selection' ||
-          name == 'background-video-selection'
-      ? l10n.settingsAppearanceBackgroundSection
-      : name;
-  AppToastController.instance.show(
-    l10n.settingsAppearanceAssetImportFailed(readableReference),
-  );
-}
-
-/// Lets the user select and crop one image before importing it.
-Future<ThemeAssetImport?> _pickCroppedThemeImage(
-  BuildContext context, {
-  required double aspectRatio,
-  required String outputRole,
-}) async {
-  const imageGroup = XTypeGroup(
-    label: 'image',
-    extensions: <String>['jpg', 'jpeg', 'png', 'webp', 'bmp', 'gif'],
-  );
-  final requestStackTrace = StackTrace.current;
-  var reference = 'background-image-selection';
-  var stage = ThemeAssetStage.read;
-  int? byteLength;
-  try {
-    final file = await openFile(acceptedTypeGroups: <XTypeGroup>[imageGroup]);
-    if (file == null || !context.mounted) return null;
-    reference = file.name;
-    final bytes = await file.readAsBytes();
-    byteLength = bytes.length;
-    if (!context.mounted) return null;
-    stage = ThemeAssetStage.decode;
-    final croppedBytes = await _showThemeImageCropDialog(
-      context,
-      bytes: bytes,
-      aspectRatio: aspectRatio,
-    );
-    if (croppedBytes == null || !context.mounted) return null;
-    stage = ThemeAssetStage.importAsset;
-    return await ThemeAssetStore().importBytes(
-      bytes: croppedBytes,
-      fileName: _croppedThemeImageFileName(file.name, outputRole),
-    );
-  } catch (error, stackTrace) {
-    throw ThemeAssetFailure.capture(
-      reference: reference,
-      purpose: ThemeAssetPurpose.background,
-      stage: stage,
-      kind: stage == ThemeAssetStage.read
-          ? ThemeAssetFailureKind.read
-          : stage == ThemeAssetStage.decode
-          ? ThemeAssetFailureKind.decode
-          : ThemeAssetFailureKind.unknown,
-      cause: error,
-      originalStackTrace: stackTrace,
-      requestStackTrace: requestStackTrace,
-      byteLength: byteLength,
-    );
-  }
-}
-
-/// Builds a PNG file name for a cropped theme image.
-String _croppedThemeImageFileName(String fileName, String outputRole) {
-  final normalized = fileName.replaceAll('\\', '/');
-  final slashIndex = normalized.lastIndexOf('/');
-  final baseName = normalized.substring(slashIndex + 1).trim();
-  if (baseName.isEmpty) {
-    throw StateError('theme image file name is empty');
-  }
-  final dotIndex = baseName.lastIndexOf('.');
-  final stem = dotIndex <= 0 ? baseName : baseName.substring(0, dotIndex);
-  return '${stem}_$outputRole.png';
-}
-
-/// Shows an equal-aspect crop dialog and returns encoded PNG bytes.
-Future<Uint8List?> _showThemeImageCropDialog(
-  BuildContext context, {
-  required Uint8List bytes,
-  required double aspectRatio,
-}) async {
-  final sourceImage = await _decodeThemeImage(bytes);
-  if (!context.mounted) {
-    sourceImage.dispose();
-    return null;
-  }
-  return showOperitDialog<Uint8List>(
-    context: context,
-    builder: (dialogContext) {
-      return _ThemeImageCropDialog(
-        sourceImage: sourceImage,
-        aspectRatio: aspectRatio,
-      );
-    },
-  );
-}
-
-/// Decodes selected image bytes for the crop editor.
-Future<ui.Image> _decodeThemeImage(Uint8List bytes) async {
-  final codec = await ui.instantiateImageCodec(bytes);
-  try {
-    final frame = await codec.getNextFrame();
-    return frame.image;
-  } finally {
-    codec.dispose();
-  }
-}
-
-class _ThemeImageCropSettings {
-  /// Creates cover crop settings for one source image.
-  const _ThemeImageCropSettings({
-    required this.zoom,
-    required this.offsetX,
-    required this.offsetY,
-  });
-
-  final double zoom;
-  final double offsetX;
-  final double offsetY;
-}
-
-class _ThemeImageCropDialog extends StatefulWidget {
-  /// Creates a crop dialog that preserves the requested aspect ratio.
-  const _ThemeImageCropDialog({
-    required this.sourceImage,
-    required this.aspectRatio,
-  });
-
-  final ui.Image sourceImage;
-  final double aspectRatio;
-
-  /// Creates the crop dialog state.
-  @override
-  State<_ThemeImageCropDialog> createState() => _ThemeImageCropDialogState();
-}
-
-class _ThemeImageCropDialogState extends State<_ThemeImageCropDialog> {
-  double _zoom = 1;
-  double _offsetX = 0;
-  double _offsetY = 0;
-
-  /// Releases the decoded source image after the dialog is unmounted.
-  @override
-  void dispose() {
-    widget.sourceImage.dispose();
-    super.dispose();
-  }
-
-  /// Builds the crop editor with cover preview controls.
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final settings = _ThemeImageCropSettings(
-      zoom: _zoom,
-      offsetX: _offsetX,
-      offsetY: _offsetY,
-    );
-    final maxDialogHeight = (MediaQuery.sizeOf(context).height * 0.9)
-        .clamp(0.0, 720.0)
-        .toDouble();
-    return OperitDialogScaffold(
-      title: l10n.settingsAppearanceBubbleImageCrop,
-      maxWidth: 460,
-      // Keep the action bar on screen on small portrait devices. Without a
-      // finite height, the scroll view receives unbounded constraints and
-      // lays out the tall background preview together with all controls,
-      // leaving the save button outside the viewport (especially on iOS).
-      maxHeight: maxDialogHeight,
-      showCloseButton: true,
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(
-          onPressed: () {
-            unawaited(_saveCroppedImage(context, settings));
-          },
-          child: Text(l10n.save),
-        ),
-      ],
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            AspectRatio(
-              aspectRatio: widget.aspectRatio,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: CustomPaint(
-                  painter: _ThemeImageCropPreviewPainter(
-                    image: widget.sourceImage,
-                    aspectRatio: widget.aspectRatio,
-                    settings: settings,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            SettingsSliderRow(
-              icon: OperitIcons.zoom_in_outlined,
-              label: l10n.zoom,
-              value: _zoom,
-              min: 1,
-              max: 4,
-              divisions: 30,
-              valueText: '${_zoom.toStringAsFixed(1)}x',
-              onChanged: (value) => setState(() => _zoom = value),
-            ),
-            SettingsSliderRow(
-              icon: OperitIcons.swap_horiz_outlined,
-              label: 'X',
-              value: _offsetX,
-              min: -1,
-              max: 1,
-              divisions: 40,
-              valueText: _offsetX.toStringAsFixed(2),
-              onChanged: (value) => setState(() => _offsetX = value),
-            ),
-            SettingsSliderRow(
-              icon: OperitIcons.swap_vert_outlined,
-              label: 'Y',
-              value: _offsetY,
-              min: -1,
-              max: 1,
-              divisions: 40,
-              valueText: _offsetY.toStringAsFixed(2),
-              onChanged: (value) => setState(() => _offsetY = value),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Encodes the current crop and closes the dialog.
-  Future<void> _saveCroppedImage(
-    BuildContext context,
-    _ThemeImageCropSettings settings,
-  ) async {
-    final requestStackTrace = StackTrace.current;
-    try {
-      final bytes = await _encodeCroppedThemeImage(
-        widget.sourceImage,
-        aspectRatio: widget.aspectRatio,
-        settings: settings,
-      );
-      if (!context.mounted) return;
-      Navigator.of(context).pop(bytes);
-    } catch (error, stackTrace) {
-      _reportBackgroundImportFailure(
-        context,
-        ThemeAssetFailure.capture(
-          reference: 'background-image-selection',
-          purpose: ThemeAssetPurpose.background,
-          stage: ThemeAssetStage.decode,
-          kind: ThemeAssetFailureKind.decode,
-          cause: error,
-          originalStackTrace: stackTrace,
-          requestStackTrace: requestStackTrace,
-        ),
-      );
-    }
-  }
-}
-
-class _ThemeImageCropPreviewPainter extends CustomPainter {
-  /// Creates a painter for the exact crop area that will be encoded.
-  const _ThemeImageCropPreviewPainter({
-    required this.image,
-    required this.aspectRatio,
-    required this.settings,
-  });
-
-  final ui.Image image;
-  final double aspectRatio;
-  final _ThemeImageCropSettings settings;
-
-  /// Paints the cropped image without stretching its pixels.
-  @override
-  void paint(Canvas canvas, Size size) {
-    final src = _themeImageCropRect(
-      image,
-      aspectRatio: aspectRatio,
-      settings: settings,
-    );
-    canvas.drawImageRect(image, src, Offset.zero & size, Paint());
-  }
-
-  /// Reports whether the crop preview needs repainting.
-  @override
-  bool shouldRepaint(covariant _ThemeImageCropPreviewPainter oldDelegate) {
-    return oldDelegate.image != image ||
-        oldDelegate.aspectRatio != aspectRatio ||
-        oldDelegate.settings != settings;
-  }
-}
-
-/// Encodes one cover crop as PNG bytes.
-Future<Uint8List> _encodeCroppedThemeImage(
-  ui.Image image, {
-  required double aspectRatio,
-  required _ThemeImageCropSettings settings,
-}) async {
-  final src = _themeImageCropRect(
-    image,
-    aspectRatio: aspectRatio,
-    settings: settings,
-  );
-  final outputWidth = src.width.round().clamp(1, image.width).toInt();
-  final outputHeight = src.height.round().clamp(1, image.height).toInt();
-  final recorder = ui.PictureRecorder();
-  final canvas = Canvas(recorder);
-  canvas.drawImageRect(
-    image,
-    src,
-    Rect.fromLTWH(0, 0, outputWidth.toDouble(), outputHeight.toDouble()),
-    Paint(),
-  );
-  final picture = recorder.endRecording();
-  final croppedImage = await picture.toImage(outputWidth, outputHeight);
-  final byteData = await croppedImage.toByteData(
-    format: ui.ImageByteFormat.png,
-  );
-  picture.dispose();
-  croppedImage.dispose();
-  if (byteData == null) {
-    throw StateError('cropped theme image bytes are unavailable');
-  }
-  return byteData.buffer.asUint8List();
-}
-
-/// Calculates a non-stretched source crop rectangle for cover display.
-Rect _themeImageCropRect(
-  ui.Image image, {
-  required double aspectRatio,
-  required _ThemeImageCropSettings settings,
-}) {
-  if (aspectRatio <= 0) {
-    throw StateError('theme image crop aspect ratio must be positive');
-  }
-  final imageWidth = image.width.toDouble();
-  final imageHeight = image.height.toDouble();
-  final imageAspectRatio = imageWidth / imageHeight;
-  final baseWidth = imageAspectRatio > aspectRatio
-      ? imageHeight * aspectRatio
-      : imageWidth;
-  final baseHeight = imageAspectRatio > aspectRatio
-      ? imageHeight
-      : imageWidth / aspectRatio;
-  final zoom = settings.zoom.clamp(1.0, 4.0);
-  final cropWidth = baseWidth / zoom;
-  final cropHeight = baseHeight / zoom;
-  final xRange = (imageWidth - cropWidth) / 2;
-  final yRange = (imageHeight - cropHeight) / 2;
-  final left = xRange + xRange * settings.offsetX.clamp(-1.0, 1.0);
-  final top = yRange + yRange * settings.offsetY.clamp(-1.0, 1.0);
-  return Rect.fromLTWH(left, top, cropWidth, cropHeight);
-}
-
-/// Copies a selected device face into the existing synchronized theme resource owner.
-Future<void> _pickDeviceFont(
-  BuildContext context,
-  OperitThemeController themeController,
-  String? selectedName,
-) async {
-  try {
-    final selected = await showDeviceFontPicker(
-      context,
-      selectedName: selectedName,
-    );
-    if (selected == null || !context.mounted) return;
-    final imported = await ThemeAssetStore().importFontBytes(
-      bytes: selected.bytes,
-      fileName: 'device-font.ttf',
-    );
-    await themeController.saveThemeSettings(
-      useCustomFont: true,
-      fontType: UserPreferencesManager.FONT_TYPE_DEVICE,
-      systemFontName: selected.name,
-      customFontPath: imported.storagePath,
-    );
-  } catch (error) {
-    if (context.mounted) _showFontImportError(context, error);
-  }
-}
-
-/// Imports and saves a selected font as the active custom font asset.
-Future<void> _pickCustomFont(
-  BuildContext context,
-  OperitThemeController themeController,
-) async {
-  try {
-    final imported = await _selectThemeFont();
-    if (imported == null || !context.mounted) return;
-    await themeController.saveThemeSettings(
-      useCustomFont: true,
-      fontType: UserPreferencesManager.FONT_TYPE_FILE,
-      customFontPath: imported.storagePath,
-    );
-  } catch (error) {
-    _showFontImportError(context, error);
-  }
-}
-
-Future<ThemeAssetImport?> _selectThemeFont() async {
-  const fontGroup = XTypeGroup(
-    label: 'font',
-    extensions: <String>['ttf', 'otf', 'ttc'],
-    uniformTypeIdentifiers: <String>['public.font'],
-  );
-  final file = await openFile(acceptedTypeGroups: <XTypeGroup>[fontGroup]);
-  return file == null ? null : ThemeAssetStore().importFontFile(file);
-}
-
-void _showFontImportError(BuildContext context, Object error) {
-  if (!context.mounted) return;
-  final l10n = AppLocalizations.of(context)!;
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(l10n.settingsAppearanceThemeConfigFailed('$error'))),
-  );
-}
-
-/// Shows font controls for the selected message bubble side.
-Future<void> _showBubbleFontDialog(
-  BuildContext context,
-  OperitThemeController themeController,
-  ThemePreferenceSnapshot snapshot, {
-  required bool isUser,
-}) async {
-  final l10n = AppLocalizations.of(context)!;
-  var useCustomFont = isUser
-      ? snapshot.bubbleUserUseCustomFont
-      : snapshot.bubbleAiUseCustomFont;
-  var fontType = isUser
-      ? snapshot.bubbleUserFontType
-      : snapshot.bubbleAiFontType;
-  var systemFontName = isUser
-      ? snapshot.bubbleUserSystemFontName
-      : snapshot.bubbleAiSystemFontName;
-  var customFontPath = isUser
-      ? snapshot.bubbleUserCustomFontPath
-      : snapshot.bubbleAiCustomFontPath;
-
-  await showOperitDialog<void>(
-    context: context,
-    builder: (dialogContext) {
-      return StatefulBuilder(
-        builder: (context, setDialogState) {
-          Future<void> pickFontFile() async {
-            try {
-              final imported = await _selectThemeFont();
-              if (imported == null || !context.mounted) return;
-              setDialogState(() {
-                useCustomFont = true;
-                fontType = UserPreferencesManager.FONT_TYPE_FILE;
-                customFontPath = imported.storagePath;
-              });
-            } catch (error) {
-              _showFontImportError(context, error);
-            }
-          }
-
-          return OperitDialogScaffold(
-            title: isUser
-                ? l10n.settingsAppearanceAdjustUserBubbleFont
-                : l10n.settingsAppearanceAdjustAiBubbleFont,
-            maxWidth: 460,
-            showCloseButton: true,
-            actions: <Widget>[
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: Text(l10n.cancel),
-              ),
-              FilledButton(
-                onPressed: () {
-                  unawaited(
-                    isUser
-                        ? themeController.saveThemeSettings(
-                            bubbleUserUseCustomFont: useCustomFont,
-                            bubbleUserFontType: fontType,
-                            bubbleUserSystemFontName: systemFontName,
-                            bubbleUserCustomFontPath: customFontPath,
-                          )
-                        : themeController.saveThemeSettings(
-                            bubbleAiUseCustomFont: useCustomFont,
-                            bubbleAiFontType: fontType,
-                            bubbleAiSystemFontName: systemFontName,
-                            bubbleAiCustomFontPath: customFontPath,
-                          ),
-                  );
-                  Navigator.of(dialogContext).pop();
-                },
-                child: Text(l10n.save),
-              ),
-            ],
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                SettingsSwitchRow(
-                  icon: OperitIcons.font_download_outlined,
-                  title: l10n.settingsAppearanceEnableBubbleFont,
-                  value: useCustomFont,
-                  onChanged: (value) {
-                    setDialogState(() {
-                      useCustomFont = value;
-                    });
-                  },
-                ),
-                const SizedBox(height: 8),
-                _AppearanceFieldBlock(
-                  label: l10n.settingsAppearanceFontFamily,
-                  valueText: fontType == UserPreferencesManager.FONT_TYPE_DEVICE
-                      ? systemFontName!
-                      : fontType == UserPreferencesManager.FONT_TYPE_FILE
-                      ? l10n.settingsAppearanceFontCustom
-                      : _fontFamilyPresetLabel(
-                          l10n,
-                          _fontFamilyPresetFromSystemName(systemFontName),
-                        ),
-                  child: _FontFamilySelector(
-                    value: _fontFamilyPresetFromSystemName(systemFontName),
-                    hasSelection:
-                        fontType == UserPreferencesManager.FONT_TYPE_SYSTEM,
-                    onChanged: (value) {
-                      setDialogState(() {
-                        useCustomFont = true;
-                        fontType = UserPreferencesManager.FONT_TYPE_SYSTEM;
-                        systemFontName = _systemFontNameFromPreset(value);
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SettingsAssetTile(
-                  icon: OperitIcons.text_fields_outlined,
-                  title: l10n.settingsAppearanceDeviceFonts,
-                  subtitle: fontType == UserPreferencesManager.FONT_TYPE_DEVICE
-                      ? systemFontName!
-                      : l10n.settingsAppearanceChooseDeviceFont,
-                  actions: [
-                    TextButton(
-                      style: SettingsControlStyles.sectionTextButton(),
-                      onPressed: () async {
-                        try {
-                          final selected = await showDeviceFontPicker(
-                            context,
-                            selectedName: systemFontName,
-                          );
-                          if (selected == null || !context.mounted) return;
-                          final imported = await ThemeAssetStore()
-                              .importFontBytes(
-                                bytes: selected.bytes,
-                                fileName: 'device-font.ttf',
-                              );
-                          if (!context.mounted) return;
-                          setDialogState(() {
-                            useCustomFont = true;
-                            fontType = UserPreferencesManager.FONT_TYPE_DEVICE;
-                            systemFontName = selected.name;
-                            customFontPath = imported.storagePath;
-                          });
-                        } catch (error) {
-                          _showFontImportError(context, error);
-                        }
-                      },
-                      child: Text(l10n.settingsAppearanceChooseDeviceFont),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                SettingsAssetTile(
-                  icon: OperitIcons.folder_open_outlined,
-                  title: l10n.settingsAppearanceCustomFont,
-                  subtitle: _customFontLabel(
-                    l10n,
-                    fontType == UserPreferencesManager.FONT_TYPE_FILE
-                        ? customFontPath
-                        : null,
-                  ),
-                  actions: <Widget>[
-                    TextButton(
-                      style: SettingsControlStyles.sectionTextButton(),
-                      onPressed: () {
-                        unawaited(pickFontFile());
-                      },
-                      child: Text(l10n.settingsAppearanceChooseCustomFont),
-                    ),
-                    if (fontType == UserPreferencesManager.FONT_TYPE_FILE &&
-                        customFontPath != null &&
-                        customFontPath!.isNotEmpty)
-                      SettingsEntityIconButton(
-                        tooltip: l10n.settingsAppearanceClearCustomFont,
-                        icon: OperitIcons.close_rounded,
-                        onPressed: () {
-                          setDialogState(() {
-                            customFontPath = '';
-                            fontType = UserPreferencesManager.FONT_TYPE_SYSTEM;
-                            systemFontName =
-                                UserPreferencesManager.SYSTEM_FONT_DEFAULT;
-                          });
-                        },
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          );
-        },
-      );
-    },
-  );
-}
-
-/// Imports and saves a selected image as a bubble surface asset.
-Future<void> _pickBubbleImage(
-  BuildContext context,
-  OperitThemeController themeController, {
-  required bool isUser,
-}) async {
-  final l10n = AppLocalizations.of(context)!;
-  try {
-    const imageGroup = XTypeGroup(
-      label: 'image',
-      extensions: <String>['jpg', 'jpeg', 'png', 'webp', 'bmp', 'gif'],
-    );
-    final file = await openFile(acceptedTypeGroups: <XTypeGroup>[imageGroup]);
-    if (file == null) {
-      return;
-    }
-    final original = await file.readAsBytes();
-    final prepared = await _prepareBubbleImageBytes(original, file.name);
-    final imported = await ThemeAssetStore().importBytes(
-      bytes: prepared.bytes,
-      fileName: prepared.fileName,
-    );
-    if (_isNinePatchPngPath(imported.fileName)) {
-      final autoParams = await _parseNinePatchBubbleParams(imported.bytes);
-      await themeController.saveThemeSettings(
-        bubbleUserImageRenderMode: isUser
-            ? UserPreferencesManager.BUBBLE_IMAGE_RENDER_MODE_NINE_PATCH
-            : null,
-        bubbleAiImageRenderMode: isUser
-            ? null
-            : UserPreferencesManager.BUBBLE_IMAGE_RENDER_MODE_NINE_PATCH,
-        bubbleUserUseImage: isUser ? true : null,
-        bubbleAiUseImage: isUser ? null : true,
-        bubbleUserImageUri: isUser ? imported.storagePath : null,
-        bubbleAiImageUri: isUser ? null : imported.storagePath,
-        bubbleUserImageCropLeft: isUser ? autoParams.cropLeftRatio : null,
-        bubbleUserImageCropTop: isUser ? autoParams.cropTopRatio : null,
-        bubbleUserImageCropRight: isUser ? autoParams.cropRightRatio : null,
-        bubbleUserImageCropBottom: isUser ? autoParams.cropBottomRatio : null,
-        bubbleUserImageRepeatStart: isUser
-            ? autoParams.repeatXStartRatio
-            : null,
-        bubbleUserImageRepeatEnd: isUser ? autoParams.repeatXEndRatio : null,
-        bubbleUserImageRepeatYStart: isUser
-            ? autoParams.repeatYStartRatio
-            : null,
-        bubbleUserImageRepeatYEnd: isUser ? autoParams.repeatYEndRatio : null,
-        bubbleUserImageScale: isUser ? 1 : null,
-        bubbleAiImageCropLeft: isUser ? null : autoParams.cropLeftRatio,
-        bubbleAiImageCropTop: isUser ? null : autoParams.cropTopRatio,
-        bubbleAiImageCropRight: isUser ? null : autoParams.cropRightRatio,
-        bubbleAiImageCropBottom: isUser ? null : autoParams.cropBottomRatio,
-        bubbleAiImageRepeatStart: isUser ? null : autoParams.repeatXStartRatio,
-        bubbleAiImageRepeatEnd: isUser ? null : autoParams.repeatXEndRatio,
-        bubbleAiImageRepeatYStart: isUser ? null : autoParams.repeatYStartRatio,
-        bubbleAiImageRepeatYEnd: isUser ? null : autoParams.repeatYEndRatio,
-        bubbleAiImageScale: isUser ? null : 1,
-      );
-      return;
-    }
-    await themeController.saveThemeSettings(
-      bubbleUserImageRenderMode: isUser
-          ? UserPreferencesManager.BUBBLE_IMAGE_RENDER_MODE_TILED_NINE_SLICE
-          : null,
-      bubbleAiImageRenderMode: isUser
-          ? null
-          : UserPreferencesManager.BUBBLE_IMAGE_RENDER_MODE_TILED_NINE_SLICE,
-      bubbleUserUseImage: isUser ? true : null,
-      bubbleAiUseImage: isUser ? null : true,
-      bubbleUserImageUri: isUser ? imported.storagePath : null,
-      bubbleAiImageUri: isUser ? null : imported.storagePath,
-    );
-  } catch (error) {
-    if (!context.mounted) {
-      return;
-    }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(l10n.settingsAppearanceBubbleImageImportFailed('$error')),
-      ),
-    );
-  }
-}
-
-/// Returns bubble-image bytes the theme renderer can decode.
-Future<({Uint8List bytes, String fileName})> _prepareBubbleImageBytes(
-  Uint8List bytes,
-  String rawFileName,
-) async {
-  final fileName = rawFileName.trim();
-  if (fileName.isEmpty) {
-    throw StateError('theme asset file name is empty');
-  }
-  if (_isNinePatchPngPath(fileName)) {
-    await _parseNinePatchBubbleParams(bytes);
-    return (bytes: bytes, fileName: fileName);
-  }
-  final headerExtension = _imageExtensionFromHeader(bytes);
-  final storedName = _supportedImageExtension(fileName) == null
-      ? '$fileName.$headerExtension'
-      : fileName;
-  final codec = await ui.instantiateImageCodec(bytes);
-  late final int width;
-  late final int height;
-  try {
-    if (codec.frameCount != 1) {
-      throw FormatException('Theme images must contain one static frame');
-    }
-    final frame = await codec.getNextFrame();
-    width = frame.image.width;
-    height = frame.image.height;
-    frame.image.dispose();
-  } finally {
-    codec.dispose();
-  }
-  final fitted = themeImageFittedSize(width, height);
-  if (fitted.$1 == width &&
-      fitted.$2 == height &&
-      _supportedImageExtension(storedName) == headerExtension) {
-    return (bytes: bytes, fileName: storedName);
-  }
-  final png = await _encodeFittedThemePng(
-    bytes,
-    width: fitted.$1,
-    height: fitted.$2,
-  );
-  return (bytes: png, fileName: _replaceImageExtension(storedName, 'png'));
-}
-
-/// Encodes one decoded theme image at the size accepted by the renderer.
-Future<Uint8List> _encodeFittedThemePng(
-  Uint8List bytes, {
-  required int width,
-  required int height,
-}) async {
-  final codec = await ui.instantiateImageCodec(
-    bytes,
-    targetWidth: width,
-    targetHeight: height,
-  );
-  try {
-    final frame = await codec.getNextFrame();
-    final image = frame.image;
-    try {
-      final data = await image.toByteData(format: ui.ImageByteFormat.png);
-      if (data == null) {
-        throw StateError('fitted bubble image bytes are unavailable');
-      }
-      return data.buffer.asUint8List();
-    } finally {
-      image.dispose();
-    }
-  } finally {
-    codec.dispose();
-  }
-}
-
-/// Returns the canonical extension already present on a supported image name.
-String? _supportedImageExtension(String fileName) {
-  final normalized = fileName.replaceAll('\\', '/');
-  final base = normalized
-      .substring(normalized.lastIndexOf('/') + 1)
-      .toLowerCase();
-  final dot = base.lastIndexOf('.');
-  if (dot <= 0 || dot == base.length - 1) {
-    return null;
-  }
-  final extension = base.substring(dot + 1);
-  return switch (extension) {
-    'jpg' || 'jpeg' => 'jpg',
-    'png' || 'webp' || 'bmp' || 'gif' => extension,
-    _ => null,
-  };
-}
-
-/// Identifies a theme image from its file header.
-String _imageExtensionFromHeader(Uint8List bytes) {
-  if (bytes.length >= 8 &&
-      bytes[0] == 0x89 &&
-      bytes[1] == 0x50 &&
-      bytes[2] == 0x4E &&
-      bytes[3] == 0x47) {
-    return 'png';
-  }
-  if (bytes.length >= 3 &&
-      bytes[0] == 0xFF &&
-      bytes[1] == 0xD8 &&
-      bytes[2] == 0xFF) {
-    return 'jpg';
-  }
-  if (bytes.length >= 6 &&
-      bytes[0] == 0x47 &&
-      bytes[1] == 0x49 &&
-      bytes[2] == 0x46 &&
-      bytes[3] == 0x38) {
-    return 'gif';
-  }
-  if (bytes.length >= 2 && bytes[0] == 0x42 && bytes[1] == 0x4D) {
-    return 'bmp';
-  }
-  if (bytes.length >= 12 &&
-      bytes[0] == 0x52 &&
-      bytes[1] == 0x49 &&
-      bytes[2] == 0x46 &&
-      bytes[3] == 0x46 &&
-      bytes[8] == 0x57 &&
-      bytes[9] == 0x45 &&
-      bytes[10] == 0x42 &&
-      bytes[11] == 0x50) {
-    return 'webp';
-  }
-  throw FormatException('bubble image format is not supported');
-}
-
-/// Replaces the final extension of a selected image name.
-String _replaceImageExtension(String fileName, String extension) {
-  final normalized = fileName.replaceAll('\\', '/');
-  final slash = normalized.lastIndexOf('/');
-  final base = normalized.substring(slash + 1);
-  final dot = base.lastIndexOf('.');
-  final stem = dot > 0 ? base.substring(0, dot) : base;
-  final prefix = slash >= 0 ? fileName.substring(0, slash + 1) : '';
-  return '$prefix$stem.$extension';
-}
-
-class _NinePatchBubbleAutoParams {
-  /// Creates parsed nine-patch ratios for bubble image rendering.
-  const _NinePatchBubbleAutoParams({
-    required this.cropLeftRatio,
-    required this.cropTopRatio,
-    required this.cropRightRatio,
-    required this.cropBottomRatio,
-    required this.repeatXStartRatio,
-    required this.repeatXEndRatio,
-    required this.repeatYStartRatio,
-    required this.repeatYEndRatio,
-  });
-
-  final double cropLeftRatio;
-  final double cropTopRatio;
-  final double cropRightRatio;
-  final double cropBottomRatio;
-  final double repeatXStartRatio;
-  final double repeatXEndRatio;
-  final double repeatYStartRatio;
-  final double repeatYEndRatio;
-}
-
-/// Returns whether a selected image file name uses Android nine-patch naming.
-bool _isNinePatchPngPath(String path) {
-  return path.toLowerCase().endsWith('.9.png');
-}
-
-/// Parses nine-patch stretch markers from decoded PNG bytes.
-Future<_NinePatchBubbleAutoParams> _parseNinePatchBubbleParams(
-  Uint8List bytes,
-) async {
-  final codec = await ui.instantiateImageCodec(bytes);
-  final ui.Image image;
-  try {
-    final frame = await codec.getNextFrame();
-    image = frame.image;
-  } finally {
-    codec.dispose();
-  }
-  final int width = image.width;
-  final int height = image.height;
-  final ByteData? byteData;
-  try {
-    if (width > themeImageMaxDimension ||
-        height > themeImageMaxDimension ||
-        width * height > themeImageMaxPixels) {
-      throw FormatException('Theme image dimensions exceed v1 bounds');
-    }
-    if (width < 3 || height < 3) {
-      throw StateError('nine-patch bubble image must be at least 3x3 pixels');
-    }
-    byteData = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-  } finally {
-    image.dispose();
-  }
-  if (byteData == null) {
-    throw StateError('nine-patch bubble image pixels are unavailable');
-  }
-
-  final innerWidth = width - 2;
-  final innerHeight = height - 2;
-  final topMarkers = <int>[];
-  final leftMarkers = <int>[];
-  for (var x = 0; x < innerWidth; x++) {
-    if (_isNinePatchMarker(byteData, width, x + 1, 0)) {
-      topMarkers.add(x);
-    }
-  }
-  for (var y = 0; y < innerHeight; y++) {
-    if (_isNinePatchMarker(byteData, width, 0, y + 1)) {
-      leftMarkers.add(y);
-    }
-  }
-  final xRange = _buildNinePatchRange(topMarkers, innerWidth);
-  final yRange = _buildNinePatchRange(leftMarkers, innerHeight);
-
-  return _NinePatchBubbleAutoParams(
-    cropLeftRatio: (1 / width).clamp(0.0, 0.45),
-    cropTopRatio: (1 / height).clamp(0.0, 0.45),
-    cropRightRatio: (1 / width).clamp(0.0, 0.45),
-    cropBottomRatio: (1 / height).clamp(0.0, 0.45),
-    repeatXStartRatio: xRange.$1,
-    repeatXEndRatio: xRange.$2,
-    repeatYStartRatio: yRange.$1,
-    repeatYEndRatio: yRange.$2,
-  );
-}
-
-/// Returns whether one pixel is a nine-patch stretch marker.
-bool _isNinePatchMarker(ByteData bytes, int width, int x, int y) {
-  final offset = ((y * width + x) * 4);
-  final red = bytes.getUint8(offset);
-  final green = bytes.getUint8(offset + 1);
-  final blue = bytes.getUint8(offset + 2);
-  final alpha = bytes.getUint8(offset + 3);
-  return alpha >= 0x80 && red < 32 && green < 32 && blue < 32;
-}
-
-/// Converts marked pixel positions into normalized stretch bounds.
-(double, double) _buildNinePatchRange(List<int> marked, int innerSize) {
-  if (marked.isEmpty || innerSize <= 0) {
-    throw StateError('nine-patch bubble image is missing stretch markers');
-  }
-  final start = (marked.first / innerSize).clamp(0.0, 1.0);
-  final endExclusive = ((marked.last + 1) / innerSize).clamp(0.0, 1.0);
-  return (start, endExclusive);
-}
-
-/// Opens a source-first image editor and saves only the accepted draft.
-Future<void> _showBubbleImageAdjustDialog(
-  BuildContext context,
-  OperitThemeController themeController,
-  ThemePreferenceSnapshot snapshot, {
-  required bool isUser,
-}) async {
-  final l10n = AppLocalizations.of(context)!;
-  final colorScheme = Theme.of(context).colorScheme;
-  var draft = BubbleImageStyle(
-    imagePath: (isUser
-        ? snapshot.bubbleUserImageUri
-        : snapshot.bubbleAiImageUri)!,
-    cropLeftRatio: isUser
-        ? snapshot.bubbleUserImageCropLeft
-        : snapshot.bubbleAiImageCropLeft,
-    cropTopRatio: isUser
-        ? snapshot.bubbleUserImageCropTop
-        : snapshot.bubbleAiImageCropTop,
-    cropRightRatio: isUser
-        ? snapshot.bubbleUserImageCropRight
-        : snapshot.bubbleAiImageCropRight,
-    cropBottomRatio: isUser
-        ? snapshot.bubbleUserImageCropBottom
-        : snapshot.bubbleAiImageCropBottom,
-    repeatXStartRatio: isUser
-        ? snapshot.bubbleUserImageRepeatStart
-        : snapshot.bubbleAiImageRepeatStart,
-    repeatXEndRatio: isUser
-        ? snapshot.bubbleUserImageRepeatEnd
-        : snapshot.bubbleAiImageRepeatEnd,
-    repeatYStartRatio: isUser
-        ? snapshot.bubbleUserImageRepeatYStart
-        : snapshot.bubbleAiImageRepeatYStart,
-    repeatYEndRatio: isUser
-        ? snapshot.bubbleUserImageRepeatYEnd
-        : snapshot.bubbleAiImageRepeatYEnd,
-    imageScale: isUser
-        ? snapshot.bubbleUserImageScale
-        : snapshot.bubbleAiImageScale,
-    renderMode: isUser
-        ? snapshot.bubbleUserImageRenderMode
-        : snapshot.bubbleAiImageRenderMode,
-  );
-  final previewColorValue = isUser
-      ? snapshot.bubbleUserBubbleColor
-      : snapshot.bubbleAiBubbleColor;
-  final previewTextColorValue = isUser
-      ? snapshot.bubbleUserTextColor
-      : snapshot.bubbleAiTextColor;
-  final previewColor = previewColorValue == null
-      ? isUser
-            ? colorScheme.primary
-            : colorScheme.surfaceContainerHighest
-      : Color(previewColorValue);
-  final previewTextColor = previewTextColorValue == null
-      ? isUser
-            ? colorScheme.onPrimaryContainer
-            : colorScheme.onSurface
-      : Color(previewTextColorValue);
-  final result = await showOperitDialog<BubbleImageStyle>(
-    context: context,
-    useSafeArea: false,
-    builder: (dialogContext) {
-      final editor = Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            tooltip: l10n.cancel,
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            icon: const Icon(OperitIcons.close_rounded),
-          ),
-          title: Text(
-            isUser
-                ? l10n.settingsAppearanceBubbleImageAdjustUser
-                : l10n.settingsAppearanceBubbleImageAdjustAi,
-            style: Theme.of(dialogContext).textTheme.titleMedium,
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(draft),
-              child: Text(l10n.save),
-            ),
-            const SizedBox(width: 8),
-          ],
-        ),
-        body: SafeArea(
-          top: false,
-          child: BubbleImageAdjustEditor(
-            initialStyle: draft,
-            onChanged: (value) => draft = value,
-            previewBuilder: (context, style) => BubbleSurface(
-              color: previewColor,
-              borderRadius: BorderRadius.circular(
-                (isUser
-                        ? snapshot.bubbleUserRoundedCornersEnabled
-                        : snapshot.bubbleAiRoundedCornersEnabled)
-                    ? 12
-                    : 4,
-              ),
-              imageStyle: style,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  isUser
-                      ? snapshot.bubbleUserContentPaddingLeft
-                      : snapshot.bubbleAiContentPaddingLeft,
-                  12,
-                  isUser
-                      ? snapshot.bubbleUserContentPaddingRight
-                      : snapshot.bubbleAiContentPaddingRight,
-                  12,
-                ),
-                child: Text(
-                  l10n.settingsAppearanceBubbleImagePreviewText,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: previewTextColor),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      if (MediaQuery.sizeOf(dialogContext).width < 720) {
-        return Dialog.fullscreen(child: editor);
-      }
-      return Dialog(
-        insetPadding: const EdgeInsets.all(24),
-        constraints: const BoxConstraints(maxWidth: 1100, maxHeight: 850),
-        clipBehavior: Clip.antiAlias,
-        child: editor,
-      );
-    },
-  );
-  if (result == null) return;
-  if (isUser) {
-    await themeController.saveThemeSettings(
-      bubbleUserImageCropLeft: result.cropLeftRatio,
-      bubbleUserImageCropTop: result.cropTopRatio,
-      bubbleUserImageCropRight: result.cropRightRatio,
-      bubbleUserImageCropBottom: result.cropBottomRatio,
-      bubbleUserImageRepeatStart: result.repeatXStartRatio,
-      bubbleUserImageRepeatEnd: result.repeatXEndRatio,
-      bubbleUserImageRepeatYStart: result.repeatYStartRatio,
-      bubbleUserImageRepeatYEnd: result.repeatYEndRatio,
-      bubbleUserImageScale: result.imageScale,
-    );
-  } else {
-    await themeController.saveThemeSettings(
-      bubbleAiImageCropLeft: result.cropLeftRatio,
-      bubbleAiImageCropTop: result.cropTopRatio,
-      bubbleAiImageCropRight: result.cropRightRatio,
-      bubbleAiImageCropBottom: result.cropBottomRatio,
-      bubbleAiImageRepeatStart: result.repeatXStartRatio,
-      bubbleAiImageRepeatEnd: result.repeatXEndRatio,
-      bubbleAiImageRepeatYStart: result.repeatYStartRatio,
-      bubbleAiImageRepeatYEnd: result.repeatYEndRatio,
-      bubbleAiImageScale: result.imageScale,
-    );
-  }
-}
-
-class _ThemeColorPreset {
-  const _ThemeColorPreset({
-    required this.id,
-    required this.primaryColor,
-    required this.secondaryColor,
-    required this.useCustomColors,
-  });
-
-  final String id;
-  final int? primaryColor;
-  final int? secondaryColor;
-  final bool useCustomColors;
-}
-
-const List<_ThemeColorPreset> _themeColorPresets = <_ThemeColorPreset>[
-  _ThemeColorPreset(
-    id: 'default',
-    primaryColor: null,
-    secondaryColor: null,
-    useCustomColors: false,
-  ),
-  _ThemeColorPreset(
-    id: 'sky',
-    primaryColor: 0xFF4C9EEB,
-    secondaryColor: 0xFF32B8C6,
-    useCustomColors: true,
-  ),
-  _ThemeColorPreset(
-    id: 'matcha',
-    primaryColor: 0xFF5C8D48,
-    secondaryColor: 0xFFB08B42,
-    useCustomColors: true,
-  ),
-  _ThemeColorPreset(
-    id: 'ember',
-    primaryColor: 0xFFE46F3D,
-    secondaryColor: 0xFF9C6A2F,
-    useCustomColors: true,
-  ),
-  _ThemeColorPreset(
-    id: 'rose',
-    primaryColor: 0xFFD85C7F,
-    secondaryColor: 0xFF8E6AD8,
-    useCustomColors: true,
-  ),
-];
-
-const Color _customPresetPrimaryPreviewColor = Color(0xFF2F80ED);
-const Color _customPresetSecondaryPreviewColor = Color(0xFFFFB020);
-
-String _selectedColorPresetId(ThemePreferenceSnapshot snapshot) {
-  if (!snapshot.useCustomColors) {
-    return 'default';
-  }
-  for (final preset in _themeColorPresets) {
-    if (preset.useCustomColors &&
-        preset.primaryColor == snapshot.customPrimaryColor &&
-        preset.secondaryColor == snapshot.customSecondaryColor) {
-      return preset.id;
-    }
-  }
-  return 'custom';
-}
-
-String _backgroundImageLabel(AppLocalizations l10n, String? imagePath) {
-  if (imagePath == null || imagePath.isEmpty) {
-    return l10n.settingsAppearanceBackgroundNone;
-  }
-  final normalized = imagePath.replaceAll('\\', '/');
-  return normalized.substring(normalized.lastIndexOf('/') + 1);
-}
-
-String _customFontLabel(AppLocalizations l10n, String? fontPath) {
-  if (fontPath == null || fontPath.isEmpty) {
-    return l10n.settingsAppearanceFontDefault;
-  }
-  final normalized = fontPath.replaceAll('\\', '/');
-  return normalized.substring(normalized.lastIndexOf('/') + 1);
-}
-
-String _bubbleFontLabel(
-  AppLocalizations l10n,
-  ThemePreferenceSnapshot snapshot, {
-  required bool isUser,
-}) {
-  final useCustomFont = isUser
-      ? snapshot.bubbleUserUseCustomFont
-      : snapshot.bubbleAiUseCustomFont;
-  final fontType = isUser
-      ? snapshot.bubbleUserFontType
-      : snapshot.bubbleAiFontType;
-  final systemFontName = isUser
-      ? snapshot.bubbleUserSystemFontName
-      : snapshot.bubbleAiSystemFontName;
-  final customFontPath = isUser
-      ? snapshot.bubbleUserCustomFontPath
-      : snapshot.bubbleAiCustomFontPath;
-  if (!useCustomFont) {
-    return l10n.settingsAppearanceFontDefault;
-  }
-  if (fontType == UserPreferencesManager.FONT_TYPE_DEVICE) {
-    return systemFontName!;
-  }
-  if (fontType == UserPreferencesManager.FONT_TYPE_FILE &&
-      customFontPath != null &&
-      customFontPath.isNotEmpty) {
-    return l10n.settingsAppearanceFontCustom;
-  }
-  return switch (_fontFamilyPresetFromSystemName(systemFontName)) {
-    _FontFamilyPreset.defaultFont => l10n.settingsAppearanceFontDefault,
-    _FontFamilyPreset.serif => l10n.settingsAppearanceFontSerif,
-    _FontFamilyPreset.monospace => l10n.settingsAppearanceFontMonospace,
-  };
-}
-
-String _fileNameOrNoneLabel(
-  AppLocalizations l10n,
-  String? imagePath,
-  bool enabled,
-) {
-  if (!enabled || imagePath == null || imagePath.isEmpty) {
-    return l10n.settingsAppearanceBackgroundNone;
-  }
-  final normalized = imagePath.replaceAll('\\', '/');
-  return normalized.substring(normalized.lastIndexOf('/') + 1);
-}
-
-class _ThemeColorPresetSelector extends StatelessWidget {
-  const _ThemeColorPresetSelector({
-    required this.selectedId,
-    required this.snapshot,
-    required this.onChanged,
-    required this.onCustomTap,
-  });
-
-  final String selectedId;
-  final ThemePreferenceSnapshot snapshot;
-  final ValueChanged<_ThemeColorPreset> onChanged;
-  final VoidCallback onCustomTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 13,
-      runSpacing: 13,
-      children: <Widget>[
-        for (final preset in _themeColorPresets)
-          _ColorPresetTile(
-            selected: selectedId == preset.id,
-            label: _themeColorPresetLabel(context, preset.id),
-            primaryColor: _themePresetPrimaryColor(context, preset),
-            secondaryColor: _themePresetSecondaryColor(context, preset),
-            onTap: () => onChanged(preset),
-          ),
-        _ColorPresetTile(
-          selected: selectedId == 'custom',
-          label: _themeColorPresetLabel(context, 'custom'),
-          primaryColor: _customPresetPrimaryPreviewColor,
-          secondaryColor: _customPresetSecondaryPreviewColor,
-          isCustom: true,
-          onTap: onCustomTap,
-        ),
-      ],
-    );
-  }
-}
-
-Color _themePresetPrimaryColor(BuildContext context, _ThemeColorPreset preset) {
-  final colorScheme = Theme.of(context).colorScheme;
-  return preset.primaryColor == null
-      ? colorScheme.primary
-      : Color(preset.primaryColor!);
-}
-
-Color _themePresetSecondaryColor(
-  BuildContext context,
-  _ThemeColorPreset preset,
-) {
-  final colorScheme = Theme.of(context).colorScheme;
-  return preset.secondaryColor == null
-      ? colorScheme.secondary
-      : Color(preset.secondaryColor!);
-}
-
-/// One accent colour, drawn as a bare swatch with its name as a tooltip.
-class _ColorPresetTile extends StatelessWidget {
-  const _ColorPresetTile({
-    required this.selected,
-    required this.label,
-    required this.primaryColor,
-    required this.secondaryColor,
-    required this.onTap,
-    this.isCustom = false,
-  });
-
-  final bool selected;
-  final String label;
-  final Color primaryColor;
-  final Color secondaryColor;
-  final VoidCallback onTap;
-  final bool isCustom;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: label,
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(999),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(999),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(2),
-            child: _SplitColorCircle(
-              selected: selected,
-              primaryColor: primaryColor,
-              secondaryColor: secondaryColor,
-              isCustom: isCustom,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SplitColorCircle extends StatelessWidget {
-  const _SplitColorCircle({
-    required this.selected,
-    required this.primaryColor,
-    required this.secondaryColor,
-    this.isCustom = false,
-  });
-
-  final bool selected;
-  final Color primaryColor;
-  final Color secondaryColor;
-  final bool isCustom;
-
-  static const double _size = 24;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      curve: Curves.easeOutCubic,
-      width: _size + (selected ? 4 : 0),
-      height: _size + (selected ? 4 : 0),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(
-          width: 1.5,
-          color: selected
-              ? colorScheme.onSurface.withValues(alpha: 0.78)
-              : Colors.transparent,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(2),
-        child: ClipOval(
-          child: isCustom
-              ? DecoratedBox(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-                    ),
-                  ),
-                  child: Center(
-                    child: Icon(
-                      OperitIcons.add_rounded,
-                      size: 13,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                )
-              : DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: <Color>[
-                        primaryColor,
-                        primaryColor,
-                        secondaryColor,
-                        secondaryColor,
-                      ],
-                      stops: const <double>[0, 0.62, 0.62, 1],
-                    ),
-                  ),
-                  child: const SizedBox.expand(),
-                ),
-        ),
-      ),
-    );
-  }
-}
-
-String _themeColorPresetLabel(BuildContext context, String id) {
-  final l10n = AppLocalizations.of(context)!;
-  return switch (id) {
-    'default' => l10n.settingsAppearanceColorDefault,
-    'sky' => l10n.settingsAppearanceColorSky,
-    'matcha' => l10n.settingsAppearanceColorMatcha,
-    'ember' => l10n.settingsAppearanceColorEmber,
-    'rose' => l10n.settingsAppearanceColorRose,
-    'custom' => l10n.settingsAppearanceColorCustom,
-    _ => id,
-  };
-}
-
-enum _AvatarShapePreset { circle, square }
-
-_AvatarShapePreset _avatarShapeFromSnapshot(String avatarShape) {
-  return avatarShape == UserPreferencesManager.AVATAR_SHAPE_SQUARE
-      ? _AvatarShapePreset.square
-      : _AvatarShapePreset.circle;
-}
-
-String _avatarShapeValue(_AvatarShapePreset value) {
-  return switch (value) {
-    _AvatarShapePreset.circle => UserPreferencesManager.AVATAR_SHAPE_CIRCLE,
-    _AvatarShapePreset.square => UserPreferencesManager.AVATAR_SHAPE_SQUARE,
-  };
-}
-
-/// Validates and returns the stored input style value.
-String _inputStyleValue(String value) {
-  return switch (value) {
-    UserPreferencesManager.INPUT_STYLE_CLASSIC =>
-      UserPreferencesManager.INPUT_STYLE_CLASSIC,
-    UserPreferencesManager.INPUT_STYLE_AGENT =>
-      UserPreferencesManager.INPUT_STYLE_AGENT,
-    _ => throw FormatException('invalid input style preference: $value'),
-  };
-}
-
-enum _MessageColorPreset { theme, sky, matcha, ink, custom }
-
-class _MessageColorPresetValues {
-  const _MessageColorPresetValues({
-    required this.cursorUserBubbleColor,
-    required this.bubbleUserBubbleColor,
-    required this.bubbleAiBubbleColor,
-    required this.bubbleUserTextColor,
-    required this.bubbleAiTextColor,
-  });
-
-  final int cursorUserBubbleColor;
-  final int bubbleUserBubbleColor;
-  final int bubbleAiBubbleColor;
-  final int bubbleUserTextColor;
-  final int bubbleAiTextColor;
-}
-
-const Map<_MessageColorPreset, _MessageColorPresetValues>
-_messageColorPresetValues = <_MessageColorPreset, _MessageColorPresetValues>{
-  _MessageColorPreset.sky: _MessageColorPresetValues(
-    cursorUserBubbleColor: 0xFF232328,
-    bubbleUserBubbleColor: 0xFF232328,
-    bubbleAiBubbleColor: 0xFF1A1A1E,
-    bubbleUserTextColor: 0xFFF2F2F3,
-    bubbleAiTextColor: 0xFFF2F2F3,
-  ),
-  _MessageColorPreset.matcha: _MessageColorPresetValues(
-    cursorUserBubbleColor: 0xFF2E2E33,
-    bubbleUserBubbleColor: 0xFF2E2E33,
-    bubbleAiBubbleColor: 0xFF202025,
-    bubbleUserTextColor: 0xFFF2F2F3,
-    bubbleAiTextColor: 0xFFF2F2F3,
-  ),
-  _MessageColorPreset.ink: _MessageColorPresetValues(
-    cursorUserBubbleColor: 0xFF3A3A40,
-    bubbleUserBubbleColor: 0xFF3A3A40,
-    bubbleAiBubbleColor: 0xFF26262B,
-    bubbleUserTextColor: 0xFFF2F2F3,
-    bubbleAiTextColor: 0xFFF2F2F3,
-  ),
-};
-
-const List<_MessageColorPreset> _messageColorPresetChoices =
-    <_MessageColorPreset>[
-      _MessageColorPreset.theme,
-      _MessageColorPreset.sky,
-      _MessageColorPreset.matcha,
-      _MessageColorPreset.ink,
-    ];
-
-class _MessageColorPresetSelector extends StatelessWidget {
-  const _MessageColorPresetSelector({
-    required this.value,
-    required this.onChanged,
-    required this.onCustomTap,
-  });
-
-  final _MessageColorPreset value;
-  final ValueChanged<_MessageColorPreset> onChanged;
-  final VoidCallback onCustomTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        for (final preset in _messageColorPresetChoices)
-          Padding(
-            padding: const EdgeInsets.only(left: 7),
-            child: _ColorPresetTile(
-              selected: value == preset,
-              label: _messageColorPresetName(l10n, preset),
-              primaryColor: _messagePresetPrimaryColor(context, preset),
-              secondaryColor: _messagePresetSecondaryColor(context, preset),
-              onTap: () => onChanged(preset),
-            ),
-          ),
-        Padding(
-          padding: const EdgeInsets.only(left: 7),
-          child: _ColorPresetTile(
-            selected: value == _MessageColorPreset.custom,
-            label: _messageColorPresetName(l10n, _MessageColorPreset.custom),
-            primaryColor: _customPresetPrimaryPreviewColor,
-            secondaryColor: _customPresetSecondaryPreviewColor,
-            isCustom: true,
-            onTap: onCustomTap,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-Color _messagePresetPrimaryColor(
-  BuildContext context,
-  _MessageColorPreset preset,
-) {
-  final palette = OperitPalette.of(context);
-  return switch (preset) {
-    _MessageColorPreset.theme => Color.alphaBlend(
-      palette.ink.withValues(alpha: palette.isDark ? 0.08 : 0.06),
-      palette.surface,
-    ),
-    _MessageColorPreset.custom => Color.alphaBlend(
-      palette.ink.withValues(alpha: 0.14),
-      palette.surface,
-    ),
-    _ => Color(_messageColorPresetValues[preset]!.bubbleUserBubbleColor),
-  };
-}
-
-Color _messagePresetSecondaryColor(
-  BuildContext context,
-  _MessageColorPreset preset,
-) {
-  final palette = OperitPalette.of(context);
-  return switch (preset) {
-    _MessageColorPreset.theme => palette.surfaceAlt,
-    _MessageColorPreset.custom => palette.surfaceAlt,
-    _ => Color(_messageColorPresetValues[preset]!.bubbleAiBubbleColor),
-  };
-}
-
-Future<void> _applyMessageColorPreset(
-  OperitThemeController themeController,
-  _MessageColorPreset preset,
-) async {
-  if (preset == _MessageColorPreset.theme) {
-    return themeController.resetMessageColorSettings();
-  }
-  final values = _messageColorPresetValues[preset]!;
-  await themeController.saveThemeSettings(
-    cursorUserBubbleColor: values.cursorUserBubbleColor,
-    bubbleUserBubbleColor: values.bubbleUserBubbleColor,
-    bubbleAiBubbleColor: values.bubbleAiBubbleColor,
-    bubbleUserTextColor: values.bubbleUserTextColor,
-    bubbleAiTextColor: values.bubbleAiTextColor,
-  );
-}
-
-Future<void> _showThemeColorDialog(
-  BuildContext context,
-  OperitThemeController themeController,
-  ThemePreferenceSnapshot snapshot,
-) async {
-  final l10n = AppLocalizations.of(context)!;
-  final colorScheme = Theme.of(context).colorScheme;
-  var primaryColor = Color(
-    snapshot.customPrimaryColor ?? colorScheme.primary.toARGB32(),
-  );
-  var secondaryColor = Color(
-    snapshot.customSecondaryColor ?? colorScheme.secondary.toARGB32(),
-  );
-  await showOperitDialog<void>(
-    context: context,
-    builder: (dialogContext) {
-      return StatefulBuilder(
-        builder: (context, setDialogState) {
-          return OperitDialogScaffold(
-            title: l10n.settingsAppearanceCustomColorsTitle,
-            maxWidth: 420,
-            showCloseButton: true,
-            actions: <Widget>[
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: Text(l10n.cancel),
-              ),
-              FilledButton(
-                onPressed: () {
-                  unawaited(
-                    themeController.saveThemeSettings(
-                      useCustomColors: true,
-                      customPrimaryColor: primaryColor.toARGB32(),
-                      customSecondaryColor: secondaryColor.toARGB32(),
-                    ),
-                  );
-                  Navigator.of(dialogContext).pop();
-                },
-                child: Text(l10n.save),
-              ),
-            ],
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                _EditableColorRow(
-                  label: l10n.settingsAppearancePrimaryColor,
-                  color: primaryColor,
-                  onTap: () async {
-                    final picked = await _showSingleColorPickerDialog(
-                      context,
-                      title: l10n.settingsAppearancePrimaryColor,
-                      initialColor: primaryColor,
-                    );
-                    if (picked == null || !dialogContext.mounted) {
-                      return;
-                    }
-                    setDialogState(() {
-                      primaryColor = picked;
-                    });
-                  },
-                ),
-                const SizedBox(height: 10),
-                _EditableColorRow(
-                  label: l10n.settingsAppearanceSecondaryColor,
-                  color: secondaryColor,
-                  onTap: () async {
-                    final picked = await _showSingleColorPickerDialog(
-                      context,
-                      title: l10n.settingsAppearanceSecondaryColor,
-                      initialColor: secondaryColor,
-                    );
-                    if (picked == null || !dialogContext.mounted) {
-                      return;
-                    }
-                    setDialogState(() {
-                      secondaryColor = picked;
-                    });
-                  },
-                ),
-              ],
-            ),
-          );
-        },
-      );
-    },
-  );
-}
-
-Future<void> _showMessageColorDialog(
-  BuildContext context,
-  OperitThemeController themeController,
-  ThemePreferenceSnapshot snapshot,
-) async {
-  final l10n = AppLocalizations.of(context)!;
-  final colorScheme = Theme.of(context).colorScheme;
-  var cursorUserColor = Color(
-    snapshot.cursorUserBubbleColor ?? colorScheme.primaryContainer.toARGB32(),
-  );
-  var userBubbleColor = Color(
-    snapshot.bubbleUserBubbleColor ?? colorScheme.primaryContainer.toARGB32(),
-  );
-  var aiBubbleColor = Color(
-    snapshot.bubbleAiBubbleColor ??
-        colorScheme.surfaceContainerHighest.toARGB32(),
-  );
-  var userTextColor = Color(
-    snapshot.bubbleUserTextColor ?? colorScheme.onPrimaryContainer.toARGB32(),
-  );
-  var aiTextColor = Color(
-    snapshot.bubbleAiTextColor ?? colorScheme.onSurface.toARGB32(),
-  );
-  await showOperitDialog<void>(
-    context: context,
-    builder: (dialogContext) {
-      return StatefulBuilder(
-        builder: (context, setDialogState) {
-          return OperitDialogScaffold(
-            title: l10n.settingsAppearanceCustomMessageColorsTitle,
-            maxWidth: 460,
-            showCloseButton: true,
-            actions: <Widget>[
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: Text(l10n.cancel),
-              ),
-              FilledButton(
-                onPressed: () {
-                  unawaited(
-                    themeController.saveThemeSettings(
-                      cursorUserBubbleColor: cursorUserColor.toARGB32(),
-                      bubbleUserBubbleColor: userBubbleColor.toARGB32(),
-                      bubbleAiBubbleColor: aiBubbleColor.toARGB32(),
-                      bubbleUserTextColor: userTextColor.toARGB32(),
-                      bubbleAiTextColor: aiTextColor.toARGB32(),
-                    ),
-                  );
-                  Navigator.of(dialogContext).pop();
-                },
-                child: Text(l10n.save),
-              ),
-            ],
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  _EditableColorRow(
-                    label: l10n.settingsAppearanceCursorUserBubbleColor,
-                    color: cursorUserColor,
-                    onTap: () async {
-                      final picked = await _showSingleColorPickerDialog(
-                        context,
-                        title: l10n.settingsAppearanceCursorUserBubbleColor,
-                        initialColor: cursorUserColor,
-                      );
-                      if (picked == null || !dialogContext.mounted) {
-                        return;
-                      }
-                      setDialogState(() {
-                        cursorUserColor = picked;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  _EditableColorRow(
-                    label: l10n.settingsAppearanceUserBubbleColor,
-                    color: userBubbleColor,
-                    onTap: () async {
-                      final picked = await _showSingleColorPickerDialog(
-                        context,
-                        title: l10n.settingsAppearanceUserBubbleColor,
-                        initialColor: userBubbleColor,
-                      );
-                      if (picked == null || !dialogContext.mounted) {
-                        return;
-                      }
-                      setDialogState(() {
-                        userBubbleColor = picked;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  _EditableColorRow(
-                    label: l10n.settingsAppearanceAiBubbleColor,
-                    color: aiBubbleColor,
-                    onTap: () async {
-                      final picked = await _showSingleColorPickerDialog(
-                        context,
-                        title: l10n.settingsAppearanceAiBubbleColor,
-                        initialColor: aiBubbleColor,
-                      );
-                      if (picked == null || !dialogContext.mounted) {
-                        return;
-                      }
-                      setDialogState(() {
-                        aiBubbleColor = picked;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  _EditableColorRow(
-                    label: l10n.settingsAppearanceUserTextColor,
-                    color: userTextColor,
-                    onTap: () async {
-                      final picked = await _showSingleColorPickerDialog(
-                        context,
-                        title: l10n.settingsAppearanceUserTextColor,
-                        initialColor: userTextColor,
-                      );
-                      if (picked == null || !dialogContext.mounted) {
-                        return;
-                      }
-                      setDialogState(() {
-                        userTextColor = picked;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  _EditableColorRow(
-                    label: l10n.settingsAppearanceAiTextColor,
-                    color: aiTextColor,
-                    onTap: () async {
-                      final picked = await _showSingleColorPickerDialog(
-                        context,
-                        title: l10n.settingsAppearanceAiTextColor,
-                        initialColor: aiTextColor,
-                      );
-                      if (picked == null || !dialogContext.mounted) {
-                        return;
-                      }
-                      setDialogState(() {
-                        aiTextColor = picked;
-                      });
-                    },
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      );
-    },
-  );
-}
-
-Future<Color?> _showSingleColorPickerDialog(
-  BuildContext context, {
-  required String title,
-  required Color initialColor,
-}) {
-  var hsvColor = HSVColor.fromColor(initialColor);
-  return showOperitDialog<Color>(
-    context: context,
-    builder: (dialogContext) {
-      return StatefulBuilder(
-        builder: (context, setDialogState) {
-          final color = hsvColor.toColor();
-          final l10n = AppLocalizations.of(context)!;
-          return OperitDialogScaffold(
-            title: title,
-            maxWidth: 420,
-            showCloseButton: true,
-            actions: <Widget>[
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: Text(l10n.cancel),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(color),
-                child: Text(l10n.save),
-              ),
-            ],
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  _ColorPickerPreview(color: color),
-                  const SizedBox(height: 14),
-                  _ColorPickerSlider(
-                    label: '色相',
-                    value: hsvColor.hue,
-                    min: 0,
-                    max: 360,
-                    divisions: 360,
-                    activeColor: color,
-                    valueLabel: '${hsvColor.hue.round()}',
-                    onChanged: (value) {
-                      setDialogState(() {
-                        hsvColor = HSVColor.fromAHSV(
-                          hsvColor.alpha,
-                          value,
-                          hsvColor.saturation,
-                          hsvColor.value,
-                        );
-                      });
-                    },
-                  ),
-                  _ColorPickerSlider(
-                    label: '饱和度',
-                    value: hsvColor.saturation,
-                    min: 0,
-                    max: 1,
-                    divisions: 100,
-                    activeColor: color,
-                    valueLabel: '${(hsvColor.saturation * 100).round()}%',
-                    onChanged: (value) {
-                      setDialogState(() {
-                        hsvColor = HSVColor.fromAHSV(
-                          hsvColor.alpha,
-                          hsvColor.hue,
-                          value,
-                          hsvColor.value,
-                        );
-                      });
-                    },
-                  ),
-                  _ColorPickerSlider(
-                    label: '明度',
-                    value: hsvColor.value,
-                    min: 0,
-                    max: 1,
-                    divisions: 100,
-                    activeColor: color,
-                    valueLabel: '${(hsvColor.value * 100).round()}%',
-                    onChanged: (value) {
-                      setDialogState(() {
-                        hsvColor = HSVColor.fromAHSV(
-                          hsvColor.alpha,
-                          hsvColor.hue,
-                          hsvColor.saturation,
-                          value,
-                        );
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  Text('预设', style: Theme.of(context).textTheme.labelLarge),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: <Widget>[
-                      for (final preset in _pickerPresetColors)
-                        _ColorSwatchButton(
-                          color: preset,
-                          selected: preset.toARGB32() == color.toARGB32(),
-                          onTap: () {
-                            setDialogState(() {
-                              hsvColor = HSVColor.fromColor(preset);
-                            });
-                          },
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      );
-    },
-  );
-}
-
-const List<Color> _pickerPresetColors = <Color>[
-  Color(0xFFE53935),
-  Color(0xFFD81B60),
-  Color(0xFF8E24AA),
-  Color(0xFF5E35B1),
-  Color(0xFF3949AB),
-  Color(0xFF1E88E5),
-  Color(0xFF039BE5),
-  Color(0xFF00ACC1),
-  Color(0xFF00897B),
-  Color(0xFF43A047),
-  Color(0xFF7CB342),
-  Color(0xFFC0CA33),
-  Color(0xFFFDD835),
-  Color(0xFFFFB300),
-  Color(0xFFFB8C00),
-  Color(0xFFF4511E),
-  Color(0xFF6D4C41),
-  Color(0xFF546E7A),
-  Color(0xFF111827),
-  Color(0xFFFFFFFF),
-];
-
-class _ColorPickerPreview extends StatelessWidget {
-  const _ColorPickerPreview({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: OperitPalette.of(context).line),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.75),
+        ),
       ),
-      child: SizedBox(
-        height: 72,
-        child: Center(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: colorScheme.surface.withValues(alpha: 0.78),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: Text(
-                _hexColorText(color),
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: colorScheme.onSurface,
-                  fontWeight: FontWeight.w700,
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: children),
+    );
+  }
+}
+
+class _ThemeModeCard extends StatelessWidget {
+  const _ThemeModeCard({
+    required this.label,
+    required this.selected,
+    required this.mode,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final ThemeMode mode;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final bg = selected
+        ? scheme.primary.withValues(alpha: 0.08)
+        : (dark ? scheme.surfaceContainerHigh : const Color(0xFFF8F9FB));
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: selected
+                ? scheme.primary
+                : scheme.outlineVariant.withValues(alpha: 0.75),
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: Column(
+          children: <Widget>[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                height: 36,
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: Colors.black.withValues(alpha: 0.08),
+                  ),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    if (mode != ThemeMode.dark)
+                      Expanded(child: _miniPreviewHalf(light: true)),
+                    if (mode != ThemeMode.light)
+                      Expanded(child: _miniPreviewHalf(light: false)),
+                  ],
                 ),
               ),
             ),
-          ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: selected ? scheme.primary : scheme.onSurface,
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
-}
 
-class _ColorPickerSlider extends StatelessWidget {
-  const _ColorPickerSlider({
-    required this.label,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.divisions,
-    required this.activeColor,
-    required this.valueLabel,
-    required this.onChanged,
-  });
-
-  final String label;
-  final double value;
-  final double min;
-  final double max;
-  final int divisions;
-  final Color activeColor;
-  final String valueLabel;
-  final ValueChanged<double> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return SettingsSliderRow(
-      compact: true,
-      label: label,
-      value: value,
-      min: min,
-      max: max,
-      divisions: divisions,
-      activeColor: activeColor,
-      valueText: valueLabel,
-      onChanged: onChanged,
+  Widget _miniPreviewHalf({required bool light}) {
+    return Container(
+      color: light ? Colors.white : const Color(0xFF181A20),
+      padding: const EdgeInsets.all(5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: <Widget>[
+          Container(
+            height: 4,
+            width: 24,
+            decoration: BoxDecoration(
+              color: light ? const Color(0xFFE5E7EB) : const Color(0xFF2E323D),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Container(
+              height: 4,
+              width: 18,
+              decoration: BoxDecoration(
+                color: light ? const Color(0xFF2563EB) : const Color(0xFF3B82F6),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _ColorSwatchButton extends StatelessWidget {
-  const _ColorSwatchButton({
-    required this.color,
+class _StyleOptionCard extends StatelessWidget {
+  const _StyleOptionCard({
+    required this.title,
+    required this.description,
     required this.selected,
     required this.onTap,
   });
 
-  final Color color;
+  final String title;
+  final String description;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return InkWell(
-      borderRadius: BorderRadius.circular(999),
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return GestureDetector(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        curve: Curves.easeOutCubic,
-        width: 34,
-        height: 34,
-        padding: const EdgeInsets.all(3),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          shape: BoxShape.circle,
+          color: selected
+              ? scheme.primary.withValues(alpha: 0.08)
+              : (dark ? scheme.surfaceContainerHigh : const Color(0xFFF8F9FB)),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            width: selected ? 2 : 1,
             color: selected
-                ? colorScheme.primary
-                : colorScheme.outlineVariant.withValues(alpha: 0.72),
+                ? scheme.primary
+                : scheme.outlineVariant.withValues(alpha: 0.75),
+            width: selected ? 1.5 : 1,
           ),
         ),
-        child: DecoratedBox(
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          child: selected
-              ? Icon(
-                  OperitIcons.check_rounded,
-                  size: 16,
-                  color: colorScheme.onPrimary,
-                )
-              : null,
-        ),
-      ),
-    );
-  }
-}
-
-class _EditableColorRow extends StatelessWidget {
-  const _EditableColorRow({
-    required this.label,
-    required this.color,
-    required this.onTap,
-  });
-
-  final String label;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          child: Row(
-            children: <Widget>[
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: color,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: OperitPalette.of(context).line),
-                ),
-                child: const SizedBox.square(dimension: 32),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  label,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                ),
-              ),
-              Text(
-                _hexColorText(color),
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(OperitIcons.palette_outlined, size: 18),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-String _hexColorText(Color color) {
-  final value = color.toARGB32() & 0xFFFFFF;
-  return '#${value.toRadixString(16).padLeft(6, '0').toUpperCase()}';
-}
-
-_MessageColorPreset _messageColorPresetFromSnapshot(
-  ThemePreferenceSnapshot snapshot,
-) {
-  for (final entry in _messageColorPresetValues.entries) {
-    final values = entry.value;
-    if (snapshot.cursorUserBubbleColor == values.cursorUserBubbleColor &&
-        snapshot.bubbleUserBubbleColor == values.bubbleUserBubbleColor &&
-        snapshot.bubbleAiBubbleColor == values.bubbleAiBubbleColor &&
-        snapshot.bubbleUserTextColor == values.bubbleUserTextColor &&
-        snapshot.bubbleAiTextColor == values.bubbleAiTextColor) {
-      return entry.key;
-    }
-  }
-  if (snapshot.cursorUserBubbleColor != null ||
-      snapshot.bubbleUserBubbleColor != null ||
-      snapshot.bubbleAiBubbleColor != null ||
-      snapshot.bubbleUserTextColor != null ||
-      snapshot.bubbleAiTextColor != null) {
-    return _MessageColorPreset.custom;
-  }
-  return _MessageColorPreset.theme;
-}
-
-String _messageColorPresetName(
-  AppLocalizations l10n,
-  _MessageColorPreset preset,
-) {
-  return switch (preset) {
-    _MessageColorPreset.theme => l10n.settingsAppearanceMessageColorsTheme,
-    _MessageColorPreset.sky => l10n.settingsAppearanceMessageColorsSky,
-    _MessageColorPreset.matcha => l10n.settingsAppearanceMessageColorsMatcha,
-    _MessageColorPreset.ink => l10n.settingsAppearanceMessageColorsInk,
-    _MessageColorPreset.custom => l10n.settingsAppearanceMessageColorsCustom,
-  };
-}
-
-enum _MessageSurface { normal, transparent }
-
-_MessageSurface _surfaceFromSnapshot(ThemePreferenceSnapshot snapshot) {
-  return snapshot.transparentSurfaceEnabled
-      ? _MessageSurface.transparent
-      : _MessageSurface.normal;
-}
-
-Future<void> _applyMessageSurface(
-  OperitThemeController themeController,
-  _MessageSurface surface,
-) async {
-  final transparent = surface == _MessageSurface.transparent;
-  await themeController.saveThemeSettings(
-    transparentSurfaceEnabled: transparent,
-  );
-}
-
-String _bubbleImageRenderModeValue(String value) {
-  return value == UserPreferencesManager.BUBBLE_IMAGE_RENDER_MODE_NINE_PATCH
-      ? UserPreferencesManager.BUBBLE_IMAGE_RENDER_MODE_NINE_PATCH
-      : UserPreferencesManager.BUBBLE_IMAGE_RENDER_MODE_TILED_NINE_SLICE;
-}
-
-enum _FontFamilyPreset { defaultFont, serif, monospace }
-
-class _FontFamilySelector extends StatelessWidget {
-  const _FontFamilySelector({
-    required this.value,
-    required this.onChanged,
-    required this.hasSelection,
-  });
-
-  final _FontFamilyPreset value;
-  final ValueChanged<_FontFamilyPreset> onChanged;
-  final bool hasSelection;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return SettingsSegmentedSelector<_FontFamilyPreset>(
-      value: value,
-      hasSelection: hasSelection,
-      onChanged: onChanged,
-      segments: <ButtonSegment<_FontFamilyPreset>>[
-        ButtonSegment<_FontFamilyPreset>(
-          value: _FontFamilyPreset.defaultFont,
-          label: Text(l10n.settingsAppearanceFontDefault),
-        ),
-        ButtonSegment<_FontFamilyPreset>(
-          value: _FontFamilyPreset.serif,
-          label: Text(l10n.settingsAppearanceFontSerif),
-        ),
-        ButtonSegment<_FontFamilyPreset>(
-          value: _FontFamilyPreset.monospace,
-          label: Text(l10n.settingsAppearanceFontMonospace),
-        ),
-      ],
-    );
-  }
-}
-
-_FontFamilyPreset _fontFamilyPresetFromSystemName(String? systemFontName) {
-  return switch (systemFontName) {
-    UserPreferencesManager.SYSTEM_FONT_SERIF => _FontFamilyPreset.serif,
-    UserPreferencesManager.SYSTEM_FONT_MONOSPACE => _FontFamilyPreset.monospace,
-    _ => _FontFamilyPreset.defaultFont,
-  };
-}
-
-_FontFamilyPreset _fontFamilyPresetFromSnapshot(
-  ThemePreferenceSnapshot snapshot,
-) {
-  return _fontFamilyPresetFromSystemName(snapshot.systemFontName);
-}
-
-String _systemFontNameFromPreset(_FontFamilyPreset value) {
-  return switch (value) {
-    _FontFamilyPreset.serif => UserPreferencesManager.SYSTEM_FONT_SERIF,
-    _FontFamilyPreset.monospace => UserPreferencesManager.SYSTEM_FONT_MONOSPACE,
-    _FontFamilyPreset.defaultFont => UserPreferencesManager.SYSTEM_FONT_DEFAULT,
-  };
-}
-
-enum _MessageDensity { comfortable, compact }
-
-_MessageDensity _densityFromSnapshot(ThemePreferenceSnapshot snapshot) {
-  final average =
-      (snapshot.bubbleUserContentPaddingLeft +
-          snapshot.bubbleUserContentPaddingRight +
-          snapshot.bubbleAiContentPaddingLeft +
-          snapshot.bubbleAiContentPaddingRight) /
-      4;
-  return average <= 10 ? _MessageDensity.compact : _MessageDensity.comfortable;
-}
-
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({required this.title, this.icon, required this.children});
-
-  final String title;
-  final IconData? icon;
-  final List<Widget> children;
-
-  /// Renders the section as a quiet labelled group instead of a card: the
-  /// label stays, the surface does not.
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 2),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          if (title.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: textTheme.labelSmall?.copyWith(
-                        fontSize: 11.5,
-                        letterSpacing: 0.4,
-                        fontWeight: FontWeight.w500,
-                        color: colorScheme.onSurfaceVariant.withValues(
-                          alpha: 0.85,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ...children,
-        ],
-      ),
-    );
-  }
-}
-
-class _SectionDivider extends StatelessWidget {
-  const _SectionDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Divider(
-      height: 1,
-      thickness: 1,
-      color: Theme.of(
-        context,
-      ).colorScheme.outlineVariant.withValues(alpha: 0.28),
-    );
-  }
-}
-
-/// One quiet settings row: label on the left, value or control on the right.
-class _QuietRow extends StatelessWidget {
-  const _QuietRow({
-    required this.title,
-    this.value,
-    this.trailing,
-    this.trailingAction,
-    this.onTap,
-    this.showDivider = true,
-  });
-
-  final String title;
-  final String? value;
-  final Widget? trailing;
-  final Widget? trailingAction;
-  final VoidCallback? onTap;
-  final bool showDivider;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final row = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 48),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Text(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
               title,
-              maxLines: 1,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: selected ? scheme.primary : scheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              description,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: textTheme.bodyMedium?.copyWith(
-                fontSize: 14,
-                letterSpacing: -0.15,
-                color: colorScheme.onSurface,
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.35,
+                color: OperitPalette.of(context).ink3,
               ),
             ),
-          ),
-          if (value != null && value!.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(left: 10),
-              child: Text(
-                value!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.bodySmall?.copyWith(
-                  fontSize: 12.5,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          if (trailing != null)
-            Padding(padding: const EdgeInsets.only(left: 8), child: trailing!),
-          ?trailingAction,
-          if (onTap != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 4),
-              child: Icon(
-                OperitIcons.chevron_right_rounded,
-                size: 16,
-                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.55),
-              ),
-            ),
-        ],
-      ),
-    );
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: row,
-            ),
-          ),
+          ],
         ),
-        if (showDivider) const _SectionDivider(),
-      ],
+      ),
     );
   }
 }
 
-/// A small segmented control that keeps the row height and shows no icons.
-class _QuietSegment<T> {
-  const _QuietSegment({required this.value, required this.label});
-
-  final T value;
-  final String label;
-}
-
-class _QuietSegments<T> extends StatelessWidget {
-  const _QuietSegments({
-    required this.value,
-    required this.segments,
-    required this.onChanged,
-    this.hasSelection = true,
+class _MiniSegment extends StatelessWidget {
+  const _MiniSegment({
+    required this.options,
+    required this.selectedIndex,
+    required this.onSelected,
   });
 
-  final T value;
-  final List<_QuietSegment<T>> segments;
-  final ValueChanged<T> onChanged;
-  final bool hasSelection;
+  final List<String> options;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
-        color: OperitPalette.of(context).surfaceAlt,
-        borderRadius: BorderRadius.circular(8),
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(9),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          for (final segment in segments)
+          for (var i = 0; i < options.length; i++)
             GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => onChanged(segment.value),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                curve: Curves.easeOutCubic,
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+              onTap: () => onSelected(i),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
-                  color: hasSelection && segment.value == value
-                      ? colorScheme.onSurface.withValues(alpha: 0.10)
+                  color: selectedIndex == i
+                      ? (dark ? scheme.surfaceContainerHigh : Colors.white)
                       : Colors.transparent,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(7),
                 ),
                 child: Text(
-                  segment.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodySmall?.copyWith(
+                  options[i],
+                  style: TextStyle(
                     fontSize: 11.5,
-                    letterSpacing: -0.1,
-                    fontWeight: hasSelection && segment.value == value
+                    fontWeight: selectedIndex == i
                         ? FontWeight.w600
                         : FontWeight.w500,
-                    color: hasSelection && segment.value == value
-                        ? colorScheme.onSurface
-                        : colorScheme.onSurfaceVariant,
+                    color: selectedIndex == i
+                        ? scheme.onSurface
+                        : scheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -4044,317 +1934,50 @@ class _QuietSegments<T> extends StatelessWidget {
   }
 }
 
-/// A two-button stepper that replaces a slider where values are discrete.
-class _QuietStepper extends StatelessWidget {
-  const _QuietStepper({
-    required this.valueText,
-    required this.onDecrease,
-    required this.onIncrease,
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
   });
 
-  final String valueText;
-  final VoidCallback? onDecrease;
-  final VoidCallback? onIncrease;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: OperitPalette.of(context).surfaceAlt,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          _stepButton(context, OperitIcons.remove_rounded, onDecrease),
-          SizedBox(
-            width: 42,
-            child: Text(
-              valueText,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: colorScheme.onSurface,
-                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-          _stepButton(context, OperitIcons.add_rounded, onIncrease),
-        ],
-      ),
-    );
-  }
-
-  Widget _stepButton(BuildContext context, IconData icon, VoidCallback? onTap) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: SizedBox(
-        width: 24,
-        height: 24,
-        child: Icon(
-          icon,
-          size: 14,
-          color: onTap == null
-              ? colorScheme.onSurfaceVariant.withValues(alpha: 0.35)
-              : colorScheme.onSurfaceVariant,
-        ),
-      ),
-    );
-  }
-}
-
-/// A switch that fits the height of a quiet row.
-class _QuietToggle extends StatelessWidget {
-  const _QuietToggle({required this.value, required this.onChanged});
-
+  final String title;
+  final String subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Transform.scale(
-      scale: 0.82,
-      child: Switch(
-        value: value,
-        onChanged: onChanged,
-        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
-    );
-  }
-}
-
-/// A 24dp icon hit area that stays inside a quiet row.
-class _QuietIconButton extends StatelessWidget {
-  const _QuietIconButton({
-    required this.tooltip,
-    required this.icon,
-    required this.onPressed,
-  });
-
-  final String tooltip;
-  final IconData icon;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onPressed,
-        child: SizedBox(
-          width: 28,
-          height: 28,
-          child: Icon(
-            icon,
-            size: 16,
-            color: Theme.of(
-              context,
-            ).colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Two render modes for a bubble image, laid out as quiet segments.
-Widget _bubbleImageRenderModeSegments(
-  AppLocalizations l10n,
-  String value,
-  ValueChanged<String> onChanged,
-) {
-  return _QuietSegments<String>(
-    value: _bubbleImageRenderModeValue(value),
-    segments: <_QuietSegment<String>>[
-      _QuietSegment<String>(
-        value: UserPreferencesManager.BUBBLE_IMAGE_RENDER_MODE_TILED_NINE_SLICE,
-        label: l10n.settingsAppearanceBubbleImageTiledNineSlice,
-      ),
-      _QuietSegment<String>(
-        value: UserPreferencesManager.BUBBLE_IMAGE_RENDER_MODE_NINE_PATCH,
-        label: l10n.settingsAppearanceBubbleImageNinePatch,
-      ),
-    ],
-    onChanged: onChanged,
-  );
-}
-
-/// Names one reply-waiting indicator style.
-String _typingStyleName(AppLocalizations l10n, AiTypingStyle style) {
-  return switch (style) {
-    AiTypingStyle.dots => l10n.settingsAppearanceTypingStyleDots,
-    AiTypingStyle.sparkle => l10n.settingsAppearanceTypingStyleSparkle,
-    AiTypingStyle.skeleton => l10n.settingsAppearanceTypingStyleSkeleton,
-    AiTypingStyle.textCursor => l10n.settingsAppearanceTypingStyleTextCursor,
-    AiTypingStyle.waveform => l10n.settingsAppearanceTypingStyleWaveform,
-    AiTypingStyle.orbit => l10n.settingsAppearanceTypingStyleOrbit,
-    AiTypingStyle.none => l10n.settingsAppearanceTypingStyleOff,
-  };
-}
-
-/// Opens the quiet style picker for the reply-waiting indicator.
-Future<void> _showTypingStylePicker(
-  BuildContext context,
-  OperitThemeController themeController,
-  AiTypingStyle selected,
-) async {
-  final l10n = AppLocalizations.of(context)!;
-  await showOperitSheet<void>(
-    context: context,
-    builder: (sheetContext) {
-      return OperitSheetSurface(
-        title: l10n.settingsAppearanceTypingIndicatorSection,
-        child: ListView.builder(
-          shrinkWrap: true,
-          padding: EdgeInsets.zero,
-          itemCount: AiTypingStyle.values.length,
-          itemBuilder: (context, index) {
-            final style = AiTypingStyle.values[index];
-            return OperitSheetAction(
-              label: _typingStyleName(l10n, style),
-              showDivider: index > 0,
-              trailing: style == selected
-                  ? Icon(
-                      OperitIcons.check_rounded,
-                      size: 16,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    )
-                  : null,
-              onTap: () {
-                unawaited(
-                  themeController.saveThemeSettings(aiTypingStyle: style.name),
-                );
-                Navigator.of(sheetContext).pop();
-              },
-            );
-          },
-        ),
-      );
-    },
-  );
-}
-
-/// A small label that opens a group of quiet rows.
-class _QuietSectionHeading extends StatelessWidget {
-  const _QuietSectionHeading({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(top: 18, bottom: 6),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          fontSize: 11.5,
-          letterSpacing: 0.4,
-          fontWeight: FontWeight.w500,
-          color: colorScheme.onSurfaceVariant.withValues(alpha: 0.85),
-        ),
-      ),
-    );
-  }
-}
-
-/// The grabber that marks the top edge of the settings sheet.
-class _AppearanceSheetGrabber extends StatelessWidget {
-  const _AppearanceSheetGrabber();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 7, bottom: 1),
-      child: Center(
-        child: Container(
-          width: 34,
-          height: 4,
-          decoration: BoxDecoration(
-            color: Theme.of(
-              context,
-            ).colorScheme.onSurfaceVariant.withValues(alpha: 0.32),
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The live chat sample that fills the space above the sheet.
-class _AppearancePreviewStage extends StatelessWidget {
-  const _AppearancePreviewStage();
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-      child: const ChatAppearancePreview(showInputPreview: true),
-    );
-  }
-}
-
-class _AppearanceFieldBlock extends StatelessWidget {
-  const _AppearanceFieldBlock({
-    required this.label,
-    this.valueText,
-    required this.child,
-  });
-
-  final String label;
-  final String? valueText;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final trailing = valueText;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                label,
-                style: textTheme.bodySmall?.copyWith(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: colorScheme.onSurface,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-              ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: OperitPalette.of(context).ink3,
+                  ),
+                ),
+              ],
             ),
-            if (trailing != null && trailing.isNotEmpty)
-              Text(
-                trailing,
-                style: textTheme.bodySmall?.copyWith(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w500,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        child,
-      ],
+          ),
+          Switch.adaptive(value: value, onChanged: onChanged),
+        ],
+      ),
     );
   }
-}
-
-String _fontFamilyPresetLabel(AppLocalizations l10n, _FontFamilyPreset preset) {
-  return switch (preset) {
-    _FontFamilyPreset.defaultFont => l10n.settingsAppearanceFontDefault,
-    _FontFamilyPreset.serif => l10n.settingsAppearanceFontSerif,
-    _FontFamilyPreset.monospace => l10n.settingsAppearanceFontMonospace,
-  };
 }
