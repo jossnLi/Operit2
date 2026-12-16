@@ -446,7 +446,6 @@ class _AgentModelSheetState extends State<AgentModelSheet> {
                       ),
                     ),
                   ],
-                  _AgentModelSheetFooter(onTap: _openSettings),
                 ],
               ),
             ),
@@ -1115,42 +1114,6 @@ class _AgentModelMark extends StatelessWidget {
           height: 1,
           letterSpacing: 0.2,
           color: _sheetSecondary(colorScheme),
-        ),
-      ),
-    );
-  }
-}
-
-/// Footer action that hands the user to the full model configuration page.
-class _AgentModelSheetFooter extends StatelessWidget {
-  const _AgentModelSheetFooter({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = OperitPalette.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: palette.lineSoft)),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          child: SizedBox(
-            height: 52,
-            child: Center(
-              child: Text(
-                '管理模型配置',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: palette.ink2,
-                ),
-              ),
-            ),
-          ),
         ),
       ),
     );
