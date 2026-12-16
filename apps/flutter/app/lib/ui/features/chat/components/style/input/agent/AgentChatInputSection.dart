@@ -722,13 +722,28 @@ class _ModelSelectorIdentity extends StatelessWidget {
     expanded: expanded,
     logoSize: logoSize,
     logoBuilder: providerTypeId.isNotEmpty || label.isNotEmpty
-        ? (size) => ProviderLogo(
-            providerTypeId: providerTypeId,
-            fallbackName: fallbackName,
-            size: size,
-            cornerRadius: size * 0.36,
-            showBackdrop: false,
-            preserveBrandColor: true,
+        ? (size) => Container(
+            width: size,
+            height: size,
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.96),
+              borderRadius: BorderRadius.circular(7),
+              border: Border.all(
+                color: Colors.black.withValues(alpha: 0.08),
+                width: 0.5,
+              ),
+            ),
+            child: Center(
+              child: ProviderLogo(
+                providerTypeId: providerTypeId,
+                fallbackName: fallbackName,
+                size: size - 8,
+                cornerRadius: (size - 8) * 0.3,
+                showBackdrop: false,
+                preserveBrandColor: true,
+              ),
+            ),
           )
         : null,
   );
@@ -854,16 +869,18 @@ class _InputBody extends StatelessWidget {
     // composer still belongs to the draft.
     final modelLabelStyle =
         theme.textTheme.bodyMedium?.copyWith(
-          color: palette.ink,
-          fontSize: 12,
+          color: palette.ink.withValues(alpha: 0.86),
+          fontSize: 13,
           fontWeight: FontWeight.w500,
+          letterSpacing: -0.15,
           height: 1,
           leadingDistribution: TextLeadingDistribution.even,
         ) ??
         TextStyle(
-          color: palette.ink,
-          fontSize: 12,
+          color: palette.ink.withValues(alpha: 0.86),
+          fontSize: 13,
           fontWeight: FontWeight.w500,
+          letterSpacing: -0.15,
           height: 1,
           leadingDistribution: TextLeadingDistribution.even,
         );
@@ -905,8 +922,7 @@ class _InputBody extends StatelessWidget {
             ),
           ),
         ),
-        // The model reads on the action row next to `+`: one line of chrome
-        // above the actions instead of a separate line above the draft.
+        // The model sits right after `+`, paired with the compact thinking chip.
         modelSelector: Row(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -918,8 +934,8 @@ class _InputBody extends StatelessWidget {
                 child: ThemeComposerModelSelector(
                   expanded: modelSelectorOpen,
                   onTap: onModelSelector,
-                  height: 28,
-                  padding: const EdgeInsetsDirectional.only(start: 2, end: 8),
+                  height: 32,
+                  padding: const EdgeInsetsDirectional.only(start: 4, end: 6),
                   identity: _ModelSelectorIdentity(
                     label: modelLabel,
                     style: modelLabelStyle,
@@ -929,52 +945,47 @@ class _InputBody extends StatelessWidget {
                         : modelLabel,
                     chevronColor: colorScheme.onSurfaceVariant,
                     expanded: modelSelectorOpen,
-                    logoSize: 14,
+                    logoSize: 24,
                     showChevron: false,
                   ),
                 ),
               ),
             ),
-          ],
-        ),
-        settings: null,
-        attachment: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            CompositedTransformTarget(
-              key: settingsKey,
-              link: settingsLink,
-              child: KeyedSubtree(
-                key: attachmentKey,
-                child: GestureDetector(
-                  onLongPress: onSettings,
-                  child: _IconTapTarget(
-                    icon: OperitIcons.add_rounded,
-                    color: attachmentOpen
-                        ? colorScheme.onSurface
-                        : colorScheme.onSurfaceVariant.withValues(alpha: 0.9),
-                    onTap: onAttach,
-                    imageAsset: OperitTheme.of(
-                      context,
-                    ).themePreferenceSnapshot.inputAttachmentAsset,
-                    imageSize: OperitTheme.of(
-                      context,
-                    ).themePreferenceSnapshot.inputAttachmentAssetSize,
-                    size: 21,
-                    targetSize: 34,
-                    rotation: attachmentOpen ? 45 : 0,
-                    tooltip: l10n.addAttachment,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 2),
             AgentThinkingSelector(
               clients: clients,
               binding: chatBinding,
               height: 28,
             ),
           ],
+        ),
+        settings: null,
+        attachment: CompositedTransformTarget(
+          key: settingsKey,
+          link: settingsLink,
+          child: KeyedSubtree(
+            key: attachmentKey,
+            child: GestureDetector(
+              onLongPress: onSettings,
+              child: _IconTapTarget(
+                icon: OperitIcons.add_rounded,
+                color: attachmentOpen
+                    ? colorScheme.onSurface
+                    : colorScheme.onSurfaceVariant.withValues(alpha: 0.9),
+                onTap: onAttach,
+                imageAsset: OperitTheme.of(
+                  context,
+                ).themePreferenceSnapshot.inputAttachmentAsset,
+                imageSize: OperitTheme.of(
+                  context,
+                ).themePreferenceSnapshot.inputAttachmentAssetSize,
+                size: 21,
+                targetSize: 34,
+                rotation: attachmentOpen ? 45 : 0,
+                tooltip: l10n.addAttachment,
+              ),
+            ),
+          ),
         ),
         action: Row(
           mainAxisSize: MainAxisSize.min,

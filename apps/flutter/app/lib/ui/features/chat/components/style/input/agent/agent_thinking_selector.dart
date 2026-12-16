@@ -5,7 +5,6 @@ import '../../../../../../../core/proxy/generated/CoreProxyModels.g.dart'
     as core_proxy;
 import '../../../../../../../l10n/generated/app_localizations.dart';
 import '../../../../../../common/ThinkingLevelText.dart';
-import '../../../../../../common/icons/operit_icons.dart';
 
 /// The chat model's thinking level, one tap away from the composer.
 ///
@@ -171,59 +170,78 @@ class _AgentThinkingSelectorState extends State<AgentThinkingSelector> {
     }
   }
 
+  static const Color _effortAmber = Color(0xFFD99B52);
+  static const Color _effortOchre = Color(0xFFD9822B);
+  static const Color _effortTerracotta = Color(0xFFC96442);
+  static const Color _effortDeepRust = Color(0xFFA84A2A);
+
+  Color _effortAccentColor(
+    core_proxy.ThinkingLevel level,
+    Color fallback,
+  ) {
+    if (level == core_proxy.ThinkingLevel.off) {
+      return fallback;
+    }
+    return switch (level) {
+      core_proxy.ThinkingLevel.low => _effortAmber,
+      core_proxy.ThinkingLevel.medium => _effortOchre,
+      core_proxy.ThinkingLevel.high => _effortTerracotta,
+      _ => _effortDeepRust,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = _settings;
     final locked = _locked;
     final colorScheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context);
-    final label = locked || settings == null
+    final currentLevel =
+        settings?.current ?? settings?.levels.firstOrNull?.level;
+    final label = locked || settings == null || currentLevel == null
         ? (l10n?.thinkingChip ?? '思考')
-        : thinkingLevelName(settings.current ?? settings.levels.first.level);
-    // A locked dial keeps the same footprint as a live one, otherwise the bar
-    // would shift every time the chat switched to a model that cannot think.
-    final foreground = colorScheme.onSurfaceVariant.withValues(
-      alpha: locked ? 0.42 : 1,
-    );
-    // The action row carries the level as a quiet chip: a brain mark says this
-    // is the reasoning dial, the level name says where the dial stands.
+        : thinkingLevelName(currentLevel);
+    final effortColor = locked || currentLevel == null
+        ? colorScheme.onSurfaceVariant.withValues(alpha: 0.42)
+        : _effortAccentColor(
+            currentLevel,
+            colorScheme.onSurfaceVariant,
+          );
+    final badgeBackground = locked || currentLevel == null
+        ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.28)
+        : currentLevel == core_proxy.ThinkingLevel.off
+        ? colorScheme.onSurfaceVariant.withValues(alpha: 0.08)
+        : effortColor.withValues(alpha: 0.11);
+
     return CompositedTransformTarget(
       link: _link,
       child: Tooltip(
         message: locked ? (l10n?.thinkingLockedHint ?? '') : '',
         waitDuration: const Duration(milliseconds: 600),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(9),
-          onTap: _toggleMenu,
-          child: SizedBox(
-            height: widget.height,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(6),
+            onTap: _toggleMenu,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerHighest.withValues(
-                  alpha: locked ? 0.28 : 0.5,
-                ),
-                borderRadius: BorderRadius.circular(9),
+                color: badgeBackground,
+                borderRadius: BorderRadius.circular(6),
               ),
               child: Padding(
-                padding: const EdgeInsetsDirectional.symmetric(horizontal: 8),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Icon(
-                      OperitIcons.psychology_outlined,
-                      size: 15,
-                      color: foreground,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w500,
-                        color: foreground,
-                      ),
-                    ),
-                  ],
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 3.5,
+                ),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 11,
+                    height: 1.0,
+                    fontWeight: FontWeight.w600,
+                    color: effortColor,
+                  ),
                 ),
               ),
             ),
