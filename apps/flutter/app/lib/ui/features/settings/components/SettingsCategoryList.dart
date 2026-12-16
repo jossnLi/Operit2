@@ -5,16 +5,38 @@ import 'package:operit_ui/operit_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../common/icons/operit_icons.dart';
 import '../../../theme/OperitGlassSurface.dart';
 import '../models/SettingsModels.dart';
 import '../profile/UserProfileSummaryTile.dart';
 import 'SettingsIndexSurface.dart';
 
-/// Settings index: account row, then tile grids grouped by scope.
+/// Resolves a calm, semantic accent color for each settings category badge,
+/// inspired by modern AI clients (Gemini / Claude / ChatGPT).
+Color _categoryAccentColor(SettingsCategory category, OperitPalette palette) {
+  return switch (category) {
+    SettingsCategory.profile => palette.accent,
+    SettingsCategory.model => const Color(0xFF3B82F6),
+    SettingsCategory.characters => const Color(0xFFEC4899),
+    SettingsCategory.memory => const Color(0xFF8B5CF6),
+    SettingsCategory.localModels => const Color(0xFF06B6D4),
+    SettingsCategory.usage => const Color(0xFF10B981),
+    SettingsCategory.tts => const Color(0xFFF59E0B),
+    SettingsCategory.globalBehavior => const Color(0xFF6366F1),
+    SettingsCategory.appearance => const Color(0xFFD946EF),
+    SettingsCategory.tools => const Color(0xFFD97706),
+    SettingsCategory.workspace => const Color(0xFF0284C7),
+    SettingsCategory.data => const Color(0xFF64748B),
+    SettingsCategory.accessLinks => const Color(0xFF14B8A6),
+    SettingsCategory.about => palette.ink2,
+  };
+}
+
+/// Settings index: live search bar, profile card, and grouped inset list cards.
 ///
-/// Narrow hosts (the desktop side rail) fall back to single-line rows so the
-/// same hierarchy still reads inside a 260dp column.
-class SettingsCategoryList extends StatelessWidget {
+/// Narrow hosts (the desktop side rail) render compact single-line rows inside
+/// the same visual family so the 260dp rail stays clean and scannable.
+class SettingsCategoryList extends StatefulWidget {
   const SettingsCategoryList({
     super.key,
     required this.selectedCategory,
@@ -25,11 +47,40 @@ class SettingsCategoryList extends StatelessWidget {
   final ValueChanged<SettingsCategory> onCategorySelected;
 
   @override
+  State<SettingsCategoryList> createState() => _SettingsCategoryListState();
+}
+
+class _SettingsCategoryListState extends State<SettingsCategoryList> {
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  bool _matchesCategory(
+    SettingsCategory category,
+    AppLocalizations l10n,
+    String normalizedQuery,
+  ) {
+    if (normalizedQuery.isEmpty) {
+      return true;
+    }
+    final spec = SettingsCategorySpec.of(category, l10n);
+    return spec.title.toLowerCase().contains(normalizedQuery) ||
+        spec.subtitle.toLowerCase().contains(normalizedQuery) ||
+        spec.description.toLowerCase().contains(normalizedQuery);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final groups = <_SettingsCategoryGroup>[
+    final palette = OperitPalette.of(context);
+    final normalizedQuery = _query.trim().toLowerCase();
+
+    final allGroups = <_SettingsCategoryGroup>[
       _SettingsCategoryGroup(
         title: l10n.settingsCategoryGroupAssistant,
         categories: const <SettingsCategory>[
@@ -58,92 +109,258 @@ class SettingsCategoryList extends StatelessWidget {
         ],
       ),
     ];
+
+    final filteredGroups = <_SettingsCategoryGroup>[
+      for (final group in allGroups)
+        if (group.categories.any(
+          (c) => _matchesCategory(c, l10n, normalizedQuery),
+        ))
+          _SettingsCategoryGroup(
+            title: group.title,
+            categories: group.categories
+                .where((c) => _matchesCategory(c, l10n, normalizedQuery))
+                .toList(growable: false),
+          ),
+    ];
+
+    final showProfile = _matchesCategory(
+      SettingsCategory.profile,
+      l10n,
+      normalizedQuery,
+    );
+    final showAbout = _matchesCategory(
+      SettingsCategory.about,
+      l10n,
+      normalizedQuery,
+    );
+    final hasAnyResult =
+        showProfile || filteredGroups.isNotEmpty || showAbout;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 320;
+        final horizontalPad = compact ? 12.0 : 16.0;
         final children = <Widget>[
           Padding(
             padding: EdgeInsets.fromLTRB(
-              compact ? 12 : 20,
-              compact ? 12 : 16,
-              compact ? 12 : 20,
-              0,
+              horizontalPad,
+              compact ? 10 : 12,
+              horizontalPad,
+              compact ? 4 : 6,
             ),
-            child: UserProfileSummaryTile(
-              selected: selectedCategory == SettingsCategory.profile,
-              revision: 0,
-              onTap: () => onCategorySelected(SettingsCategory.profile),
+            child: _SettingsSearchField(
+              controller: _searchController,
+              compact: compact,
+              hasQuery: _query.isNotEmpty,
+              onChanged: (value) => setState(() => _query = value),
+              onClear: () {
+                _searchController.clear();
+                setState(() => _query = '');
+              },
             ),
           ),
         ];
-        for (final group in groups) {
+
+        if (showProfile) {
           children.add(
             Padding(
-              padding: EdgeInsets.fromLTRB(compact ? 14 : 20, 16, 20, 9),
+              padding: EdgeInsets.fromLTRB(
+                horizontalPad,
+                compact ? 6 : 8,
+                horizontalPad,
+                0,
+              ),
+              child: UserProfileSummaryTile(
+                selected: widget.selectedCategory == SettingsCategory.profile,
+                revision: 0,
+                onTap: () => widget.onCategorySelected(SettingsCategory.profile),
+              ),
+            ),
+          );
+        }
+
+        for (final group in filteredGroups) {
+          children.add(
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                compact ? 14 : 20,
+                compact ? 14 : 18,
+                horizontalPad,
+                8,
+              ),
               child: Text(
                 group.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  fontSize: 12,
-                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.9),
+                style: TextStyle(
+                  fontSize: compact ? 11.5 : 12.5,
+                  color: palette.ink2,
                   fontWeight: FontWeight.w600,
-                  letterSpacing: 0.3,
+                  letterSpacing: 0.2,
                 ),
               ),
             ),
           );
           children.add(
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16),
-              child: compact
-                  ? _CompactGroupColumn(
-                      categories: group.categories,
-                      selectedCategory: selectedCategory,
-                      onCategorySelected: onCategorySelected,
-                    )
-                  : _GridGroup(
-                      categories: group.categories,
-                      selectedCategory: selectedCategory,
-                      onCategorySelected: onCategorySelected,
-                    ),
+              padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+              child: _GroupedCategoryCard(
+                categories: group.categories,
+                selectedCategory: widget.selectedCategory,
+                compact: compact,
+                onCategorySelected: widget.onCategorySelected,
+              ),
             ),
           );
         }
-        children.add(
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              compact ? 12 : 16,
-              12,
-              compact ? 12 : 16,
-              0,
+
+        if (showAbout) {
+          children.add(
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                horizontalPad,
+                compact ? 14 : 18,
+                horizontalPad,
+                0,
+              ),
+              child: _GroupedCategoryCard(
+                categories: const <SettingsCategory>[SettingsCategory.about],
+                selectedCategory: widget.selectedCategory,
+                compact: compact,
+                trailingBuilder: (category) =>
+                    category == SettingsCategory.about
+                    ? const SettingsAppVersionValue()
+                    : null,
+                onCategorySelected: widget.onCategorySelected,
+              ),
             ),
-            child: Column(
-              children: <Widget>[
-                Container(height: 1, color: OperitPalette.of(context).lineSoft),
-                SettingsCategoryTile(
-                  spec: SettingsCategorySpec.of(SettingsCategory.about, l10n),
-                  selected: selectedCategory == SettingsCategory.about,
-                  trailing: const SettingsAppVersionValue(),
-                  flat: true,
-                  onTap: () => onCategorySelected(SettingsCategory.about),
-                ),
-              ],
+          );
+        }
+
+        if (!hasAnyResult) {
+          children.add(
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 24,
+                vertical: 48,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(
+                    OperitIcons.search_rounded,
+                    size: 32,
+                    color: palette.ink3,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    '未找到匹配的设置项',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w500,
+                      color: palette.ink2,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() => _query = '');
+                    },
+                    child: const Text('清除搜索'),
+                  ),
+                ],
+              ),
             ),
-          ),
-        );
-        // One glass group keeps every tile on a single shared backdrop so the
-        // index still frosts a custom background or wallpaper behind it.
+          );
+        }
+
         return ThemeGlassSurfaceGroup(
           child: ColoredBox(
             color: SettingsIndexSurface.colorOf(context) ?? Colors.transparent,
             child: ListView(
-              padding: EdgeInsets.only(bottom: 24),
+              padding: const EdgeInsets.only(bottom: 28),
               children: children,
             ),
           ),
         );
       },
+    );
+  }
+}
+
+class _SettingsSearchField extends StatelessWidget {
+  const _SettingsSearchField({
+    required this.controller,
+    required this.compact,
+    required this.hasQuery,
+    required this.onChanged,
+    required this.onClear,
+  });
+
+  final TextEditingController controller;
+  final bool compact;
+  final bool hasQuery;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      height: compact ? 36 : 42,
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.52),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: palette.lineSoft, width: 0.8),
+      ),
+      padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14),
+      child: Row(
+        children: <Widget>[
+          Icon(
+            OperitIcons.search_rounded,
+            size: compact ? 16 : 18,
+            color: palette.ink3,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              controller: controller,
+              onChanged: onChanged,
+              style: TextStyle(
+                fontSize: compact ? 12.5 : 13.5,
+                color: palette.ink,
+              ),
+              decoration: InputDecoration(
+                isDense: true,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                contentPadding: EdgeInsets.zero,
+                hintText: '搜索设置...',
+                hintStyle: TextStyle(
+                  fontSize: compact ? 12.5 : 13.5,
+                  color: palette.ink3,
+                ),
+              ),
+            ),
+          ),
+          if (hasQuery)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onClear,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 6),
+                child: Icon(
+                  OperitIcons.close_rounded,
+                  size: compact ? 15 : 17,
+                  color: palette.ink3,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -155,81 +372,49 @@ class _SettingsCategoryGroup {
   final List<SettingsCategory> categories;
 }
 
-/// Two-column tile grid used by the phone entry.
-class _GridGroup extends StatelessWidget {
-  const _GridGroup({
+/// Grouped inset list card shared by both phone and desktop rail layouts.
+class _GroupedCategoryCard extends StatelessWidget {
+  const _GroupedCategoryCard({
     required this.categories,
     required this.selectedCategory,
+    required this.compact,
     required this.onCategorySelected,
+    this.trailingBuilder,
   });
 
   final List<SettingsCategory> categories;
   final SettingsCategory? selectedCategory;
+  final bool compact;
   final ValueChanged<SettingsCategory> onCategorySelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const spacing = 10.0;
-        final tileWidth = (constraints.maxWidth - spacing) / 2;
-        return Wrap(
-          spacing: spacing,
-          runSpacing: spacing,
-          children: <Widget>[
-            for (final category in categories)
-              SizedBox(
-                width: tileWidth,
-                child: _SettingsGridTile(
-                  spec: SettingsCategorySpec.of(category, l10n),
-                  hero: category == SettingsCategory.model,
-                  selected: selectedCategory == category,
-                  onTap: () => onCategorySelected(category),
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-/// Single-line column used inside the desktop side rail.
-class _CompactGroupColumn extends StatelessWidget {
-  const _CompactGroupColumn({
-    required this.categories,
-    required this.selectedCategory,
-    required this.onCategorySelected,
-  });
-
-  final List<SettingsCategory> categories;
-  final SettingsCategory? selectedCategory;
-  final ValueChanged<SettingsCategory> onCategorySelected;
+  final Widget? Function(SettingsCategory category)? trailingBuilder;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final palette = OperitPalette.of(context);
+    final radius = BorderRadius.circular(compact ? 12 : 16);
     return OperitGlassSurface(
       color: palette.surface,
       layer: OperitGlassSurfaceLayer.control,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: radius,
       border: Border.all(color: palette.line),
       material: true,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           for (var i = 0; i < categories.length; i++) ...<Widget>[
             if (i > 0)
               Container(
                 height: 1,
-                margin: const EdgeInsets.only(left: 46),
+                margin: EdgeInsets.only(left: compact ? 42 : 58),
                 color: palette.lineSoft,
               ),
             SettingsCategoryTile(
               spec: SettingsCategorySpec.of(categories[i], l10n),
+              category: categories[i],
               selected: selectedCategory == categories[i],
-              compact: true,
+              compact: compact,
+              trailing: trailingBuilder?.call(categories[i]),
               onTap: () => onCategorySelected(categories[i]),
             ),
           ],
@@ -239,76 +424,14 @@ class _CompactGroupColumn extends StatelessWidget {
   }
 }
 
-/// One tappable tile: icon on top, label at the bottom.
-class _SettingsGridTile extends StatelessWidget {
-  const _SettingsGridTile({
-    required this.spec,
-    required this.hero,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final SettingsCategorySpec spec;
-  final bool hero;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = OperitPalette.of(context);
-    final foreground = palette.ink;
-    final iconColor = selected
-        ? palette.ink
-        : palette.ink2.withValues(alpha: 0.9);
-    final border = selected
-        ? palette.ink3
-        : hero
-        ? palette.ink3.withValues(alpha: 0.45)
-        : palette.line;
-    return OperitGlassSurface(
-      color: selected ? palette.surfaceAlt : palette.surface,
-      layer: OperitGlassSurfaceLayer.control,
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: border),
-      material: true,
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox(
-          height: 72,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(13, 12, 13, 11),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: <Widget>[
-                Icon(spec.icon, size: 18, color: iconColor),
-                Text(
-                  spec.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.1,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    color: foreground,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Flat row: icon, title, optional value/trailing, chevron.
+/// Modern settings row: tinted icon badge, title + subtitle, trailing value/chevron.
 class SettingsCategoryTile extends StatelessWidget {
   const SettingsCategoryTile({
     super.key,
     required this.spec,
     required this.selected,
     required this.onTap,
+    this.category,
     this.value,
     this.trailing,
     this.compact = false,
@@ -317,6 +440,7 @@ class SettingsCategoryTile extends StatelessWidget {
   });
 
   final SettingsCategorySpec spec;
+  final SettingsCategory? category;
   final bool selected;
   final VoidCallback onTap;
   final String? value;
@@ -329,71 +453,97 @@ class SettingsCategoryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = OperitPalette.of(context);
-    final foreground = palette.ink;
-    final background = selected ? palette.surfaceAlt : Colors.transparent;
+    final accent = category != null
+        ? _categoryAccentColor(category!, palette)
+        : palette.accent;
+    final background = selected ? palette.accentSoft : Colors.transparent;
+
     return Material(
       color: background,
-      borderRadius: BorderRadius.circular(compact ? 10 : 12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Container(
-          decoration: selected
-              ? BoxDecoration(
-                  borderRadius: BorderRadius.circular(compact ? 10 : 12),
-                  border: Border.all(color: palette.ink3),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 10 : 14,
+            vertical: compact ? 8 : 11,
+          ),
+          child: Row(
+            children: <Widget>[
+              if (compact)
+                Icon(
+                  spec.icon,
+                  size: 17,
+                  color: selected ? palette.accent : accent,
                 )
-              : null,
-          child: SizedBox(
-            height: compact ? 40 : 46,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                compact ? 10 : 14,
-                0,
-                compact ? 8 : 12,
-                0,
-              ),
-              child: Row(
-                children: <Widget>[
-                  Icon(
-                    spec.icon,
-                    size: compact ? 17 : 18,
-                    color: selected
-                        ? palette.ink
-                        : palette.ink2.withValues(alpha: 0.9),
+              else
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: palette.isDark ? 0.18 : 0.11),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  SizedBox(width: compact ? 10 : 12),
-                  Expanded(
-                    child: Text(
+                  alignment: Alignment.center,
+                  child: Icon(
+                    spec.icon,
+                    size: 18,
+                    color: accent,
+                  ),
+                ),
+              SizedBox(width: compact ? 10 : 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
                       spec.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        fontSize: compact ? 13 : 13.5,
-                        color: foreground,
+                        fontSize: compact ? 13 : 14,
+                        color: selected ? palette.accentInk : palette.ink,
                         fontWeight: selected || prominent
                             ? FontWeight.w600
-                            : FontWeight.w400,
+                            : FontWeight.w500,
+                        height: 1.25,
                       ),
                     ),
-                  ),
-                  if (trailing != null)
-                    trailing!
-                  else if (value != null)
-                    Text(
-                      value!,
-                      maxLines: 1,
-                      style: TextStyle(fontSize: 11.5, color: palette.ink3),
-                    ),
-                  const SizedBox(width: 6),
-                  Icon(
-                    OperitIcons.chevron_right_rounded,
-                    size: compact ? 15 : 16,
-                    color: palette.ink3,
-                  ),
-                ],
+                    if (!compact && spec.subtitle.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 2),
+                      Text(
+                        spec.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.3,
+                          color: palette.ink3,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
+              if (trailing != null) ...<Widget>[
+                const SizedBox(width: 8),
+                trailing!,
+              ] else if (value != null) ...<Widget>[
+                const SizedBox(width: 8),
+                Text(
+                  value!,
+                  maxLines: 1,
+                  style: TextStyle(fontSize: 12, color: palette.ink3),
+                ),
+              ],
+              const SizedBox(width: 6),
+              Icon(
+                OperitIcons.chevron_right_rounded,
+                size: compact ? 15 : 17,
+                color: selected ? palette.accent : palette.ink3,
+              ),
+            ],
           ),
         ),
       ),

@@ -26,17 +26,18 @@ class SettingsGroupHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = OperitPalette.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 22, 2, 8),
+      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
       child: Row(
         children: <Widget>[
           Expanded(
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 11,
-                height: 1.2,
-                letterSpacing: 0.04,
-                color: palette.ink3,
+                fontSize: 12.5,
+                height: 1.25,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.1,
+                color: palette.ink2,
               ),
             ),
           ),
@@ -49,9 +50,10 @@ class SettingsGroupHeader extends StatelessWidget {
                 child: Text(
                   actionLabel!,
                   style: TextStyle(
-                    fontSize: 11.5,
-                    height: 1.2,
-                    color: palette.ink2,
+                    fontSize: 12,
+                    height: 1.25,
+                    fontWeight: FontWeight.w500,
+                    color: palette.accentInk,
                   ),
                 ),
               ),
@@ -130,11 +132,11 @@ class SettingsGroupRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = OperitPalette.of(context);
     final content = Container(
-      constraints: const BoxConstraints(minHeight: 48),
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+      constraints: const BoxConstraints(minHeight: 52),
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
       child: Row(
         children: <Widget>[
-          if (leading != null) ...<Widget>[leading!, const SizedBox(width: 10)],
+          if (leading != null) ...<Widget>[leading!, const SizedBox(width: 12)],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -143,7 +145,7 @@ class SettingsGroupRow extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     height: 1.35,
                     fontWeight: FontWeight.w500,
                     color: palette.ink,
@@ -154,8 +156,8 @@ class SettingsGroupRow extends StatelessWidget {
                   Text(
                     subtitle!,
                     style: TextStyle(
-                      fontSize: 10.5,
-                      height: 1.45,
+                      fontSize: 11.5,
+                      height: 1.4,
                       color: palette.ink3,
                     ),
                   ),

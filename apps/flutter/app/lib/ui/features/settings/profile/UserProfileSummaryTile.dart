@@ -85,19 +85,19 @@ class _UserProfileSummaryTileState extends State<UserProfileSummaryTile> {
       padding: const EdgeInsets.only(bottom: 4),
       child: Material(
         color: background,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: widget.onTap,
           child: SizedBox(
-            height: 56,
+            height: 68,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(11, 0, 12, 0),
+              padding: const EdgeInsets.fromLTRB(13, 0, 14, 0),
               child: Row(
                 children: <Widget>[
                   UserProfileAvatar(
                     storagePath: avatarUri,
-                    size: 38,
+                    size: 44,
                     fallbackLabel: profileName,
                   ),
                   const SizedBox(width: 12),
