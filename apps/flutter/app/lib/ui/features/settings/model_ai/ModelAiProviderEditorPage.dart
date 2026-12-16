@@ -1,22 +1,15 @@
 // ignore_for_file: file_names
 
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core;
-import 'package:operit2/ui/components/forms/OperitFieldRow.dart';
-import 'package:operit2/ui/components/model_ai/ModelAiIcons.dart';
 import 'package:operit2/ui/components/model_ai/ModelAiSurfaces.dart';
-import 'package:operit2/ui/features/settings/components/ApiKeyTextField.dart';
 import 'package:operit2/ui/features/settings/model/ApiKeyPoolEditor.dart';
-import 'package:operit2/ui/features/settings/model/ProviderBalanceService.dart';
+import 'package:operit2/ui/features/settings/model/CodexLoginDialog.dart';
 import 'package:operit2/ui/features/settings/model/ProviderLogo.dart';
 import 'package:operit2/ui/features/settings/model_ai/ProviderAccountTypes.dart';
-import 'package:operit2/ui/features/settings/model/CodexLoginDialog.dart';
 import 'package:operit2/ui/features/settings/model_ai/ProviderAuthLoginDialog.dart';
-import 'package:operit2/ui/theme/OperitInputDecoration.dart';
 
 /// Values returned by the provider editor and written by the caller.
 class ModelAiProviderEditResult {
@@ -43,12 +36,23 @@ class ModelAiProviderEditResult {
   final int maxConcurrentRequests;
 }
 
-/// New full-screen provider editor used by the model and AI module.
-///
-/// The page reads top-down as one document: the provider type is a compact
-/// two-column picker, every text field is a single-line row (label on the left,
-/// value on the right) and advanced options collapse into one line so the main
-/// action never scrolls out of reach.
+class _PlatformPreset {
+  const _PlatformPreset({
+    required this.label,
+    required this.logoTypeId,
+    required this.candidateTypeIds,
+    required this.defaultEndpoint,
+    this.isCustom = false,
+  });
+
+  final String label;
+  final String logoTypeId;
+  final List<String> candidateTypeIds;
+  final String defaultEndpoint;
+  final bool isCustom;
+}
+
+/// Full-screen Add / Edit Provider page matching the redesigned layout.
 class ModelAiProviderEditorPage extends StatefulWidget {
   const ModelAiProviderEditorPage({
     super.key,
@@ -65,10 +69,6 @@ class ModelAiProviderEditorPage extends StatefulWidget {
   final Set<String> occupiedProviderNames;
   final GeneratedCoreProxyClients clients;
   final core.ProviderProfile? provider;
-
-  /// Seeds the type picker when the editor is opened from a signed-in account
-  /// that has no provider yet, so nobody has to re-pick what they just
-  /// authorized.
   final String? prefillProviderTypeId;
   final String? prefillEndpoint;
   final String? prefillName;
@@ -105,82 +105,106 @@ class ModelAiProviderEditorPage extends StatefulWidget {
 }
 
 class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
-  static const String _codexEndpoint =
-      'https://chatgpt.com/backend-api/codex/responses';
-
-  /// Width of the label column shared by every single-line field.
-  static const double _labelWidth = 64;
+  static const List<_PlatformPreset> _presets = <_PlatformPreset>[
+    _PlatformPreset(
+      label: 'OpenAI',
+      logoTypeId: 'OPENAI',
+      candidateTypeIds: <String>['OPENAI', 'OPENAI_RESPONSES'],
+      defaultEndpoint: 'https://api.openai.com/v1',
+    ),
+    _PlatformPreset(
+      label: 'Claude',
+      logoTypeId: 'ANTHROPIC',
+      candidateTypeIds: <String>['ANTHROPIC', 'ANTHROPIC_CLAUDE'],
+      defaultEndpoint: 'https://api.anthropic.com/v1',
+    ),
+    _PlatformPreset(
+      label: 'Gemini',
+      logoTypeId: 'GOOGLE',
+      candidateTypeIds: <String>['GOOGLE', 'GEMINI_GENERIC'],
+      defaultEndpoint: 'https://generativelanguage.googleapis.com/v1beta',
+    ),
+    _PlatformPreset(
+      label: 'DeepSeek',
+      logoTypeId: 'DEEPSEEK',
+      candidateTypeIds: <String>['DEEPSEEK'],
+      defaultEndpoint: 'https://api.deepseek.com/v1',
+    ),
+    _PlatformPreset(
+      label: 'OpenRouter',
+      logoTypeId: 'OPENROUTER',
+      candidateTypeIds: <String>['OPENROUTER'],
+      defaultEndpoint: 'https://openrouter.ai/api/v1',
+    ),
+    _PlatformPreset(
+      label: '自定义端点',
+      logoTypeId: 'OPENAI_GENERIC',
+      candidateTypeIds: <String>[
+        'OPENAI_GENERIC',
+        'OPENAI_RESPONSES_GENERIC',
+        'ANTHROPIC_GENERIC',
+        'GEMINI_GENERIC',
+      ],
+      defaultEndpoint: '',
+      isCustom: true,
+    ),
+  ];
 
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _endpointController;
   late final TextEditingController _apiKeyController;
   late final TextEditingController _headersController;
-  late final TextEditingController _requestLimitController;
-  late final TextEditingController _concurrencyController;
-  String? _providerTypeId;
-  late bool _useKeyPool;
-  late List<core.ApiKeyInfo> _keyPool;
-  bool _advancedOpen = false;
-  bool _showValidation = false;
-  bool _balanceLoading = false;
-  ProviderBalanceInfo? _balanceInfo;
-  bool _authLoading = false;
-  String? _signedInAccount;
-  core.ProviderAuthStatus? _account;
-  List<core.ProviderAuthStatus> _statuses = const <core.ProviderAuthStatus>[];
 
-  /// Which of the two credential sources this configuration uses. The two are
-  /// exclusive: choosing an account never leaves an API Key field on screen.
+  String? _providerTypeId;
   bool _accountMode = false;
-  bool? _pendingAccountMode;
-  bool _confirmCredentialSwitch = false;
+  bool _obscureKey = true;
+  bool _useKeyPool = false;
+  late List<core.ApiKeyInfo> _keyPool;
+  late int _requestLimit;
+  late int _maxConcurrency;
+  bool _testingConnection = false;
+  String? _testMessage;
+  bool _testSuccess = true;
+  bool _authLoading = false;
+  List<core.ProviderAuthStatus> _statuses = const <core.ProviderAuthStatus>[];
+  List<core.ProviderAuthProviderView> _authProviders =
+      const <core.ProviderAuthProviderView>[];
 
   @override
   void initState() {
     super.initState();
     final provider = widget.provider;
+    _providerTypeId =
+        provider?.providerTypeId ??
+        widget.prefillProviderTypeId ??
+        _resolvePresetTypeId(_presets.first);
+    final entry = _catalogFor(_providerTypeId);
     _nameController = TextEditingController(
-      text: provider?.name ?? widget.prefillName ?? '',
+      text: provider?.name ?? widget.prefillName ?? entry?.displayName ?? 'OpenAI',
     );
-    _endpointController = TextEditingController(text: provider?.endpoint ?? '');
+    _endpointController = TextEditingController(
+      text:
+          provider?.endpoint ??
+          widget.prefillEndpoint ??
+          entry?.defaultEndpoint ??
+          'https://api.openai.com/v1',
+    );
     _apiKeyController = TextEditingController(text: provider?.apiKey ?? '');
     _headersController = TextEditingController(
       text: provider?.customHeaders ?? '{}',
     );
-    _requestLimitController = TextEditingController(
-      text: (provider?.requestLimitPerMinute ?? 0).toString(),
-    );
-    _concurrencyController = TextEditingController(
-      text: (provider?.maxConcurrentRequests ?? 1).toString(),
-    );
     _useKeyPool = provider?.useMultipleApiKeys ?? false;
-    _keyPool = List<core.ApiKeyInfo>.of(
+    _keyPool = List<core.ApiKeyInfo>.from(
       provider?.apiKeyPool ?? const <core.ApiKeyInfo>[],
     );
-    _providerTypeId =
-        provider?.providerTypeId ??
-        widget.prefillProviderTypeId ??
-        _fallbackTypeId;
-    if (provider == null) {
-      final catalog = _catalogFor(_providerTypeId);
-      _endpointController.text =
-          widget.prefillEndpoint ?? catalog?.defaultEndpoint ?? '';
-    } else if (_isCodex) {
-      _endpointController.text = _codexEndpoint;
-    }
-    // An existing configuration with no stored key can only have been running
-    // on an account; opening it must show that mode, not a blank key field.
+    _requestLimit = provider?.requestLimitPerMinute ?? 0;
+    _maxConcurrency = provider?.maxConcurrentRequests ?? 1;
     _accountMode =
-        widget.provider != null &&
-        !_isCodex &&
-        !_isLocal &&
-        _accountSupported &&
-        _apiKeyController.text.trim().isEmpty &&
-        _keyPool.isEmpty;
-    // 账号是账号级状态，与这条供应商配置无关；进入页面就必须读一次，
-    // 否则已登录的账号永远显示「未登录」并逼着再填一遍 API Key。
-    _loadAccountStatus();
+        provider != null &&
+        provider.apiKey.trim().isEmpty &&
+        !provider.useMultipleApiKeys;
+    _loadAuthStatus();
   }
 
   @override
@@ -189,399 +213,138 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
     _endpointController.dispose();
     _apiKeyController.dispose();
     _headersController.dispose();
-    _requestLimitController.dispose();
-    _concurrencyController.dispose();
     super.dispose();
   }
 
-  String? get _fallbackTypeId {
-    for (final entry in widget.catalogEntries) {
-      if (entry.providerTypeId == 'DEEPSEEK') {
-        return entry.providerTypeId;
-      }
-    }
-    return widget.catalogEntries.isEmpty
-        ? null
-        : widget.catalogEntries.first.providerTypeId;
-  }
-
-  core.ProviderCatalogEntry? _catalogFor(String? id) {
-    if (id == null) {
+  core.ProviderCatalogEntry? _catalogFor(String? typeId) {
+    if (typeId == null) {
       return null;
     }
     for (final entry in widget.catalogEntries) {
-      if (entry.providerTypeId == id) {
+      if (entry.providerTypeId == typeId) {
         return entry;
       }
     }
     return null;
   }
 
-  core.ProviderCatalogEntry? get _catalog => _catalogFor(_providerTypeId);
-
-  bool get _isCodex => _providerTypeId == 'OPENAI_CODEX';
-  bool get _isLocal => _providerTypeId == 'LOCAL_MODEL';
-
-  bool get _accountSupported =>
-      _providerTypeId != null &&
-      (const <String>{
-            'ANTHROPIC',
-            'ANTHROPIC_GENERIC',
-            'ANTHROPIC_CLAUDE',
-            'MOONSHOT',
-            'XAI',
-            'OPENROUTER',
-          }.contains(_providerTypeId) ||
-          _isCodex);
-
-  void _selectProviderType(String providerTypeId) {
-    if (providerTypeId == _providerTypeId) {
-      return;
+  String _resolvePresetTypeId(_PlatformPreset preset) {
+    for (final candidate in preset.candidateTypeIds) {
+      if (widget.catalogEntries.any((e) => e.providerTypeId == candidate)) {
+        return candidate;
+      }
     }
-    final catalog = _catalogFor(providerTypeId);
-    setState(() {
-      _providerTypeId = providerTypeId;
-      _endpointController.text = providerTypeId == 'OPENAI_CODEX'
-          ? _codexEndpoint
-          : catalog?.defaultEndpoint ?? '';
-      _useKeyPool = false;
-      _account = null;
-    });
-    _loadAccountStatus();
+    return preset.candidateTypeIds.first;
   }
 
-  Future<void> _loadAccountStatus() async {
-    final providerTypeId = _providerTypeId;
-    if (providerTypeId == null) {
-      return;
-    }
+  Future<void> _loadAuthStatus() async {
     try {
+      final providers = await widget.clients.servicesProviderAuthService
+          .providers();
       final statuses = await widget.clients.servicesProviderAuthService
           .statuses();
-      if (!mounted || _providerTypeId != providerTypeId) {
-        return;
+      if (mounted) {
+        setState(() {
+          _authProviders = providers;
+          _statuses = statuses;
+        });
       }
-      final ownerId = widget.provider?.id ?? '';
-      core.ProviderAuthStatus? found;
-      core.ProviderAuthStatus? unowned;
-      for (final item in statuses) {
-        if (!sharesAccountFlow(item.providerTypeId, providerTypeId)) {
-          continue;
-        }
-        if (item.providerId == ownerId) {
-          found = item;
-          break;
-        }
-        if (item.providerId.isEmpty) {
-          unowned ??= item;
-        }
-      }
-      found ??= unowned;
-      setState(() {
-        _statuses = statuses;
-        _account = found;
-        if (found != null && found.signedIn && !found.needsReauthentication) {
-          _signedInAccount ??= found.email.isEmpty ? '已登录' : found.email;
-        }
-      });
     } catch (_) {
-      // 读不到状态就保持「未登录」，不影响手动填 Key 的路径。
+      // Optional auth metadata.
     }
   }
 
-  Future<void> _logoutAccount() async {
-    final providerTypeId = _accountSupported
-        ? _providerTypeId
-        : _accountTypeForEndpoint(_endpointController.text);
-    if (providerTypeId == null || _authLoading) {
+  void _selectTypeId(String typeId, {String? fallbackName, String? fallbackEndpoint}) {
+    final entry = _catalogFor(typeId);
+    final oldEntry = _catalogFor(_providerTypeId);
+    setState(() {
+      _providerTypeId = typeId;
+      _testMessage = null;
+      final currentName = _nameController.text.trim();
+      if (currentName.isEmpty ||
+          currentName == oldEntry?.displayName ||
+          _presets.any((p) => p.label == currentName)) {
+        _nameController.text = entry?.displayName ?? fallbackName ?? '';
+      }
+      final nextEndpoint = (entry?.defaultEndpoint ?? '').trim().isNotEmpty
+          ? entry!.defaultEndpoint
+          : (fallbackEndpoint ?? '');
+      _endpointController.text = nextEndpoint;
+    });
+  }
+
+  Future<void> _pasteFromClipboard() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text?.trim() ?? '';
+    if (text.isEmpty || !mounted) {
       return;
     }
-    setState(() => _authLoading = true);
-    try {
-      await widget.clients.servicesProviderAuthService.logout(
-        providerTypeId: accountProviderTypeId(providerTypeId),
-        providerId: widget.provider?.id ?? '',
-      );
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _account = null;
-        _signedInAccount = null;
-      });
-      await _loadAccountStatus();
-      if (!mounted) {
-        return;
-      }
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('已退出该账号，授权凭据已清除')));
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('退出登录失败：$error')));
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _authLoading = false);
-      }
-    }
+    setState(() => _apiKeyController.text = text);
   }
 
-  /// 这条配置目前是否靠账号凭据就能发起请求（不需要 API Key）。
-  bool get _usesAccountCredential {
-    if (_isCodex || _isLocal) {
-      return false;
+  void _restoreDefaultEndpoint() {
+    final entry = _catalogFor(_providerTypeId);
+    var def = entry?.defaultEndpoint.trim() ?? '';
+    if (def.isEmpty) {
+      for (final p in _presets) {
+        if (p.candidateTypeIds.contains(_providerTypeId)) {
+          def = p.defaultEndpoint;
+          break;
+        }
+      }
     }
-    final account = _linkedAccount;
-    return account != null &&
-        account.signedIn &&
-        !account.needsReauthentication;
+    setState(() => _endpointController.text = def);
   }
 
-  /// 配置类型本身支持账号时用自己那份；兼容端点按域名认领对应账号。
-  core.ProviderAuthStatus? get _linkedAccount {
-    if (_accountSupported) {
-      return _account;
-    }
-    final type = _accountTypeForEndpoint(_endpointController.text);
-    if (type == null) {
+  core.ProviderAuthProviderView? _matchingAuthProvider() {
+    final typeId = _providerTypeId;
+    if (typeId == null) {
       return null;
     }
-    for (final item in _statuses) {
-      if (sharesAccountFlow(item.providerTypeId, type)) {
+    for (final item in _authProviders) {
+      if (sharesAccountFlow(item.providerTypeId, typeId)) {
         return item;
       }
     }
     return null;
   }
 
-  static String? _accountTypeForEndpoint(String endpoint) {
-    final value = endpoint.toLowerCase();
-    if (value.contains('api.x.ai')) {
-      return 'XAI';
+  core.ProviderAuthStatus? _matchingAuthStatus() {
+    final typeId = _providerTypeId;
+    if (typeId == null) {
+      return null;
     }
-    if (value.contains('openrouter.ai')) {
-      return 'OPENROUTER';
-    }
-    if (value.contains('api.moonshot') || value.contains('api.kimi.com')) {
-      return 'MOONSHOT';
+    final pid = widget.provider?.id ?? '';
+    for (final status in _statuses) {
+      if (sharesAccountFlow(status.providerTypeId, typeId) &&
+          (status.providerId == pid || status.providerId.isEmpty)) {
+        return status;
+      }
     }
     return null;
   }
 
-  /// Official endpoints used while an account is the credential source.
-  ///
-  /// The catalog supplies these for every shipped type; the map only covers
-  /// generic entries whose catalog default is empty.
-  static const Map<String, String> _accountEndpoints = <String, String>{
-    'XAI': 'https://api.x.ai/v1',
-    'OPENROUTER': 'https://openrouter.ai/api/v1',
-    'MOONSHOT': 'https://api.moonshot.cn/v1',
-    'ANTHROPIC': 'https://api.anthropic.com/v1',
-    'ANTHROPIC_GENERIC': 'https://api.anthropic.com/v1',
-    'ANTHROPIC_CLAUDE': 'https://api.anthropic.com/v1',
-  };
-
-  String? get _accountEndpoint {
-    final catalogDefault = _catalog?.defaultEndpoint.trim() ?? '';
-    if (catalogDefault.isNotEmpty) {
-      return catalogDefault;
-    }
-    return _accountEndpoints[_providerTypeId];
-  }
-
-  bool get _accountSignedIn {
-    final account = _linkedAccount;
-    return account != null &&
-        account.signedIn &&
-        !account.needsReauthentication;
-  }
-
-  String get _accountDisplayName => _catalog?.displayName ?? '账号';
-
-  void _selectCredentialMode(bool account) {
-    if (account == _accountMode) {
-      return;
-    }
-    final hasLocalKey =
-        _apiKeyController.text.trim().isNotEmpty || _keyPool.isNotEmpty;
-    final wouldClear = account
-        ? hasLocalKey
-        : (_linkedAccount?.signedIn ?? false);
-    if (widget.provider != null && wouldClear) {
-      setState(() {
-        _pendingAccountMode = account;
-        _confirmCredentialSwitch = true;
-      });
-      return;
-    }
-    _applyCredentialMode(account);
-  }
-
-  /// Applies the chosen mode and removes the credential the other mode owned.
-  void _applyCredentialMode(bool account) {
-    final hadAccount = _linkedAccount?.signedIn ?? false;
-    setState(() {
-      _accountMode = account;
-      _pendingAccountMode = null;
-      _confirmCredentialSwitch = false;
-      _useKeyPool = false;
-      _balanceInfo = null;
-      if (account) {
-        _apiKeyController.clear();
-        _keyPool = <core.ApiKeyInfo>[];
-        final endpoint = _accountEndpoint;
-        if (endpoint != null && endpoint.isNotEmpty) {
-          _endpointController.text = endpoint;
-        }
-      } else {
-        _endpointController.text = _catalog?.defaultEndpoint ?? '';
-      }
-    });
-    _formKey.currentState?.reset();
-    if (!account && hadAccount) {
-      // Switching to a key signs the account out of this machine, so a later
-      // request cannot silently keep using the account it was told to drop.
-      _logoutAccount();
-    }
-  }
-
-  Widget _credentialModeSwitch(BuildContext context) {
-    final palette = ModelAiPalette.of(context);
-    return Container(
-      height: 38,
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: palette.inset,
-        borderRadius: BorderRadius.circular(11),
-      ),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: _credentialSegment(
-              context,
-              label: 'API Key',
-              selected: !_accountMode,
-              onTap: () => _selectCredentialMode(false),
-            ),
-          ),
-          const SizedBox(width: 3),
-          Expanded(
-            child: _credentialSegment(
-              context,
-              label: '账号登录',
-              selected: _accountMode,
-              onTap: () => _selectCredentialMode(true),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _credentialSegment(
-    BuildContext context, {
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    final palette = ModelAiPalette.of(context);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: onTap,
-        child: Container(
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? palette.background : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: selected ? palette.border : Colors.transparent,
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12.2,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-              color: selected ? palette.text : palette.textTertiary,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  String _accountExpiryLabel() {
-    final expires = _linkedAccount?.expiresAtMillis ?? 0;
-    if (expires <= 0) {
-      return '长期有效';
-    }
-    final date = DateTime.fromMillisecondsSinceEpoch(expires);
-    return '${date.month} 月 ${date.day} 日到期';
-  }
-
-  Future<void> _openAccountAuth() async {
-    final providerTypeId = _providerTypeId;
-    if (providerTypeId == null || _authLoading) {
+  Future<void> _authorizeAccount() async {
+    final authProvider = _matchingAuthProvider();
+    if (authProvider == null || _authLoading) {
       return;
     }
     setState(() => _authLoading = true);
     try {
-      final providers = await widget.clients.servicesProviderAuthService
-          .providers();
-      core.ProviderAuthProviderView? account;
-      for (final item in providers) {
-        if (sharesAccountFlow(item.providerTypeId, providerTypeId)) {
-          account = item;
-          break;
-        }
-      }
-      if (account == null) {
-        if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('该供应商暂不支持账号授权')));
-        }
-        return;
-      }
-      if (!mounted) {
-        return;
-      }
-      setState(() => _authLoading = false);
-      if (account.providerTypeId == 'OPENAI_CODEX') {
-        // Codex needs its own listener on the fixed 1455 callback and its
-        // login has to land on this provider instance.
-        final codexResult = await showCodexLoginDialog(
-          context: context,
-          clients: widget.clients,
-          providerId: widget.provider?.id ?? '',
-        );
-        if (codexResult != null && mounted) {
-          setState(() => _signedInAccount = codexResult.email);
-        }
-        await _loadAccountStatus();
-        return;
-      }
-      final result = await showProviderAuthLoginDialog(
-        context: context,
-        clients: widget.clients,
-        provider: account,
-        providerId: widget.provider?.id ?? '',
-        reauthenticate: _account?.needsReauthentication ?? false,
-      );
+      final result = authProvider.providerTypeId == 'OPENAI_CODEX'
+          ? await showCodexLoginDialog(
+              context: context,
+              clients: widget.clients,
+              providerId: widget.provider?.id ?? '',
+            )
+          : await showProviderAuthLoginDialog(
+              context: context,
+              clients: widget.clients,
+              provider: authProvider,
+              providerId: widget.provider?.id ?? '',
+            );
       if (result != null && mounted) {
-        setState(() => _signedInAccount = result.email);
-      }
-      await _loadAccountStatus();
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('账号授权失败：$error')));
+        await _loadAuthStatus();
       }
     } finally {
       if (mounted) {
@@ -590,799 +353,694 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
     }
   }
 
-  Future<void> _fetchBalance() async {
-    if (_accountMode) {
-      // An account has subscription usage, not a console balance.
-      return;
-    }
-    final providerTypeId = _providerTypeId;
-    if (providerTypeId == null || _balanceLoading) {
-      return;
-    }
-    final apiKey = _useKeyPool && _keyPool.isNotEmpty
-        ? _keyPool.first.key
-        : _apiKeyController.text;
-    if (apiKey.trim().isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('先填写 API Key，再查询余额')));
-      return;
-    }
-    setState(() {
-      _balanceLoading = true;
-      _balanceInfo = null;
-    });
-    try {
-      final info = await ProviderBalanceService.instance.fetchBalance(
-        providerTypeId: providerTypeId,
-        apiKey: apiKey,
-        endpoint: _endpointController.text.trim().isEmpty
-            ? null
-            : _endpointController.text.trim(),
-      );
-      if (mounted) {
-        setState(() => _balanceInfo = info);
-      }
-    } catch (error) {
-      if (mounted) {
-        setState(
-          () => _balanceInfo = ProviderBalanceInfo(
-            success: false,
-            error: '$error',
+  Future<void> _openMorePlatformsPicker() async {
+    final palette = ModelAiPalette.of(context);
+    final chosen = await showModalBottomSheet<core.ProviderCatalogEntry>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(sheetContext).size.height * 0.72,
+          ),
+          decoration: BoxDecoration(
+            color: palette.background,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            10,
+            16,
+            16 + MediaQuery.of(sheetContext).viewPadding.bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: palette.border,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                '全部内置平台',
+                style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: <Widget>[
+                    for (final entry in widget.catalogEntries)
+                      ListTile(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        leading: ProviderLogo(
+                          providerTypeId: entry.providerTypeId,
+                          fallbackName: entry.displayName,
+                          size: 24,
+                          preserveBrandColor: true,
+                        ),
+                        title: Text(entry.displayName),
+                        subtitle: Text(
+                          entry.defaultEndpoint.isEmpty
+                              ? '自定义端点'
+                              : entry.defaultEndpoint,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: entry.providerTypeId == _providerTypeId
+                            ? Icon(Icons.check_rounded, color: palette.accent)
+                            : null,
+                        onTap: () => Navigator.of(sheetContext).pop(entry),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
         );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _balanceLoading = false);
-      }
+      },
+    );
+    if (chosen != null && mounted) {
+      _selectTypeId(
+        chosen.providerTypeId,
+        fallbackName: chosen.displayName,
+        fallbackEndpoint: chosen.defaultEndpoint,
+      );
     }
+  }
+
+  Future<void> _openKeyPoolEditor() async {
+    var draftEnabled = _useKeyPool;
+    var draftEntries = List<core.ApiKeyInfo>.from(_keyPool);
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (pageContext) => StatefulBuilder(
+          builder: (context, setModalState) {
+            return Scaffold(
+              appBar: AppBar(
+                title: const Text('API Key 池'),
+                actions: <Widget>[
+                  TextButton(
+                    onPressed: () => Navigator.of(pageContext).pop(true),
+                    child: const Text('完成'),
+                  ),
+                ],
+              ),
+              body: ListView(
+                padding: const EdgeInsets.all(16),
+                children: <Widget>[
+                  ApiKeyPoolEditor(
+                    enabled: draftEnabled,
+                    entries: draftEntries,
+                    singleKey: _apiKeyController.text,
+                    onEnabledChanged: (val) =>
+                        setModalState(() => draftEnabled = val),
+                    onChanged: (list) =>
+                        setModalState(() => draftEntries = list),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    if (saved == true && mounted) {
+      setState(() {
+        _keyPool = draftEntries;
+        _useKeyPool = draftEnabled;
+      });
+    }
+  }
+
+  Future<void> _testConnection() async {
+    if (_testingConnection) {
+      return;
+    }
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
+    final provider = widget.provider;
+    if (provider != null) {
+      setState(() {
+        _testingConnection = true;
+        _testMessage = null;
+      });
+      try {
+        final models = await widget.clients.preferencesModelConfigManager
+            .getAllModelSummaries();
+        final first = models
+            .where((m) => m.providerId == provider.id)
+            .firstOrNull;
+        if (first == null) {
+          if (mounted) {
+            setState(() {
+              _testSuccess = true;
+              _testMessage = '端点与凭据格式已验证，保存后可在详情页拉取模型测速';
+            });
+          }
+          return;
+        }
+        final watch = Stopwatch()..start();
+        final report = await widget.clients.application.testModelConnection(
+          providerId: provider.id,
+          modelId: first.modelId,
+        );
+        watch.stop();
+        final ok = report.items.any((i) => i.success);
+        if (mounted) {
+          setState(() {
+            _testSuccess = ok;
+            _testMessage = ok
+                ? '连通性正常 · ${watch.elapsedMilliseconds}ms'
+                : '连接测试未通过，请检查端点或密钥';
+          });
+        }
+      } catch (error) {
+        if (mounted) {
+          setState(() {
+            _testSuccess = false;
+            _testMessage = '测试失败：$error';
+          });
+        }
+      } finally {
+        if (mounted) {
+          setState(() => _testingConnection = false);
+        }
+      }
+      return;
+    }
+
+    // For a brand new provider not yet persisted, validate key/endpoint presence.
+    final hasKey =
+        _accountMode ||
+        _apiKeyController.text.trim().isNotEmpty ||
+        _keyPool.isNotEmpty;
+    setState(() {
+      _testSuccess = hasKey;
+      _testMessage = hasKey
+          ? '配置格式校验通过，点击「保存并拉取模型」完成连接'
+          : '请先填写 API Key 或切换至账号授权登录';
+    });
   }
 
   void _save() {
     if (_providerTypeId == null) {
-      setState(() => _showValidation = true);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('请先选择供应商类型')));
       return;
     }
-    setState(() => _showValidation = true);
-    final formValid = _formKey.currentState?.validate() ?? false;
-    if (!formValid) {
+    if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
     FocusManager.instance.primaryFocus?.unfocus();
-    final requestLimit = int.tryParse(_requestLimitController.text.trim()) ?? 0;
-    final concurrency = int.tryParse(_concurrencyController.text.trim()) ?? 1;
     Navigator.of(context).pop(
       ModelAiProviderEditResult(
         name: _nameController.text.trim(),
         providerTypeId: _providerTypeId!,
-        endpoint: _isCodex
-            ? _codexEndpoint
-            : _isLocal
-            ? ''
-            : _endpointController.text.trim(),
-        apiKey: _accountMode ? '' : _apiKeyController.text,
-        useMultipleApiKeys:
-            !_isCodex && !_isLocal && !_accountMode && _useKeyPool,
+        endpoint: _endpointController.text.trim(),
+        apiKey: _accountMode ? '' : _apiKeyController.text.trim(),
+        useMultipleApiKeys: !_accountMode && _useKeyPool,
         apiKeyPool: _accountMode ? const <core.ApiKeyInfo>[] : _keyPool,
         customHeaders: _headersController.text.trim().isEmpty
             ? '{}'
             : _headersController.text.trim(),
-        requestLimitPerMinute: requestLimit < 0 ? 0 : requestLimit,
-        maxConcurrentRequests: concurrency < 1 ? 1 : concurrency,
+        requestLimitPerMinute: _requestLimit,
+        maxConcurrentRequests: _maxConcurrency,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
     final editing = widget.provider != null;
-    return ModelAiPageScaffold(
-      title: editing ? '编辑供应商' : '添加供应商',
-      bottomNavigationBar: ModelAiBottomBar(
-        hint: _accountMode && !_accountSignedIn
-            ? '完成账号登录后即可添加。'
-            : editing
-            ? '保存后立即应用新的连接参数；已有模型配置不会丢失。'
-            : '凭据只保存在本机，添加后可继续管理模型。',
-        child: ModelAiPrimaryAction(
-          label: editing ? '保存修改' : '添加供应商',
-          onPressed: _accountMode && !_accountSignedIn ? null : _save,
-        ),
-      ),
-      body: SafeArea(
-        top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: Form(
-              key: _formKey,
-              autovalidateMode: _showValidation
-                  ? AutovalidateMode.onUserInteraction
-                  : AutovalidateMode.disabled,
-              child: ListView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(
-                  ModelAiMetrics.pagePadding,
-                  4,
-                  ModelAiMetrics.pagePadding,
-                  28,
-                ),
-                children: <Widget>[
-                  _sectionLabel(context, '供应商类型'),
-                  _typeGrid(context),
-                  const SizedBox(height: 22),
-                  _sectionLabel(context, '基本信息'),
-                  _groupCard(
-                    context,
-                    children: <Widget>[
-                      _inputRow(
-                        context,
-                        label: '配置名称',
-                        controller: _nameController,
-                        hint: '例如：DeepSeek 官方',
-                        validator: (value) {
-                          final name = value?.trim() ?? '';
-                          if (name.isEmpty) {
-                            return '请填写配置名称';
-                          }
-                          if (widget.occupiedProviderNames.contains(name)) {
-                            return '该名称已被其他供应商使用';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 8),
-                      if (!_accountMode) ...<Widget>[
-                        _inputRow(
-                          context,
-                          label: 'API 地址',
-                          controller: _endpointController,
-                          hint: 'https://api.example.com/v1',
-                          keyboardType: TextInputType.url,
-                          monospace: true,
-                          readOnly: _isCodex || _isLocal,
-                          validator: (value) {
-                            if (_isLocal) {
-                              return null;
-                            }
-                            final endpoint = value?.trim() ?? '';
-                            if (endpoint.isEmpty) {
-                              return '请填写 API 地址';
-                            }
-                            if (!endpoint.startsWith('http://') &&
-                                !endpoint.startsWith('https://')) {
-                              return '地址需要以 http:// 或 https:// 开头';
-                            }
-                            return null;
-                          },
-                          inputFormatters: <TextInputFormatter>[
-                            FilteringTextInputFormatter.deny(RegExp(r'\s')),
-                          ],
-                        ),
-                        if (_catalog != null &&
-                            _catalog!.endpointOptions.isNotEmpty &&
-                            !_isCodex) ...<Widget>[
-                          const SizedBox(height: 10),
-                          _endpointChoices(context, _catalog!),
-                        ],
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 22),
-                  _sectionLabel(context, '凭据'),
-                  _credentialCard(context),
-                  const SizedBox(height: 22),
-                  _sectionLabel(context, '高级'),
-                  _advancedCard(context),
-                ],
-              ),
-            ),
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = dark
+        ? palette.group
+        : Theme.of(context).colorScheme.surfaceContainerLow;
+    final authStatus = _matchingAuthStatus();
+    final authSupported = _matchingAuthProvider() != null;
+
+    return ModelAiInkSurface(
+      child: Scaffold(
+        backgroundColor: palette.background,
+        appBar: AppBar(
+          backgroundColor: palette.background,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          centerTitle: true,
+          leading: IconButton(
+            icon: const Icon(Icons.close_rounded),
+            onPressed: () => Navigator.of(context).pop(),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _sectionLabel(BuildContext context, String text) {
-    final palette = ModelAiPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
-      child: Text(
-        text,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: palette.textSecondary,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.2,
-        ),
-      ),
-    );
-  }
-
-  Widget _groupCard(BuildContext context, {required List<Widget> children}) {
-    return ModelAiSection(
-      padding: const EdgeInsets.all(10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
-      ),
-    );
-  }
-
-  Widget _typeGrid(BuildContext context) {
-    final entries = widget.catalogEntries;
-    if (entries.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const spacing = 10.0;
-        final width = (constraints.maxWidth - spacing) / 2;
-        return Wrap(
-          spacing: spacing,
-          runSpacing: spacing,
-          children: <Widget>[
-            for (final entry in entries)
-              SizedBox(
-                width: width < 120 ? 120 : width,
-                height: 58,
-                child: _typeTile(context, entry),
-              ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _typeTile(BuildContext context, core.ProviderCatalogEntry entry) {
-    final palette = ModelAiPalette.of(context);
-    final selected = entry.providerTypeId == _providerTypeId;
-    final brandColor = !providerLogoUsesSurfaceColor(entry.providerTypeId);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => _selectProviderType(entry.providerTypeId),
-        child: Ink(
-          decoration: BoxDecoration(
-            color: selected
-                ? palette.background
-                : palette.inset.withValues(alpha: 0.55),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: selected ? palette.accent : Colors.transparent,
-            ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(
-              children: <Widget>[
-                ProviderLogo(
-                  providerTypeId: entry.providerTypeId,
-                  fallbackName: entry.displayName,
-                  size: 20,
-                  showBackdrop: false,
-                  preserveBrandColor: brandColor,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        entry.displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: palette.text,
-                          fontSize: 12.6,
-                          fontWeight: selected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          letterSpacing: -0.1,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _typeMeta(entry),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: palette.textTertiary,
-                          fontSize: 10,
-                          height: 1.1,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  String _typeMeta(core.ProviderCatalogEntry entry) {
-    if (entry.models.isNotEmpty) {
-      return '${entry.models.length} 个模型';
-    }
-    if (entry.providerTypeId == 'LOCAL_MODEL') {
-      return '无需凭据';
-    }
-    return '兼容端点';
-  }
-
-  Widget _credentialCard(BuildContext context) {
-    final palette = ModelAiPalette.of(context);
-    if (_isLocal) {
-      return _groupCard(
-        context,
-        children: <Widget>[
-          _hint(context, ModelAiIcons.model, '本地模型直接连接设备上的推理服务，不需要 API Key。'),
-        ],
-      );
-    }
-    if (_isCodex) {
-      return _groupCard(
-        context,
-        children: <Widget>[
-          _hint(context, ModelAiIcons.account, 'Codex 使用订阅账号授权，无需填写 API Key。'),
-          const SizedBox(height: 6),
-          _rowDivider(context),
-          _actionRow(
-            context,
-            title: '使用账号授权',
-            value: _accountValue(),
-            valueColor: _account?.needsReauthentication == true
-                ? palette.danger
-                : null,
-            busy: _authLoading,
-            onTap: _openAccountAuth,
-          ),
-          if (_usesAccountCredential) ...<Widget>[
-            _rowDivider(context),
-            _actionRow(
-              context,
-              title: '退出登录',
-              value: '清除本机凭据',
-              busy: _authLoading,
-              onTap: _logoutAccount,
-            ),
-          ],
-        ],
-      );
-    }
-    final children = <Widget>[];
-    if (_accountSupported) {
-      children.add(_credentialModeSwitch(context));
-      children.add(_rowDivider(context));
-      final pending = _pendingAccountMode;
-      if (_confirmCredentialSwitch && pending != null) {
-        children.add(
-          Padding(
-            padding: const EdgeInsets.fromLTRB(0, 10, 0, 4),
-            child: ModelAiInlineConfirm(
-              title: pending ? '切换为账号登录？' : '切换为 API Key？',
-              message: pending
-                  ? '会清除本机保存的 API Key，这条供应商改用账号凭据；模型与其它设置不受影响。'
-                  : '会退出该账号在本机的登录，这条供应商改用 API Key；模型与其它设置不受影响。',
-              confirmLabel: '切换',
-              onCancel: () => setState(() {
-                _confirmCredentialSwitch = false;
-                _pendingAccountMode = null;
-              }),
-              onConfirm: () => _applyCredentialMode(pending),
-            ),
-          ),
-        );
-        return _groupCard(context, children: children);
-      }
-    }
-    if (_accountMode) {
-      children.addAll(_accountCredentialRows(context));
-      return _groupCard(context, children: children);
-    }
-    if (_useKeyPool) {
-      children.add(
-        _hint(context, ModelAiIcons.apiKey, 'Key 池已启用，可在下方高级设置中管理多个密钥。'),
-      );
-    } else {
-      children.add(
-        _inputRow(
-          context,
-          label: 'API Key',
-          controller: _apiKeyController,
-          hint: 'sk-…',
-          apiKey: true,
-          key: ValueKey<String?>('credential-key-${_providerTypeId ?? ''}'),
-          validator: (value) {
-            if ((value ?? '').trim().isNotEmpty) {
-              return null;
-            }
-            return '请填写 API Key，或改用账号登录';
-          },
-        ),
-      );
-    }
-    children.add(_rowDivider(context));
-    children.add(
-      _actionRow(
-        context,
-        title: '查询余额',
-        value: _balanceLoading
-            ? '查询中…'
-            : _balanceInfo == null
-            ? '未查询'
-            : _balanceInfo!.success
-            ? (_balanceInfo!.balanceText ?? '已返回')
-            : '查询失败',
-        valueColor: _balanceInfo != null && !_balanceInfo!.success
-            ? palette.danger
-            : null,
-        busy: _balanceLoading,
-        onTap: _fetchBalance,
-      ),
-    );
-    if (_balanceInfo != null) {
-      children.add(const SizedBox(height: 8));
-      children.add(_balanceResult(context));
-    }
-    return _groupCard(context, children: children);
-  }
-
-  /// Rows shown while the account is the only credential source.
-  List<Widget> _accountCredentialRows(BuildContext context) {
-    final palette = ModelAiPalette.of(context);
-    final account = _linkedAccount;
-    final signedIn = _accountSignedIn;
-    return <Widget>[
-      _actionRow(
-        context,
-        title: signedIn ? '使用账号授权' : '登录 $_accountDisplayName',
-        value: _accountValue(),
-        valueColor: account?.needsReauthentication == true
-            ? palette.danger
-            : null,
-        busy: _authLoading,
-        onTap: _openAccountAuth,
-      ),
-      if (signedIn) ...<Widget>[
-        _rowDivider(context),
-        _actionRow(context, title: '登录有效期', value: _accountExpiryLabel()),
-        _rowDivider(context),
-        _actionRow(
-          context,
-          title: '退出登录',
-          value: '清除本机凭据',
-          busy: _authLoading,
-          onTap: _logoutAccount,
-        ),
-      ],
-      _rowDivider(context),
-      _inputRow(
-        context,
-        label: '接口地址',
-        controller: _endpointController,
-        monospace: true,
-        readOnly: true,
-      ),
-      _hint(
-        context,
-        ModelAiIcons.apiKey,
-        '账号模式使用官方端点，不可修改；换回 API Key 才恢复自定义地址。',
-      ),
-    ];
-  }
-
-  String _accountValue() {
-    final account = _linkedAccount;
-    if (account == null) {
-      return _accountSupported ? '未登录' : '不支持';
-    }
-    if (!account.signedIn) {
-      return '未登录';
-    }
-    if (account.needsReauthentication) {
-      return '登录已过期';
-    }
-    return account.email.isEmpty ? '已登录' : account.email;
-  }
-
-  Widget _balanceResult(BuildContext context) {
-    final palette = ModelAiPalette.of(context);
-    final info = _balanceInfo!;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      decoration: BoxDecoration(
-        color: palette.inset.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            info.success ? info.title ?? '账户余额' : '查询失败',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: info.success ? palette.text : palette.danger,
+          title: Text(
+            editing ? '编辑供应商凭据' : '添加供应商',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
+              color: palette.text,
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            info.success
-                ? <String?>[info.balanceText, info.usageText, info.details]
-                      .whereType<String>()
-                      .where((e) => e.trim().isNotEmpty)
-                      .join(' · ')
-                : info.error ?? '未返回余额信息',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: palette.textSecondary,
-              height: 1.45,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _advancedCard(BuildContext context) {
-    final palette = ModelAiPalette.of(context);
-    return ModelAiSection(
-      padding: const EdgeInsets.all(10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(10),
-              onTap: () => setState(() => _advancedOpen = !_advancedOpen),
-              child: SizedBox(
-                height: 44,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          '高级设置',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodyMedium
+        ),
+        body: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Form(
+                key: _formKey,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+                  children: <Widget>[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: <Widget>[
+                        Text(
+                          '选择平台',
+                          style: Theme.of(context).textTheme.labelMedium
                               ?.copyWith(
-                                color: palette.text,
-                                fontSize: 12.8,
+                                fontWeight: FontWeight.w700,
+                                color: palette.textSecondary,
+                              ),
+                        ),
+                        if (widget.catalogEntries.length > _presets.length)
+                          GestureDetector(
+                            onTap: _openMorePlatformsPicker,
+                            child: Text(
+                              '更多平台 ›',
+                              style: Theme.of(context).textTheme.labelMedium
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: palette.accent,
+                                  ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 3,
+                            mainAxisSpacing: 8,
+                            crossAxisSpacing: 8,
+                            childAspectRatio: 1.52,
+                          ),
+                      itemCount: _presets.length,
+                      itemBuilder: (context, index) {
+                        final preset = _presets[index];
+                        final selected = preset.isCustom
+                            ? !_presets
+                                  .where((p) => !p.isCustom)
+                                  .any(
+                                    (p) => p.candidateTypeIds.contains(
+                                      _providerTypeId,
+                                    ),
+                                  )
+                            : preset.candidateTypeIds.contains(_providerTypeId);
+                        return GestureDetector(
+                          onTap: () => _selectTypeId(
+                            _resolvePresetTypeId(preset),
+                            fallbackName: preset.label,
+                            fallbackEndpoint: preset.defaultEndpoint,
+                          ),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? palette.accent.withValues(alpha: 0.08)
+                                  : cardBg,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: selected
+                                    ? palette.accent
+                                    : palette.border.withValues(alpha: 0.75),
+                                width: selected ? 1.5 : 1,
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: <Widget>[
+                                if (preset.isCustom)
+                                  Icon(
+                                    Icons.code_rounded,
+                                    size: 22,
+                                    color: selected
+                                        ? palette.accent
+                                        : palette.textSecondary,
+                                  )
+                                else
+                                  ProviderLogo(
+                                    providerTypeId: preset.logoTypeId,
+                                    fallbackName: preset.label,
+                                    size: 22,
+                                    preserveBrandColor: true,
+                                  ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  preset.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.labelMedium
+                                      ?.copyWith(
+                                        fontWeight: selected
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                        color: selected
+                                            ? palette.accent
+                                            : palette.text,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      '认证方式',
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: palette.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      height: 38,
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: palette.inset,
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: _AuthTab(
+                              label: 'API Key',
+                              selected: !_accountMode,
+                              dark: dark,
+                              onTap: () => setState(() => _accountMode = false),
+                            ),
+                          ),
+                          Expanded(
+                            child: _AuthTab(
+                              label: '账号授权登录',
+                              selected: _accountMode,
+                              dark: dark,
+                              onTap: () => setState(() => _accountMode = true),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: cardBg,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: palette.border.withValues(alpha: 0.75),
+                        ),
+                      ),
+                      child: Column(
+                        children: <Widget>[
+                          _FormRow(
+                            label: '显示名称',
+                            child: TextFormField(
+                              controller: _nameController,
+                              decoration: const InputDecoration(
+                                isDense: true,
+                                border: InputBorder.none,
+                                hintText: '例如：OpenAI',
+                              ),
+                              validator: (v) {
+                                final name = v?.trim() ?? '';
+                                if (name.isEmpty) {
+                                  return '请填写显示名称';
+                                }
+                                if (widget.occupiedProviderNames.contains(name)) {
+                                  return '该名称已存在';
+                                }
+                                return null;
+                              },
+                            ),
+                          ),
+                          if (!_accountMode) ...<Widget>[
+                            Divider(
+                              height: 1,
+                              indent: 14,
+                              endIndent: 14,
+                              color: palette.border.withValues(alpha: 0.5),
+                            ),
+                            _FormRow(
+                              label: 'API Key',
+                              actionLabel: _useKeyPool
+                                  ? '管理 Key 池 (${_keyPool.length})'
+                                  : '从剪贴板粘贴',
+                              onAction: _useKeyPool
+                                  ? _openKeyPoolEditor
+                                  : _pasteFromClipboard,
+                              child: Row(
+                                children: <Widget>[
+                                  Expanded(
+                                    child: TextFormField(
+                                      controller: _apiKeyController,
+                                      obscureText: _obscureKey,
+                                      style: const TextStyle(
+                                        fontFamily: 'monospace',
+                                        fontSize: 13,
+                                      ),
+                                      decoration: const InputDecoration(
+                                        isDense: true,
+                                        border: InputBorder.none,
+                                        hintText: 'sk-proj-••••••••••••••••',
+                                      ),
+                                    ),
+                                  ),
+                                  GestureDetector(
+                                    onTap: () => setState(
+                                      () => _obscureKey = !_obscureKey,
+                                    ),
+                                    child: Icon(
+                                      _obscureKey
+                                          ? Icons.visibility_outlined
+                                          : Icons.visibility_off_outlined,
+                                      size: 18,
+                                      color: palette.textTertiary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Divider(
+                              height: 1,
+                              indent: 14,
+                              endIndent: 14,
+                              color: palette.border.withValues(alpha: 0.5),
+                            ),
+                            _FormRow(
+                              label: 'API 端点',
+                              actionLabel: '恢复默认',
+                              onAction: _restoreDefaultEndpoint,
+                              child: TextFormField(
+                                controller: _endpointController,
+                                keyboardType: TextInputType.url,
+                                style: const TextStyle(
+                                  fontFamily: 'monospace',
+                                  fontSize: 13,
+                                ),
+                                decoration: const InputDecoration(
+                                  isDense: true,
+                                  border: InputBorder.none,
+                                  hintText: 'https://api.openai.com/v1',
+                                ),
+                                validator: (v) {
+                                  final ep = v?.trim() ?? '';
+                                  if (ep.isEmpty) {
+                                    return '请填写 API 端点';
+                                  }
+                                  if (!ep.startsWith('http://') &&
+                                      !ep.startsWith('https://')) {
+                                    return '需要以 http:// 或 https:// 开头';
+                                  }
+                                  return null;
+                                },
+                              ),
+                            ),
+                          ] else ...<Widget>[
+                            Divider(
+                              height: 1,
+                              indent: 14,
+                              endIndent: 14,
+                              color: palette.border.withValues(alpha: 0.5),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Row(
+                                children: <Widget>[
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: <Widget>[
+                                        Text(
+                                          authSupported
+                                              ? (authStatus?.signedIn == true
+                                                    ? '账号已连接 (${authStatus?.email ?? "已授权"})'
+                                                    : '尚未登录授权账号')
+                                              : '当前平台暂不支持账号授权登录',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodyMedium
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          authSupported
+                                              ? '通过官方 OAuth 登录获取安全访问令牌'
+                                              : '请切换回 API Key 方式填入密钥',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall
+                                              ?.copyWith(
+                                                color: palette.textTertiary,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (authSupported)
+                                    FilledButton.tonal(
+                                      onPressed: _authLoading
+                                          ? null
+                                          : _authorizeAccount,
+                                      child: Text(
+                                        authStatus?.signedIn == true
+                                            ? '重新授权'
+                                            : '立即登录',
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Text(
+                        '保存后将自动从端点拉取可用模型列表，也可在供应商详情页配置多 Key 轮询或手动添加自定义模型。',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: palette.textTertiary,
+                          height: 1.45,
+                        ),
+                      ),
+                    ),
+                    if (_testMessage != null) ...<Widget>[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color:
+                              (_testSuccess ? palette.success : palette.danger)
+                                  .withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          _testMessage!,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: _testSuccess
+                                    ? palette.success
+                                    : palette.danger,
                                 fontWeight: FontWeight.w600,
                               ),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Text(
-                        '请求头 · 限流 · Key 池',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: palette.textTertiary,
-                          fontSize: 11,
-                        ),
-                      ),
-                      const SizedBox(width: 2),
-                      // Same glyph in both states, rotated when open, so the
-                      // row keeps one optical weight instead of swapping icons.
-                      AnimatedRotation(
-                        turns: _advancedOpen ? 0.25 : 0,
-                        duration: const Duration(milliseconds: 180),
-                        curve: Curves.easeOutCubic,
-                        child: Icon(
-                          ModelAiIcons.chevron,
-                          size: 16,
-                          color: palette.textTertiary,
-                        ),
-                      ),
                     ],
-                  ),
+                  ],
                 ),
               ),
             ),
           ),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.topCenter,
-            child: _advancedOpen
-                ? Padding(
-                    padding: const EdgeInsets.fromLTRB(0, 10, 0, 2),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        _rowDivider(context),
-                        const SizedBox(height: 12),
-                        _advancedLabel(
-                          context,
-                          title: '自定义请求头',
-                          subtitle: '可选 · JSON 对象',
-                        ),
-                        const SizedBox(height: 8),
-                        _textArea(
-                          context,
-                          label: '请求头',
-                          controller: _headersController,
-                          hint: '{"X-Org": "operit"}',
-                          helperText: '留空表示不添加',
-                          validator: _jsonValidator,
-                        ),
-                        const SizedBox(height: 16),
-                        _advancedLabel(
-                          context,
-                          title: '请求限制',
-                          subtitle: '避免触发供应商的频率限制',
-                        ),
-                        const SizedBox(height: 8),
-                        _limitRow(
-                          context,
-                          label: '每分钟请求上限',
-                          description: '0 表示不限制',
-                          controller: _requestLimitController,
-                          min: 0,
-                          max: 600,
-                          step: 10,
-                          suffix: '次/分',
-                        ),
-                        const SizedBox(height: 8),
-                        _limitRow(
-                          context,
-                          label: '最大并发',
-                          description: '同时进行的请求数',
-                          controller: _concurrencyController,
-                          min: 1,
-                          max: 16,
-                          step: 1,
-                          suffix: '个',
-                        ),
-                        if (!_isCodex && !_isLocal) ...<Widget>[
-                          const SizedBox(height: 16),
-                          ApiKeyPoolEditor(
-                            singleKey: _apiKeyController.text,
-                            onResetHealth: widget.provider == null
-                                ? null
-                                : () => widget
-                                      .clients
-                                      .preferencesModelConfigManager
-                                      .clearProviderApiKeyFailures(
-                                        providerId: widget.provider!.id,
-                                      ),
-                            enabled: _useKeyPool,
-                            entries: _keyPool,
-                            onEnabledChanged: (value) =>
-                                setState(() => _useKeyPool = value),
-                            onChanged: (entries) =>
-                                setState(() => _keyPool = entries),
-                            onTestingChanged: (_) {},
-                            onTestEntry:
-                                widget.provider?.models.isNotEmpty == true
-                                ? (entry) => widget.clients.application
-                                      .testProviderApiKey(
-                                        provider: core.ProviderProfile(
-                                          id: widget.provider!.id,
-                                          name: _nameController.text.trim(),
-                                          providerTypeId: _providerTypeId!,
-                                          providerType:
-                                              core.ApiProviderType.fromJson(
-                                                _providerTypeId!,
-                                              ),
-                                          endpoint: _endpointController.text
-                                              .trim(),
-                                          apiKey: _apiKeyController.text,
-                                          useMultipleApiKeys: _useKeyPool,
-                                          apiKeyPool: _keyPool,
-                                          currentKeyIndex:
-                                              widget.provider!.currentKeyIndex,
-                                          keyRotationMode:
-                                              widget.provider!.keyRotationMode,
-                                          customHeaders:
-                                              _headersController.text,
-                                          requestLimitPerMinute:
-                                              int.tryParse(
-                                                _requestLimitController.text
-                                                    .trim(),
-                                              ) ??
-                                              0,
-                                          maxConcurrentRequests:
-                                              int.tryParse(
-                                                _concurrencyController.text
-                                                    .trim(),
-                                              ) ??
-                                              1,
-                                          models: widget.provider!.models,
-                                        ),
-                                        keyId: entry.id,
-                                      )
-                                : null,
-                          ),
-                        ],
-                      ],
-                    ),
-                  )
-                : const SizedBox(width: double.infinity),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _rowDivider(BuildContext context) {
-    final palette = ModelAiPalette.of(context);
-    return Divider(
-      height: 1,
-      thickness: 1,
-      color: palette.border.withValues(alpha: 0.35),
-    );
-  }
-
-  Widget _actionRow(
-    BuildContext context, {
-    required String title,
-    String? value,
-    Color? valueColor,
-    bool busy = false,
-    VoidCallback? onTap,
-  }) {
-    final palette = ModelAiPalette.of(context);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: busy ? null : onTap,
-        child: SizedBox(
-          height: 44,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+        ),
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+            decoration: BoxDecoration(
+              color: palette.background,
+              border: Border(
+                top: BorderSide(color: palette.border.withValues(alpha: 0.6)),
+              ),
+            ),
             child: Row(
               children: <Widget>[
-                Text(
-                  title,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: palette.text,
-                    fontSize: 12.8,
-                    fontWeight: FontWeight.w500,
+                Expanded(
+                  flex: 10,
+                  child: SizedBox(
+                    height: 44,
+                    child: TextButton(
+                      onPressed: _testingConnection ? null : _testConnection,
+                      style: TextButton.styleFrom(
+                        backgroundColor: palette.inset,
+                        foregroundColor: palette.text,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: _testingConnection
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text(
+                              '测试连接',
+                              style: TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                    ),
                   ),
                 ),
-                const Spacer(),
-                if (busy)
-                  SizedBox(
-                    width: 13,
-                    height: 13,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 1.8,
-                      color: palette.textTertiary,
-                    ),
-                  )
-                else if (value != null)
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 170),
-                    child: Text(
-                      value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.right,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: valueColor ?? palette.textTertiary,
-                        fontSize: 11.4,
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 16,
+                  child: SizedBox(
+                    height: 44,
+                    child: FilledButton(
+                      onPressed: _save,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: palette.accent,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: Text(
+                        editing ? '保存修改' : '保存并拉取模型',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),
                   ),
-                const SizedBox(width: 4),
-                Icon(
-                  ModelAiIcons.chevron,
-                  size: 16,
-                  color: palette.textTertiary,
                 ),
               ],
             ),
@@ -1390,376 +1048,104 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
         ),
       ),
     );
-  }
-
-  /// The shared settings field shell, tinted with this page's palette.
-  ///
-  /// The frame itself now lives in [OperitFieldRow]; only the colours are local
-  /// so the provider editor keeps its accent without a second implementation.
-  Widget _fieldRow({
-    required String label,
-    required Widget child,
-    required double labelWidth,
-    String? errorText,
-    String? helperText,
-    bool multiLine = false,
-  }) {
-    final palette = ModelAiPalette.of(context);
-    return OperitFieldRow(
-      label: label,
-      labelWidth: labelWidth,
-      errorText: errorText,
-      helperText: helperText,
-      multiLine: multiLine,
-      accentColor: palette.accent,
-      borderColor: palette.border.withValues(alpha: 0.5),
-      labelColor: palette.textTertiary,
-      errorColor: palette.danger,
-      child: child,
-    );
-  }
-
-  Widget _inputRow(
-    BuildContext context, {
-    required String label,
-    TextEditingController? controller,
-    String? hint,
-    bool readOnly = false,
-    bool monospace = false,
-    bool apiKey = false,
-    TextInputType? keyboardType,
-    String? Function(String?)? validator,
-    List<TextInputFormatter>? inputFormatters,
-    Key? key,
-  }) {
-    return FormField<String>(
-      key: key,
-      initialValue: controller?.text ?? '',
-      validator: (value) => validator?.call(controller?.text ?? value),
-      builder: (field) {
-        final Widget child = apiKey
-            ? ApiKeyTextField(
-                controller: controller!,
-                labelText: '',
-                decoration: operitSettingsFieldDecoration(hint: hint),
-                onFocusChange: (_) => field.didChange(controller.text),
-              )
-            : _InlineField(
-                controller: controller!,
-                hint: hint,
-                readOnly: readOnly,
-                monospace: monospace,
-                keyboardType: keyboardType,
-                inputFormatters: inputFormatters,
-                onChanged: field.didChange,
-              );
-        return _fieldRow(
-          label: label,
-          labelWidth: _labelWidth,
-          errorText: field.errorText,
-          child: child,
-        );
-      },
-    );
-  }
-
-  Widget _textArea(
-    BuildContext context, {
-    required String label,
-    required TextEditingController controller,
-    String? hint,
-    String? helperText,
-    String? Function(String?)? validator,
-  }) {
-    return FormField<String>(
-      initialValue: controller.text,
-      validator: (value) => validator?.call(controller.text),
-      builder: (field) {
-        return _fieldRow(
-          label: label,
-          labelWidth: _labelWidth,
-          errorText: field.errorText,
-          multiLine: true,
-          helperText: helperText,
-          child: _InlineField(
-            controller: controller,
-            hint: hint,
-            maxLines: 3,
-            monospace: true,
-            onChanged: field.didChange,
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _endpointChoices(
-    BuildContext context,
-    core.ProviderCatalogEntry catalog,
-  ) {
-    final palette = ModelAiPalette.of(context);
-    final current = _endpointController.text.trim();
-    return Wrap(
-      spacing: 8,
-      runSpacing: 6,
-      children: <Widget>[
-        for (final option in catalog.endpointOptions)
-          ChoiceChip(
-            selected: option.endpoint == current,
-            showCheckmark: false,
-            visualDensity: VisualDensity.compact,
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            label: Text(
-              option.label.isEmpty ? option.endpoint : option.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: option.endpoint == current
-                    ? palette.accent
-                    : palette.textSecondary,
-                fontSize: 10.5,
-              ),
-            ),
-            backgroundColor: palette.inset.withValues(alpha: 0.45),
-            selectedColor: palette.accentTint,
-            side: BorderSide(
-              color: option.endpoint == current
-                  ? palette.accent.withValues(alpha: 0.35)
-                  : palette.border.withValues(alpha: 0.4),
-            ),
-            onSelected: (_) => setState(() {
-              _endpointController.text = option.endpoint;
-            }),
-          ),
-      ],
-    );
-  }
-
-  Widget _advancedLabel(
-    BuildContext context, {
-    required String title,
-    required String subtitle,
-  }) {
-    final palette = ModelAiPalette.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(
-          title,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: palette.text,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          subtitle,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: palette.textTertiary,
-            height: 1.4,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _limitRow(
-    BuildContext context, {
-    required String label,
-    required String description,
-    required TextEditingController controller,
-    required int min,
-    required int max,
-    required int step,
-    required String suffix,
-  }) {
-    final palette = ModelAiPalette.of(context);
-    final value = int.tryParse(controller.text.trim()) ?? min;
-    final isUnlimited = min == 0 && value == 0;
-    void apply(int next) {
-      controller.text = next.clamp(min, max).toString();
-      setState(() {});
-    }
-
-    Widget stepButton(IconData icon, VoidCallback? onPressed) {
-      return IconButton(
-        onPressed: onPressed,
-        icon: Icon(icon, size: 17),
-        color: palette.textSecondary,
-        disabledColor: palette.textTertiary.withValues(alpha: 0.35),
-        padding: EdgeInsets.zero,
-        visualDensity: VisualDensity.compact,
-        constraints: const BoxConstraints.tightFor(width: 34, height: 36),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-      decoration: BoxDecoration(
-        color: palette.inset.withValues(alpha: 0.38),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  label,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: palette.text,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  description,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: palette.textTertiary,
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            height: 34,
-            decoration: BoxDecoration(
-              color: palette.background.withValues(alpha: 0.7),
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                stepButton(
-                  ModelAiIcons.minus,
-                  isUnlimited || value <= min
-                      ? null
-                      : () => apply(value - step),
-                ),
-                SizedBox(
-                  width: 58,
-                  child: Text(
-                    isUnlimited ? '不限' : '$value$suffix',
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: palette.text,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                stepButton(
-                  ModelAiIcons.add,
-                  value >= max
-                      ? null
-                      : () => apply(isUnlimited ? step : value + step),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _hint(BuildContext context, IconData icon, String text) {
-    final palette = ModelAiPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Icon(icon, size: 15, color: palette.textTertiary),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              text,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: palette.textSecondary,
-                height: 1.5,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String? _jsonValidator(String? value) {
-    final text = value?.trim() ?? '';
-    if (text.isEmpty) {
-      return null;
-    }
-    try {
-      final decoded = jsonDecode(text.startsWith('{') ? text : '{$text}');
-      if (decoded is! Map) {
-        return '请求头需要是 JSON 对象';
-      }
-      return null;
-    } catch (_) {
-      return '请求头格式不正确';
-    }
   }
 }
 
-/// Borderless input used inside [OperitFieldRow].
-class _InlineField extends StatelessWidget {
-  const _InlineField({
-    required this.controller,
-    required this.onChanged,
-    this.hint,
-    this.readOnly = false,
-    this.monospace = false,
-    this.maxLines = 1,
-    this.keyboardType,
-    this.inputFormatters,
+class _AuthTab extends StatelessWidget {
+  const _AuthTab({
+    required this.label,
+    required this.selected,
+    required this.dark,
+    required this.onTap,
   });
 
-  final TextEditingController controller;
-  final ValueChanged<String> onChanged;
-  final String? hint;
-  final bool readOnly;
-  final bool monospace;
-  final int maxLines;
-  final TextInputType? keyboardType;
-  final List<TextInputFormatter>? inputFormatters;
+  final String label;
+  final bool selected;
+  final bool dark;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final palette = ModelAiPalette.of(context);
-    return TextField(
-      controller: controller,
-      readOnly: readOnly,
-      maxLines: maxLines,
-      onChanged: onChanged,
-      cursorColor: palette.accent,
-      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-        color: readOnly ? palette.textSecondary : palette.text,
-        fontSize: 12.8,
-        height: 1.35,
-        fontFamily: monospace ? 'monospace' : null,
-      ),
-      keyboardType:
-          keyboardType ?? (maxLines > 1 ? TextInputType.multiline : null),
-      inputFormatters: inputFormatters,
-      decoration: operitBorderlessInput(
-        InputDecoration(
-          isDense: true,
-          // The surrounding shell already paints the field surface; the global
-          // theme fill would add a second, lighter box inside it.
-          filled: false,
-          hintText: hint,
-          hintStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: palette.textTertiary,
-            fontSize: 12.8,
-          ),
-          hintMaxLines: 1,
-          contentPadding: EdgeInsets.zero,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected
+              ? (dark ? palette.group : Colors.white)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          boxShadow: selected && !dark
+              ? <BoxShadow>[
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    blurRadius: 2,
+                    offset: const Offset(0, 1),
+                  ),
+                ]
+              : null,
         ),
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            color: selected ? palette.text : palette.textSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FormRow extends StatelessWidget {
+  const _FormRow({
+    required this.label,
+    required this.child,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final String label;
+  final Widget child;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: <Widget>[
+              Text(
+                label,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: palette.textSecondary,
+                ),
+              ),
+              if (actionLabel != null && onAction != null)
+                GestureDetector(
+                  onTap: onAction,
+                  child: Text(
+                    actionLabel!,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: palette.accent,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          child,
+        ],
       ),
     );
   }

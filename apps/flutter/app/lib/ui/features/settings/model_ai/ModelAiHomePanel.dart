@@ -4,22 +4,21 @@ import 'package:flutter/material.dart';
 import 'package:operit2/core/bridge/ProxyCoreRuntimeBridge.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyClients.g.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart' as core;
-import 'package:operit2/ui/components/model_ai/ModelAiIcons.dart';
 import 'package:operit2/ui/components/model_ai/ModelAiSurfaces.dart';
-import 'package:operit2/ui/theme/OperitGlassSurface.dart';
-import 'package:operit2/ui/theme/OperitSurfaceScrim.dart';
+import 'package:operit2/ui/features/settings/model/CodexLoginDialog.dart';
 import 'package:operit2/ui/features/settings/model/ProviderLogo.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiGenerationSettingsPage.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiHomeData.dart';
-import 'package:operit2/ui/features/settings/model_ai/ModelAiModelLibraryPage.dart';
+import 'package:operit2/ui/features/settings/model_ai/ModelAiModelParamsSheet.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiProviderDetailPage.dart';
 import 'package:operit2/ui/features/settings/model_ai/ModelAiProviderEditorPage.dart';
+import 'package:operit2/ui/features/settings/model_ai/ModelAiProviderModelsPage.dart';
 import 'package:operit2/ui/features/settings/model_ai/ProviderAccountTypes.dart';
-import 'package:operit2/ui/features/settings/model_ai/ModelAiProviderDeleteFlow.dart';
-import 'package:operit2/ui/features/settings/model/CodexLoginDialog.dart';
 import 'package:operit2/ui/features/settings/model_ai/ProviderAuthLoginDialog.dart';
 
-/// High-fidelity overview for the model and AI settings module.
+enum _ModelCapabilityFilter { all, vision, reasoning, toolCall }
+
+/// Two-tab hub for Models & Providers (`模型` / `供应商`).
 class ModelAiHomePanel extends StatefulWidget {
   const ModelAiHomePanel({super.key, GeneratedCoreProxyClients? clients})
     : clients =
@@ -33,11 +32,25 @@ class ModelAiHomePanel extends StatefulWidget {
 
 class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
   Future<ModelAiHomeData>? _future;
+  int _tabIndex = 0; // 0 = 模型, 1 = 供应商
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+  _ModelCapabilityFilter _filter = _ModelCapabilityFilter.all;
+  final Set<String> _collapsedProviders = <String>{};
+  final Map<String, int?> _latencyMs = <String, int?>{};
+  final Set<String> _testingProviders = <String>{};
+  String? _settingChatKey;
 
   @override
   void initState() {
     super.initState();
     _future = loadModelAiHomeData(widget.clients);
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   void _reload() {
@@ -46,25 +59,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     });
   }
 
-  Future<void> _openModelLibrary(ModelAiHomeData data) async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (context) => ModelAiModelLibraryPage(
-          models: data.summaries,
-          clients: widget.clients,
-          onCreateProvider: () => _createProvider(data),
-        ),
-      ),
-    );
-    if (mounted) {
-      _reload();
-    }
-  }
-
-  /// One page for both function mapping and the history budget: they answer the
-  /// same question ("how does generation behave?") and were almost always
-  /// opened one after the other.
-  Future<void> _openGeneration(ModelAiHomeData data) async {
+  Future<void> _openContextBudget(ModelAiHomeData data) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (context) => ModelAiGenerationSettingsPage(
@@ -97,241 +92,52 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     }
   }
 
-  /// Opens the actions behind a connected account that has no provider yet.
-  ///
-  /// This is the only page such an account can reach, so it has to carry both
-  /// ways out: turn it into a provider, or stop being connected at all.
-  Future<void> _openPendingAccountMenu(
-    ModelAiHomeData data,
-    core.ProviderAuthProviderView authProvider,
-  ) async {
-    final expired = _accountIsExpired(data, authProvider.providerTypeId);
-    final account = accountFor(data.accounts, authProvider.providerTypeId, '');
-    final email = account?.email ?? '';
-    final choice = await showModalBottomSheet<_AccountSheetChoice>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (sheetContext) => _AccountSheet(
-        title: authProvider.displayName,
-        message: email.isEmpty
-            ? '账号已连接，但还没有供应商配置。'
-            : '账号已连接（$email），但还没有供应商配置。',
-        actions: <Widget>[
-          _AccountSheetAction(
-            label: '取消',
-            onTap: () => Navigator.of(sheetContext).pop(),
-          ),
-        ],
-        children: <Widget>[
-          _AccountSheetRow(
-            title: expired ? '重新登录' : '去添加供应商',
-            subtitle: expired ? '登录已过期，重新授权后才能继续使用' : '预填类型与端点，直接使用这个账号',
-            onTap: () => Navigator.of(sheetContext).pop(
-              expired ? _AccountSheetChoice.signIn : _AccountSheetChoice.add,
-            ),
-          ),
-          _AccountSheetRow(
-            title: '退出登录',
-            titleColor: ModelAiPalette.of(context).danger,
-            subtitle: '清除本机保存的账号令牌',
-            onTap: () =>
-                Navigator.of(sheetContext).pop(_AccountSheetChoice.signOut),
-          ),
-        ],
+  Future<void> _syncProviderModels(core.ProviderProfile provider) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (context) => ModelAiProviderModelsPage(
+          providerId: provider.id,
+          providerName: provider.name,
+          clients: widget.clients,
+        ),
       ),
     );
-    if (!mounted || choice == null) {
-      return;
+    if (mounted) {
+      _reload();
     }
-    switch (choice) {
-      case _AccountSheetChoice.add:
-        await _createProvider(data, account: authProvider);
-      case _AccountSheetChoice.signIn:
-        await _openAccountLogin(authProvider, reauthenticate: true);
-      case _AccountSheetChoice.signOut:
-        await _confirmSignOut(data, authProvider);
-    }
-  }
-
-  /// Confirms before clearing an account credential.
-  ///
-  /// The credential is account-level: every provider of that type loses it at
-  /// once, so the sheet says so instead of quietly breaking the other configs.
-  Future<void> _confirmSignOut(
-    ModelAiHomeData data,
-    core.ProviderAuthProviderView? authProvider,
-  ) async {
-    if (authProvider == null) {
-      return;
-    }
-    final provider = authProvider;
-    final account = accountFor(data.accounts, provider.providerTypeId, '');
-    final email = account?.email ?? '';
-    final siblings = data.providers
-        .where(
-          (item) =>
-              sharesAccountFlow(item.providerTypeId, provider.providerTypeId),
-        )
-        .length;
-    final message = <String>[
-      if (email.isNotEmpty) '会清除本机保存的 $email 令牌。',
-      '退出后这条账号无法继续发请求，直到重新登录或填入 API Key。',
-      if (siblings > 1) '这个账号下还有 ${siblings - 1} 条同类配置，会一起失效。',
-    ].join('');
-    final confirmed = await showModalBottomSheet<bool>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (sheetContext) => _AccountSheet(
-        title: '退出 ${provider.displayName} 的账号？',
-        message: message,
-        actions: <Widget>[
-          _AccountSheetAction(
-            label: '取消',
-            onTap: () => Navigator.of(sheetContext).pop(false),
-          ),
-          _AccountSheetAction(
-            label: '退出登录',
-            danger: true,
-            onTap: () => Navigator.of(sheetContext).pop(true),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) {
-      return;
-    }
-    await _signOutAccount(provider);
-  }
-
-  /// Clears one provider's account credential from the list itself.
-  ///
-  /// Without this an account that is connected but has no provider is a dead
-  /// end: it can be seen but never removed, so a stale login looks permanent.
-  Future<void> _signOutAccount(
-    core.ProviderAuthProviderView authProvider,
-  ) async {
-    try {
-      await widget.clients.servicesProviderAuthService.logout(
-        providerTypeId: authProvider.providerTypeId,
-        providerId: '',
-      );
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('退出登录失败：$error')));
-      }
-      return;
-    }
-    if (!mounted) {
-      return;
-    }
-    _reload();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('已退出 ${authProvider.displayName} 账号')),
-    );
-  }
-
-  /// Removes one configured provider after releasing any bound functions.
-  Future<void> _deleteProvider(
-    ModelAiHomeData data,
-    core.ProviderProfile provider,
-  ) async {
-    final boundFunctions = modelAiBoundFunctionTypes(
-      data.functionBindings,
-      provider.id,
-    );
-    if (boundFunctions.isNotEmpty) {
-      final canDetach = !boundFunctions.contains(core.FunctionType.chat);
-      final detach = await ModelAiDeleteProviderDialog.showBlocked(
-        context: context,
-        functionTypes: boundFunctions,
-        canDetach: canDetach,
-      );
-      if (detach != true || !mounted) {
-        return;
-      }
-      try {
-        for (final functionType in boundFunctions) {
-          if (functionType == core.FunctionType.chat) {
-            continue;
-          }
-          await widget.clients.preferencesFunctionalConfigManager
-              .setFunctionFollowChat(functionType: functionType);
-        }
-      } catch (error) {
-        if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('解除功能占用失败：$error')));
-        }
-        return;
-      }
-    }
-    if (!mounted) {
-      return;
-    }
-    final confirmed = await ModelAiDeleteProviderDialog.showConfirm(
-      context: context,
-      providerName: provider.name,
-      modelCount: provider.models.length,
-    );
-    if (confirmed != true || !mounted) {
-      return;
-    }
-    try {
-      await widget.clients.preferencesModelConfigManager.deleteProvider(
-        providerId: provider.id,
-      );
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('删除供应商失败：$error')));
-      }
-      return;
-    }
-    if (!mounted) {
-      return;
-    }
-    _reload();
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('已删除供应商「${provider.name}」')));
   }
 
   Future<void> _createProvider(
     ModelAiHomeData data, {
     core.ProviderAuthProviderView? account,
+    String? prefillProviderTypeId,
   }) async {
     final catalog = await widget.clients.preferencesModelConfigManager
         .getProviderCatalogEntries();
     if (!mounted) {
       return;
     }
+    final targetTypeId = account != null
+        ? catalogProviderTypeId(account.providerTypeId)
+        : prefillProviderTypeId;
     core.ProviderCatalogEntry? entry;
-    if (account != null) {
+    if (targetTypeId != null) {
       for (final item in catalog) {
-        if (sharesAccountFlow(item.providerTypeId, account.providerTypeId)) {
+        if (item.providerTypeId == targetTypeId) {
           entry = item;
           break;
         }
       }
     }
+    final occupied = data.providers.map((p) => p.name.trim()).toSet();
     final result = await ModelAiProviderEditorPage.show(
       context: context,
       catalogEntries: catalog,
-      occupiedProviderNames: <String>{
-        for (final provider in data.providers) provider.name,
-      },
+      occupiedProviderNames: occupied,
       clients: widget.clients,
-      prefillProviderTypeId: account == null
-          ? null
-          : catalogProviderTypeId(account.providerTypeId),
+      prefillProviderTypeId: targetTypeId,
       prefillEndpoint: entry?.defaultEndpoint,
-      prefillName: account?.displayName,
+      prefillName: account?.displayName ?? entry?.displayName,
     );
     if (result == null || !mounted) {
       return;
@@ -368,8 +174,6 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
       createdProviderId = null;
       _reload();
     } catch (error) {
-      // Creation is two writes; when the second one fails the first is undone so
-      // the list never keeps a keyless shell the person did not ask for.
       final rollbackTarget = createdProviderId;
       var rolledBack = true;
       if (rollbackTarget != null) {
@@ -395,133 +199,262 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return ModelAiInkSurface(child: _buildPanel(context));
-  }
-
-  Widget _buildPanel(BuildContext context) {
-    return FutureBuilder<ModelAiHomeData>(
-      future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snapshot.hasError) {
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(28, 12, 28, 28),
-            child: ModelAiInlineError(
-              message: '无法读取模型配置：${snapshot.error}',
-              onRetry: _reload,
-            ),
+  Future<void> _setAsChatModel(core.ProviderModelSummary model) async {
+    final key = '${model.providerId}:${model.modelId}';
+    setState(() => _settingChatKey = key);
+    try {
+      await widget.clients.preferencesFunctionalConfigManager
+          .setModelForFunction(
+            functionType: core.FunctionType.chat,
+            providerId: model.providerId,
+            modelId: model.modelId,
           );
-        }
-        return _buildContent(context, snapshot.data!);
-      },
-    );
+      if (mounted) {
+        _reload();
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('设置主对话模型失败：$error')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _settingChatKey = null);
+      }
+    }
   }
 
-  Widget _buildContent(BuildContext context, ModelAiHomeData data) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
-      children: <Widget>[
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: ModelAiMetrics.maxContentWidth,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                _CurrentModelCard(
-                  data: data,
-                  onChange: () => _openModelLibrary(data),
-                  onOpenGeneration: () => _openGeneration(data),
-                ),
-                ModelAiSectionLabel(
-                  title: '供应商 (${data.providers.length})',
-                  action: ModelAiTextAction(
-                    label: '添加',
-                    onPressed: () => _createProvider(data),
+  Future<void> _openModelParams(
+    ModelAiHomeData data,
+    core.ProviderModelSummary model,
+  ) async {
+    final isChat =
+        model.providerId == data.chatBinding.providerId &&
+        model.modelId == data.chatBinding.modelId;
+    final changed = await showModelAiModelParamsSheet(
+      context: context,
+      clients: widget.clients,
+      model: model,
+      isChatModel: isChat,
+    );
+    if (changed && mounted) {
+      _reload();
+    }
+  }
+
+  Future<void> _pickSceneModel(
+    ModelAiHomeData data,
+    core.FunctionType type,
+    String title,
+  ) async {
+    final palette = ModelAiPalette.of(context);
+    final current = data.functionBindings[type];
+    final choice = await showModalBottomSheet<_SceneSelection>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        final maxHeight = MediaQuery.of(sheetContext).size.height * 0.7;
+        return Container(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          decoration: BoxDecoration(
+            color: palette.background,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            10,
+            16,
+            16 + MediaQuery.of(sheetContext).viewPadding.bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: palette.border,
+                    borderRadius: BorderRadius.circular(999),
                   ),
                 ),
-                _Group(children: _providerRows(context, data)),
-                const ModelAiSectionLabel(title: '生成与高级'),
-                _Group(
+              ),
+              const SizedBox(height: 12),
+              Text(
+                '选择「$title」默认模型',
+                style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
                   children: <Widget>[
-                    _GroupRow(
-                      icon: ModelAiIcons.functionMapping,
-                      title: '生成设置',
-                      subtitle: '功能模型映射与历史上下文预算',
-                      onTap: () => _openGeneration(data),
-                    ),
-                    _GroupRow(
-                      icon: ModelAiIcons.modelLibrary,
-                      title: '全部可用模型',
-                      subtitle: '按能力与上下文检索已配置模型',
-                      onTap: () => _openModelLibrary(data),
-                    ),
+                    if (type != core.FunctionType.chat)
+                      ListTile(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        leading: Icon(
+                          Icons.link_rounded,
+                          color: palette.accent,
+                        ),
+                        title: const Text('跟随主对话'),
+                        subtitle: Text(
+                          data.chatBinding.modelId.isEmpty
+                              ? '自动使用主对话配置'
+                              : '当前主对话：${data.chatBinding.modelId}',
+                        ),
+                        trailing: (current == null || current.followsChat)
+                            ? Icon(Icons.check_rounded, color: palette.accent)
+                            : null,
+                        onTap: () => Navigator.of(
+                          sheetContext,
+                        ).pop(const _SceneSelection(followChat: true)),
+                      ),
+                    for (final model in data.summaries)
+                      ListTile(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        leading: ProviderLogo(
+                          providerTypeId: model.providerTypeId,
+                          fallbackName: model.providerName,
+                          size: 22,
+                          preserveBrandColor: true,
+                        ),
+                        title: Text(
+                          model.modelId,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(model.providerName),
+                        trailing:
+                            (current != null &&
+                                !current.followsChat &&
+                                current.providerId == model.providerId &&
+                                current.modelId == model.modelId)
+                            ? Icon(Icons.check_rounded, color: palette.accent)
+                            : null,
+                        onTap: () => Navigator.of(
+                          sheetContext,
+                        ).pop(_SceneSelection(model: model)),
+                      ),
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ),
-      ],
+        );
+      },
     );
-  }
-
-  List<Widget> _providerRows(BuildContext context, ModelAiHomeData data) {
-    final pending = _pendingAccounts(data);
-    if (data.providers.isEmpty && pending.isEmpty) {
-      return <Widget>[
-        _GroupRow(
-          icon: ModelAiIcons.add,
-          title: '添加第一个供应商',
-          subtitle: '连接 OpenAI、Claude、Gemini 或兼容端点',
-          onTap: () => _createProvider(data),
-        ),
-      ];
+    if (choice == null || !mounted) {
+      return;
     }
-    final chatProviderId = data.chatBinding.providerId;
-    return <Widget>[
-      for (final provider in data.providers)
-        _ProviderRow(
-          provider: provider,
-          modelLine: _modelLine(data, provider.id),
-          isDefault: provider.id == chatProviderId,
-          accountLabel: _accountStatusLabel(data, provider),
-          accountWarning: _accountIsExpired(data, provider.providerTypeId),
-          onTap: () => _openProvider(provider),
-          onDelete: () => _deleteProvider(data, provider),
-          onSignOut: _providerUsesAccount(data, provider)
-              ? () => _confirmSignOut(
-                  data,
-                  _authProviderFor(data, provider.providerTypeId),
-                )
-              : null,
-        ),
-      if (pending.isNotEmpty) ...<Widget>[
-        const _PendingAccountsLabel(),
-        for (final provider in pending)
-          _PendingAccountRow(
-            provider: provider,
-            expired: _accountIsExpired(data, provider.providerTypeId),
-            onAdd: () => _createProvider(data, account: provider),
-            onTap: _accountIsExpired(data, provider.providerTypeId)
-                ? () => _openAccountLogin(provider, reauthenticate: true)
-                : () => _createProvider(data, account: provider),
-            onMenu: () => _openPendingAccountMenu(data, provider),
-          ),
-      ],
-    ];
+    try {
+      if (choice.followChat) {
+        await widget.clients.preferencesFunctionalConfigManager
+            .setFunctionFollowChat(functionType: type);
+      } else if (choice.model != null) {
+        await widget.clients.preferencesFunctionalConfigManager
+            .setModelForFunction(
+              functionType: type,
+              providerId: choice.model!.providerId,
+              modelId: choice.model!.modelId,
+            );
+      }
+      if (mounted) {
+        _reload();
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('更新场景默认模型失败：$error')));
+      }
+    }
   }
 
-  /// Accounts that are signed in but have no provider of their own yet.
-  ///
-  /// They stay in the list so a login is never invisible work, but they are not
-  /// a top-level section: an account without a configuration can only become
-  /// one thing — a provider.
+  Future<void> _testProviderSpeed(
+    ModelAiHomeData data,
+    core.ProviderProfile provider,
+  ) async {
+    if (_testingProviders.contains(provider.id)) {
+      return;
+    }
+    final models = data.summaries
+        .where((m) => m.providerId == provider.id)
+        .toList(growable: false);
+    if (models.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${provider.name} 暂无已启用模型，请先同步模型')),
+      );
+      return;
+    }
+    setState(() => _testingProviders.add(provider.id));
+    final watch = Stopwatch()..start();
+    try {
+      final report = await widget.clients.application.testModelConnection(
+        providerId: provider.id,
+        modelId: models.first.modelId,
+      );
+      watch.stop();
+      final ok = report.items.any((item) => item.success);
+      if (mounted) {
+        setState(() {
+          _latencyMs[provider.id] = ok ? watch.elapsedMilliseconds : -1;
+        });
+        if (!ok) {
+          final msg = report.items
+              .where((i) => !i.success && (i.error?.isNotEmpty ?? false))
+              .map((i) => i.error!)
+              .firstOrNull;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(msg ?? '${provider.name} 测速失败')),
+          );
+        }
+      }
+    } catch (error) {
+      watch.stop();
+      if (mounted) {
+        setState(() => _latencyMs[provider.id] = -1);
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('测速失败：$error')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _testingProviders.remove(provider.id));
+      }
+    }
+  }
+
+  Future<void> _openAccountLogin(
+    core.ProviderAuthProviderView provider, {
+    String providerId = '',
+    bool reauthenticate = false,
+  }) async {
+    final result = provider.providerTypeId == 'OPENAI_CODEX'
+        ? await showCodexLoginDialog(
+            context: context,
+            clients: widget.clients,
+            providerId: providerId,
+          )
+        : await showProviderAuthLoginDialog(
+            context: context,
+            clients: widget.clients,
+            provider: provider,
+            providerId: providerId,
+          );
+    if (result != null && mounted) {
+      _reload();
+    }
+  }
+
   List<core.ProviderAuthProviderView> _pendingAccounts(ModelAiHomeData data) {
     return <core.ProviderAuthProviderView>[
       for (final authProvider in data.authProviders)
@@ -534,18 +467,6 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
             ))
           authProvider,
     ];
-  }
-
-  core.ProviderAuthProviderView? _authProviderFor(
-    ModelAiHomeData data,
-    String providerTypeId,
-  ) {
-    for (final item in data.authProviders) {
-      if (sharesAccountFlow(item.providerTypeId, providerTypeId)) {
-        return item;
-      }
-    }
-    return null;
   }
 
   bool _hasAccount(
@@ -563,580 +484,430 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     return account != null && account.signedIn && account.needsReauthentication;
   }
 
-  /// Whether this configured row actually runs on the signed-in account.
-  ///
-  /// A stored key wins, so a signed-in account of the same type must not be
-  /// advertised as the credential in use.
-  bool _providerUsesAccount(
+  String _providerAuthBadge(
     ModelAiHomeData data,
     core.ProviderProfile provider,
   ) {
-    return provider.apiKey.trim().isEmpty &&
-        !provider.useMultipleApiKeys &&
-        _hasAccount(data, provider.providerTypeId, provider.id);
-  }
-
-  /// Second-line status for a configured provider, or null when it has none.
-  String? _accountStatusLabel(
-    ModelAiHomeData data,
-    core.ProviderProfile provider,
-  ) {
-    if (provider.apiKey.trim().isNotEmpty || provider.useMultipleApiKeys) {
-      return null;
+    if (provider.useMultipleApiKeys) {
+      return 'API Key 池 · ${provider.apiKeyPool.length}';
+    }
+    if (provider.apiKey.trim().isNotEmpty) {
+      return 'API Key';
     }
     final account = accountFor(
       data.accounts,
       provider.providerTypeId,
       provider.id,
     );
-    if (account == null || !account.signedIn) {
-      return null;
+    if (account != null && account.signedIn) {
+      return account.needsReauthentication ? '登录已过期' : 'OAuth 已连接';
     }
-    return account.needsReauthentication ? '登录已过期' : '账号已连接';
+    return '未配置凭据';
   }
 
-  Future<void> _openAccountLogin(
-    core.ProviderAuthProviderView provider, {
-    String providerId = '',
-    bool reauthenticate = false,
-  }) async {
-    if (provider.providerTypeId == 'OPENAI_CODEX') {
-      final result = await showCodexLoginDialog(
-        context: context,
-        clients: widget.clients,
-        providerId: providerId,
-      );
-      if (result != null && mounted) {
-        _reload();
-      }
-      return;
+  String _providerHeaderBadge(
+    ModelAiHomeData data,
+    core.ProviderProfile provider,
+    int count,
+  ) {
+    if (provider.useMultipleApiKeys) {
+      return 'API Key · $count';
     }
-    final result = await showProviderAuthLoginDialog(
-      context: context,
-      clients: widget.clients,
-      provider: provider,
-      providerId: providerId,
-      reauthenticate: reauthenticate,
+    if (provider.apiKey.trim().isNotEmpty) {
+      return 'API Key · $count';
+    }
+    final account = accountFor(
+      data.accounts,
+      provider.providerTypeId,
+      provider.id,
     );
-    if (result != null && mounted) {
-      _reload();
+    if (account != null && account.signedIn) {
+      return account.needsReauthentication ? '登录已过期 · $count' : '账号已连接 · $count';
     }
+    return '$count 个模型';
   }
 
-  /// Lists the provider's model ids the way a person scans them: three at most.
-  String _modelLine(ModelAiHomeData data, String providerId) {
-    final models = <String>[
-      for (final summary in data.summaries)
-        if (summary.providerId == providerId) summary.modelId,
-    ];
-    if (models.isEmpty) {
-      return '暂无模型';
-    }
-    final shown = models.take(3).join(' · ');
-    return models.length > 3 ? '$shown …' : shown;
+  List<core.ProviderModelSummary> _filteredModels(ModelAiHomeData data) {
+    final q = _query.trim().toLowerCase();
+    return data.summaries
+        .where((m) {
+          if (q.isNotEmpty) {
+            final match =
+                m.modelId.toLowerCase().contains(q) ||
+                m.providerName.toLowerCase().contains(q);
+            if (!match) {
+              return false;
+            }
+          }
+          return switch (_filter) {
+            _ModelCapabilityFilter.all => true,
+            _ModelCapabilityFilter.vision => m.capabilities.directImage,
+            _ModelCapabilityFilter.reasoning => m.thinking.supported,
+            _ModelCapabilityFilter.toolCall => m.capabilities.toolCall,
+          };
+        })
+        .toList(growable: false);
   }
-}
-
-/// Hero card for the active conversation model.
-class _CurrentModelCard extends StatelessWidget {
-  const _CurrentModelCard({
-    required this.data,
-    required this.onChange,
-    required this.onOpenGeneration,
-  });
-
-  final ModelAiHomeData data;
-  final VoidCallback onChange;
-  final VoidCallback onOpenGeneration;
 
   @override
   Widget build(BuildContext context) {
-    final palette = ModelAiPalette.of(context);
-    final config = data.currentConfig;
-    final summary = data.currentSummary;
-    final modelName = config?.modelId ?? data.chatBinding.modelId;
-    final providerName = config?.providerName ?? '未选择供应商';
-    final providerTypeId = config?.apiProviderTypeId ?? '';
-    final configured = modelName.isNotEmpty;
-    final foreground = palette.text;
-    final secondary = palette.textSecondary;
-    final capabilities = <String>[
-      if (summary?.capabilities.directImage == true) '视觉',
-      if (summary?.capabilities.toolCall == true) '工具调用',
-      if (summary?.capabilities.directAudio == true) '语音',
-    ];
-    final contextLabel = _formatContext(summary?.context.maxContextLength);
+    return ModelAiInkSurface(
+      child: FutureBuilder<ModelAiHomeData>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(28, 12, 28, 28),
+              child: ModelAiInlineError(
+                message: '无法读取模型配置：${snapshot.error}',
+                onRetry: _reload,
+              ),
+            );
+          }
+          return _buildBody(context, snapshot.data!);
+        },
+      ),
+    );
+  }
 
-    return OperitGlassSurface(
-      color: OperitSurfaceScrim.panelTint(context),
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: OperitSurfaceScrim.panelBorder(context)),
-      layer: OperitGlassSurfaceLayer.card,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                ProviderLogo(
-                  providerTypeId: providerTypeId,
-                  fallbackName: providerName,
-                  size: 36,
-                  cornerRadius: 10,
-                  showBackdrop: false,
-                  preserveBrandColor: true,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Text(
-                        configured ? modelName : '尚未设置对话模型',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: -0.3,
-                          height: 1.2,
-                          color: foreground,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        configured ? providerName : '选择一个供应商和模型开始使用',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          height: 1.2,
-                          color: secondary,
-                        ),
-                      ),
-                    ],
+  Widget _buildBody(BuildContext context, ModelAiHomeData data) {
+    final palette = ModelAiPalette.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: ModelAiMetrics.maxContentWidth,
+              ),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: _SegmentedTabs(
+                      selectedIndex: _tabIndex,
+                      modelCount: data.summaries.length,
+                      providerCount: data.providers.length,
+                      onChanged: (idx) => setState(() => _tabIndex = idx),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Material(
-                  color: palette.accent.withValues(alpha: 0.11),
-                  borderRadius: BorderRadius.circular(999),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: onChange,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 13,
-                        vertical: 7,
+                  const SizedBox(width: 8),
+                  Tooltip(
+                    message: '添加供应商',
+                    child: InkWell(
+                      onTap: () => _createProvider(data),
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: palette.inset,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.add_rounded,
+                          size: 22,
+                          color: palette.text,
+                        ),
                       ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: _tabIndex == 0
+              ? _buildModelsTab(context, data)
+              : _buildProvidersTab(context, data),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildModelsTab(BuildContext context, ModelAiHomeData data) {
+    final palette = ModelAiPalette.of(context);
+    final filtered = _filteredModels(data);
+    final grouped = <String, List<core.ProviderModelSummary>>{};
+    for (final m in filtered) {
+      grouped.putIfAbsent(m.providerId, () => <core.ProviderModelSummary>[]).add(m);
+    }
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      children: <Widget>[
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: ModelAiMetrics.maxContentWidth,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: <Widget>[
+                    Text(
+                      '场景默认模型',
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: palette.textSecondary,
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () => _openContextBudget(data),
                       child: Text(
-                        configured ? '切换' : '设置',
-                        style: TextStyle(
-                          fontSize: 12.5,
+                        '上下文预算 ›',
+                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                           color: palette.accent,
                         ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
-            if (capabilities.isNotEmpty || contextLabel != null) ...<Widget>[
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: <Widget>[
-                  for (final cap in capabilities) _CapabilityTag(label: cap),
-                  if (contextLabel != null)
-                    _CapabilityTag(label: '$contextLabel 上下文'),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CapabilityTag extends StatelessWidget {
-  const _CapabilityTag({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = ModelAiPalette.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-      decoration: BoxDecoration(
-        color: palette.inset.withValues(alpha: 0.48),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w500,
-          color: palette.textSecondary,
-        ),
-      ),
-    );
-  }
-}
-
-/// Formats a context length the same way the chat surfaces do.
-String? _formatContext(double? length) {
-  if (length == null || length <= 0) {
-    return null;
-  }
-  final k = length >= 10000 ? length / 1000.0 : length;
-  if (k >= 950) {
-    final millions = k / 1000.0;
-    final millionsRounded = millions.round();
-    if ((millions - millionsRounded).abs() < 0.08) {
-      return '${millionsRounded}M';
-    }
-    return '${millions.toStringAsFixed(1)}M';
-  }
-  return '${k.round()}K';
-}
-
-/// Rounded group container that replaces the old card-per-section stacks.
-class _Group extends StatelessWidget {
-  const _Group({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = ModelAiPalette.of(context);
-    final rows = <Widget>[];
-    for (var index = 0; index < children.length; index++) {
-      if (index > 0) {
-        rows.add(
-          Divider(
-            height: 1,
-            thickness: 1,
-            indent: 14,
-            endIndent: 14,
-            color: palette.border.withValues(alpha: 0.32),
-          ),
-        );
-      }
-      rows.add(children[index]);
-    }
-    return OperitGlassSurface(
-      color: OperitSurfaceScrim.panelTint(context),
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: OperitSurfaceScrim.panelBorder(context)),
-      layer: OperitGlassSurfaceLayer.card,
-      child: Column(children: rows),
-    );
-  }
-}
-
-/// Hairline row with a bare 18px glyph and an optional trailing value.
-class _GroupRow extends StatelessWidget {
-  const _GroupRow({
-    required this.icon,
-    required this.title,
-    this.subtitle,
-    this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = ModelAiPalette.of(context);
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 46),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          child: Row(
-            children: <Widget>[
-              Icon(icon, size: 18, color: palette.text.withValues(alpha: 0.8)),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: <Widget>[
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13.8,
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: -0.1,
-                        color: palette.text,
+                const SizedBox(height: 8),
+                _SceneDefaultsGrid(
+                  data: data,
+                  onPick: (type, title) => _pickSceneModel(data, type, title),
+                ),
+                const SizedBox(height: 14),
+                _SearchBar(
+                  controller: _searchController,
+                  onChanged: (v) => setState(() => _query = v),
+                ),
+                const SizedBox(height: 10),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: <Widget>[
+                      _FilterChipButton(
+                        label: '全部',
+                        selected: _filter == _ModelCapabilityFilter.all,
+                        onTap: () =>
+                            setState(() => _filter = _ModelCapabilityFilter.all),
                       ),
-                    ),
-                    if (subtitle != null) ...<Widget>[
-                      const SizedBox(height: 3),
-                      Text(
-                        subtitle!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11.3,
-                          color: palette.textTertiary,
+                      const SizedBox(width: 8),
+                      _FilterChipButton(
+                        label: '视觉',
+                        selected: _filter == _ModelCapabilityFilter.vision,
+                        onTap: () => setState(
+                          () => _filter = _ModelCapabilityFilter.vision,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      _FilterChipButton(
+                        label: '推理',
+                        selected: _filter == _ModelCapabilityFilter.reasoning,
+                        onTap: () => setState(
+                          () => _filter = _ModelCapabilityFilter.reasoning,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      _FilterChipButton(
+                        label: '工具调用',
+                        selected: _filter == _ModelCapabilityFilter.toolCall,
+                        onTap: () => setState(
+                          () => _filter = _ModelCapabilityFilter.toolCall,
                         ),
                       ),
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              Icon(
-                ModelAiIcons.chevron,
-                size: 14,
-                color: palette.textTertiary.withValues(alpha: 0.55),
-              ),
-            ],
+                const SizedBox(height: 14),
+                if (filtered.isEmpty)
+                  _EmptyModelsCard(
+                    hasAnyProviders: data.providers.isNotEmpty,
+                    onAddProvider: () => _createProvider(data),
+                    onSwitchProviders: () => setState(() => _tabIndex = 1),
+                  )
+                else
+                  for (final provider in data.providers)
+                    if (grouped.containsKey(provider.id)) ...<Widget>[
+                      _ProviderModelsGroupCard(
+                        provider: provider,
+                        models: grouped[provider.id]!,
+                        badgeText: _providerHeaderBadge(
+                          data,
+                          provider,
+                          grouped[provider.id]!.length,
+                        ),
+                        collapsed: _collapsedProviders.contains(provider.id),
+                        chatBinding: data.chatBinding,
+                        settingChatKey: _settingChatKey,
+                        onToggleCollapse: () => setState(() {
+                          if (!_collapsedProviders.add(provider.id)) {
+                            _collapsedProviders.remove(provider.id);
+                          }
+                        }),
+                        onOpenParams: (m) => _openModelParams(data, m),
+                        onSetChat: _setAsChatModel,
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+              ],
+            ),
           ),
         ),
-      ),
+      ],
+    );
+  }
+
+  Widget _buildProvidersTab(BuildContext context, ModelAiHomeData data) {
+    final palette = ModelAiPalette.of(context);
+    final pending = _pendingAccounts(data);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      children: <Widget>[
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: ModelAiMetrics.maxContentWidth,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                for (final provider in data.providers) ...<Widget>[
+                  _ProviderCard(
+                    provider: provider,
+                    modelCount: data.modelCountFor(provider.id),
+                    authBadge: _providerAuthBadge(data, provider),
+                    isOAuthConnected:
+                        provider.apiKey.trim().isEmpty &&
+                        !provider.useMultipleApiKeys &&
+                        _hasAccount(data, provider.providerTypeId, provider.id) &&
+                        !_accountIsExpired(data, provider.providerTypeId),
+                    testing: _testingProviders.contains(provider.id),
+                    latencyMs: _latencyMs[provider.id],
+                    onOpenDetail: () => _openProvider(provider),
+                    onTestSpeed: () => _testProviderSpeed(data, provider),
+                    onSyncModels: () => _syncProviderModels(provider),
+                    onOpenCredentials: () => _openProvider(provider),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (pending.isNotEmpty) ...<Widget>[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, bottom: 8),
+                    child: Text(
+                      '已登录待配置账号',
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: palette.textSecondary,
+                      ),
+                    ),
+                  ),
+                  for (final authProvider in pending) ...<Widget>[
+                    _PendingAccountBanner(
+                      provider: authProvider,
+                      expired: _accountIsExpired(
+                        data,
+                        authProvider.providerTypeId,
+                      ),
+                      onTap: _accountIsExpired(data, authProvider.providerTypeId)
+                          ? () => _openAccountLogin(
+                              authProvider,
+                              reauthenticate: true,
+                            )
+                          : () => _createProvider(data, account: authProvider),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                ],
+                const SizedBox(height: 4),
+                Text(
+                  '快速添加供应商',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: palette.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: _QuickAddChip(
+                        label: '+ DeepSeek / Kimi',
+                        onTap: () => _createProvider(
+                          data,
+                          prefillProviderTypeId: 'DEEPSEEK',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _QuickAddChip(
+                        label: '+ OpenAI 兼容端点',
+                        onTap: () => _createProvider(
+                          data,
+                          prefillProviderTypeId: 'OPENAI_GENERIC',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
 
-/// Provider row: official mark, name plus default badge, model list underneath.
-class _ProviderRow extends StatelessWidget {
-  const _ProviderRow({
-    required this.provider,
-    required this.modelLine,
-    required this.isDefault,
-    required this.onTap,
-    this.accountLabel,
-    this.accountWarning = false,
-    this.onDelete,
-    this.onSignOut,
+class _SceneSelection {
+  const _SceneSelection({this.followChat = false, this.model});
+  final bool followChat;
+  final core.ProviderModelSummary? model;
+}
+
+class _SegmentedTabs extends StatelessWidget {
+  const _SegmentedTabs({
+    required this.selectedIndex,
+    required this.modelCount,
+    required this.providerCount,
+    required this.onChanged,
   });
 
-  final core.ProviderProfile provider;
-  final String modelLine;
-  final bool isDefault;
-  final VoidCallback onTap;
-
-  /// 「账号已连接」/「登录已过期」, or null when this type has no credential.
-  final String? accountLabel;
-  final bool accountWarning;
-  final VoidCallback? onDelete;
-  final VoidCallback? onSignOut;
+  final int selectedIndex;
+  final int modelCount;
+  final int providerCount;
+  final ValueChanged<int> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final palette = ModelAiPalette.of(context);
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 54),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          child: Row(
-            children: <Widget>[
-              ProviderLogo(
-                providerTypeId: provider.providerTypeId,
-                fallbackName: provider.name,
-                size: 29,
-                preserveBrandColor: true,
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Flexible(
-                          child: Text(
-                            provider.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13.8,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: -0.1,
-                              color: palette.text,
-                            ),
-                          ),
-                        ),
-                        if (isDefault) ...<Widget>[
-                          const SizedBox(width: 7),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: palette.accent.withValues(alpha: 0.11),
-                              borderRadius: BorderRadius.circular(5),
-                            ),
-                            child: Text(
-                              '默认',
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                                color: palette.accent,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: <Widget>[
-                        Flexible(
-                          child: Text(
-                            modelLine,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: palette.textTertiary,
-                            ),
-                          ),
-                        ),
-                        if (accountLabel != null) ...<Widget>[
-                          const SizedBox(width: 8),
-                          Container(
-                            width: 5,
-                            height: 5,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: accountWarning
-                                  ? palette.warning
-                                  : palette.success,
-                            ),
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            accountLabel!,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: accountWarning
-                                  ? palette.warning
-                                  : palette.success,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              if (onDelete != null || onSignOut != null)
-                PopupMenuButton<_ProviderRowAction>(
-                  tooltip: '供应商操作',
-                  padding: EdgeInsets.zero,
-                  position: PopupMenuPosition.under,
-                  icon: Icon(
-                    ModelAiIcons.more,
-                    size: 16,
-                    color: palette.textTertiary.withValues(alpha: 0.75),
-                  ),
-                  onSelected: (action) {
-                    switch (action) {
-                      case _ProviderRowAction.signOut:
-                        onSignOut?.call();
-                      case _ProviderRowAction.delete:
-                        onDelete?.call();
-                    }
-                  },
-                  itemBuilder: (context) =>
-                      <PopupMenuEntry<_ProviderRowAction>>[
-                        if (onSignOut != null)
-                          PopupMenuItem<_ProviderRowAction>(
-                            value: _ProviderRowAction.signOut,
-                            height: 40,
-                            child: const Text(
-                              '退出账号',
-                              style: TextStyle(fontSize: 13.5),
-                            ),
-                          ),
-                        if (onDelete != null)
-                          PopupMenuItem<_ProviderRowAction>(
-                            value: _ProviderRowAction.delete,
-                            height: 40,
-                            child: Row(
-                              children: <Widget>[
-                                Icon(
-                                  ModelAiIcons.deleteProvider,
-                                  size: 16,
-                                  color: Theme.of(context).colorScheme.error,
-                                ),
-                                const SizedBox(width: 10),
-                                Text(
-                                  '删除供应商',
-                                  style: TextStyle(
-                                    fontSize: 13.5,
-                                    color: Theme.of(context).colorScheme.error,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                ),
-              const SizedBox(width: 2),
-              Icon(
-                ModelAiIcons.chevron,
-                size: 14,
-                color: palette.textTertiary.withValues(alpha: 0.55),
-              ),
-            ],
-          ),
-        ),
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      height: 40,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: palette.inset,
+        borderRadius: BorderRadius.circular(12),
       ),
-    );
-  }
-}
-
-/// Row-level menu actions for one configured provider.
-enum _ProviderRowAction { delete, signOut }
-
-/// What the person chose in the connected-but-unconfigured account sheet.
-enum _AccountSheetChoice { add, signIn, signOut }
-
-/// Quiet label that separates configured providers from signed-in accounts
-/// that still have no provider of their own.
-class _PendingAccountsLabel extends StatelessWidget {
-  const _PendingAccountsLabel();
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = ModelAiPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 11, 14, 7),
       child: Row(
         children: <Widget>[
-          Text(
-            '已登录，还没有配置',
-            style: TextStyle(fontSize: 10.5, color: palette.textTertiary),
+          Expanded(
+            child: _SegmentItem(
+              label: '模型',
+              count: modelCount,
+              selected: selectedIndex == 0,
+              dark: dark,
+              onTap: () => onChanged(0),
+            ),
           ),
-          const Spacer(),
-          Text(
-            '点行即建',
-            style: TextStyle(
-              fontSize: 10,
-              color: palette.textTertiary.withValues(alpha: 0.78),
+          Expanded(
+            child: _SegmentItem(
+              label: '供应商',
+              count: providerCount,
+              selected: selectedIndex == 1,
+              dark: dark,
+              onTap: () => onChanged(1),
             ),
           ),
         ],
@@ -1145,224 +916,20 @@ class _PendingAccountsLabel extends StatelessWidget {
   }
 }
 
-/// One signed-in account that has nowhere to send a request yet.
-///
-/// It reads as a provider row because that is the only thing it can become;
-/// the trailing menu is what keeps it from being a dead end.
-class _PendingAccountRow extends StatelessWidget {
-  const _PendingAccountRow({
-    required this.provider,
-    required this.expired,
-    required this.onAdd,
+class _SegmentItem extends StatelessWidget {
+  const _SegmentItem({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.dark,
     required this.onTap,
-    required this.onMenu,
   });
 
-  final core.ProviderAuthProviderView provider;
-  final bool expired;
-  final VoidCallback onAdd;
+  final String label;
+  final int count;
+  final bool selected;
+  final bool dark;
   final VoidCallback onTap;
-  final VoidCallback onMenu;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = ModelAiPalette.of(context);
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 54),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
-          child: Row(
-            children: <Widget>[
-              ProviderLogo(
-                providerTypeId: provider.providerTypeId,
-                fallbackName: provider.displayName,
-                size: 29,
-                preserveBrandColor: true,
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: <Widget>[
-                    Text(
-                      provider.displayName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13.8,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.1,
-                        color: palette.text,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      expired ? '登录已过期 · 需重新登录' : '账号已连接 · 待添加供应商',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11.3,
-                        color: expired ? palette.warning : palette.textTertiary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              TextButton(
-                onPressed: onAdd,
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  minimumSize: const Size(0, 34),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  foregroundColor: palette.textSecondary,
-                ),
-                child: const Text(
-                  '添加',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
-                ),
-              ),
-              PopupMenuButton<_PendingAccountAction>(
-                tooltip: '账号操作',
-                padding: EdgeInsets.zero,
-                position: PopupMenuPosition.under,
-                icon: Icon(
-                  ModelAiIcons.more,
-                  size: 16,
-                  color: palette.textTertiary.withValues(alpha: 0.75),
-                ),
-                onSelected: (action) {
-                  switch (action) {
-                    case _PendingAccountAction.add:
-                      onAdd();
-                    case _PendingAccountAction.signOut:
-                      onMenu();
-                  }
-                },
-                itemBuilder: (context) =>
-                    <PopupMenuEntry<_PendingAccountAction>>[
-                      PopupMenuItem<_PendingAccountAction>(
-                        value: _PendingAccountAction.add,
-                        height: 40,
-                        child: const Text(
-                          '去添加供应商',
-                          style: TextStyle(fontSize: 13.5),
-                        ),
-                      ),
-                      PopupMenuItem<_PendingAccountAction>(
-                        value: _PendingAccountAction.signOut,
-                        height: 40,
-                        child: Text(
-                          '退出登录',
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                        ),
-                      ),
-                    ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-enum _PendingAccountAction { add, signOut }
-
-/// One short sheet body: a title, one line of context, optional rows, actions.
-///
-/// Used for the two account dead ends (pick a provider, no provider yet) so the
-/// phrasing never has to compete with a login form.
-class _AccountSheet extends StatelessWidget {
-  const _AccountSheet({
-    required this.title,
-    required this.message,
-    this.children = const <Widget>[],
-    this.actions = const <Widget>[],
-  });
-
-  final String title;
-  final String message;
-  final List<Widget> children;
-  final List<Widget> actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = ModelAiPalette.of(context);
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-        child: Container(
-          decoration: BoxDecoration(
-            color: palette.background,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: palette.border.withValues(alpha: 0.7)),
-          ),
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: palette.text,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                message,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  height: 1.5,
-                  color: palette.textSecondary,
-                ),
-              ),
-              if (children.isNotEmpty) ...<Widget>[
-                const SizedBox(height: 14),
-                for (final child in children) child,
-              ],
-              if (actions.isNotEmpty) ...<Widget>[
-                const SizedBox(height: 16),
-                Row(
-                  children: <Widget>[
-                    for (var i = 0; i < actions.length; i++) ...<Widget>[
-                      if (i > 0) const SizedBox(width: 10),
-                      Expanded(child: actions[i]),
-                    ],
-                  ],
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// One tappable choice inside [_AccountSheet].
-class _AccountSheetRow extends StatelessWidget {
-  const _AccountSheetRow({
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.titleColor,
-  });
-
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  final Color? titleColor;
 
   @override
   Widget build(BuildContext context) {
@@ -1370,35 +937,48 @@ class _AccountSheetRow extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: palette.border.withValues(alpha: 0.6)),
+          color: selected
+              ? (dark ? palette.group : Colors.white)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(9),
+          boxShadow: selected && !dark
+              ? <BoxShadow>[
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.06),
+                    blurRadius: 3,
+                    offset: const Offset(0, 1),
+                  ),
+                ]
+              : null,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
             Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w500,
-                color: titleColor ?? palette.text,
+              label,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: selected ? palette.text : palette.textSecondary,
               ),
             ),
-            if (subtitle.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 3),
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11.3, color: palette.textTertiary),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+              decoration: BoxDecoration(
+                color: palette.border.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(999),
               ),
-            ],
+              child: Text(
+                '$count',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: palette.textSecondary,
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -1406,47 +986,874 @@ class _AccountSheetRow extends StatelessWidget {
   }
 }
 
-/// Sheet action button; the primary one is filled with the page ink.
-class _AccountSheetAction extends StatelessWidget {
-  const _AccountSheetAction({
-    required this.label,
+class _SceneDefaultsGrid extends StatelessWidget {
+  const _SceneDefaultsGrid({required this.data, required this.onPick});
+
+  final ModelAiHomeData data;
+  final void Function(core.FunctionType type, String title) onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = <(core.FunctionType, String)>[
+      (core.FunctionType.chat, '主对话'),
+      (core.FunctionType.summary, '上下文摘要'),
+      (core.FunctionType.titleGeneration, '标题命名'),
+      (core.FunctionType.memory, '记忆整理'),
+    ];
+    return Column(
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: _SceneCard(
+                data: data,
+                type: items[0].$1,
+                title: items[0].$2,
+                highlight: true,
+                onTap: () => onPick(items[0].$1, items[0].$2),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _SceneCard(
+                data: data,
+                type: items[1].$1,
+                title: items[1].$2,
+                highlight: false,
+                onTap: () => onPick(items[1].$1, items[1].$2),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: _SceneCard(
+                data: data,
+                type: items[2].$1,
+                title: items[2].$2,
+                highlight: false,
+                onTap: () => onPick(items[2].$1, items[2].$2),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _SceneCard(
+                data: data,
+                type: items[3].$1,
+                title: items[3].$2,
+                highlight: false,
+                onTap: () => onPick(items[3].$1, items[3].$2),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _SceneCard extends StatelessWidget {
+  const _SceneCard({
+    required this.data,
+    required this.type,
+    required this.title,
+    required this.highlight,
     required this.onTap,
-    this.danger = false,
   });
 
-  final String label;
+  final ModelAiHomeData data;
+  final core.FunctionType type;
+  final String title;
+  final bool highlight;
   final VoidCallback onTap;
-
-  /// Destructive actions keep the outline but take the page's error ink.
-  final bool danger;
 
   @override
   Widget build(BuildContext context) {
     final palette = ModelAiPalette.of(context);
-    final color = danger ? palette.danger : palette.text;
+    final binding = data.functionBindings[type];
+    final isFollow = type != core.FunctionType.chat &&
+        (binding == null || binding.followsChat || binding.modelId.isEmpty);
+
+    core.ProviderModelSummary? summary;
+    if (!isFollow && binding != null) {
+      for (final m in data.summaries) {
+        if (m.providerId == binding.providerId && m.modelId == binding.modelId) {
+          summary = m;
+          break;
+        }
+      }
+    }
+
+    final modelText = isFollow
+        ? '跟随主对话'
+        : (binding?.modelId.isNotEmpty == true ? binding!.modelId : '未配置');
+
     return GestureDetector(
-      behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
-        height: 46,
-        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
+          color: highlight
+              ? palette.accent.withValues(alpha: 0.06)
+              : Theme.of(context).colorScheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(14),
-          color: Colors.transparent,
           border: Border.all(
-            color: danger
-                ? palette.danger.withValues(alpha: 0.38)
-                : palette.border,
+            color: highlight
+                ? palette.accent.withValues(alpha: 0.45)
+                : palette.border.withValues(alpha: 0.75),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: <Widget>[
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: highlight ? palette.accent : palette.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: 16,
+                  color: palette.textTertiary,
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: <Widget>[
+                if (summary != null) ...<Widget>[
+                  ProviderLogo(
+                    providerTypeId: summary.providerTypeId,
+                    fallbackName: summary.providerName,
+                    size: 15,
+                    preserveBrandColor: true,
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Expanded(
+                  child: Text(
+                    modelText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontWeight: isFollow ? FontWeight.w500 : FontWeight.w600,
+                      color: isFollow ? palette.textSecondary : palette.text,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SearchBar extends StatelessWidget {
+  const _SearchBar({required this.controller, required this.onChanged});
+
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    return Container(
+      height: 40,
+      decoration: BoxDecoration(
+        color: palette.inset,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Row(
+        children: <Widget>[
+          Icon(Icons.search_rounded, size: 18, color: palette.textTertiary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              controller: controller,
+              onChanged: onChanged,
+              style: Theme.of(context).textTheme.bodyMedium,
+              decoration: InputDecoration(
+                isDense: true,
+                border: InputBorder.none,
+                hintText: '搜索模型名称或供应商...',
+                hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: palette.textTertiary,
+                ),
+              ),
+            ),
+          ),
+          if (controller.text.isNotEmpty)
+            GestureDetector(
+              onTap: () {
+                controller.clear();
+                onChanged('');
+              },
+              child: Icon(
+                Icons.close_rounded,
+                size: 16,
+                color: palette.textTertiary,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterChipButton extends StatelessWidget {
+  const _FilterChipButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? palette.text : Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected ? palette.text : palette.border,
           ),
         ),
         child: Text(
           label,
-          style: TextStyle(
-            fontSize: 13.5,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
             fontWeight: FontWeight.w600,
-            color: color,
+            color: selected ? palette.background : palette.textSecondary,
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ProviderModelsGroupCard extends StatelessWidget {
+  const _ProviderModelsGroupCard({
+    required this.provider,
+    required this.models,
+    required this.badgeText,
+    required this.collapsed,
+    required this.chatBinding,
+    required this.settingChatKey,
+    required this.onToggleCollapse,
+    required this.onOpenParams,
+    required this.onSetChat,
+  });
+
+  final core.ProviderProfile provider;
+  final List<core.ProviderModelSummary> models;
+  final String badgeText;
+  final bool collapsed;
+  final core.FunctionModelBinding chatBinding;
+  final String? settingChatKey;
+  final VoidCallback onToggleCollapse;
+  final ValueChanged<core.ProviderModelSummary> onOpenParams;
+  final ValueChanged<core.ProviderModelSummary> onSetChat;
+
+  String _metaLine(core.ProviderModelSummary model) {
+    final tokens = model.context.maxContextLength;
+    final ctx = tokens >= 1000000
+        ? '${(tokens / 1000000).toStringAsFixed(tokens % 1000000 == 0 ? 0 : 1)}M 上下文'
+        : '${(tokens / 1000).round()}K 上下文';
+    final tags = <String>[
+      ctx,
+      if (model.capabilities.directImage) '视觉',
+      if (model.thinking.supported) '推理',
+      if (model.capabilities.toolCall) '工具',
+      if (model.capabilities.directAudio) '语音',
+    ];
+    return tags.join(' · ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: palette.border.withValues(alpha: 0.75)),
+      ),
+      child: Column(
+        children: <Widget>[
+          InkWell(
+            onTap: onToggleCollapse,
+            borderRadius: BorderRadius.vertical(
+              top: const Radius.circular(16),
+              bottom: Radius.circular(collapsed ? 16 : 0),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+              child: Row(
+                children: <Widget>[
+                  ProviderLogo(
+                    providerTypeId: provider.providerTypeId,
+                    fallbackName: provider.name,
+                    size: 20,
+                    preserveBrandColor: true,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      provider.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: palette.text,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    badgeText,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: palette.textTertiary,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    collapsed
+                        ? Icons.keyboard_arrow_right_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    size: 18,
+                    color: palette.textTertiary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (!collapsed)
+            for (var i = 0; i < models.length; i++) ...<Widget>[
+              Divider(
+                height: 1,
+                indent: 14,
+                endIndent: 14,
+                color: palette.border.withValues(alpha: 0.45),
+              ),
+              _ModelRowItem(
+                model: models[i],
+                metaLine: _metaLine(models[i]),
+                isChatModel:
+                    models[i].providerId == chatBinding.providerId &&
+                    models[i].modelId == chatBinding.modelId,
+                settingChat:
+                    settingChatKey ==
+                    '${models[i].providerId}:${models[i].modelId}',
+                onTapRow: () => onOpenParams(models[i]),
+                onSetChat: () => onSetChat(models[i]),
+              ),
+            ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ModelRowItem extends StatelessWidget {
+  const _ModelRowItem({
+    required this.model,
+    required this.metaLine,
+    required this.isChatModel,
+    required this.settingChat,
+    required this.onTapRow,
+    required this.onSetChat,
+  });
+
+  final core.ProviderModelSummary model;
+  final String metaLine;
+  final bool isChatModel;
+  final bool settingChat;
+  final VoidCallback onTapRow;
+  final VoidCallback onSetChat;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    return InkWell(
+      onTap: onTapRow,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Flexible(
+                        child: Text(
+                          model.modelId,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: palette.text,
+                              ),
+                        ),
+                      ),
+                      if (isChatModel) ...<Widget>[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: palette.accent.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '主对话',
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: palette.accent,
+                                ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    metaLine,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: palette.textTertiary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            if (isChatModel)
+              GestureDetector(
+                onTap: onTapRow,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: palette.accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '参数 ›',
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: palette.accent,
+                    ),
+                  ),
+                ),
+              )
+            else
+              GestureDetector(
+                onTap: settingChat ? null : onSetChat,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: palette.border),
+                  ),
+                  child: settingChat
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(
+                          '设为主对话',
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(
+                                fontWeight: FontWeight.w500,
+                                color: palette.text,
+                              ),
+                        ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProviderCard extends StatelessWidget {
+  const _ProviderCard({
+    required this.provider,
+    required this.modelCount,
+    required this.authBadge,
+    required this.isOAuthConnected,
+    required this.testing,
+    required this.latencyMs,
+    required this.onOpenDetail,
+    required this.onTestSpeed,
+    required this.onSyncModels,
+    required this.onOpenCredentials,
+  });
+
+  final core.ProviderProfile provider;
+  final int modelCount;
+  final String authBadge;
+  final bool isOAuthConnected;
+  final bool testing;
+  final int? latencyMs;
+  final VoidCallback onOpenDetail;
+  final VoidCallback onTestSpeed;
+  final VoidCallback onSyncModels;
+  final VoidCallback onOpenCredentials;
+
+  String _hostOf(String endpoint) {
+    final uri = Uri.tryParse(endpoint.trim());
+    if (uri != null && uri.host.isNotEmpty) {
+      return uri.host;
+    }
+    return endpoint.trim().isEmpty ? '未配置端点' : endpoint.trim();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: palette.border.withValues(alpha: 0.75)),
+      ),
+      child: Column(
+        children: <Widget>[
+          InkWell(
+            onTap: onOpenDetail,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+              child: Row(
+                children: <Widget>[
+                  ProviderLogo(
+                    providerTypeId: provider.providerTypeId,
+                    fallbackName: provider.name,
+                    size: 32,
+                    preserveBrandColor: true,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Row(
+                          children: <Widget>[
+                            Flexible(
+                              child: Text(
+                                provider.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.titleSmall
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: palette.text,
+                                    ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isOAuthConnected
+                                    ? palette.success.withValues(alpha: 0.14)
+                                    : palette.inset,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                isOAuthConnected ? '● $authBadge' : authBadge,
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      color: isOAuthConnected
+                                          ? palette.success
+                                          : palette.textSecondary,
+                                    ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '${_hostOf(provider.endpoint)} · $modelCount 个模型',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: palette.textTertiary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: palette.textTertiary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Divider(
+            height: 1,
+            color: palette.border.withValues(alpha: 0.55),
+          ),
+          IntrinsicHeight(
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: _CardFooterAction(
+                    icon: Icons.show_chart_rounded,
+                    label: testing
+                        ? '测速中...'
+                        : (latencyMs == null
+                              ? '测速'
+                              : (latencyMs! < 0 ? '连接异常' : '${latencyMs}ms')),
+                    color: latencyMs != null && latencyMs! >= 0
+                        ? palette.success
+                        : (latencyMs == -1
+                              ? palette.danger
+                              : palette.textSecondary),
+                    onTap: onTestSpeed,
+                  ),
+                ),
+                VerticalDivider(
+                  width: 1,
+                  color: palette.border.withValues(alpha: 0.55),
+                ),
+                Expanded(
+                  child: _CardFooterAction(
+                    icon: Icons.sync_rounded,
+                    label: '同步模型',
+                    color: palette.textSecondary,
+                    onTap: onSyncModels,
+                  ),
+                ),
+                VerticalDivider(
+                  width: 1,
+                  color: palette.border.withValues(alpha: 0.55),
+                ),
+                Expanded(
+                  child: _CardFooterAction(
+                    icon: Icons.vpn_key_outlined,
+                    label: '凭据',
+                    color: palette.textSecondary,
+                    onTap: onOpenCredentials,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CardFooterAction extends StatelessWidget {
+  const _CardFooterAction({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Icon(icon, size: 15, color: color),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PendingAccountBanner extends StatelessWidget {
+  const _PendingAccountBanner({
+    required this.provider,
+    required this.expired,
+    required this.onTap,
+  });
+
+  final core.ProviderAuthProviderView provider;
+  final bool expired;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: palette.border.withValues(alpha: 0.75)),
+        ),
+        child: Row(
+          children: <Widget>[
+            ProviderLogo(
+              providerTypeId: provider.providerTypeId,
+              fallbackName: provider.displayName,
+              size: 24,
+              preserveBrandColor: true,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                expired
+                    ? '${provider.displayName} 登录已过期，点击重新授权'
+                    : '${provider.displayName} 已授权，点击添加供应商',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: expired ? palette.warning : palette.text,
+                ),
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, size: 18, color: palette.textTertiary),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickAddChip extends StatelessWidget {
+  const _QuickAddChip({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        height: 44,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: palette.border.withValues(alpha: 0.8),
+            style: BorderStyle.solid,
+          ),
+        ),
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: palette.text,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyModelsCard extends StatelessWidget {
+  const _EmptyModelsCard({
+    required this.hasAnyProviders,
+    required this.onAddProvider,
+    required this.onSwitchProviders,
+  });
+
+  final bool hasAnyProviders;
+  final VoidCallback onAddProvider;
+  final VoidCallback onSwitchProviders;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ModelAiPalette.of(context);
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: palette.border.withValues(alpha: 0.7)),
+      ),
+      child: Column(
+        children: <Widget>[
+          Text(
+            hasAnyProviders ? '没有符合筛选条件的模型' : '还没有配置任何模型',
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: palette.text,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            hasAnyProviders
+                ? '可以清空搜索关键词或切换供应商同步模型列表'
+                : '先添加一个 AI 供应商，保存后即可拉取可用模型',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: palette.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 14),
+          FilledButton(
+            onPressed: hasAnyProviders ? onSwitchProviders : onAddProvider,
+            child: Text(hasAnyProviders ? '前往供应商页同步' : '添加供应商'),
+          ),
+        ],
       ),
     );
   }
