@@ -107,7 +107,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final category in <SettingsCategory?>[null, SettingsCategory.data]) {
+  for (final category in <SettingsCategory?>[null, SettingsCategory.globalBehavior]) {
     testWidgets('phone settings $category keep frost during touch scrolling', (
       tester,
     ) async {
@@ -141,7 +141,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Normal scrolling must move the list without isolating its backdrop.
-      gesture = await tester.startGesture(const Offset(200, 350));
+      gesture = await tester.startGesture(const Offset(200, 260));
       for (var frame = 0; frame < 3; frame++) {
         await gesture.moveBy(const Offset(0, -45));
         await tester.pump(const Duration(milliseconds: 16));
@@ -158,7 +158,7 @@ void main() {
       // Repeat at the trailing edge and through the release animation.
       scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
       await tester.pump();
-      gesture = await tester.startGesture(const Offset(200, 300));
+      gesture = await tester.startGesture(const Offset(200, 240));
       await gesture.moveBy(const Offset(0, -100));
       await tester.pump(const Duration(milliseconds: 16));
       await _expectVisiblePhoneFrost(tester, captureKey);
@@ -181,7 +181,7 @@ Future<void> _pumpPhoneSettings(
   TopBarController topBar,
   SettingsCategory? category,
 ) async {
-  tester.view.physicalSize = const Size(400, 500);
+  tester.view.physicalSize = Size(400, category == null ? 500 : 320);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);

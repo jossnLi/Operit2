@@ -701,24 +701,30 @@ void main() {
     AppUpdateController controller, {
     bool collapsed = false,
     double textScale = 1,
-  }) => MaterialApp(
-    builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(
-        context,
-      ).copyWith(textScaler: TextScaler.linear(textScale)),
-      child: child!,
-    ),
-    home: AppUpdateScope(
-      controller: controller,
-      child: Scaffold(
-        body: Wrap(
-          children: [
-            AppUpdateBadge(
-              showIndicator: !collapsed,
-              child: const Text('Operit'),
+  }) => OperitTheme(
+    initialThemePreferenceSnapshot:
+        UserPreferencesManager.defaultThemePreferenceSnapshot,
+    initialThemeIsReady: false,
+    unconfiguredChildEnabled: true,
+    hostInteractionHostsEnabled: false,
+    child: Builder(
+      builder: (context) => MediaQuery(
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: TextScaler.linear(textScale)),
+        child: AppUpdateScope(
+          controller: controller,
+          child: Scaffold(
+            body: Wrap(
+              children: [
+                AppUpdateBadge(
+                  showIndicator: !collapsed,
+                  child: const Text('Operit'),
+                ),
+                const AppUpdateBadge(child: Text('Second sidebar')),
+              ],
             ),
-            const AppUpdateBadge(child: Text('Second sidebar')),
-          ],
+          ),
         ),
       ),
     ),
@@ -735,13 +741,13 @@ void main() {
       backend.checking!.complete(release);
       await tester.pumpAndSettle();
       expect(find.byType(AppUpdateDialog), findsOneWidget);
-      expect(find.text('发现新版本'), findsOneWidget);
+      expect(find.text('发现新版本 ${release.version}'), findsOneWidget);
       expect(find.text(release.releaseNotes), findsOneWidget);
       expect(find.text('立即更新'), findsOneWidget);
       expect(backend.plans, 0);
       expect(backend.downloads, 0);
       expect(backend.installs, 0);
-      await tester.tap(find.text('取消'));
+      await tester.tap(find.text('稍后'));
       await tester.pumpAndSettle();
       backend.checking = null;
       await controller.check(force: true);
@@ -760,9 +766,9 @@ void main() {
       await controller.check(force: true);
       await tester.pumpAndSettle();
       expect(find.byType(AppUpdateDialog), findsOneWidget);
-      expect(find.text('1.2.0'), findsOneWidget);
+      expect(find.text('发现新版本 1.2.0'), findsOneWidget);
       expect(find.text('本次更新内容'), findsNothing);
-      await tester.tap(find.text('取消'));
+      await tester.tap(find.text('稍后'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('app-update-badge')).first);
       await tester.pumpAndSettle();
@@ -881,9 +887,9 @@ void main() {
       await tester.pumpWidget(updateApp(controller, textScale: textScale));
       await tester.pumpAndSettle();
       expect(find.text('立即更新').hitTestable(), findsOneWidget);
-      expect(find.text('取消').hitTestable(), findsOneWidget);
+      expect(find.text('稍后').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.text('取消'));
+      await tester.tap(find.text('稍后'));
       await tester.pumpAndSettle();
       await tester.pumpWidget(const SizedBox());
       controller.dispose();
@@ -1004,7 +1010,24 @@ void main() {
                         ),
                         SizedBox(
                           width: 296,
-                          child: DrawerContent(
+                          child: Column(
+                            children: [
+                              const SidebarInfoCard(
+                                brandName: 'Operit',
+                                appearance: NavigationDrawerAppearance(
+                                  containerColor: Colors.white,
+                                  titleColor: Colors.black,
+                                  statusAvailableColor: Colors.blue,
+                                  itemColor: Colors.black87,
+                                  buttonContainerColor: Colors.white70,
+                                  selectedContainerColor: Colors.blue,
+                                  selectedContentColor: Colors.white,
+                                  dividerColor: Colors.black12,
+                                  transparentSurfaceEnabled: false,
+                                ),
+                              ),
+                              Expanded(
+                                child: DrawerContent(
                             conversationsOnly: true,
                             navigationEntries: const [],
                             pluginEntries: const [],
@@ -1030,6 +1053,9 @@ void main() {
                             bridge: NativeSidebarBridge(),
                             onNavigationEntrySelected: (_) {},
                             onConversationActivated: () {},
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                         const VerticalDivider(width: 1),
@@ -1110,7 +1136,7 @@ void main() {
       expect(find.byType(AppUpdateDialog), findsOneWidget);
       expect(find.text('立即更新'), findsOneWidget);
       await capture('update-available-dialog');
-      await tester.tap(find.text('取消'));
+      await tester.tap(find.text('稍后'));
       await tester.pumpAndSettle();
       expect(backend.downloads, 0);
       await capture('update-badge');

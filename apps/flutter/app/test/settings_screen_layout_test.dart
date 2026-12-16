@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:operit2/data/preferences/UserPreferencesManager.dart';
 import 'package:operit2/ui/common/components/RetainedPage.dart';
-import 'package:operit2/ui/features/settings/data/DataSettingsPanel.dart';
+import 'package:operit2/ui/features/settings/global_behavior/GlobalBehaviorSettingsPanel.dart';
 import 'package:operit2/ui/features/settings/components/SettingsCategoryList.dart';
 import 'package:operit2/ui/features/settings/models/SettingsModels.dart';
 import 'package:operit2/ui/features/settings/screens/SettingsScreen.dart';
@@ -86,7 +86,7 @@ void main() {
         width >= 760 ? findsOneWidget : findsNothing,
       );
       expect(
-        tester.getSize(find.byType(DataSettingsPanel)).width,
+        tester.getSize(find.byType(GlobalBehaviorSettingsPanel)).width,
         width >= 760 ? width - 260 : width,
       );
       expect(tester.takeException(), isNull);
@@ -126,7 +126,7 @@ void main() {
     hidden.value = false;
     await tester.pumpAndSettle();
     expect(find.byType(SettingsCategoryList), findsNothing);
-    expect(tester.getSize(find.byType(DataSettingsPanel)).width, 340);
+    expect(tester.getSize(find.byType(GlobalBehaviorSettingsPanel)).width, 340);
     expect(tester.state(find.byType(SettingsScreen)), same(state));
     expect(tester.takeException(), isNull);
   });
@@ -138,7 +138,7 @@ Future<void> _pumpSettings(
   ValueNotifier<double> availableWidth,
   ValueNotifier<bool> hidden,
   TopBarController topBar, {
-  SettingsCategory? initialCategory = SettingsCategory.data,
+  SettingsCategory? initialCategory = SettingsCategory.globalBehavior,
 }) async {
   // A desktop window stays wide while navigation leaves less space for settings.
   tester.view.physicalSize = const Size(1200, 900);
