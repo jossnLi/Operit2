@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API Key 池</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+  :root {
+    --bg: #ffffff;
+    --card: #f6f7f9;
+    --border: #e5e7eb;
+    --sep: #ebedf0;
+    --text: #111214;
+    --text-2: #5c6067;
+    --text-3: #8b8f96;
+    --accent: #2563eb;
+    --ok: #11845b;
+    --bad: #c4314b;
+    --track: #dfe2e7;
+  }
+  body.dark {
+    --bg: #161616;
+    --card: #202023;
+    --border: #2a2b2e;
+    --sep: #2a2b2e;
+    --text: #ececec;
+    --text-2: #a0a1a7;
+    --text-3: #7c7e85;
+    --accent: #83b0ff;
+    --ok: #6ed79a;
+    --bad: #f0808e;
+    --track: #34353a;
+  }
+  body {
+    width: 420px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "HarmonyOS Sans SC", "Noto Sans SC", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .appbar {
+    height: 52px;
+    padding: 0 12px 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .back {
+    width: 36px; height: 36px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text);
+  }
+  .appbar-title {
+    flex: 1;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+  }
+  .appbar-act {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent);
+    padding: 6px 10px;
+  }
+
+  .body {
+    padding: 8px 20px 28px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+
+  /* 开关行 */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+  .toggle-row .title {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .toggle-row .sub {
+    font-size: 12px;
+    color: var(--text-3);
+    margin-top: 2px;
+  }
+  .sw {
+    width: 42px; height: 24px; border-radius: 999px;
+    background: var(--track); position: relative; flex: none;
+  }
+  .sw i {
+    position: absolute; top: 3px; left: 3px;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0,0,0,.22);
+  }
+  .sw.on { background: var(--accent); }
+  .sw.on i { left: 21px; }
+  body.dark .sw.on i { background: #161616; }
+
+  /* 组标题 */
+  .sec-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 22px 4px 10px;
+  }
+  .sec-head .label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-2);
+  }
+  .sec-head .act {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--accent);
+  }
+
+  /* 列表行 */
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 16px;
+    position: relative;
+  }
+  .row + .row::before {
+    content: "";
+    position: absolute;
+    left: 16px; right: 0; top: 0;
+    height: 1px;
+    background: var(--sep);
+  }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%; flex: none;
+  }
+  .dot.ok { background: var(--ok); }
+  .dot.bad { background: var(--bad); }
+  .dot.untested { background: var(--text-3); opacity: 0.45; }
+  .dot.disabled { background: var(--text-3); opacity: 0.28; }
+
+  .grow { flex: 1; min-width: 0; }
+  .row-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .row-meta {
+    font-size: 12px;
+    color: var(--text-3);
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mono {
+    font-family: "Cascadia Mono", "SF Mono", ui-monospace, monospace;
+    font-size: 11.5px;
+  }
+  .row.dim .row-name, .row.dim .row-meta {
+    opacity: 0.48;
+  }
+  .status-txt {
+    font-size: 12px;
+    color: var(--text-3);
+    flex: none;
+  }
+  .status-txt.ok { color: var(--ok); }
+  .status-txt.bad { color: var(--bad); }
+
+  .more-ic {
+    color: var(--text-3);
+    opacity: 0.7;
+    display: flex;
+    align-items: center;
+    flex: none;
+  }
+
+  /* 末尾添加行 */
+  .add-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 16px;
+    position: relative;
+    color: var(--accent);
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+  .add-row::before {
+    content: "";
+    position: absolute;
+    left: 16px; right: 0; top: 0;
+    height: 1px;
+    background: var(--sep);
+  }
+
+  /* 卡片外右对齐纯文字次级操作 */
+  .sub-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 14px;
+    padding: 10px 4px 0;
+    font-size: 12.5px;
+    color: var(--text-2);
+  }
+  .sub-actions span.link { color: var(--accent); }
+
+  /* 底部极简文字说明 */
+  .footnote {
+    padding: 16px 4px 0;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--text-3);
+  }
+</style>
+</head>
+<body>
+  <div class="appbar">
+    <div class="back">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.6 12 15 19.5"/></svg>
+    </div>
+    <div class="appbar-title">API Key 池</div>
+    <div class="appbar-act">完成</div>
+  </div>
+
+  <div class="body">
+    <!-- 总开关卡片 -->
+    <div class="card">
+      <div class="toggle-row">
+        <div class="grow">
+          <div class="title">启用 API Key 池</div>
+          <div class="sub">共 5 个 · 4 个已启用 · 2 个可用</div>
+        </div>
+        <div class="sw on"><i></i></div>
+      </div>
+    </div>
+
+    <!-- Key 列表 -->
+    <div class="sec-head">
+      <span class="label">Key 列表</span>
+      <span class="act">导入当前单 Key</span>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div class="dot ok"></div>
+        <div class="grow">
+          <div class="row-name">主力 Key · 团队额度</div>
+          <div class="row-meta"><span class="mono">sk-•••a9f2</span> · 调用 142 · 2分钟前</div>
+        </div>
+        <span class="status-txt ok">可用</span>
+        <div class="more-ic">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="dot ok"></div>
+        <div class="grow">
+          <div class="row-name">备用 Key 02</div>
+          <div class="row-meta"><span class="mono">sk-•••7c18</span> · 调用 38 · 1小时前</div>
+        </div>
+        <span class="status-txt ok">可用</span>
+        <div class="more-ic">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="dot bad"></div>
+        <div class="grow">
+          <div class="row-name">个人测试 Key</div>
+          <div class="row-meta"><span class="mono">sk-•••3e04</span> · 调用 19 · 异常 3 次</div>
+        </div>
+        <span class="status-txt bad">不可用</span>
+        <div class="more-ic">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="dot untested"></div>
+        <div class="grow">
+          <div class="row-name">新导入 Key 04</div>
+          <div class="row-meta"><span class="mono">sk-•••91b5</span> · 尚未调用</div>
+        </div>
+        <span class="status-txt">未测试</span>
+        <div class="more-ic">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+        </div>
+      </div>
+
+      <div class="row dim">
+        <div class="dot disabled"></div>
+        <div class="grow">
+          <div class="row-name">旧额度 Key</div>
+          <div class="row-meta"><span class="mono">sk-•••02d1</span> · 调用 86</div>
+        </div>
+        <span class="status-txt">已停用</span>
+        <div class="more-ic">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+        </div>
+      </div>
+
+      <div class="add-row">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span>添加或批量粘贴 Key</span>
+      </div>
+    </div>
+
+    <div class="sub-actions">
+      <span>检测未测试 (1)</span>
+      <span>重置状态</span>
+    </div>
+  </div>
+<script>/* 主题模拟：?theme=dark / ?theme=light 仅用于生成本地预览图 */ (function(){var m=/[?&]theme=(dark|light)/.exec(location.search);if(m){document.body.classList.toggle("dark",m[1]==="dark");}})();</script>
+</body>
+</html>
