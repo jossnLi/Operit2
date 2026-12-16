@@ -15,33 +15,33 @@ import '../../../../../../common/ThinkingLevelText.dart';
 import '../../../../../../common/icons/operit_icons.dart';
 import '../../../../../settings/model/ProviderLogo.dart';
 
-const Color _effortAmber = Color(0xFFD99B52);
-const Color _effortOchre = Color(0xFFD9822B);
-const Color _effortTerracotta = Color(0xFFC96442);
-const Color _effortDeepRust = Color(0xFFA84A2A);
+const Color _effortLowBlue = Color(0xFF60A5FA);
+const Color _effortMediumBlue = Color(0xFF3B82F6);
+const Color _effortHighIndigo = Color(0xFF6366F1);
+const Color _effortMaxViolet = Color(0xFF8B5CF6);
 
-/// Resolves the warm accent color for a thinking level, matching OpenMinis.
+/// Resolves the blue-to-violet accent color aligned with Operit's brand theme.
 Color _effortAccentColor(core_proxy.ThinkingLevel level, Color fallback) {
   if (level == core_proxy.ThinkingLevel.off) {
     return fallback;
   }
   return switch (level) {
-    core_proxy.ThinkingLevel.low => _effortAmber,
-    core_proxy.ThinkingLevel.medium => _effortOchre,
-    core_proxy.ThinkingLevel.high => _effortTerracotta,
-    _ => _effortDeepRust,
+    core_proxy.ThinkingLevel.low => _effortLowBlue,
+    core_proxy.ThinkingLevel.medium => _effortMediumBlue,
+    core_proxy.ThinkingLevel.high => _effortHighIndigo,
+    _ => _effortMaxViolet,
   };
 }
 
 Color _gradientEndColor(double fraction) {
   final t = fraction.clamp(0.0, 1.0);
   if (t < 0.45) {
-    return Color.lerp(_effortAmber, _effortOchre, t / 0.45)!;
+    return Color.lerp(_effortLowBlue, _effortMediumBlue, t / 0.45)!;
   }
   if (t < 0.8) {
-    return Color.lerp(_effortOchre, _effortTerracotta, (t - 0.45) / 0.35)!;
+    return Color.lerp(_effortMediumBlue, _effortHighIndigo, (t - 0.45) / 0.35)!;
   }
-  return Color.lerp(_effortTerracotta, _effortDeepRust, (t - 0.8) / 0.2)!;
+  return Color.lerp(_effortHighIndigo, _effortMaxViolet, (t - 0.8) / 0.2)!;
 }
 
 class QuickModelOption {
@@ -649,7 +649,7 @@ class AgentModelThinkingSeatState extends State<AgentModelThinkingSeat> {
                     const Icon(
                       OperitIcons.check_rounded,
                       size: 14,
-                      color: _effortTerracotta,
+                      color: _effortMediumBlue,
                     ),
                 ],
               ),
@@ -676,19 +676,19 @@ class AgentModelThinkingSeatState extends State<AgentModelThinkingSeat> {
       width: width,
       padding: const EdgeInsets.symmetric(vertical: 4),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHigh,
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: isHighEffort
-              ? _effortTerracotta.withValues(alpha: 0.35)
+              ? _effortHighIndigo.withValues(alpha: 0.35)
               : colorScheme.outlineVariant,
           width: 0.8,
         ),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.14),
-            blurRadius: 20,
-            offset: const Offset(0, 6),
+            color: Colors.black.withValues(alpha: 0.10),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -805,28 +805,13 @@ class _ModelFamilyBrandBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 24,
-      height: 24,
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(7),
-        border: Border.all(
-          color: Colors.black.withValues(alpha: 0.08),
-          width: 0.5,
-        ),
-      ),
-      child: Center(
-        child: ProviderLogo(
-          providerTypeId: providerTypeId,
-          fallbackName: fallbackName,
-          size: 16,
-          cornerRadius: 4.8,
-          showBackdrop: false,
-          preserveBrandColor: true,
-        ),
-      ),
+    return ProviderLogo(
+      providerTypeId: providerTypeId,
+      fallbackName: fallbackName,
+      size: 17,
+      cornerRadius: 5,
+      showBackdrop: false,
+      preserveBrandColor: true,
     );
   }
 }
@@ -968,7 +953,7 @@ class _CodexStarfieldEffortSliderState extends State<CodexStarfieldEffortSlider>
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(999),
                               gradient: LinearGradient(
-                                colors: <Color>[_effortAmber, endColor],
+                                colors: <Color>[_effortLowBlue, endColor],
                               ),
                             ),
                             child: energyAlpha > 0.05
