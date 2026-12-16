@@ -53,7 +53,7 @@ class SettingsCategorySpec {
         title: l10n.settingsCategoryModelTitle,
         subtitle: l10n.settingsCategoryModelSubtitle,
         description: l10n.settingsCategoryModelDescription,
-        icon: OperitIcons.auto_awesome_rounded,
+        icon: OperitIcons.smart_toy_outlined,
       ),
       SettingsCategory.characters => const SettingsCategorySpec(
         title: '角色卡',
@@ -77,7 +77,7 @@ class SettingsCategorySpec {
         title: l10n.settingsUsageReportTitle,
         subtitle: l10n.settingsUsageReportSubtitle,
         description: l10n.settingsDataDetailedStatsDescription,
-        icon: OperitIcons.analytics_outlined,
+        icon: OperitIcons.data_usage_outlined,
       ),
       SettingsCategory.tts => const SettingsCategorySpec(
         title: '语音与识别',
