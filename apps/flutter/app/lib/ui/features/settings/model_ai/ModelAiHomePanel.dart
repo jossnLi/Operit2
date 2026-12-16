@@ -44,6 +44,9 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
   @override
   void initState() {
     super.initState();
+    ProviderCustomIconStore.instance.ensureLoaded(
+      runtimeStorage: widget.clients.repositoryRuntimeStorageRepository,
+    );
     _future = loadModelAiHomeData(widget.clients);
   }
 
@@ -171,6 +174,13 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
           models: provider.models,
         ),
       );
+      if (result.customIconRef != null && result.customIconRef!.isNotEmpty) {
+        await ProviderCustomIconStore.instance.setCustomIconRef(
+          provider.id,
+          result.customIconRef,
+          runtimeStorage: widget.clients.repositoryRuntimeStorageRepository,
+        );
+      }
       createdProviderId = null;
       _reload();
     } catch (error) {
@@ -285,9 +295,9 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
               const SizedBox(height: 12),
               Text(
                 '选择「$title」默认模型',
-                style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+                style: Theme.of(
+                  sheetContext,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 12),
               Flexible(
@@ -322,6 +332,7 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         leading: ProviderLogo(
+                          providerId: model.providerId,
                           providerTypeId: model.providerTypeId,
                           fallbackName: model.providerName,
                           size: 22,
@@ -522,7 +533,9 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
       provider.id,
     );
     if (account != null && account.signedIn) {
-      return account.needsReauthentication ? '登录已过期 · $count' : '账号已连接 · $count';
+      return account.needsReauthentication
+          ? '登录已过期 · $count'
+          : '账号已连接 · $count';
     }
     return '$count 个模型';
   }
@@ -635,7 +648,9 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
     final filtered = _filteredModels(data);
     final grouped = <String, List<core.ProviderModelSummary>>{};
     for (final m in filtered) {
-      grouped.putIfAbsent(m.providerId, () => <core.ProviderModelSummary>[]).add(m);
+      grouped
+          .putIfAbsent(m.providerId, () => <core.ProviderModelSummary>[])
+          .add(m);
     }
 
     return ListView(
@@ -663,10 +678,11 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
                       onTap: () => _openContextBudget(data),
                       child: Text(
                         '上下文预算 ›',
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: palette.accent,
-                        ),
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: palette.accent,
+                            ),
                       ),
                     ),
                   ],
@@ -689,8 +705,9 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
                       _FilterChipButton(
                         label: '全部',
                         selected: _filter == _ModelCapabilityFilter.all,
-                        onTap: () =>
-                            setState(() => _filter = _ModelCapabilityFilter.all),
+                        onTap: () => setState(
+                          () => _filter = _ModelCapabilityFilter.all,
+                        ),
                       ),
                       const SizedBox(width: 8),
                       _FilterChipButton(
@@ -780,7 +797,11 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
                     isOAuthConnected:
                         provider.apiKey.trim().isEmpty &&
                         !provider.useMultipleApiKeys &&
-                        _hasAccount(data, provider.providerTypeId, provider.id) &&
+                        _hasAccount(
+                          data,
+                          provider.providerTypeId,
+                          provider.id,
+                        ) &&
                         !_accountIsExpired(data, provider.providerTypeId),
                     testing: _testingProviders.contains(provider.id),
                     latencyMs: _latencyMs[provider.id],
@@ -809,7 +830,8 @@ class _ModelAiHomePanelState extends State<ModelAiHomePanel> {
                         data,
                         authProvider.providerTypeId,
                       ),
-                      onTap: _accountIsExpired(data, authProvider.providerTypeId)
+                      onTap:
+                          _accountIsExpired(data, authProvider.providerTypeId)
                           ? () => _openAccountLogin(
                               authProvider,
                               reauthenticate: true,
@@ -891,6 +913,7 @@ class _SegmentedTabs extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Expanded(
             child: _SegmentItem(
@@ -939,6 +962,7 @@ class _SegmentItem extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
+        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: selected
               ? (dark ? palette.group : Colors.white)
@@ -1073,13 +1097,15 @@ class _SceneCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = ModelAiPalette.of(context);
     final binding = data.functionBindings[type];
-    final isFollow = type != core.FunctionType.chat &&
+    final isFollow =
+        type != core.FunctionType.chat &&
         (binding == null || binding.followsChat || binding.modelId.isEmpty);
 
     core.ProviderModelSummary? summary;
     if (!isFollow && binding != null) {
       for (final m in data.summaries) {
-        if (m.providerId == binding.providerId && m.modelId == binding.modelId) {
+        if (m.providerId == binding.providerId &&
+            m.modelId == binding.modelId) {
           summary = m;
           break;
         }
@@ -1130,6 +1156,7 @@ class _SceneCard extends StatelessWidget {
               children: <Widget>[
                 if (summary != null) ...<Widget>[
                   ProviderLogo(
+                    providerId: summary.providerId,
                     providerTypeId: summary.providerTypeId,
                     fallbackName: summary.providerName,
                     size: 15,
@@ -1174,6 +1201,7 @@ class _SearchBar extends StatelessWidget {
       ),
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Icon(Icons.search_rounded, size: 18, color: palette.textTertiary),
           const SizedBox(width: 8),
@@ -1186,9 +1214,9 @@ class _SearchBar extends StatelessWidget {
                 isDense: true,
                 border: InputBorder.none,
                 hintText: '搜索模型名称或供应商...',
-                hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: palette.textTertiary,
-                ),
+                hintStyle: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: palette.textTertiary),
               ),
             ),
           ),
@@ -1231,9 +1259,7 @@ class _FilterChipButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected ? palette.text : Colors.transparent,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected ? palette.text : palette.border,
-          ),
+          border: Border.all(color: selected ? palette.text : palette.border),
         ),
         child: Text(
           label,
@@ -1307,6 +1333,7 @@ class _ProviderModelsGroupCard extends StatelessWidget {
               child: Row(
                 children: <Widget>[
                   ProviderLogo(
+                    providerId: provider.id,
                     providerTypeId: provider.providerTypeId,
                     fallbackName: provider.name,
                     size: 20,
@@ -1558,6 +1585,7 @@ class _ProviderCard extends StatelessWidget {
               child: Row(
                 children: <Widget>[
                   ProviderLogo(
+                    providerId: provider.id,
                     providerTypeId: provider.providerTypeId,
                     fallbackName: provider.name,
                     size: 32,
@@ -1627,10 +1655,7 @@ class _ProviderCard extends StatelessWidget {
               ),
             ),
           ),
-          Divider(
-            height: 1,
-            color: palette.border.withValues(alpha: 0.55),
-          ),
+          Divider(height: 1, color: palette.border.withValues(alpha: 0.55)),
           IntrinsicHeight(
             child: Row(
               children: <Widget>[
@@ -1765,7 +1790,11 @@ class _PendingAccountBanner extends StatelessWidget {
                 ),
               ),
             ),
-            Icon(Icons.chevron_right_rounded, size: 18, color: palette.textTertiary),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: palette.textTertiary,
+            ),
           ],
         ),
       ),
@@ -1844,9 +1873,9 @@ class _EmptyModelsCard extends StatelessWidget {
                 ? '可以清空搜索关键词或切换供应商同步模型列表'
                 : '先添加一个 AI 供应商，保存后即可拉取可用模型',
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: palette.textSecondary,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: palette.textSecondary),
           ),
           const SizedBox(height: 14),
           FilledButton(

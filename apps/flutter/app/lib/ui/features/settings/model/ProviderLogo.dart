@@ -4,6 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:operit_ui/operit_ui.dart';
 
+import 'ProviderIconLibrary.dart';
+
+export 'ProviderIconLibrary.dart'
+    show
+        BuiltInProviderIcon,
+        ProviderCustomIconStore,
+        builtInProviderIconAssetPath,
+        builtInProviderIcons,
+        openMinisFallbackAssets,
+        showProviderIconPickerSheet;
+
 /// Maps provider type IDs to their bundled brand logo assets.
 const Map<String, String> providerLogoAssets = <String, String>{
   'ALIPAY_BAILING': 'assets/model_logos/ALIPAY_BAILING.svg',
@@ -115,6 +126,8 @@ class ProviderLogo extends StatelessWidget {
     super.key,
     required this.providerTypeId,
     required this.fallbackName,
+    this.providerId,
+    this.overrideIconRef,
     this.size = 42,
     this.contentScale = 0.62,
     this.showBackdrop = true,
@@ -124,6 +137,8 @@ class ProviderLogo extends StatelessWidget {
 
   final String providerTypeId;
   final String fallbackName;
+  final String? providerId;
+  final String? overrideIconRef;
   final double size;
   final double contentScale;
   final bool showBackdrop;
@@ -143,31 +158,93 @@ class ProviderLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<Map<String, String>>(
+      valueListenable: ProviderCustomIconStore.instance.notifier,
+      builder: (context, customIcons, _) {
+        final effectiveCustomRef =
+            overrideIconRef ??
+            (providerId != null ? customIcons[providerId!] : null);
+        return _buildLogo(context, effectiveCustomRef);
+      },
+    );
+  }
+
+  Widget _buildLogo(BuildContext context, String? customRef) {
     final colorScheme = Theme.of(context).colorScheme;
-    final asset = providerLogoAssets[providerTypeId];
     final glyphSize = showBackdrop ? size * contentScale : size;
+
+    Widget? customWidget;
+    if (customRef != null && customRef.isNotEmpty) {
+      if (customRef.startsWith('builtin:')) {
+        final builtinPath = builtInProviderIconAssetPath(
+          customRef.substring(8),
+        );
+        if (builtinPath != null) {
+          customWidget = Image.asset(
+            builtinPath,
+            width: glyphSize,
+            height: glyphSize,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.high,
+          );
+        }
+      } else if (customRef.startsWith('file:')) {
+        final bytes = ProviderCustomIconStore.instance.cachedImageBytes(
+          customRef,
+        );
+        if (bytes != null) {
+          customWidget = ClipRRect(
+            borderRadius: BorderRadius.circular(
+              cornerRadius != null ? (cornerRadius! * 0.75) : glyphSize / 2,
+            ),
+            child: Image.memory(
+              bytes,
+              width: glyphSize,
+              height: glyphSize,
+              fit: BoxFit.cover,
+              filterQuality: FilterQuality.high,
+            ),
+          );
+        }
+      }
+    }
+
+    final asset = providerLogoAssets[providerTypeId];
+    final openMinisFallback = openMinisFallbackAssets[providerTypeId];
     final colorAsset = preserveBrandColor
         ? _resolvedColorAsset(context, providerTypeId)
         : null;
     final brandColor = preserveBrandColor && colorAsset == null
         ? _resolvedBrandColor(context, providerTypeId)
         : null;
-    final child = colorAsset != null
-        ? SvgPicture.asset(
-            colorAsset,
-            width: glyphSize,
-            height: glyphSize,
-            fit: BoxFit.contain,
-            alignment: Alignment.center,
-          )
-        : asset == null
-        ? _ProviderLogoInitial(name: fallbackName, size: glyphSize)
-        : _ProviderLogoAsset(
-            asset: asset,
-            providerTypeId: providerTypeId,
-            size: glyphSize,
-            brandColor: brandColor,
-          );
+
+    final child =
+        customWidget ??
+        (colorAsset != null
+            ? SvgPicture.asset(
+                colorAsset,
+                width: glyphSize,
+                height: glyphSize,
+                fit: BoxFit.contain,
+                alignment: Alignment.center,
+              )
+            : asset != null
+            ? _ProviderLogoAsset(
+                asset: asset,
+                providerTypeId: providerTypeId,
+                size: glyphSize,
+                brandColor: brandColor,
+              )
+            : openMinisFallback != null
+            ? Image.asset(
+                openMinisFallback,
+                width: glyphSize,
+                height: glyphSize,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+              )
+            : _ProviderLogoInitial(name: fallbackName, size: glyphSize));
+
     if (!showBackdrop) {
       return SizedBox(
         width: size,

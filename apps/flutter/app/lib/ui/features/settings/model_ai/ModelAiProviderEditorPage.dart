@@ -23,6 +23,7 @@ class ModelAiProviderEditResult {
     required this.customHeaders,
     required this.requestLimitPerMinute,
     required this.maxConcurrentRequests,
+    this.customIconRef,
   });
 
   final String name;
@@ -34,6 +35,7 @@ class ModelAiProviderEditResult {
   final String customHeaders;
   final int requestLimitPerMinute;
   final int maxConcurrentRequests;
+  final String? customIconRef;
 }
 
 class _PlatformPreset {
@@ -157,6 +159,7 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
   late final TextEditingController _headersController;
 
   String? _providerTypeId;
+  String? _customIconRef;
   bool _accountMode = false;
   bool _obscureKey = true;
   bool _useKeyPool = false;
@@ -175,13 +178,21 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
   void initState() {
     super.initState();
     final provider = widget.provider;
+    _customIconRef = ProviderCustomIconStore.instance.iconFor(provider?.id);
+    ProviderCustomIconStore.instance.ensureLoaded(
+      runtimeStorage: widget.clients.repositoryRuntimeStorageRepository,
+    );
     _providerTypeId =
         provider?.providerTypeId ??
         widget.prefillProviderTypeId ??
         _resolvePresetTypeId(_presets.first);
     final entry = _catalogFor(_providerTypeId);
     _nameController = TextEditingController(
-      text: provider?.name ?? widget.prefillName ?? entry?.displayName ?? 'OpenAI',
+      text:
+          provider?.name ??
+          widget.prefillName ??
+          entry?.displayName ??
+          'OpenAI',
     );
     _endpointController = TextEditingController(
       text:
@@ -254,7 +265,11 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
     }
   }
 
-  void _selectTypeId(String typeId, {String? fallbackName, String? fallbackEndpoint}) {
+  void _selectTypeId(
+    String typeId, {
+    String? fallbackName,
+    String? fallbackEndpoint,
+  }) {
     final entry = _catalogFor(typeId);
     final oldEntry = _catalogFor(_providerTypeId);
     setState(() {
@@ -391,9 +406,9 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
               const SizedBox(height: 12),
               Text(
                 '全部内置平台',
-                style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+                style: Theme.of(
+                  sheetContext,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 8),
               Flexible(
@@ -556,6 +571,18 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
     });
   }
 
+  Future<void> _pickCustomIcon() async {
+    final chosen = await showProviderIconPickerSheet(
+      context: context,
+      currentRef: _customIconRef,
+      runtimeStorage: widget.clients.repositoryRuntimeStorageRepository,
+    );
+    if (chosen == null || !mounted) return;
+    setState(() {
+      _customIconRef = chosen.isEmpty ? null : chosen;
+    });
+  }
+
   void _save() {
     if (_providerTypeId == null) {
       return;
@@ -577,6 +604,7 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
             : _headersController.text.trim(),
         requestLimitPerMinute: _requestLimit,
         maxConcurrentRequests: _maxConcurrency,
+        customIconRef: _customIconRef,
       ),
     );
   }
@@ -776,6 +804,76 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
                       ),
                       child: Column(
                         children: <Widget>[
+                          InkWell(
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(16),
+                            ),
+                            onTap: _pickCustomIcon,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                14,
+                                12,
+                                14,
+                                12,
+                              ),
+                              child: Row(
+                                children: <Widget>[
+                                  ProviderLogo(
+                                    providerId: widget.provider?.id,
+                                    overrideIconRef: _customIconRef,
+                                    providerTypeId:
+                                        _providerTypeId ?? 'OPENAI_GENERIC',
+                                    fallbackName: _nameController.text.isEmpty
+                                        ? 'AI'
+                                        : _nameController.text,
+                                    size: 38,
+                                    preserveBrandColor: true,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: <Widget>[
+                                        Text(
+                                          '供应商图标',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodyMedium
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          _customIconRef == null
+                                              ? '使用平台默认图标 · 点击自定义'
+                                              : '已自定义图标 · 点击更换',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall
+                                              ?.copyWith(
+                                                color: palette.textTertiary,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 20,
+                                    color: palette.textTertiary,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          Divider(
+                            height: 1,
+                            indent: 14,
+                            endIndent: 14,
+                            color: palette.border.withValues(alpha: 0.5),
+                          ),
                           _FormRow(
                             label: '显示名称',
                             child: TextFormField(
@@ -783,6 +881,8 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
                               decoration: const InputDecoration(
                                 isDense: true,
                                 border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
                                 hintText: '例如：OpenAI',
                               ),
                               validator: (v) {
@@ -790,7 +890,9 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
                                 if (name.isEmpty) {
                                   return '请填写显示名称';
                                 }
-                                if (widget.occupiedProviderNames.contains(name)) {
+                                if (widget.occupiedProviderNames.contains(
+                                  name,
+                                )) {
                                   return '该名称已存在';
                                 }
                                 return null;
@@ -812,28 +914,26 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
                               onAction: _useKeyPool
                                   ? _openKeyPoolEditor
                                   : _pasteFromClipboard,
-                              child: Row(
-                                children: <Widget>[
-                                  Expanded(
-                                    child: TextFormField(
-                                      controller: _apiKeyController,
-                                      obscureText: _obscureKey,
-                                      style: const TextStyle(
-                                        fontFamily: 'monospace',
-                                        fontSize: 13,
-                                      ),
-                                      decoration: const InputDecoration(
-                                        isDense: true,
-                                        border: InputBorder.none,
-                                        hintText: 'sk-proj-••••••••••••••••',
-                                      ),
-                                    ),
-                                  ),
-                                  GestureDetector(
-                                    onTap: () => setState(
+                              child: TextFormField(
+                                controller: _apiKeyController,
+                                obscureText: _obscureKey,
+                                style: const TextStyle(
+                                  fontFamily: 'monospace',
+                                  fontSize: 13,
+                                ),
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  hintText: 'sk-proj-••••••••••••••••',
+                                  suffixIcon: IconButton(
+                                    padding: EdgeInsets.zero,
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: () => setState(
                                       () => _obscureKey = !_obscureKey,
                                     ),
-                                    child: Icon(
+                                    icon: Icon(
                                       _obscureKey
                                           ? Icons.visibility_outlined
                                           : Icons.visibility_off_outlined,
@@ -841,7 +941,11 @@ class _ModelAiProviderEditorPageState extends State<ModelAiProviderEditorPage> {
                                       color: palette.textTertiary,
                                     ),
                                   ),
-                                ],
+                                  suffixIconConstraints: const BoxConstraints(
+                                    minWidth: 32,
+                                    minHeight: 32,
+                                  ),
+                                ),
                               ),
                             ),
                             Divider(

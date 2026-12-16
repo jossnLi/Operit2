@@ -236,6 +236,11 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
           models: provider.models,
         ),
       );
+      await ProviderCustomIconStore.instance.setCustomIconRef(
+        provider.id,
+        result.customIconRef,
+        runtimeStorage: widget.clients.repositoryRuntimeStorageRepository,
+      );
       if (mounted) {
         _reload();
       }
@@ -327,9 +332,9 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
       }
     }
     if (usingFunctions.isNotEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('该模型正被场景默认配置使用，请先切换后再关闭')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('该模型正被场景默认配置使用，请先切换后再关闭')));
       return;
     }
     setState(() => _togglingModels.add(model.modelId));
@@ -363,8 +368,7 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
     }
     final blockedFunctions = <core.FunctionType>[];
     for (final entry in data.functionBindings.entries) {
-      if (entry.value.providerId == provider.id &&
-          !entry.value.followsChat) {
+      if (entry.value.providerId == provider.id && !entry.value.followsChat) {
         blockedFunctions.add(entry.key);
       }
     }
@@ -463,20 +467,14 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
           if (snapshot.connectionState != ConnectionState.done) {
             return Scaffold(
               backgroundColor: palette.background,
-              appBar: AppBar(
-                backgroundColor: palette.background,
-                elevation: 0,
-              ),
+              appBar: AppBar(backgroundColor: palette.background, elevation: 0),
               body: const Center(child: CircularProgressIndicator()),
             );
           }
           if (snapshot.hasError) {
             return Scaffold(
               backgroundColor: palette.background,
-              appBar: AppBar(
-                backgroundColor: palette.background,
-                elevation: 0,
-              ),
+              appBar: AppBar(backgroundColor: palette.background, elevation: 0),
               body: Padding(
                 padding: const EdgeInsets.all(20),
                 child: ModelAiInlineError(
@@ -492,10 +490,7 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
           if (provider == null) {
             return Scaffold(
               backgroundColor: palette.background,
-              appBar: AppBar(
-                backgroundColor: palette.background,
-                elevation: 0,
-              ),
+              appBar: AppBar(backgroundColor: palette.background, elevation: 0),
               body: const Center(child: Text('供应商不存在或已被删除')),
             );
           }
@@ -514,11 +509,32 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
               titleSpacing: 0,
               title: Row(
                 children: <Widget>[
-                  ProviderLogo(
-                    providerTypeId: provider.providerTypeId,
-                    fallbackName: provider.name,
-                    size: 22,
-                    preserveBrandColor: true,
+                  GestureDetector(
+                    onTap: () async {
+                      final chosen = await showProviderIconPickerSheet(
+                        context: context,
+                        currentRef: ProviderCustomIconStore.instance.iconFor(
+                          provider.id,
+                        ),
+                        runtimeStorage:
+                            widget.clients.repositoryRuntimeStorageRepository,
+                      );
+                      if (chosen == null || !mounted) return;
+                      await ProviderCustomIconStore.instance.setCustomIconRef(
+                        provider.id,
+                        chosen.isEmpty ? null : chosen,
+                        runtimeStorage:
+                            widget.clients.repositoryRuntimeStorageRepository,
+                      );
+                      _reload();
+                    },
+                    child: ProviderLogo(
+                      providerId: provider.id,
+                      providerTypeId: provider.providerTypeId,
+                      fallbackName: provider.name,
+                      size: 26,
+                      preserveBrandColor: true,
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -585,10 +601,11 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
                       const SizedBox(height: 16),
                       Text(
                         '连接与凭据',
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: palette.textSecondary,
-                        ),
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: palette.textSecondary,
+                            ),
                       ),
                       const SizedBox(height: 8),
                       Container(
@@ -814,7 +831,11 @@ class _ModelAiProviderDetailPageState extends State<ModelAiProviderDetailPage> {
                               )
                             : Column(
                                 children: <Widget>[
-                                  for (var i = 0; i < models.length; i++) ...<Widget>[
+                                  for (
+                                    var i = 0;
+                                    i < models.length;
+                                    i++
+                                  ) ...<Widget>[
                                     if (i > 0)
                                       Divider(
                                         height: 1,
