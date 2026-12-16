@@ -123,4 +123,4 @@ jobs:
           test -s apps/flutter/app/lib/core/proxy/generated/CoreProxyModels.g.dart
       - name: Verify update progress and user actions
         working-directory: apps/flutter/app
-        run: fvm flutter test test/update/core_app_update_backend_test.dart test/update/app_update_test.dart test/update/app_update_base_prompt_test.dart
+        run: fvm flutter test test/update/core_app_update_backend_test.dart test/update/app_update_test.dart

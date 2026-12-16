@@ -114,7 +114,7 @@ void main() {
             !requestBoundary.isCompleted) {
           final receivedMs = sendWatch!.elapsedMicroseconds / 1000;
           requestTraceEnd = await runtimeTraceFile.length();
-          requestBoundary.complete(receivedMs);
+          requestBoundary?.complete(receivedMs);
         }
         request.response.headers.contentType = ContentType(
           'text',
