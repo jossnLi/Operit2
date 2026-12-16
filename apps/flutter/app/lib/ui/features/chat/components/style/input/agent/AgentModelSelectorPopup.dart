@@ -441,6 +441,7 @@ class _AgentModelSheetState extends State<AgentModelSheet> {
                           data: data,
                           query: value.text.trim(),
                           onSelect: _select,
+                          onEditProvider: _openSettings,
                         ),
                       ),
                     ),
@@ -614,16 +615,21 @@ class _AgentModelSheetDivider extends StatelessWidget {
   }
 }
 
-/// Provider headers over flat model rows, filtered by the search query.
+/// Provider grouped cards matching OpenMinis `ChatModelPickerSheet`:
+/// each provider is a rounded 16dp card with header (brand mark, name, Edit,
+/// 24dp circle chevron), inset hairline dividers, checkbox/radio selection
+/// state, 6dp brand dot, Active badge, and capability metadata subtitle.
 class _AgentModelSheetBody extends StatefulWidget {
   const _AgentModelSheetBody({
     required this.data,
     required this.query,
     required this.onSelect,
+    this.onEditProvider,
   });
 
   final _AgentModelSelectorData data;
   final String query;
+  final VoidCallback? onEditProvider;
 
   final Future<void> Function(
     core_proxy.ProviderProfile provider,
@@ -637,6 +643,8 @@ class _AgentModelSheetBody extends StatefulWidget {
 
 class _AgentModelSheetBodyState extends State<_AgentModelSheetBody> {
   final ScrollController _scroll = ScrollController();
+  final Set<String> _collapsedProviders = <String>{};
+  bool _seededCollapsed = false;
 
   /// Fades the last rows only once the list actually has more to show.
   bool _overflowing = false;
@@ -644,14 +652,32 @@ class _AgentModelSheetBodyState extends State<_AgentModelSheetBody> {
   @override
   void initState() {
     super.initState();
+    _seedCollapsedState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _syncOverflow());
   }
 
   @override
   void didUpdateWidget(covariant _AgentModelSheetBody oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.data != widget.data && !_seededCollapsed) {
+      _seedCollapsedState();
+    }
     if (oldWidget.query != widget.query || oldWidget.data != widget.data) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _syncOverflow());
+    }
+  }
+
+  void _seedCollapsedState() {
+    final activeProviderId = widget.data.selection.singleBinding?.providerId;
+    if (widget.data.providers.isEmpty) {
+      return;
+    }
+    _seededCollapsed = true;
+    _collapsedProviders.clear();
+    for (final p in widget.data.providers) {
+      if (p.id != activeProviderId && widget.data.providers.length > 1) {
+        _collapsedProviders.add(p.id);
+      }
     }
   }
 
@@ -669,12 +695,25 @@ class _AgentModelSheetBodyState extends State<_AgentModelSheetBody> {
     }
   }
 
+  core_proxy.ProviderModelSummary? _summaryFor(
+    String providerId,
+    String modelId,
+  ) {
+    for (final s in widget.data.summaries) {
+      if (s.providerId == providerId && s.modelId == modelId) {
+        return s;
+      }
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final lower = widget.query.toLowerCase();
     final binding = widget.data.selection.singleBinding;
-    final children = <Widget>[];
+    final cards = <Widget>[];
+
     for (final provider in widget.data.providers) {
       final models = lower.isEmpty
           ? provider.models
@@ -686,24 +725,99 @@ class _AgentModelSheetBodyState extends State<_AgentModelSheetBody> {
                 )
                 .toList();
       if (models.isEmpty) continue;
-      children.add(
-        _AgentModelGroupHeader(provider: provider, count: models.length),
+
+      final isCollapsed =
+          lower.isEmpty && _collapsedProviders.contains(provider.id);
+      final selectedModel = models.where(
+        (m) =>
+            binding != null &&
+            provider.id == binding.providerId &&
+            m.id == binding.modelId,
       );
-      for (final model in models) {
-        children.add(
-          _AgentModelRow(
-            provider: provider,
-            model: model,
-            selected:
-                binding != null &&
-                provider.id == binding.providerId &&
-                model.id == binding.modelId,
-            onTap: () => widget.onSelect(provider, model),
+      final visibleModels = isCollapsed
+          ? <core_proxy.ModelProfile>[
+              selectedModel.isNotEmpty ? selectedModel.first : models.first,
+            ]
+          : models;
+
+      cards.add(
+        Container(
+          margin: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+          decoration: BoxDecoration(
+            color: colorScheme.onSurface.withValues(alpha: 0.04),
+            borderRadius: BorderRadius.circular(16),
           ),
-        );
-      }
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              _AgentModelGroupHeader(
+                provider: provider,
+                count: models.length,
+                collapsed: isCollapsed,
+                onToggle: () => setState(() {
+                  if (!_collapsedProviders.add(provider.id)) {
+                    _collapsedProviders.remove(provider.id);
+                  }
+                }),
+                onEdit: widget.onEditProvider,
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Divider(
+                  height: 0.5,
+                  thickness: 0.5,
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.35),
+                ),
+              ),
+              for (var i = 0; i < visibleModels.length; i++) ...<Widget>[
+                if (i > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 46, right: 14),
+                    child: Divider(
+                      height: 0.5,
+                      thickness: 0.5,
+                      color: colorScheme.outlineVariant.withValues(alpha: 0.35),
+                    ),
+                  ),
+                _AgentModelRow(
+                  provider: provider,
+                  model: visibleModels[i],
+                  summary: _summaryFor(provider.id, visibleModels[i].id),
+                  selected:
+                      binding != null &&
+                      provider.id == binding.providerId &&
+                      visibleModels[i].id == binding.modelId,
+                  onTap: () => widget.onSelect(provider, visibleModels[i]),
+                ),
+              ],
+              if (isCollapsed && models.length > 1)
+                InkWell(
+                  onTap: () => setState(
+                    () => _collapsedProviders.remove(provider.id),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(46, 4, 14, 10),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '展开全部 ${models.length} 个模型',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
     }
-    if (children.isEmpty) {
+
+    if (cards.isEmpty) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
         child: Text(
@@ -712,11 +826,12 @@ class _AgentModelSheetBodyState extends State<_AgentModelSheetBody> {
         ),
       );
     }
+
     final list = ListView(
       controller: _scroll,
       shrinkWrap: true,
-      padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-      children: children,
+      padding: const EdgeInsets.only(bottom: 10),
+      children: cards,
     );
     if (!_overflowing) return list;
     return ShaderMask(
@@ -736,46 +851,82 @@ class _AgentModelSheetBodyState extends State<_AgentModelSheetBody> {
   }
 }
 
-/// One provider header: 14px brand mark, name, and how many models it holds.
+/// Provider section header inside a grouped card (brand icon, name, Edit, 24dp chevron).
 class _AgentModelGroupHeader extends StatelessWidget {
-  const _AgentModelGroupHeader({required this.provider, required this.count});
+  const _AgentModelGroupHeader({
+    required this.provider,
+    required this.count,
+    required this.collapsed,
+    required this.onToggle,
+    this.onEdit,
+  });
 
   final core_proxy.ProviderProfile provider;
   final int count;
+  final bool collapsed;
+  final VoidCallback onToggle;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return SizedBox(
-      height: 30,
+    return InkWell(
+      onTap: onToggle,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+        padding: const EdgeInsets.fromLTRB(14, 10, 10, 9),
         child: Row(
           children: <Widget>[
             _AgentModelMark(
               providerTypeId: provider.providerTypeId,
               label: provider.name,
-              size: 14,
+              size: 16,
             ),
-            const SizedBox(width: 7),
+            const SizedBox(width: 8),
             Expanded(
               child: Text(
                 provider.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  letterSpacing: 0.2,
-                  color: _sheetSecondary(colorScheme),
+                  color: colorScheme.onSurfaceVariant,
                 ),
               ),
             ),
-            Text(
-              '$count',
-              style: TextStyle(
-                fontSize: 11.5,
-                color: colorScheme.onSurface.withValues(alpha: 0.35),
+            if (onEdit != null)
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onEdit,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  child: Text(
+                    '编辑',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: colorScheme.primary,
+                    ),
+                  ),
+                ),
+              ),
+            const SizedBox(width: 4),
+            Container(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                color: colorScheme.onSurface.withValues(alpha: 0.06),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                collapsed
+                    ? Icons.keyboard_arrow_down_rounded
+                    : Icons.keyboard_arrow_up_rounded,
+                size: 16,
+                color: colorScheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -785,63 +936,136 @@ class _AgentModelGroupHeader extends StatelessWidget {
   }
 }
 
-/// One 44px model row: a square brand mark, the model id, nothing else.
+/// Model entry row matching OpenMinis `ChatModelPickerSheet`:
+/// selection circle, 6dp provider dot, model id + Active pill, and capability subtitle.
 class _AgentModelRow extends StatelessWidget {
   const _AgentModelRow({
     required this.provider,
     required this.model,
     required this.selected,
     required this.onTap,
+    this.summary,
   });
 
   final core_proxy.ProviderProfile provider;
   final core_proxy.ModelProfile model;
+  final core_proxy.ProviderModelSummary? summary;
   final bool selected;
   final VoidCallback onTap;
+
+  String _subtitle() {
+    final s = summary;
+    if (s == null) {
+      return provider.name;
+    }
+    final len = s.context.maxContextLength;
+    final ctx = len >= 1000000
+        ? '${(len / 1000000).toStringAsFixed(len % 1000000 == 0 ? 0 : 1)}M'
+        : '${(len / 1000).round()}K';
+    final parts = <String>[
+      ctx,
+      if (s.capabilities.directImage) '视觉',
+      if (s.thinking.supported) '推理',
+      if (s.capabilities.toolCall) '工具',
+    ];
+    return parts.join(' · ');
+  }
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Material(
-        color: selected
-            ? colorScheme.onSurface.withValues(alpha: 0.045)
-            : Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          splashFactory: NoSplash.splashFactory,
-          highlightColor: colorScheme.onSurface.withValues(alpha: 0.04),
-          child: SizedBox(
-            height: 44,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Row(
+    final dotColor =
+        providerLogoBrandColors[provider.providerTypeId.toUpperCase()] ??
+        colorScheme.primary;
+
+    return InkWell(
+      onTap: onTap,
+      splashFactory: NoSplash.splashFactory,
+      highlightColor: colorScheme.onSurface.withValues(alpha: 0.04),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+        child: Row(
+          children: <Widget>[
+            Icon(
+              selected
+                  ? Icons.check_circle_rounded
+                  : Icons.radio_button_unchecked_rounded,
+              size: 19,
+              color: selected
+                  ? const Color(0xFF007AFF)
+                  : colorScheme.onSurfaceVariant.withValues(alpha: 0.28),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: dotColor,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  _AgentModelMark(
-                    providerTypeId: provider.providerTypeId,
-                    label: model.id,
-                    size: 20,
+                  Row(
+                    children: <Widget>[
+                      Flexible(
+                        child: Text(
+                          model.id,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: selected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                      if (selected) ...<Widget>[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 1.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(
+                              0xFF007AFF,
+                            ).withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                          child: const Text(
+                            '当前',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF007AFF),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      model.id,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w500,
-                        color: colorScheme.onSurface,
+                  const SizedBox(height: 2),
+                  Text(
+                    _subtitle(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: colorScheme.onSurfaceVariant.withValues(
+                        alpha: 0.65,
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-          ),
+          ],
         ),
       ),
     );

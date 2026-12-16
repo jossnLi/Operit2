@@ -390,11 +390,6 @@ class AgentModelThinkingSeatState extends State<AgentModelThinkingSeat> {
     final locked = settings == null || settings.levels.length < 2;
     final currentLevel =
         settings?.current ?? settings?.levels.firstOrNull?.level;
-    final isInteracting =
-        _menuOpen ||
-        _horizontalDragging ||
-        _verticalDragging ||
-        widget.fullModelPickerOpen;
 
     final effortColor = locked || currentLevel == null
         ? colorScheme.onSurfaceVariant.withValues(alpha: 0.42)
@@ -409,11 +404,9 @@ class AgentModelThinkingSeatState extends State<AgentModelThinkingSeat> {
     final seatRow = Container(
       height: 32,
       constraints: const BoxConstraints(maxWidth: 228),
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: isInteracting
-            ? palette.ink.withValues(alpha: 0.05)
-            : Colors.transparent,
+        color: colorScheme.onSurface.withValues(alpha: 0.055),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -713,30 +706,42 @@ class AgentModelThinkingSeatState extends State<AgentModelThinkingSeat> {
                       color: colorScheme.onSurface,
                     ),
                   ),
-                  const Spacer(),
-                  _ModelFamilyBrandBadge(
-                    providerTypeId: widget.providerTypeId,
-                    fallbackName: widget.providerName.isNotEmpty
-                        ? widget.providerName
-                        : widget.modelLabel,
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      widget.modelLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: colorScheme.onSurfaceVariant,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          _ModelFamilyBrandBadge(
+                            providerTypeId: widget.providerTypeId,
+                            fallbackName: widget.providerName.isNotEmpty
+                                ? widget.providerName
+                                : widget.modelLabel,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              widget.modelLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            OperitIcons.chevron_right_rounded,
+                            size: 16,
+                            color: colorScheme.onSurfaceVariant.withValues(
+                              alpha: 0.65,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(
-                    OperitIcons.chevron_right_rounded,
-                    size: 16,
-                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
                   ),
                 ],
               ),
