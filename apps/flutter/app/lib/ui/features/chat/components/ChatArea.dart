@@ -1903,7 +1903,7 @@ class _EmptyChatArea extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Text(
-              'OPERIT',
+              'CAELUM',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 11,

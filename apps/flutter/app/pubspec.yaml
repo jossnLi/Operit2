@@ -203,6 +203,7 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+    - assets/brand/
     - assets/images/operit_avatar.png
     - assets/model_logos/
     - assets/provider_icons/

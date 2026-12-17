@@ -6,6 +6,7 @@ import '../../features/announcement/RemoteAnnouncementHost.dart';
 import '../../common/ChatBackupDirectoryPanel.dart';
 
 import '../screens/OperitMainScreen.dart';
+import 'StartupSplashOverlay.dart';
 
 typedef StartupRouteCompleteCallback = void Function();
 typedef StartupRoutePageBuilder =
@@ -55,6 +56,7 @@ class StartupRouteHost extends StatefulWidget {
 class _StartupRouteHostState extends State<StartupRouteHost> {
   late Future<StartupRouteDecision?> _decisionFuture;
   bool _startupRouteCompleted = false;
+  bool _splashDismissed = false;
 
   @override
   void initState() {
@@ -98,20 +100,40 @@ class _StartupRouteHostState extends State<StartupRouteHost> {
         if (snapshot.hasError) {
           Error.throwWithStackTrace(snapshot.error!, snapshot.stackTrace!);
         }
-        if (snapshot.connectionState != ConnectionState.done) {
-          return const StartupRouteShell();
-        }
-        if (_startupRouteCompleted) {
-          return const ChatBackupHost(
+        final isReady = snapshot.connectionState == ConnectionState.done;
+        final Widget content;
+        if (!isReady) {
+          content = const StartupRouteShell();
+        } else if (_startupRouteCompleted) {
+          content = const ChatBackupHost(
             child: RemoteAnnouncementHost(child: OperitMainScreen()),
           );
+        } else {
+          final decision = snapshot.data;
+          if (decision != null) {
+            content = decision.builder(context, _completeStartupRoute);
+          } else {
+            content = const ChatBackupHost(
+              child: RemoteAnnouncementHost(child: OperitMainScreen()),
+            );
+          }
         }
-        final decision = snapshot.data;
-        if (decision != null) {
-          return decision.builder(context, _completeStartupRoute);
+        if (_splashDismissed) {
+          return content;
         }
-        return const ChatBackupHost(
-          child: RemoteAnnouncementHost(child: OperitMainScreen()),
+        return Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            content,
+            CaelumStartupSplashOverlay(
+              ready: isReady,
+              onDismissed: () {
+                if (mounted) {
+                  setState(() => _splashDismissed = true);
+                }
+              },
+            ),
+          ],
         );
       },
     );
@@ -123,7 +145,12 @@ class StartupRouteShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Material(color: colorScheme.surface, child: const SizedBox.expand());
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: isDark ? const Color(0xFF141518) : const Color(0xFFFFFFFF),
+      child: Center(
+        child: CaelumBrandIcon(size: 72, isDark: isDark),
+      ),
+    );
   }
 }
