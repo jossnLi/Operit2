@@ -12,7 +12,7 @@ type ManagementPanel = { type: "store"; store: StoreValues; create: boolean }
   | { type: "delete-store"; id: string; name: string }
   | { type: "import"; entity: "card" | "group"; format: "operit" | "tavern" }
   | { type: "binding"; draft: BindingDraft };
-interface ManagementState { snapshot: Snapshot | null; busy: boolean; error: string; notice: string; panel: ManagementPanel | null; memory: MemoryTarget | null; navigation: number; defaultAvatar: string | null; tab: "cards" | "groups"; query: string; searchExpanded: boolean }
+interface ManagementState { snapshot: Snapshot | null; busy: boolean; error: string; notice: string; panel: ManagementPanel | null; memory: MemoryTarget | null; navigation: number; defaultAvatar: string | null; query: string }
 
 /** Resolves the memory owner selected in the persisted character configuration. */
 export function cardMemoryTarget(card: Card): MemoryTarget {
@@ -34,7 +34,7 @@ export function chatBindingLabel(selection: string | null, snapshot: Snapshot): 
 
 /** Owns both management routes entirely in DSL, reusing the existing entity editor. */
 export function renderManagement(ctx: ComposeDslContext, view: "characters" | "memory"): ComposeNode {
-  const { state, live, update } = uiState<ManagementState>(ctx, "management:" + view, { snapshot: null, busy: false, error: "", notice: "", panel: null, memory: null, navigation: 0, defaultAvatar: null, tab: "cards", query: "", searchExpanded: false });
+  const { state, live, update } = uiState<ManagementState>(ctx, "management:" + view, { snapshot: null, busy: false, error: "", notice: "", panel: null, memory: null, navigation: 0, defaultAvatar: null, query: "" });
   const [managed, setManaged] = ctx.useState<ManagedEntityRequest | null>("managed-entity", null);
   const sequence = ctx.useRef("management-entity-sequence", 0);
   const recovery = initializationRecoveryUi(ctx, () => { void load(); });
@@ -143,107 +143,98 @@ export function renderManagement(ctx: ComposeDslContext, view: "characters" | "m
         ctx.UI.Box({ width: 1, height: 11, modifier: ctx.Modifier.background(rule) });
 
       children.push(
-        state.searchExpanded
-          ? ctx.UI.Row(
-              {
-                fillMaxWidth: true,
-                height: 40,
-                paddingHorizontal: 12,
-                spacing: 8,
-                verticalAlignment: "center",
-                modifier: ctx.Modifier
-                  .clip({ cornerRadius: 10 })
-                  .background(colors.surfaceContainerLow)
-                  .border(1, cardBorder, { cornerRadius: 10 }),
-              },
+        ctx.UI.Row({ fillMaxWidth: true, paddingTop: 2, paddingBottom: 12, spacing: 8, verticalAlignment: "center" }, [
+          ctx.UI.Row(
+            {
+              weight: 1,
+              height: 38,
+              paddingHorizontal: 11,
+              spacing: 8,
+              verticalAlignment: "center",
+              modifier: ctx.Modifier
+                .clip({ cornerRadius: 11 })
+                .background(colors.surfaceContainerLow),
+            },
+            [
+              ctx.UI.Icon({ name: "Search", size: 16, tint: q !== "" ? colors.primary : colors.onSurfaceVariant }),
+              ctx.UI.TextField({
+                key: "character-search-query",
+                placeholder: "搜索角色或群组...",
+                value: state.query,
+                singleLine: true,
+                decoration: { borderless: true, isDense: true, contentPadding: { horizontal: 0, vertical: 8 } },
+                style: { fontSize: 13 },
+                weight: 1,
+                onValueChange: query => update({ query }),
+              }),
+              ...(q === "" ? [] : [ui.iconButton("character-search-clear", "清空搜索", "Close", () => update({ query: "" }))]),
+            ],
+          ),
+          ctx.UI.Surface(
+            {
+              height: 38,
+              color: colors.surfaceContainerLow,
+              shape: { cornerRadius: 11 },
+            },
+            ui.menu(
+              "add-character-or-group",
+              "添加",
+              "Add",
               [
-                ctx.UI.Icon({ name: "Search", size: 16, tint: colors.onSurfaceVariant }),
-                ctx.UI.TextField({
-                  key: "character-search-query",
-                  placeholder: state.tab === "cards" ? "搜索角色名称、人设或记忆方式..." : "搜索群组名称或成员...",
-                  value: state.query,
-                  singleLine: true,
-                  decoration: { borderless: true, isDense: true, contentPadding: { horizontal: 0, vertical: 8 } },
-                  style: { fontSize: 13 },
-                  weight: 1,
-                  onValueChange: query => update({ query }),
-                }),
-                ui.iconButton("character-search-clear", "关闭搜索", "Close", () => update({ query: "", searchExpanded: false })),
+                { key: "create-card", label: "新建角色", name: "PersonOutline", action: () => entity({ mode: "create", entity: "card", id: "" }) },
+                { key: "create-group", label: "新建群组", name: "GroupOutlined", action: () => entity({ mode: "create", entity: "group", id: "" }) },
+                { key: "import-card", label: "导入角色卡", name: "Upload", action: () => update({ panel: { type: "import", entity: "card", format: "operit" } }) },
+                { key: "import-group", label: "导入群组", name: "Upload", action: () => update({ panel: { type: "import", entity: "group", format: "operit" } }) },
+                { key: "bind-chats", label: "批量绑定对话", name: "ChatBubbleOutline", enabled: snapshot.cards.length + snapshot.groups.length > 0, action: () => bindings("") },
               ],
-            )
-          : ctx.UI.Row({ fillMaxWidth: true, paddingTop: 4, paddingBottom: 10, spacing: 6, verticalAlignment: "center" }, [
-              ctx.UI.Box({ weight: 1 }, ui.segmented("character-view-tabs", [
-                { id: "cards", label: "角色", count: snapshot.cards.length },
-                { id: "groups", label: "群组", count: snapshot.groups.length },
-              ], state.tab, tab => update({ tab: tab as "cards" | "groups" }))),
-              ui.iconButton("character-search-open", "搜索", "Search", () => update({ searchExpanded: true })),
-              ui.menu(
-                state.tab === "cards" ? "add-card" : "add-group",
-                "添加",
-                "Add",
-                state.tab === "cards"
-                  ? [
-                      { key: "create-card", label: "新建角色卡", name: "Add", action: () => entity({ mode: "create", entity: "card", id: "" }) },
-                      { key: "import-card", label: "导入角色卡", name: "Upload", action: () => update({ panel: { type: "import", entity: "card", format: "operit" } }) },
-                      { key: "bind-chats", label: "批量绑定对话", name: "ChatBubbleOutline", enabled: snapshot.cards.length + snapshot.groups.length > 0, action: () => bindings("") },
-                    ]
-                  : [
-                      { key: "create-group", label: "新建群组", name: "Add", action: () => entity({ mode: "create", entity: "group", id: "" }) },
-                      { key: "import-group", label: "导入群组", name: "Upload", action: () => update({ panel: { type: "import", entity: "group", format: "operit" } }) },
-                      { key: "bind-chats", label: "批量绑定对话", name: "ChatBubbleOutline", enabled: snapshot.cards.length + snapshot.groups.length > 0, action: () => bindings("") },
-                    ],
-                true,
-              ),
-            ]),
-        ctx.UI.Spacer({ height: 6 }),
+              false,
+            ),
+          ),
+        ]),
       );
 
-      if (state.tab === "cards") {
-        const cardMatches = (c: Card): boolean => {
-          if (q === "") return true;
-          const memLabel = c.memoryBindingMode === "SHARED" ? "共享记忆" : "独立记忆";
-          return c.name.toLowerCase().includes(q) || c.description.toLowerCase().includes(q) || memLabel.includes(q);
-        };
-        const filteredCards = snapshot.cards.filter(cardMatches);
-        const activeCard = filteredCards.find(c => "CharacterCard" in snapshot.active && snapshot.active.CharacterCard.id === c.id);
-        const otherCards = filteredCards.filter(c => c.id !== activeCard?.id);
+      const cardMatches = (c: Card): boolean => {
+        if (q === "") return true;
+        const memLabel = c.memoryBindingMode === "SHARED" ? "共享记忆" : "独立记忆";
+        return c.name.toLowerCase().includes(q) || c.description.toLowerCase().includes(q) || memLabel.includes(q);
+      };
+      const groupMembersText = (group: Snapshot["groups"][number]): string =>
+        group.members.map(member => snapshot.cards.find(card => card.id === member.characterCardId)?.name ?? "已删除角色").join("、");
+      const groupMatches = (g: Snapshot["groups"][number]): boolean =>
+        q === "" || g.name.toLowerCase().includes(q) || groupMembersText(g).toLowerCase().includes(q);
 
+      const filteredCards = snapshot.cards.filter(cardMatches);
+      const filteredGroups = snapshot.groups.filter(groupMatches);
+      const activeCard = filteredCards.find(c => "CharacterCard" in snapshot.active && snapshot.active.CharacterCard.id === c.id);
+      const activeGroup = filteredGroups.find(g => "CharacterGroup" in snapshot.active && snapshot.active.CharacterGroup.id === g.id);
+      const otherCards = filteredCards.filter(c => c.id !== activeCard?.id);
+      const otherGroups = filteredGroups.filter(g => g.id !== activeGroup?.id);
+
+      if (q === "" && (activeCard !== undefined || activeGroup !== undefined)) {
+        children.push(ctx.UI.Text({ text: "当前使用", fontSize: 12, fontWeight: "600", color: colors.onSurfaceVariant, paddingHorizontal: 2, paddingBottom: 8 }));
         if (activeCard !== undefined) {
           const memText = activeCard.memoryBindingMode === "SHARED" ? "共享记忆" : "独立记忆";
           children.push(
-            ctx.UI.Text({ text: "当前使用", fontSize: 12.5, fontWeight: "600", color: colors.onSurfaceVariant, paddingHorizontal: 4, paddingBottom: 8 }),
             ctx.UI.Surface(
-              {
-                key: "card:" + activeCard.id,
-                fillMaxWidth: true,
-                color: colors.surfaceContainerLow,
-                shape: { cornerRadius: 16 },
-                modifier: ctx.Modifier.border(1, cardBorder, { cornerRadius: 16 }),
-              },
+              { key: "card:" + activeCard.id, fillMaxWidth: true, color: colors.surfaceContainerLow, shape: { cornerRadius: 16 } },
               ctx.UI.Column({ fillMaxWidth: true, spacing: 0 }, [
                 ctx.UI.Row(
                   {
                     key: "card-open:" + activeCard.id,
                     fillMaxWidth: true,
-                    paddingHorizontal: 15,
-                    paddingVertical: 13,
+                    paddingHorizontal: 14,
+                    paddingVertical: 12,
                     spacing: 12,
                     verticalAlignment: "center",
                     onClick: () => entity({ mode: "edit", entity: "card", id: activeCard.id }),
                   },
                   [
                     activeCard.avatarUri
-                      ? ctx.UI.Image({ uri: activeCard.avatarUri, width: 36, height: 36, contentScale: "crop", modifier: ctx.Modifier.clip({ type: "circle" }) })
-                      : ctx.UI.Icon({ name: "SmartToyOutlined", size: 24, tint: colors.primary }),
+                      ? ctx.UI.Image({ uri: activeCard.avatarUri, width: 34, height: 34, contentScale: "crop", modifier: ctx.Modifier.clip({ type: "circle" }) })
+                      : ctx.UI.Icon({ name: "SmartToyOutlined", size: 22, tint: colors.primary }),
                     ctx.UI.Column({ weight: 1, spacing: 2 }, [
                       ctx.UI.Text({ text: activeCard.name, fontSize: 14.5, fontWeight: "600", maxLines: 1, overflow: "ellipsis" }),
-                      ctx.UI.Text({
-                        text: `${activeCard.description.trim() || "个人 AI 角色"} · ${memText}`,
-                        fontSize: 12,
-                        color: colors.onSurfaceVariant,
-                        maxLines: 1,
-                        overflow: "ellipsis",
-                      }),
+                      ctx.UI.Text({ text: `${activeCard.description.trim() || "个人 AI 角色"} · ${memText}`, fontSize: 12, color: colors.onSurfaceVariant, maxLines: 1, overflow: "ellipsis" }),
                     ]),
                     ctx.UI.Row({ spacing: 5, verticalAlignment: "center" }, [
                       ctx.UI.Box({ width: 6, height: 6, modifier: ctx.Modifier.clip({ type: "circle" }).background(colors.primary) }),
@@ -251,8 +242,8 @@ export function renderManagement(ctx: ComposeDslContext, view: "characters" | "m
                     ]),
                   ],
                 ),
-                ctx.UI.Box({ fillMaxWidth: true, height: 1, paddingHorizontal: 15 }, ctx.UI.Box({ fillMaxSize: true, modifier: ctx.Modifier.background(rule) })),
-                ctx.UI.Row({ fillMaxWidth: true, paddingHorizontal: 15, height: 38, spacing: 14, verticalAlignment: "center" }, [
+                ctx.UI.Box({ fillMaxWidth: true, height: 1, paddingHorizontal: 14 }, ctx.UI.Box({ fillMaxSize: true, modifier: ctx.Modifier.background(rule) })),
+                ctx.UI.Row({ fillMaxWidth: true, paddingHorizontal: 14, height: 38, spacing: 14, verticalAlignment: "center" }, [
                   quickLink("card-edit:" + activeCard.id, "编辑人设", () => entity({ mode: "edit", entity: "card", id: activeCard.id })),
                   quickSep(),
                   quickLink("card-memory:" + activeCard.id, "记忆图谱", () => act(async () => memory(cardMemoryTarget(activeCard)))),
@@ -261,96 +252,28 @@ export function renderManagement(ctx: ComposeDslContext, view: "characters" | "m
                 ]),
               ]),
             ),
-            ctx.UI.Spacer({ height: 16 }),
+            ctx.UI.Spacer({ height: 14 }),
           );
-        }
-
-        children.push(ctx.UI.Text({ text: q === "" ? `全部角色 (${otherCards.length})` : `匹配角色 (${filteredCards.length})`, fontSize: 12.5, fontWeight: "600", color: colors.onSurfaceVariant, paddingHorizontal: 4, paddingBottom: 8 }));
-        if (otherCards.length === 0 && activeCard === undefined) {
-          children.push(ui.note(q === "" ? "还没有角色卡，点击右上角 + 添加角色。" : "未找到匹配的角色。"));
-        } else if (otherCards.length > 0) {
-          children.push(
-            ctx.UI.Surface(
-              {
-                fillMaxWidth: true,
-                color: colors.surfaceContainerLow,
-                shape: { cornerRadius: 16 },
-                modifier: ctx.Modifier.border(1, cardBorder, { cornerRadius: 16 }),
-              },
-              ctx.UI.Column({ fillMaxWidth: true, spacing: 0 }, otherCards.flatMap((card, i) => {
-                  const memText = card.memoryBindingMode === "SHARED" ? "共享记忆" : "独立记忆";
-                  return [
-                    ...(i > 0 ? [ctx.UI.Box({ fillMaxWidth: true, height: 1, paddingHorizontal: 15 }, ctx.UI.Box({ fillMaxSize: true, modifier: ctx.Modifier.background(rule) }))] : []),
-                    ctx.UI.Row(
-                      {
-                        key: "card:" + card.id,
-                        fillMaxWidth: true,
-                        paddingHorizontal: 15,
-                        paddingVertical: 12,
-                        spacing: 12,
-                        verticalAlignment: "center",
-                        onClick: () => entity({ mode: "edit", entity: "card", id: card.id }),
-                      },
-                      [
-                        card.avatarUri
-                          ? ctx.UI.Image({ uri: card.avatarUri, width: 32, height: 32, contentScale: "crop", modifier: ctx.Modifier.clip({ type: "circle" }) })
-                          : ctx.UI.Icon({ name: "PersonOutline", size: 22, tint: colors.onSurfaceVariant }),
-                        ctx.UI.Column({ weight: 1, spacing: 2 }, [
-                          ctx.UI.Text({ text: card.name, fontSize: 14, fontWeight: "500", maxLines: 1, overflow: "ellipsis" }),
-                          ctx.UI.Text({ text: `${card.description.trim() || "点击编辑角色人设"} · ${memText}`, fontSize: 12, color: colors.onSurfaceVariant, maxLines: 1, overflow: "ellipsis" }),
-                        ]),
-                        ctx.UI.TextButton(
-                          { key: "card-activate:" + card.id, height: 30, contentPadding: { horizontal: 8, vertical: 0 }, onClick: () => act(async () => update({ snapshot: await uiRequest({ action: "activate", type: "card", id: card.id }) })) },
-                          ctx.UI.Text({ text: "使用", fontSize: 12.5, fontWeight: "500", color: colors.primary }),
-                        ),
-                        ctx.UI.Icon({ name: "ChevronRight", size: 17, tint: colors.onSurfaceVariant.copy({ alpha: 0.65 }) }),
-                      ],
-                    ),
-                  ];
-                })),
-            ),
-          );
-        }
-      } else {
-        const groupMembersText = (group: Snapshot["groups"][number]): string =>
-          group.members.map(member => snapshot.cards.find(card => card.id === member.characterCardId)?.name ?? "已删除角色").join("、");
-        const filteredGroups = snapshot.groups.filter(g => q === "" || g.name.toLowerCase().includes(q) || groupMembersText(g).toLowerCase().includes(q));
-        const activeGroup = filteredGroups.find(g => "CharacterGroup" in snapshot.active && snapshot.active.CharacterGroup.id === g.id);
-        const otherGroups = filteredGroups.filter(g => g.id !== activeGroup?.id);
-
-        if (activeGroup !== undefined) {
+        } else if (activeGroup !== undefined) {
           const memberNames = groupMembersText(activeGroup);
           children.push(
-            ctx.UI.Text({ text: "当前使用", fontSize: 12.5, fontWeight: "600", color: colors.onSurfaceVariant, paddingHorizontal: 4, paddingBottom: 8 }),
             ctx.UI.Surface(
-              {
-                key: "group:" + activeGroup.id,
-                fillMaxWidth: true,
-                color: colors.surfaceContainerLow,
-                shape: { cornerRadius: 16 },
-                modifier: ctx.Modifier.border(1, cardBorder, { cornerRadius: 16 }),
-              },
+              { key: "group:" + activeGroup.id, fillMaxWidth: true, color: colors.surfaceContainerLow, shape: { cornerRadius: 16 } },
               ctx.UI.Column({ fillMaxWidth: true, spacing: 0 }, [
                 ctx.UI.Row(
                   {
                     fillMaxWidth: true,
-                    paddingHorizontal: 15,
-                    paddingVertical: 13,
+                    paddingHorizontal: 14,
+                    paddingVertical: 12,
                     spacing: 12,
                     verticalAlignment: "center",
                     onClick: () => entity({ mode: "edit", entity: "group", id: activeGroup.id }),
                   },
                   [
-                    renderGroupAvatar(ctx, groupPortrait(activeGroup, snapshot.cards), state.defaultAvatar, 36, "management-avatar:" + activeGroup.id),
+                    renderGroupAvatar(ctx, groupPortrait(activeGroup, snapshot.cards), state.defaultAvatar, 34, "management-avatar:" + activeGroup.id),
                     ctx.UI.Column({ weight: 1, spacing: 2 }, [
                       ctx.UI.Text({ text: activeGroup.name, fontSize: 14.5, fontWeight: "600", maxLines: 1, overflow: "ellipsis" }),
-                      ctx.UI.Text({
-                        text: `${activeGroup.members.length} 位成员${memberNames ? " · " + memberNames : ""}`,
-                        fontSize: 12,
-                        color: colors.onSurfaceVariant,
-                        maxLines: 1,
-                        overflow: "ellipsis",
-                      }),
+                      ctx.UI.Text({ text: `${activeGroup.members.length} 位成员${memberNames ? " · " + memberNames : ""}`, fontSize: 12, color: colors.onSurfaceVariant, maxLines: 1, overflow: "ellipsis" }),
                     ]),
                     ctx.UI.Row({ spacing: 5, verticalAlignment: "center" }, [
                       ctx.UI.Box({ width: 6, height: 6, modifier: ctx.Modifier.clip({ type: "circle" }).background(colors.primary) }),
@@ -358,41 +281,93 @@ export function renderManagement(ctx: ComposeDslContext, view: "characters" | "m
                     ]),
                   ],
                 ),
-                ctx.UI.Box({ fillMaxWidth: true, height: 1, paddingHorizontal: 15 }, ctx.UI.Box({ fillMaxSize: true, modifier: ctx.Modifier.background(rule) })),
-                ctx.UI.Row({ fillMaxWidth: true, paddingHorizontal: 15, height: 38, spacing: 14, verticalAlignment: "center" }, [
+                ctx.UI.Box({ fillMaxWidth: true, height: 1, paddingHorizontal: 14 }, ctx.UI.Box({ fillMaxSize: true, modifier: ctx.Modifier.background(rule) })),
+                ctx.UI.Row({ fillMaxWidth: true, paddingHorizontal: 14, height: 38, spacing: 14, verticalAlignment: "center" }, [
                   quickLink("group-edit:" + activeGroup.id, "编辑群组", () => entity({ mode: "edit", entity: "group", id: activeGroup.id })),
                   quickSep(),
                   quickLink("group-bind:" + activeGroup.id, "绑定对话", () => bindings("group:" + activeGroup.id)),
                 ]),
               ]),
             ),
-            ctx.UI.Spacer({ height: 16 }),
+            ctx.UI.Spacer({ height: 14 }),
           );
         }
+      }
 
-        children.push(ctx.UI.Text({ text: q === "" ? `全部群组 (${otherGroups.length})` : `匹配群组 (${filteredGroups.length})`, fontSize: 12.5, fontWeight: "600", color: colors.onSurfaceVariant, paddingHorizontal: 4, paddingBottom: 8 }));
-        if (otherGroups.length === 0 && activeGroup === undefined) {
-          children.push(ui.note(q === "" ? "还没有群组，点击右上角 + 创建或导入群组。" : "未找到匹配的群组。"));
-        } else if (otherGroups.length > 0) {
-          children.push(
-            ctx.UI.Surface(
-              {
-                fillMaxWidth: true,
-                color: colors.surfaceContainerLow,
-                shape: { cornerRadius: 16 },
-                modifier: ctx.Modifier.border(1, cardBorder, { cornerRadius: 16 }),
-              },
-              ctx.UI.Column({ fillMaxWidth: true, spacing: 0 }, otherGroups.flatMap((group, i) => {
-                  const memberNames = groupMembersText(group);
+      const displayCards = q === "" ? otherCards : filteredCards;
+      const displayGroups = q === "" ? otherGroups : filteredGroups;
+
+      if (q !== "" && displayCards.length === 0 && displayGroups.length === 0) {
+        children.push(ui.note("未找到匹配的角色或群组。"));
+      } else {
+        if (displayCards.length > 0 || q === "") {
+          children.push(ctx.UI.Text({ text: q === "" ? `角色 (${displayCards.length})` : `匹配角色 (${displayCards.length})`, fontSize: 12, fontWeight: "600", color: colors.onSurfaceVariant, paddingHorizontal: 2, paddingBottom: 8 }));
+          if (displayCards.length === 0) {
+            children.push(ui.note("暂无其他角色，点击右上角 + 添加。"));
+          } else {
+            children.push(
+              ctx.UI.Surface(
+                { fillMaxWidth: true, color: colors.surfaceContainerLow, shape: { cornerRadius: 16 } },
+                ctx.UI.Column({ fillMaxWidth: true, spacing: 0 }, displayCards.flatMap((card, i) => {
+                  const memText = card.memoryBindingMode === "SHARED" ? "共享记忆" : "独立记忆";
+                  const isActive = activeCard?.id === card.id;
                   return [
-                    ...(i > 0 ? [ctx.UI.Box({ fillMaxWidth: true, height: 1, paddingHorizontal: 15 }, ctx.UI.Box({ fillMaxSize: true, modifier: ctx.Modifier.background(rule) }))] : []),
+                    ...(i > 0 ? [ctx.UI.Box({ fillMaxWidth: true, height: 1, paddingHorizontal: 14 }, ctx.UI.Box({ fillMaxSize: true, modifier: ctx.Modifier.background(rule) }))] : []),
+                    ctx.UI.Row(
+                      {
+                        key: "card:" + card.id,
+                        fillMaxWidth: true,
+                        paddingHorizontal: 14,
+                        paddingVertical: 11,
+                        spacing: 11,
+                        verticalAlignment: "center",
+                        onClick: () => entity({ mode: "edit", entity: "card", id: card.id }),
+                      },
+                      [
+                        card.avatarUri
+                          ? ctx.UI.Image({ uri: card.avatarUri, width: 32, height: 32, contentScale: "crop", modifier: ctx.Modifier.clip({ type: "circle" }) })
+                          : ctx.UI.Icon({ name: "PersonOutline", size: 21, tint: colors.onSurfaceVariant }),
+                        ctx.UI.Column({ weight: 1, spacing: 2 }, [
+                          ctx.UI.Text({ text: card.name, fontSize: 14, fontWeight: "500", maxLines: 1, overflow: "ellipsis" }),
+                          ctx.UI.Text({ text: `${card.description.trim() || "点击编辑角色人设"} · ${memText}`, fontSize: 12, color: colors.onSurfaceVariant, maxLines: 1, overflow: "ellipsis" }),
+                        ]),
+                        ...(isActive
+                          ? [ctx.UI.Text({ text: "使用中", fontSize: 12, fontWeight: "500", color: colors.primary })]
+                          : [ctx.UI.TextButton(
+                              { key: "card-activate:" + card.id, height: 30, contentPadding: { horizontal: 8, vertical: 0 }, onClick: () => act(async () => update({ snapshot: await uiRequest({ action: "activate", type: "card", id: card.id }) })) },
+                              ctx.UI.Text({ text: "使用", fontSize: 12.5, fontWeight: "500", color: colors.primary }),
+                            )]),
+                        ctx.UI.Icon({ name: "ChevronRight", size: 17, tint: colors.onSurfaceVariant.copy({ alpha: 0.65 }) }),
+                      ],
+                    ),
+                  ];
+                })),
+              ),
+              ctx.UI.Spacer({ height: 14 }),
+            );
+          }
+        }
+
+        if (displayGroups.length > 0 || q === "") {
+          children.push(ctx.UI.Text({ text: q === "" ? `群组 (${displayGroups.length})` : `匹配群组 (${displayGroups.length})`, fontSize: 12, fontWeight: "600", color: colors.onSurfaceVariant, paddingHorizontal: 2, paddingBottom: 8 }));
+          if (displayGroups.length === 0) {
+            children.push(ui.note("暂无群组，点击右上角 + 新建群组。"));
+          } else {
+            children.push(
+              ctx.UI.Surface(
+                { fillMaxWidth: true, color: colors.surfaceContainerLow, shape: { cornerRadius: 16 } },
+                ctx.UI.Column({ fillMaxWidth: true, spacing: 0 }, displayGroups.flatMap((group, i) => {
+                  const memberNames = groupMembersText(group);
+                  const isActive = activeGroup?.id === group.id;
+                  return [
+                    ...(i > 0 ? [ctx.UI.Box({ fillMaxWidth: true, height: 1, paddingHorizontal: 14 }, ctx.UI.Box({ fillMaxSize: true, modifier: ctx.Modifier.background(rule) }))] : []),
                     ctx.UI.Row(
                       {
                         key: "group:" + group.id,
                         fillMaxWidth: true,
-                        paddingHorizontal: 15,
-                        paddingVertical: 12,
-                        spacing: 12,
+                        paddingHorizontal: 14,
+                        paddingVertical: 11,
+                        spacing: 11,
                         verticalAlignment: "center",
                         onClick: () => entity({ mode: "edit", entity: "group", id: group.id }),
                       },
@@ -402,17 +377,20 @@ export function renderManagement(ctx: ComposeDslContext, view: "characters" | "m
                           ctx.UI.Text({ text: group.name, fontSize: 14, fontWeight: "500", maxLines: 1, overflow: "ellipsis" }),
                           ctx.UI.Text({ text: `${group.members.length} 位成员${memberNames ? " · " + memberNames : ""}`, fontSize: 12, color: colors.onSurfaceVariant, maxLines: 1, overflow: "ellipsis" }),
                         ]),
-                        ctx.UI.TextButton(
-                          { key: "group-activate:" + group.id, height: 30, contentPadding: { horizontal: 8, vertical: 0 }, onClick: () => act(async () => update({ snapshot: await uiRequest({ action: "activate", type: "group", id: group.id }) })) },
-                          ctx.UI.Text({ text: "使用", fontSize: 12.5, fontWeight: "500", color: colors.primary }),
-                        ),
+                        ...(isActive
+                          ? [ctx.UI.Text({ text: "使用中", fontSize: 12, fontWeight: "500", color: colors.primary })]
+                          : [ctx.UI.TextButton(
+                              { key: "group-activate:" + group.id, height: 30, contentPadding: { horizontal: 8, vertical: 0 }, onClick: () => act(async () => update({ snapshot: await uiRequest({ action: "activate", type: "group", id: group.id }) })) },
+                              ctx.UI.Text({ text: "使用", fontSize: 12.5, fontWeight: "500", color: colors.primary }),
+                            )]),
                         ctx.UI.Icon({ name: "ChevronRight", size: 17, tint: colors.onSurfaceVariant.copy({ alpha: 0.65 }) }),
                       ],
                     ),
                   ];
                 })),
-            ),
-          );
+              ),
+            );
+          }
         }
       }
     } else {

@@ -1,0 +1,84 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>角色卡 · 无 Tab 一体化首页（深色 · 当前使用群组）</title>
+<link rel="stylesheet" href="notab.css">
+</head>
+<body class="dark">
+  <div class="appbar">
+    <div class="appbar-back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.6 12 15 19.5"/></svg></div>
+    <div class="appbar-title" style="text-align:center;padding-right:36px;">角色卡</div>
+  </div>
+
+  <div class="top-search-row">
+    <div class="unified-search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--ink-3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span style="font-size:13px;color:var(--ink-3);">搜索角色或群组...</span>
+    </div>
+    <div class="add-pill">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      <span>添加</span>
+    </div>
+  </div>
+
+  <div class="scroll">
+    <div class="sec">当前使用</div>
+    <div class="active-card">
+      <div class="active-top">
+        <div class="avatar robot"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a3 3 0 0 1 0 5.75"/></svg></div>
+        <div class="info">
+          <div class="name-row">
+            <span class="name">研发评审组</span>
+            <span class="using"><span class="using-dot"></span>使用中</span>
+          </div>
+          <div class="desc">3 位成员 · Operit、代码审查官、学术润色</div>
+        </div>
+      </div>
+      <div class="sep"></div>
+      <div class="quick-bar">
+        <div class="quick-btn">编辑群组</div>
+        <div class="quick-sep"></div>
+        <div class="quick-btn">记忆图谱</div>
+        <div class="quick-sep"></div>
+        <div class="quick-btn">绑定对话</div>
+      </div>
+    </div>
+
+    <div class="sec">角色 (4)</div>
+    <div class="group-card">
+      <div class="row">
+        <div class="avatar robot"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3" r="1"/><circle cx="9.5" cy="13.5" r="1" fill="currentColor"/><circle cx="14.5" cy="13.5" r="1" fill="currentColor"/></svg></div>
+        <div class="info"><div class="name">Operit</div><div class="desc">系统默认的角色卡配置 · 独立记忆</div></div>
+        <div class="use-btn">使用</div>
+        <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+      </div>
+      <div class="sep"></div>
+      <div class="row">
+        <div class="avatar"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></div>
+        <div class="info"><div class="name">代码审查官</div><div class="desc">专注架构评审与边界安全 · 独立记忆</div></div>
+        <div class="use-btn">使用</div>
+        <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+      </div>
+      <div class="sep"></div>
+      <div class="row">
+        <div class="avatar"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></div>
+        <div class="info"><div class="name">学术润色</div><div class="desc">中英论文与技术文档审校 · 独立记忆</div></div>
+        <div class="use-btn">使用</div>
+        <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+      </div>
+    </div>
+
+    <div class="sec">群组 (1)</div>
+    <div class="group-card">
+      <div class="row">
+        <div class="avatar"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a3 3 0 0 1 0 5.75"/></svg></div>
+        <div class="info"><div class="name">圆桌讨论会</div><div class="desc">2 位成员 · Operit、狗头军师</div></div>
+        <div class="use-btn">使用</div>
+        <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+
