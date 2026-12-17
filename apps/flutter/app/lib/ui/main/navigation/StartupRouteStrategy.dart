@@ -118,21 +118,19 @@ class _StartupRouteHostState extends State<StartupRouteHost> {
             );
           }
         }
-        if (_splashDismissed) {
-          return content;
-        }
         return Stack(
           fit: StackFit.expand,
           children: <Widget>[
             content,
-            CaelumStartupSplashOverlay(
-              ready: isReady,
-              onDismissed: () {
-                if (mounted) {
-                  setState(() => _splashDismissed = true);
-                }
-              },
-            ),
+            if (!_splashDismissed)
+              CaelumStartupSplashOverlay(
+                ready: isReady,
+                onDismissed: () {
+                  if (mounted) {
+                    setState(() => _splashDismissed = true);
+                  }
+                },
+              ),
           ],
         );
       },
