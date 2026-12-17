@@ -170,7 +170,10 @@ void main() {
       final actionRect = tester.getRect(
         find.byKey(const ValueKey('composer.action')),
       );
-      expect(attachRect.left - surfaceRect.left, closeTo(16.0, 0.1));
+      expect(
+        attachRect.left - surfaceRect.left,
+        closeTo(16.0 - ThemeAgentComposerBody.leadingVisualOffset, 0.1),
+      );
       expect(surfaceRect.right - actionRect.right, closeTo(16.0, 0.1));
     },
   );

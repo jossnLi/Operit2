@@ -533,6 +533,10 @@ class ThemeAgentComposerBody extends StatelessWidget {
   /// Right-edge inset aligns symmetrically with the leading `+` icon padding.
   static const double actionOvershoot = 0;
 
+  /// Horizontal shift so the glyph inside the leading 32dp hit target aligns
+  /// with the text cursor above it instead of leaving icon-box whitespace.
+  static const double leadingVisualOffset = 8;
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -548,14 +552,25 @@ class ThemeAgentComposerBody extends StatelessWidget {
           // Attachment leads, then the model read-out, then the single action
           // that trails the bar: one slot for dictation, send, queue and stop,
           // so the right edge never moves as the draft comes and goes.
-          attachment,
-          if (modelSelector != null) ...<Widget>[
-            const SizedBox(width: 6),
-            // Loose fit: the hit target stays as wide as the chip, so the
-            // empty stretch of the bar never opens the model menu.
-            Flexible(fit: FlexFit.loose, child: modelSelector!),
-          ],
-          const Spacer(),
+          Expanded(
+            child: Transform.translate(
+              offset: const Offset(-leadingVisualOffset, 0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: <Widget>[
+                  attachment,
+                  if (modelSelector != null) ...<Widget>[
+                    const SizedBox(width: 6),
+                    // Loose fit: the hit target stays as wide as the chip, so the
+                    // empty stretch of the bar never opens the model menu.
+                    Flexible(fit: FlexFit.loose, child: modelSelector!),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
           action,
         ],
       ),
