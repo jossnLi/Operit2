@@ -566,9 +566,9 @@ class _ThemeStagePreviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final stageHeight = (MediaQuery.sizeOf(context).height * 0.42).clamp(
-      280.0,
-      340.0,
+    final stageHeight = (MediaQuery.sizeOf(context).height * 0.44).clamp(
+      300.0,
+      360.0,
     );
     return Container(
       height: stageHeight,
@@ -642,18 +642,11 @@ class _ThemeStagePreviewCard extends StatelessWidget {
                       child: OperitThemePreview(
                         snapshot: snapshot,
                         assets: assets,
-                        child: LayoutBuilder(
-                          builder: (context, constraints) => FittedBox(
-                            fit: BoxFit.contain,
-                            alignment: Alignment.bottomCenter,
-                            child: SizedBox(
-                              width: constraints.maxWidth > 0
-                                  ? constraints.maxWidth
-                                  : 340,
-                              child: const ChatAppearancePreview(
-                                showInputPreview: true,
-                              ),
-                            ),
+                        child: const SizedBox.expand(
+                          child: ChatAppearancePreview(
+                            showInputPreview: true,
+                            fillAvailableSpace: true,
+                            borderRadius: BorderRadius.zero,
                           ),
                         ),
                       ),

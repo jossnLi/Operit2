@@ -143,7 +143,7 @@ export function renderManagement(ctx: ComposeDslContext, view: "characters" | "m
         ctx.UI.Box({ width: 1, height: 11, modifier: ctx.Modifier.background(rule) });
 
       children.push(
-        ctx.UI.Row({ fillMaxWidth: true, paddingTop: 2, paddingBottom: 12, spacing: 8, verticalAlignment: "center" }, [
+        ctx.UI.Row({ fillMaxWidth: true, paddingTop: 0, paddingBottom: 12, spacing: 8, verticalAlignment: "center" }, [
           ctx.UI.Row(
             {
               weight: 1,
@@ -188,6 +188,7 @@ export function renderManagement(ctx: ComposeDslContext, view: "characters" | "m
                 { key: "bind-chats", label: "批量绑定对话", name: "ChatBubbleOutline", enabled: snapshot.cards.length + snapshot.groups.length > 0, action: () => bindings("") },
               ],
               false,
+              { height: 38, paddingHorizontal: 12, fontSize: 13, color: colors.onSurface },
             ),
           ),
         ]),
@@ -532,5 +533,5 @@ export function renderManagement(ctx: ComposeDslContext, view: "characters" | "m
     overlays.push(workspace);
   }
   if (managed !== null) overlays.push(renderManagedEntityScreen(ctx, managed, finishEntity));
-  return ctx.UI.Box({ key: "management-root", fillMaxSize: true, modifier: ui.measure, onLoad: load }, [ctx.UI.Column({ fillMaxSize: true }, [ctx.UI.LazyColumn({ key: "management-list", weight: 1, fillMaxWidth: true, paddingHorizontal: ui.size.width <= 600 ? 12 : 16, paddingTop: 2, paddingBottom: 20 }, children)]), ...overlays]);
+  return ctx.UI.Box({ key: "management-root", fillMaxSize: true, modifier: ui.measure, onLoad: load }, [ctx.UI.Column({ fillMaxSize: true }, [ctx.UI.LazyColumn({ key: "management-list", weight: 1, fillMaxWidth: true, paddingHorizontal: ui.size.width <= 600 ? 12 : 16, paddingTop: 12, paddingBottom: 20 }, children)]), ...overlays]);
 }

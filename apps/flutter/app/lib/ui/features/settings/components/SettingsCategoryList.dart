@@ -287,21 +287,21 @@ class _SettingsSearchFieldState extends State<_SettingsSearchField> {
   @override
   Widget build(BuildContext context) {
     final palette = OperitPalette.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
     final active = _editing || widget.hasQuery;
     final fontSize = widget.compact ? 12.5 : 13.5;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: active ? null : _activate,
-      child: Container(
-        height: widget.compact ? 36 : 42,
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.52),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: palette.lineSoft, width: 0.8),
-        ),
-        padding: EdgeInsets.symmetric(horizontal: widget.compact ? 10 : 14),
+      child: OperitGlassSurface(
+        color: palette.surface,
+        layer: OperitGlassSurfaceLayer.control,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: palette.line),
+        material: true,
+        child: Container(
+          height: widget.compact ? 36 : 42,
+          padding: EdgeInsets.symmetric(horizontal: widget.compact ? 10 : 14),
         child: Row(
           children: <Widget>[
             Icon(
@@ -362,6 +362,7 @@ class _SettingsSearchFieldState extends State<_SettingsSearchField> {
                 ),
               ),
           ],
+        ),
         ),
       ),
     );

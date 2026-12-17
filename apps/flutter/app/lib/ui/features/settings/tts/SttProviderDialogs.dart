@@ -349,30 +349,16 @@ class _SttConfigPageState extends State<_SttConfigPage> {
     final localModel = _isLocalSttProviderType(_providerType);
     final editing = widget.config != null;
     final canSave = !_loadingModels && _modelLoadError == null;
-    return Scaffold(
-      backgroundColor: palette.pageBg,
-      appBar: AppBar(
-        backgroundColor: palette.pageBg,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          tooltip: '返回',
-          onPressed: () => Navigator.of(context).pop(),
-          icon: Icon(
-            editing
-                ? OperitIcons.chevron_left_rounded
-                : OperitIcons.close_rounded,
-            color: palette.text,
-          ),
-        ),
-        title: Text(
-          editing ? '编辑语音识别' : '添加语音识别',
-          style: TextStyle(
-            fontSize: 16.5,
-            fontWeight: FontWeight.w600,
-            color: palette.text,
-          ),
+    return ModelAiPageScaffold(
+      title: editing ? '编辑语音识别' : '添加语音识别',
+      leading: IconButton(
+        tooltip: '返回',
+        onPressed: () => Navigator.of(context).pop(),
+        icon: Icon(
+          editing
+              ? OperitIcons.chevron_left_rounded
+              : OperitIcons.close_rounded,
+          color: palette.text,
         ),
       ),
       bottomNavigationBar: _SpeechBottomActionBar(

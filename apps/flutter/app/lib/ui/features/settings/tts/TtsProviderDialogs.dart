@@ -247,26 +247,12 @@ class _TtsProviderPageState extends State<_TtsProviderPage> {
     final isSystemTts = _isSystemProviderType(_providerType);
     final isLocalModelTts = _isLocalModelProviderType(_providerType);
     final isRemote = !isSystemTts && !isLocalModelTts;
-    return Scaffold(
-      backgroundColor: palette.pageBg,
-      appBar: AppBar(
-        backgroundColor: palette.pageBg,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          tooltip: '返回',
-          onPressed: () => Navigator.of(context).pop(),
-          icon: Icon(OperitIcons.chevron_left_rounded, color: palette.text),
-        ),
-        title: Text(
-          '编辑 TTS 供应商',
-          style: TextStyle(
-            fontSize: 16.5,
-            fontWeight: FontWeight.w600,
-            color: palette.text,
-          ),
-        ),
+    return ModelAiPageScaffold(
+      title: '编辑 TTS 供应商',
+      leading: IconButton(
+        tooltip: '返回',
+        onPressed: () => Navigator.of(context).pop(),
+        icon: Icon(OperitIcons.chevron_left_rounded, color: palette.text),
       ),
       bottomNavigationBar: _SpeechBottomActionBar(
         primaryLabel: '保存',
@@ -594,27 +580,12 @@ class _AddTtsVoicePageState extends State<_AddTtsVoicePage> {
   Widget build(BuildContext context) {
     final palette = OperitPalette.of(context);
     final filteredVoices = _filteredVoices();
-    return Scaffold(
-      backgroundColor: palette.page,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          tooltip: '返回',
-          onPressed: () => Navigator.of(context).pop(),
-          icon: Icon(OperitIcons.chevron_left_rounded, color: palette.ink2),
-        ),
-        title: Text(
-          '添加音色',
-          style: TextStyle(
-            fontSize: 15,
-            height: 1.2,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0,
-            color: palette.ink,
-          ),
-        ),
+    return ModelAiPageScaffold(
+      title: '添加音色',
+      leading: IconButton(
+        tooltip: '返回',
+        onPressed: () => Navigator.of(context).pop(),
+        icon: Icon(OperitIcons.chevron_left_rounded, color: palette.ink2),
       ),
       bottomNavigationBar: SafeArea(
         top: false,
@@ -785,27 +756,12 @@ class _CustomTtsVoicePageState extends State<_CustomTtsVoicePage> {
   @override
   Widget build(BuildContext context) {
     final palette = OperitPalette.of(context);
-    return Scaffold(
-      backgroundColor: palette.page,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          tooltip: '返回',
-          onPressed: () => Navigator.of(context).pop(),
-          icon: Icon(OperitIcons.chevron_left_rounded, color: palette.ink2),
-        ),
-        title: Text(
-          '自定义音色',
-          style: TextStyle(
-            fontSize: 15,
-            height: 1.2,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0,
-            color: palette.ink,
-          ),
-        ),
+    return ModelAiPageScaffold(
+      title: '自定义音色',
+      leading: IconButton(
+        tooltip: '返回',
+        onPressed: () => Navigator.of(context).pop(),
+        icon: Icon(OperitIcons.chevron_left_rounded, color: palette.ink2),
       ),
       bottomNavigationBar: SafeArea(
         top: false,
@@ -1040,25 +996,15 @@ class _TtsVoiceConfigPageState extends State<_TtsVoiceConfigPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    return Scaffold(
-      // Pushed editor route: the sheet the rest of settings already stands on,
-      // so the wallpaper keeps running behind the form.
-      backgroundColor:
-          OperitSurfaceScrim.colorOf(context) ?? colorScheme.surface,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          tooltip: '返回',
-          onPressed: () => Navigator.of(context).pop(),
-          icon: Icon(
-            OperitIcons.chevron_left_rounded,
-            color: OperitPalette.of(context).ink2,
-          ),
+    return ModelAiPageScaffold(
+      title: '编辑 TTS 音色',
+      leading: IconButton(
+        tooltip: '返回',
+        onPressed: () => Navigator.of(context).pop(),
+        icon: Icon(
+          OperitIcons.chevron_left_rounded,
+          color: OperitPalette.of(context).ink2,
         ),
-        title: const Text('编辑 TTS 音色'),
-        titleTextStyle: _speechPageTitleStyle(context),
       ),
       // Every action of this page lives in the bar: the app bar keeps the back
       // button only, so saving stays under the thumb on tall phones.
@@ -1516,26 +1462,12 @@ class _TtsConfigPageState extends State<_TtsConfigPage> {
         isLocalModelTts ||
         (!isSystemTts && _ttsProviderCatalogUsesPlaceholder(catalog, 'voice'));
 
-    return Scaffold(
-      backgroundColor: palette.pageBg,
-      appBar: AppBar(
-        backgroundColor: palette.pageBg,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          tooltip: '返回',
-          onPressed: () => Navigator.of(context).pop(),
-          icon: Icon(OperitIcons.close_rounded, color: palette.text),
-        ),
-        title: Text(
-          '添加语音合成',
-          style: TextStyle(
-            fontSize: 16.5,
-            fontWeight: FontWeight.w600,
-            color: palette.text,
-          ),
-        ),
+    return ModelAiPageScaffold(
+      title: '添加语音合成',
+      leading: IconButton(
+        tooltip: '返回',
+        onPressed: () => Navigator.of(context).pop(),
+        icon: Icon(OperitIcons.close_rounded, color: palette.text),
       ),
       bottomNavigationBar: _SpeechBottomActionBar(
         primaryLabel: _reuseMode && isRemote ? '确认复用并保存' : '保存并启用',

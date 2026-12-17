@@ -164,7 +164,7 @@ class _VoiceGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = ModelAiPalette.of(context);
+    final operitPalette = OperitPalette.of(context);
     final rows = <Widget>[];
     for (var index = 0; index < children.length; index++) {
       if (index > 0) {
@@ -174,17 +174,18 @@ class _VoiceGroup extends StatelessWidget {
             thickness: 1,
             indent: 14,
             endIndent: 14,
-            color: palette.border.withValues(alpha: 0.3),
+            color: operitPalette.lineSoft,
           ),
         );
       }
       rows.add(children[index]);
     }
     return OperitGlassSurface(
-      color: OperitSurfaceScrim.panelTint(context),
+      color: operitPalette.surface,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: OperitSurfaceScrim.panelBorder(context)),
-      layer: OperitGlassSurfaceLayer.card,
+      border: Border.all(color: operitPalette.line),
+      layer: OperitGlassSurfaceLayer.control,
+      material: true,
       child: Column(children: rows),
     );
   }
@@ -277,16 +278,16 @@ class _VoiceSegmented extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = ModelAiPalette.of(context);
-    final tint = OperitSurfaceScrim.panelTint(context);
-    final border = OperitSurfaceScrim.panelBorder(context);
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: border.withValues(alpha: 0.22)),
-      ),
-      child: Row(
-        children: <Widget>[
+    final operitPalette = OperitPalette.of(context);
+    return OperitGlassSurface(
+      color: operitPalette.surfaceAlt,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: operitPalette.lineSoft),
+      layer: OperitGlassSurfaceLayer.control,
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Row(
+          children: <Widget>[
           for (var i = 0; i < labels.length; i++)
             Expanded(
               child: InkWell(
@@ -297,8 +298,8 @@ class _VoiceSegmented extends StatelessWidget {
                   decoration: i == index
                       ? BoxDecoration(
                           borderRadius: BorderRadius.circular(9),
-                          color: tint,
-                          border: Border.all(color: border),
+                          color: operitPalette.surface,
+                          border: Border.all(color: operitPalette.line),
                         )
                       : null,
                   child: Text(
@@ -316,6 +317,7 @@ class _VoiceSegmented extends StatelessWidget {
               ),
             ),
         ],
+        ),
       ),
     );
   }

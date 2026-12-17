@@ -4,7 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import 'OperitLogoMark.dart';
+import '../main/navigation/StartupSplashOverlay.dart';
 
 class RuntimeBootstrapScreen extends StatefulWidget {
   const RuntimeBootstrapScreen({
@@ -74,9 +74,9 @@ class _RuntimeBootstrapScreenState extends State<RuntimeBootstrapScreen>
                     scale: 0.96 + entrance * 0.04,
                     child: Opacity(
                       opacity: entrance,
-                      child: OperitLogoMark(
+                      child: CaelumBrandIcon(
                         size: 96,
-                        color: colorScheme.primary,
+                        isDark: Theme.of(context).brightness == Brightness.dark,
                       ),
                     ),
                   ),
@@ -271,7 +271,7 @@ class RuntimeBootstrapBrandText extends StatelessWidget {
           stops: const <double>[0, 0.56, 1],
         ).createShader(bounds);
       },
-      child: Text('Operit', textAlign: TextAlign.center, style: textStyle),
+      child: Text('Caelum', textAlign: TextAlign.center, style: textStyle),
     );
   }
 }

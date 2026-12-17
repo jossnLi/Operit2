@@ -25,46 +25,26 @@ class _SpeechEditorPalette {
   });
 
   factory _SpeechEditorPalette.of(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    if (dark) {
-      return const _SpeechEditorPalette(
-        pageBg: Color(0xFF0F1115),
-        cardBg: Color(0xFF171A21),
-        cardBorder: Color(0xFF262B36),
-        inputBg: Color(0xFF101319),
-        inputBorder: Color(0xFF2D3340),
-        segmentTrack: Color(0xFF1E222B),
-        segmentActive: Color(0xFF2B313E),
-        accent: Color(0xFF6B8FD4),
-        accentBg: Color(0xFF1D283A),
-        accentText: Color(0xFFB5CCF5),
-        text: Color(0xFFF3F4F6),
-        textSecondary: Color(0xFF9CA3AF),
-        textMuted: Color(0xFF6B7280),
-        ghostBtnBg: Color(0xFF232833),
-        ghostBtnText: Color(0xFFE5E7EB),
-        divider: Color(0xFF262B36),
-        danger: Color(0xFFEF4444),
-      );
-    }
-    return const _SpeechEditorPalette(
-      pageBg: Color(0xFFFFFFFF),
-      cardBg: Color(0xFFF9FAFB),
-      cardBorder: Color(0xFFECEEF2),
-      inputBg: Color(0xFFFFFFFF),
-      inputBorder: Color(0xFFE2E5EA),
-      segmentTrack: Color(0xFFEAECEF),
-      segmentActive: Color(0xFFFFFFFF),
-      accent: Color(0xFF34507B),
-      accentBg: Color(0xFFF5F7FA),
-      accentText: Color(0xFF243B61),
-      text: Color(0xFF111827),
-      textSecondary: Color(0xFF4B5563),
-      textMuted: Color(0xFF9CA3AF),
-      ghostBtnBg: Color(0xFFEAECEF),
-      ghostBtnText: Color(0xFF1F2937),
-      divider: Color(0xFFECEEF2),
-      danger: Color(0xFFDC2626),
+    final operitPalette = OperitPalette.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return _SpeechEditorPalette(
+      pageBg: operitPalette.page,
+      cardBg: operitPalette.surface,
+      cardBorder: operitPalette.line,
+      inputBg: operitPalette.surfaceAlt,
+      inputBorder: operitPalette.line,
+      segmentTrack: operitPalette.surfaceAlt,
+      segmentActive: operitPalette.surface,
+      accent: scheme.primary,
+      accentBg: scheme.primaryContainer.withValues(alpha: 0.42),
+      accentText: scheme.primary,
+      text: operitPalette.ink,
+      textSecondary: operitPalette.ink2,
+      textMuted: operitPalette.ink3,
+      ghostBtnBg: operitPalette.surfaceAlt,
+      ghostBtnText: operitPalette.ink,
+      divider: operitPalette.lineSoft,
+      danger: scheme.error,
     );
   }
 
@@ -346,17 +326,19 @@ class _SpeechFormCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = _SpeechEditorPalette.of(context);
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: palette.cardBg,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: palette.cardBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
+    final operitPalette = OperitPalette.of(context);
+    return OperitGlassSurface(
+      color: operitPalette.surface,
+      layer: OperitGlassSurfaceLayer.control,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: operitPalette.line),
+      material: true,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
       ),
     );
   }

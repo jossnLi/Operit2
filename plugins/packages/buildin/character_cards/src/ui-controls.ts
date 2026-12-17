@@ -138,8 +138,12 @@ export function nativeUi(ctx: ComposeDslContext, enabled = true) {
     ]));
   }
   /** Uses the existing native popup host for compact toolbar menus. */
-  function menu(key: string, label: string, name: string, entries: readonly { key: string; label: string; name: string; action: () => unknown; enabled?: boolean }[], iconOnly = false): ComposeNode {
-    return ctx.UI.MenuAnchor({ key, tooltip: label, itemHeight: 40, items: entries.map(entry => ({ enabled: enabled && entry.enabled !== false })), anchor: ctx.UI.Row({ height: 28, paddingHorizontal: 6, spacing: 4, verticalAlignment: "center" }, [ctx.UI.Text({ text: label, fontSize: 11.5, color: colors.onSurfaceVariant }), ctx.UI.Icon({ name: "ExpandMore", size: 14, tint: colors.onSurfaceVariant })]), onSelect: async index => { const entry = entries[index]; if (enabled && entry !== undefined && entry.enabled !== false) await entry.action(); } }, entries.map(entry => ctx.UI.Row({ key: entry.key, spacing: 10, verticalAlignment: "center" }, [ctx.UI.Text({ text: entry.label, fontSize: 13 })])));
+  function menu(key: string, label: string, name: string, entries: readonly { key: string; label: string; name: string; action: () => unknown; enabled?: boolean }[], iconOnly = false, style?: { height?: number; paddingHorizontal?: number; fontSize?: number; color?: typeof colors.onSurface }): ComposeNode {
+    const height = style?.height ?? 28;
+    const paddingHorizontal = style?.paddingHorizontal ?? 6;
+    const fontSize = style?.fontSize ?? 11.5;
+    const textColor = style?.color ?? colors.onSurfaceVariant;
+    return ctx.UI.MenuAnchor({ key, tooltip: label, itemHeight: 40, items: entries.map(entry => ({ enabled: enabled && entry.enabled !== false })), anchor: ctx.UI.Row({ height, paddingHorizontal, spacing: 4, verticalAlignment: "center" }, [ctx.UI.Text({ text: label, fontSize, color: textColor }), ctx.UI.Icon({ name: "ExpandMore", size: fontSize >= 13 ? 16 : 14, tint: textColor })]), onSelect: async index => { const entry = entries[index]; if (enabled && entry !== undefined && entry.enabled !== false) await entry.action(); } }, entries.map(entry => ctx.UI.Row({ key: entry.key, spacing: 10, verticalAlignment: "center" }, [ctx.UI.Text({ text: entry.label, fontSize: 13 })])));
   }
   /** Preserves select controls as dropdowns, including their original option order. */
   function choose(key: string, label: string, selected: string, options: readonly { id: string; label: string }[], change: (id: string) => void, compact = false): ComposeNode {

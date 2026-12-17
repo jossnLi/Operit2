@@ -3,16 +3,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:operit_ui/operit_ui.dart';
 
 import '../../../../core/bridge/ProxyCoreRuntimeBridge.dart';
 import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../../../../core/runtime/RuntimeBootstrapManager.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../theme/OperitGlassSurface.dart';
 import '../../../theme/OperitTheme.dart';
 import '../../../theme/OperitThemeAssets.dart';
-
-import 'package:operit2/ui/common/icons/operit_icons.dart';
 
 class UserProfileSummaryTile extends StatefulWidget {
   const UserProfileSummaryTile({
@@ -69,6 +69,7 @@ class _UserProfileSummaryTileState extends State<UserProfileSummaryTile> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final palette = OperitPalette.of(context);
     final colorScheme = Theme.of(context).colorScheme;
     final identity = RuntimeBootstrapManager.instance.activeIdentity;
     final profileName = runtimeIdentityDisplayName(identity, l10n);
@@ -80,13 +81,15 @@ class _UserProfileSummaryTileState extends State<UserProfileSummaryTile> {
         : colorScheme.onSurface;
     final background = widget.selected
         ? colorScheme.primaryContainer.withValues(alpha: 0.7)
-        : colorScheme.surfaceContainerHighest.withValues(alpha: 0.62);
+        : palette.surface;
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
-      child: Material(
+      child: OperitGlassSurface(
         color: background,
+        layer: OperitGlassSurfaceLayer.control,
         borderRadius: BorderRadius.circular(16),
-        clipBehavior: Clip.antiAlias,
+        border: Border.all(color: palette.line),
+        material: true,
         child: InkWell(
           onTap: widget.onTap,
           child: SizedBox(

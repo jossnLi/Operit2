@@ -19,7 +19,7 @@ import '../../../core/snapshot/SnapshotImportUploader.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../common/StorageDirectorySelectionError.dart';
 import '../../common/DeviceSpaceDiscoveryPanel.dart';
-import '../../common/OperitLogoMark.dart';
+import '../../main/navigation/StartupSplashOverlay.dart';
 import '../../theme/OperitInputDecoration.dart';
 import '../../common/RuntimeBootstrapScreen.dart';
 import '../../common/ChatBackupDirectoryPanel.dart';
@@ -1814,10 +1814,11 @@ class _AiSetupSharedChrome extends StatelessWidget {
               left: logoLeft,
               top: logoTop,
               child: IgnorePointer(
-                child: OperitLogoMark(
-                  size: logoSize,
-                  color: colorScheme.primary.withValues(
-                    alpha: logoTextOpacity.clamp(0.0, 1.0).toDouble(),
+                child: Opacity(
+                  opacity: logoTextOpacity.clamp(0.0, 1.0).toDouble(),
+                  child: CaelumBrandIcon(
+                    size: logoSize,
+                    isDark: Theme.of(context).brightness == Brightness.dark,
                   ),
                 ),
               ),

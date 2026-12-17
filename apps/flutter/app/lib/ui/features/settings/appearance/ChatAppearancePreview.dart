@@ -17,10 +17,16 @@ class ChatAppearancePreview extends StatefulWidget {
     super.key,
     required this.showInputPreview,
     this.viewModel,
+    this.fillAvailableSpace = false,
+    this.borderRadius,
+    this.contentPadding,
   });
 
   final bool showInputPreview;
   final ChatViewModel? viewModel;
+  final bool fillAvailableSpace;
+  final BorderRadius? borderRadius;
+  final EdgeInsetsGeometry? contentPadding;
 
   @override
   State<ChatAppearancePreview> createState() => _ChatAppearancePreviewState();
@@ -47,55 +53,73 @@ class _ChatAppearancePreviewState extends State<ChatAppearancePreview> {
     final snapshot = controller.themePreferenceSnapshot;
     const roleName = 'Operit';
     final l10n = AppLocalizations.of(context)!;
+    final messagesColumn = Padding(
+      padding:
+          widget.contentPadding ??
+          (widget.fillAvailableSpace
+              ? const EdgeInsets.symmetric(horizontal: 14, vertical: 10)
+              : const EdgeInsets.all(16)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          buildThemedChatMessage(
+            snapshot: snapshot,
+            colorScheme: Theme.of(context).colorScheme,
+            message: _sampleMessage(
+              isUser: true,
+              text: l10n.settingsAppearanceLivePreviewUserSample,
+              roleName: '',
+            ),
+            splitMarkdownContent:
+                widget.viewModel?.splitMarkdownContent ?? _splitPreviewContent,
+            enableDialogs: false,
+          ),
+          const SizedBox(height: 8),
+          buildThemedChatMessage(
+            snapshot: snapshot,
+            colorScheme: Theme.of(context).colorScheme,
+            message: _sampleMessage(
+              isUser: false,
+              text: l10n.settingsAppearanceLivePreviewAiSample,
+              roleName: roleName,
+            ),
+            splitMarkdownContent:
+                widget.viewModel?.splitMarkdownContent ?? _splitPreviewContent,
+            enableDialogs: false,
+          ),
+        ],
+      ),
+    );
     return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: widget.borderRadius ?? BorderRadius.circular(14),
       child: OperitThemeBackground(
         themePreferenceSnapshot: snapshot,
-        fit: StackFit.loose,
+        fit: widget.fillAvailableSpace ? StackFit.expand : StackFit.loose,
         muteVideo: true,
         // Preview gestures must not focus the editor, send messages, open
         // menus, or activate links. The widgets still render normally.
         child: IgnorePointer(
           child: ExcludeFocus(
             child: Column(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisSize: widget.fillAvailableSpace
+                  ? MainAxisSize.max
+                  : MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      buildThemedChatMessage(
-                        snapshot: snapshot,
-                        colorScheme: Theme.of(context).colorScheme,
-                        message: _sampleMessage(
-                          isUser: true,
-                          text: l10n.settingsAppearanceLivePreviewUserSample,
-                          roleName: '',
-                        ),
-                        splitMarkdownContent:
-                            widget.viewModel?.splitMarkdownContent ??
-                            _splitPreviewContent,
-                        enableDialogs: false,
+                if (widget.fillAvailableSpace)
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: SingleChildScrollView(
+                        reverse: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        child: messagesColumn,
                       ),
-                      const SizedBox(height: 8),
-                      buildThemedChatMessage(
-                        snapshot: snapshot,
-                        colorScheme: Theme.of(context).colorScheme,
-                        message: _sampleMessage(
-                          isUser: false,
-                          text: l10n.settingsAppearanceLivePreviewAiSample,
-                          roleName: roleName,
-                        ),
-                        splitMarkdownContent:
-                            widget.viewModel?.splitMarkdownContent ??
-                            _splitPreviewContent,
-                        enableDialogs: false,
-                      ),
-                    ],
-                  ),
-                ),
+                    ),
+                  )
+                else
+                  messagesColumn,
                 if (widget.showInputPreview) _buildInput(snapshot),
               ],
             ),
