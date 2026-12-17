@@ -362,15 +362,15 @@ export function renderMemoryWorkspace(ctx: ComposeDslContext, target: MemoryTarg
         {
           key: itemKey,
           fillMaxWidth: true,
-          height: 40,
+          height: 36,
           paddingHorizontal: 11,
-          spacing: 10,
+          spacing: 9,
           verticalAlignment: "center",
           onClick: enabled ? () => { update({ fabMenuOpen: false }); onClick(); } : undefined,
         },
         [
-          ctx.UI.Icon({ name: icon, size: 17, tint: !enabled ? colors.onSurfaceVariant.copy({ alpha: 0.35 }) : (primary ? colors.primary : colors.onSurface) }),
-          ctx.UI.Text({ text: label, fontSize: 13.5, fontWeight: primary ? "600" : "500", color: !enabled ? colors.onSurfaceVariant.copy({ alpha: 0.35 }) : (primary ? colors.primary : colors.onSurface) }),
+          ctx.UI.Icon({ name: icon, size: 16, tint: !enabled ? colors.onSurfaceVariant.copy({ alpha: 0.35 }) : (primary ? colors.primary : colors.onSurface) }),
+          ctx.UI.Text({ text: label, fontSize: 13, fontWeight: primary ? "600" : "500", color: !enabled ? colors.onSurfaceVariant.copy({ alpha: 0.35 }) : (primary ? colors.primary : colors.onSurface) }),
         ],
       );
     const fabOverlay: ComposeNode[] = data !== null && projection !== null && state.panel === null ? [
@@ -379,41 +379,42 @@ export function renderMemoryWorkspace(ctx: ComposeDslContext, target: MemoryTarg
           { key: "memory-fab-scrim", fillMaxSize: true, color: colors.scrim.copy({ alpha: 0.28 }), onClick: () => update({ fabMenuOpen: false }) },
           ctx.UI.Box({ fillMaxSize: true }),
         ),
-        ctx.UI.Box(
-          { modifier: ctx.Modifier.align("bottomEnd"), padding: 18, paddingBottom: 78 },
-          ctx.UI.Surface(
-            {
-              key: "memory-fab-menu",
-              width: 210,
-              color: colors.surface,
-              shape: { cornerRadius: 16 },
-              shadowElevation: 10,
-              modifier: ctx.Modifier.border(1, colors.outlineVariant.copy({ alpha: 0.5 }), { cornerRadius: 16 }),
-            },
-            ctx.UI.Column({ fillMaxWidth: true, padding: 6, spacing: 2 }, [
-              fabMenuItem("memory-create", "Add", "新建记忆", () => editMemory(null), true),
-              ctx.UI.Box({ fillMaxWidth: true, height: 1, paddingHorizontal: 8 }, ctx.UI.Box({ fillMaxSize: true, modifier: ctx.Modifier.background(colors.outlineVariant.copy({ alpha: 0.45 })) })),
-              fabMenuItem("memory-view-toggle", isGraph ? "FormatListBulleted" : "HubOutlined", isGraph ? "切换列表视图" : "切换图谱视图", () => update({ viewMode: isGraph ? "list" : "graph", selected: null, selectedEdge: null })),
-              fabMenuItem("memory-link-toggle", "HubOutlined", state.linking ? "退出链接模式" : "建立记忆链接", () => update({ linking: !live.current.linking, linkSource: null }), false, data.items.length > 1),
-              fabMenuItem("memory-user-profile", "PersonOutline", "用户资料 (USER.md)", () => open({ type: "profile", content: "", loaded: false })),
-              fabMenuItem("memory-settings-open", "Tune", "记忆设置", () => open({ type: "settings" })),
-              fabMenuItem("memory-refresh", "Refresh", "刷新记忆库", () => { void act(refresh); }),
-              fabMenuItem("memory-import", "Upload", "导入记忆 JSON", () => open({ type: "import", strategy: "SKIP", content: "" })),
-              fabMenuItem("memory-export", "Download", "导出记忆 JSON", () => { void act(async () => { const result = await uiRequest({ action: "exportMemory", ownerKey }); if (alive.current) open({ type: "export", name: "memory-backup.json", content: result.content }); }); }),
-              ctx.UI.Box({ fillMaxWidth: true, height: 1, paddingHorizontal: 8 }, ctx.UI.Box({ fillMaxSize: true, modifier: ctx.Modifier.background(colors.outlineVariant.copy({ alpha: 0.45 })) })),
-              fabMenuItem("memory-back", "ArrowBack", "返回记忆首页", () => { if (!live.current.busy) close(); }),
-            ]),
-          ),
-        ),
       ] : []),
-      ctx.UI.Box(
-        { modifier: ctx.Modifier.align("bottomEnd"), padding: 18 },
-        ctx.UI.FloatingActionButton({
-          key: "memory-fab",
-          shape: { cornerRadius: 999 },
-          icon: state.fabMenuOpen ? "Close" : "Add",
-          onClick: () => update({ fabMenuOpen: !live.current.fabMenuOpen }),
-        }),
+      ctx.UI.Column(
+        { modifier: ctx.Modifier.align("bottomEnd"), padding: 18, spacing: 12, horizontalAlignment: "end" },
+        [
+          ...(state.fabMenuOpen ? [
+            ctx.UI.Surface(
+              {
+                key: "memory-fab-menu",
+                width: 190,
+                color: colors.surface,
+                shape: { cornerRadius: 16 },
+                shadowElevation: 10,
+                modifier: ctx.Modifier.border(1, colors.outlineVariant.copy({ alpha: 0.5 }), { cornerRadius: 16 }),
+              },
+              ctx.UI.Column({ fillMaxWidth: true, padding: 6, spacing: 1 }, [
+                fabMenuItem("memory-create", "Add", "新建记忆", () => editMemory(null), true),
+                ctx.UI.Box({ fillMaxWidth: true, height: 1, paddingHorizontal: 8 }, ctx.UI.Box({ fillMaxSize: true, modifier: ctx.Modifier.background(colors.outlineVariant.copy({ alpha: 0.45 })) })),
+                fabMenuItem("memory-view-toggle", isGraph ? "FormatListBulleted" : "HubOutlined", isGraph ? "切换列表视图" : "切换图谱视图", () => update({ viewMode: isGraph ? "list" : "graph", selected: null, selectedEdge: null })),
+                ...(data.items.length > 1 ? [fabMenuItem("memory-link-toggle", "HubOutlined", state.linking ? "退出链接模式" : "建立记忆链接", () => update({ linking: !live.current.linking, linkSource: null }))] : []),
+                fabMenuItem("memory-user-profile", "PersonOutline", "用户资料 (USER.md)", () => open({ type: "profile", content: "", loaded: false })),
+                fabMenuItem("memory-settings-open", "Tune", "记忆设置", () => open({ type: "settings" })),
+                fabMenuItem("memory-refresh", "Refresh", "刷新记忆库", () => { void act(refresh); }),
+                fabMenuItem("memory-import", "Upload", "导入记忆 JSON", () => open({ type: "import", strategy: "SKIP", content: "" })),
+                fabMenuItem("memory-export", "Download", "导出记忆 JSON", () => { void act(async () => { const result = await uiRequest({ action: "exportMemory", ownerKey }); if (alive.current) open({ type: "export", name: "memory-backup.json", content: result.content }); }); }),
+                ctx.UI.Box({ fillMaxWidth: true, height: 1, paddingHorizontal: 8 }, ctx.UI.Box({ fillMaxSize: true, modifier: ctx.Modifier.background(colors.outlineVariant.copy({ alpha: 0.45 })) })),
+                fabMenuItem("memory-back", "ArrowBack", "返回记忆首页", () => { if (!live.current.busy) close(); }),
+              ]),
+            ),
+          ] : []),
+          ctx.UI.FloatingActionButton({
+            key: "memory-fab",
+            shape: { cornerRadius: 999 },
+            icon: state.fabMenuOpen ? "Close" : "Add",
+            onClick: () => update({ fabMenuOpen: !live.current.fabMenuOpen }),
+          }),
+        ],
       ),
     ] : [];
 
