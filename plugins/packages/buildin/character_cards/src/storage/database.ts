@@ -24,6 +24,7 @@ import type {
 import { RepositorySession } from "../repository";
 import { createMemorySpace, normalizeMemoryRecallSettings } from "./state";
 import { initializeCharacterStorage } from "./initialization";
+import { seedBuiltinPresets } from "./presets";
 import { readNextAutoSaveRun } from "./device-schedule";
 import { migrateCharacterAvatars } from "./avatars";
 import {
@@ -117,6 +118,7 @@ export class DatabaseCharacterRepository implements CharacterRepositoryOwner {
     try {
       await traceCharacterLoad(1, "storage.initialize", () => initializeCharacterStorage(storage, directory));
       await traceCharacterLoad(1, "storage.avatars.migrate", () => migrateCharacterAvatars(storage));
+      await traceCharacterLoad(1, "storage.presets.seed", () => seedBuiltinPresets(storage, directory));
       await traceCharacterLoad(1, "storage.metadata.read", () => repository.readMetadata());
       return repository;
     } catch (error) {
