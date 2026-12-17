@@ -909,7 +909,7 @@ class _InputBody extends StatelessWidget {
                   context,
                 ).themePreferenceSnapshot.inputAttachmentAssetSize,
                 size: 21,
-                targetSize: 34,
+                targetSize: 32,
                 rotation: attachmentOpen ? 45 : 0,
                 tooltip: l10n.addAttachment,
               ),
@@ -1698,7 +1698,7 @@ class _ActionButton extends StatelessWidget {
       imageAsset: imageAsset,
       imageSize: imageSize,
       onPressed: onPressed,
-      buttonSize: 36,
+      buttonSize: 32,
       contentSize: 32,
       iconSize: 16,
     );

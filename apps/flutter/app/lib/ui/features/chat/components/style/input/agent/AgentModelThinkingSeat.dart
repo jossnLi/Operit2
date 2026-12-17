@@ -390,16 +390,21 @@ class AgentModelThinkingSeatState extends State<AgentModelThinkingSeat> {
     final locked = settings == null || settings.levels.length < 2;
     final currentLevel =
         settings?.current ?? settings?.levels.firstOrNull?.level;
+    final alwaysOn = settings != null && thinkingAlwaysOn(settings.spec);
+    final effectiveLevel =
+        currentLevel ??
+        (alwaysOn
+            ? core_proxy.ThinkingLevel.enabled
+            : core_proxy.ThinkingLevel.off);
 
-    final effortColor = locked || currentLevel == null
-        ? colorScheme.onSurfaceVariant.withValues(alpha: 0.42)
-        : _effortAccentColor(currentLevel, colorScheme.onSurfaceVariant);
+    final effortColor = locked && !alwaysOn
+        ? colorScheme.onSurfaceVariant.withValues(alpha: 0.55)
+        : _effortAccentColor(effectiveLevel, colorScheme.onSurfaceVariant);
 
-    final showEffortChip =
-        settings != null &&
-        currentLevel != null &&
-        (settings.levels.length >= 2 ||
-            currentLevel != core_proxy.ThinkingLevel.off);
+    final showEffortChip = settings != null;
+    final effortLabel = alwaysOn
+        ? 'on'
+        : thinkingLevelName(effectiveLevel);
 
     final seatRow = Container(
       height: 32,
@@ -441,13 +446,13 @@ class AgentModelThinkingSeatState extends State<AgentModelThinkingSeat> {
                 vertical: 3.5,
               ),
               decoration: BoxDecoration(
-                color: currentLevel == core_proxy.ThinkingLevel.off
+                color: !alwaysOn && effectiveLevel == core_proxy.ThinkingLevel.off
                     ? colorScheme.onSurfaceVariant.withValues(alpha: 0.08)
                     : effortColor.withValues(alpha: 0.11),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
-                thinkingLevelName(currentLevel),
+                effortLabel,
                 maxLines: 1,
                 style: TextStyle(
                   fontSize: 11,
