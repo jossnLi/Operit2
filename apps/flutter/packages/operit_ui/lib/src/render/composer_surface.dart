@@ -318,12 +318,7 @@ class ThemeComposerCard extends StatelessWidget {
             shape: shape,
             attachTop: attachTop,
             child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                floating ? 12 : 16,
-                floating ? 8 : 8,
-                floating ? 8 : 10,
-                floating ? 6 : 8,
-              ),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
               child: child,
             ),
           ),

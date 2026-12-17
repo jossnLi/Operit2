@@ -177,6 +177,77 @@ void main() {
       expect(surfaceRect.right - actionRect.right, closeTo(16.0, 0.1));
     },
   );
+
+  testWidgets(
+    'ThemeClassicComposerBody keeps symmetric 16dp outer spacing and aligns leading action',
+    (tester) async {
+      await tester.pumpWidget(
+        OperitTheme(
+          initialThemePreferenceSnapshot:
+              UserPreferencesManager.defaultThemePreferenceSnapshot,
+          initialThemeIsReady: false,
+          unconfiguredChildEnabled: true,
+          hostInteractionHostsEnabled: false,
+          child: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 360,
+                child: ThemeComposerCard(
+                  inputStyle: ThemePreferenceDefaults.INPUT_STYLE_CLASSIC,
+                  floating: true,
+                  transparentSurface: false,
+                  child: ThemeClassicComposerBody(
+                    inputExpanded: false,
+                    editor: const SizedBox(height: 24),
+                    attachment: ThemeComposerIconTarget(
+                      key: const ValueKey('classic.attach'),
+                      icon: OperitIcons.add_rounded,
+                      color: Colors.black,
+                      onTap: () {},
+                      tooltip: 'add',
+                      size: 20,
+                      targetSize: 32,
+                    ),
+                    action: ThemeComposerActionButton(
+                      key: const ValueKey('classic.action'),
+                      processing: false,
+                      progress: null,
+                      background: Colors.blue,
+                      foreground: Colors.white,
+                      icon: OperitIcons.mic_none_rounded,
+                      tooltip: 'mic',
+                      onPressed: () {},
+                      buttonSize: 32,
+                      contentSize: 32,
+                      iconSize: 16,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final surfaceRect = tester.getRect(
+        find.byKey(const ValueKey<String>('chat.input.surface')),
+      );
+      final attachRect = tester.getRect(
+        find.byKey(const ValueKey('classic.attach')),
+      );
+      final actionRect = tester.getRect(
+        find.byKey(const ValueKey('classic.action')),
+      );
+      final leftInset =
+          attachRect.left -
+          surfaceRect.left +
+          ThemeClassicComposerBody.leadingVisualOffset;
+      final rightInset = surfaceRect.right - actionRect.right;
+      expect(leftInset, closeTo(rightInset, 0.1));
+      expect(rightInset, closeTo(17.0, 0.1));
+    },
+  );
 }
 
 Future<void> _pumpSeat(

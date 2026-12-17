@@ -122,7 +122,7 @@ class ThemeClassicComposerTextEditor extends StatelessWidget {
             color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
             onTap: onToggleExpansion,
             size: 16,
-            targetSize: 30,
+            targetSize: 32,
             tooltip: inputExpanded ? collapseTooltip : expandTooltip,
           ),
         ),
@@ -149,6 +149,10 @@ class ThemeClassicComposerBody extends StatelessWidget {
   final Widget? modelSelector;
   final double actionWidth;
 
+  /// Horizontal shift so the glyph inside the leading 32dp hit target aligns
+  /// with the editor text start instead of leaving icon-box whitespace.
+  static const double leadingVisualOffset = 8;
+
   @override
   Widget build(BuildContext context) {
     return AnimatedSize(
@@ -168,12 +172,23 @@ class ThemeClassicComposerBody extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
-                attachment,
-                if (modelSelector != null) ...<Widget>[
-                  const SizedBox(width: 6),
-                  Flexible(fit: FlexFit.loose, child: modelSelector!),
-                ],
-                const Spacer(),
+                Expanded(
+                  child: Transform.translate(
+                    offset: const Offset(-leadingVisualOffset, 0),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: <Widget>[
+                        attachment,
+                        if (modelSelector != null) ...<Widget>[
+                          const SizedBox(width: 6),
+                          Flexible(fit: FlexFit.loose, child: modelSelector!),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
                 action,
               ],
             ),
