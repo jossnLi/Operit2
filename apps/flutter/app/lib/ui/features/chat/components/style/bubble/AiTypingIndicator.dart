@@ -82,7 +82,7 @@ class _AiTypingIndicatorState extends State<AiTypingIndicator>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1150),
+      duration: const Duration(milliseconds: 1500),
     )..repeat();
   }
 
@@ -119,16 +119,56 @@ class _AiTypingIndicatorState extends State<AiTypingIndicator>
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
         motion,
-        SizedBox(width: 7 * widget.scale),
-        Text(
-          widget.label!,
-          style: TextStyle(
-            fontSize: 12.5 * widget.scale,
-            height: 1.1,
-            color: widget.color.withValues(alpha: 0.62),
-            letterSpacing: 0.2,
+        SizedBox(width: 8 * widget.scale),
+        if (reduceMotion)
+          Text(
+            widget.label!,
+            style: TextStyle(
+              fontSize: 12.5 * widget.scale,
+              height: 1.15,
+              fontWeight: FontWeight.w500,
+              color: widget.color.withValues(alpha: 0.72),
+              letterSpacing: 0.15,
+            ),
+          )
+        else
+          AnimatedBuilder(
+            animation: _controller,
+            builder: (context, child) {
+              final shift = -1.2 + _controller.value * 2.4;
+              final Color baseTextColor = widget.style == AiTypingStyle.sparkle
+                  ? widget.color.withValues(alpha: 0.58)
+                  : widget.color.withValues(alpha: 0.52);
+              final Color highlightTextColor =
+                  widget.style == AiTypingStyle.sparkle
+                  ? const Color(0xFFD97757)
+                  : widget.color.withValues(alpha: 0.96);
+              return ShaderMask(
+                blendMode: BlendMode.srcIn,
+                shaderCallback: (bounds) => LinearGradient(
+                  begin: Alignment(shift - 0.6, 0),
+                  end: Alignment(shift + 0.6, 0),
+                  colors: <Color>[
+                    baseTextColor,
+                    highlightTextColor,
+                    baseTextColor,
+                  ],
+                  stops: const <double>[0.0, 0.5, 1.0],
+                ).createShader(bounds),
+                child: child,
+              );
+            },
+            child: Text(
+              widget.label!,
+              style: TextStyle(
+                fontSize: 12.5 * widget.scale,
+                height: 1.15,
+                fontWeight: FontWeight.w500,
+                color: Colors.white,
+                letterSpacing: 0.15,
+              ),
+            ),
           ),
-        ),
       ],
     );
   }
@@ -152,70 +192,110 @@ class _AiTypingIndicatorState extends State<AiTypingIndicator>
     }
   }
 
-  /// Three dots riding one staggered wave, the closest read of "typing".
+  /// ChatGPT-style single pulsing dot with a soft expanding halo ring.
   Widget _dots(bool enter) {
-    const int count = 3;
-    final double size = 6 * widget.scale;
+    final double t = enter ? _controller.value : 0.25;
+    final double boxSize = 18 * widget.scale;
+    final double wave = 0.5 + 0.5 * math.sin(t * math.pi * 2);
+    final double dotSize = (8.8 + 2.8 * wave) * widget.scale;
+    final double haloSize = (10.0 + 7.5 * t) * widget.scale;
+    final double haloAlpha = enter ? (1.0 - t) * 0.26 : 0.14;
     return SizedBox(
-      height: size + 6 * widget.scale,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.center,
+      width: boxSize,
+      height: boxSize,
+      child: Stack(
+        alignment: Alignment.center,
         children: <Widget>[
-          for (var index = 0; index < count; index++)
-            Padding(
-              padding: EdgeInsetsDirectional.only(
-                start: index == 0 ? 0 : 5 * widget.scale,
+          if (haloAlpha > 0.01)
+            Container(
+              width: haloSize,
+              height: haloSize,
+              decoration: BoxDecoration(
+                color: widget.color.withValues(alpha: haloAlpha),
+                shape: BoxShape.circle,
               ),
-              child: _dot(index, enter: enter, size: size),
             ),
+          Container(
+            width: dotSize,
+            height: dotSize,
+            decoration: BoxDecoration(
+              color: widget.color.withValues(alpha: 0.88 + 0.12 * wave),
+              shape: BoxShape.circle,
+            ),
+          ),
         ],
       ),
     );
   }
 
-  /// One dot peaks in sequence so the row reads as motion, not a spinner.
-  Widget _dot(int index, {required bool enter, required double size}) {
-    final progress = enter
-        ? (_controller.value + index * 0.16) % 1.0
-        : (index == 1 ? 0.5 : 0.2);
-    final wave = progress < 0.5 ? progress * 2 : (1 - progress) * 2;
-    return Transform.translate(
-      offset: Offset(0, -1.6 * wave * widget.scale),
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: widget.color.withValues(alpha: 0.35 + 0.65 * wave),
-          shape: BoxShape.circle,
-        ),
-      ),
-    );
-  }
-
-  /// A slowly rotating four-point star with a breathing halo.
+  /// Claude-style warm terracotta radial starburst with gentle rotation and breath.
   Widget _sparkle(bool enter) {
     final double t = enter ? _controller.value : 0.25;
-    final double size = 17 * widget.scale;
-    final double pulse = 0.5 + 0.5 * math.sin(t * math.pi * 2);
+    final double size = 18 * widget.scale;
+    final double wave = 0.5 + 0.5 * math.sin(t * math.pi * 2);
+    final double scale = 0.90 + 0.14 * wave;
+    const Color claudeAccent = Color(0xFFD97757);
     return Transform.rotate(
       angle: t * math.pi * 2,
-      child: Opacity(
-        opacity: 0.5 + 0.5 * pulse,
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: CustomPaint(painter: _SparklePainter(color: widget.color)),
+      child: Transform.scale(
+        scale: scale,
+        child: Opacity(
+          opacity: 0.74 + 0.26 * wave,
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: CustomPaint(
+              painter: const _ClaudeStarburstPainter(color: claudeAccent),
+            ),
+          ),
         ),
       ),
     );
   }
 
-  /// A short placeholder line that a highlight sweeps across.
+  /// Gemini-style gradient four-point spark paired with dual shimmer skeleton bars.
   Widget _skeleton(bool enter) {
-    final double t = enter ? _controller.value : 0.5;
-    final double width = 54 * widget.scale;
-    final double height = 12 * widget.scale;
+    final double t = enter ? _controller.value : 0.35;
+    final double wave = 0.5 + 0.5 * math.sin(t * math.pi * 2);
+    final double starSize = 18 * widget.scale;
+    final double bar1Width = 112 * widget.scale;
+    final double bar2Width = 76 * widget.scale;
+    final double barHeight = 6.5 * widget.scale;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: <Widget>[
+        Transform.rotate(
+          angle: t * math.pi,
+          child: Transform.scale(
+            scale: 0.90 + 0.14 * wave,
+            child: SizedBox(
+              width: starSize,
+              height: starSize,
+              child: const CustomPaint(painter: _GeminiSparkPainter()),
+            ),
+          ),
+        ),
+        SizedBox(width: 8 * widget.scale),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            _geminiShimmerBar(width: bar1Width, height: barHeight, t: t),
+            SizedBox(height: 4.5 * widget.scale),
+            _geminiShimmerBar(width: bar2Width, height: barHeight, t: t),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _geminiShimmerBar({
+    required double width,
+    required double height,
+    required double t,
+  }) {
+    final double shift = -1.1 + t * 2.2;
     return ClipRRect(
       borderRadius: BorderRadius.circular(height / 2),
       child: SizedBox(
@@ -224,14 +304,15 @@ class _AiTypingIndicatorState extends State<AiTypingIndicator>
         child: DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              begin: Alignment(-1.0 + t * 2.4, 0),
-              end: Alignment(0.2 + t * 2.4, 0),
-              colors: <Color>[
-                widget.color.withValues(alpha: 0.08),
-                widget.color.withValues(alpha: 0.26),
-                widget.color.withValues(alpha: 0.08),
+              begin: Alignment(shift - 0.7, 0),
+              end: Alignment(shift + 0.7, 0),
+              colors: const <Color>[
+                Color(0x224285F4),
+                Color(0x789B72CB),
+                Color(0x52D96570),
+                Color(0x224285F4),
               ],
-              stops: const <double>[0.0, 0.5, 1.0],
+              stops: const <double>[0.0, 0.42, 0.65, 1.0],
             ),
           ),
         ),
@@ -328,48 +409,92 @@ class _AiTypingIndicatorState extends State<AiTypingIndicator>
   }
 }
 
-/// Draws a four-point star whose inner radius stays well above zero.
-class _SparklePainter extends CustomPainter {
-  const _SparklePainter({required this.color});
+/// Draws Claude's organic 10-ray radial starburst with rounded petal tips.
+class _ClaudeStarburstPainter extends CustomPainter {
+  const _ClaudeStarburstPainter({required this.color});
 
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final double radius = size.shortestSide / 2;
+    const int rayCount = 10;
+    final double r = size.shortestSide / 2;
     final Offset center = Offset(size.width / 2, size.height / 2);
-    final Path path = Path();
-    const int points = 4;
-    for (var index = 0; index < points * 2; index++) {
-      final bool outer = index.isEven;
-      final double r = outer ? radius : radius * 0.24;
-      final double angle = -math.pi / 2 + index * (math.pi / points);
-      final Offset target = Offset(
-        center.dx + r * math.cos(angle),
-        center.dy + r * math.sin(angle),
+    final Paint rayPaint = Paint()
+      ..color = color
+      ..strokeWidth = math.max(1.8, r * 0.22)
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke
+      ..isAntiAlias = true;
+
+    for (var i = 0; i < rayCount; i++) {
+      final double angle = i * (math.pi * 2 / rayCount);
+      final double innerR = r * 0.22;
+      final double outerR = i.isEven ? r * 0.96 : r * 0.76;
+      canvas.drawLine(
+        Offset(
+          center.dx + innerR * math.cos(angle),
+          center.dy + innerR * math.sin(angle),
+        ),
+        Offset(
+          center.dx + outerR * math.cos(angle),
+          center.dy + outerR * math.sin(angle),
+        ),
+        rayPaint,
       );
-      if (index == 0) {
-        path.moveTo(target.dx, target.dy);
-      } else {
-        path.lineTo(target.dx, target.dy);
-      }
     }
-    path.close();
-    final Paint paint = Paint()
-      ..color = color.withValues(alpha: 0.34)
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(path, paint);
-    final Paint core = Paint()
-      ..color = color.withValues(alpha: 0.85)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(center, radius * 0.2, core);
+    canvas.drawCircle(
+      center,
+      r * 0.21,
+      Paint()
+        ..color = color
+        ..isAntiAlias = true,
+    );
   }
 
   @override
-  bool shouldRepaint(_SparklePainter oldDelegate) => oldDelegate.color != color;
+  bool shouldRepaint(_ClaudeStarburstPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
-/// Draws the orbit ring plus a dot with a fading trail behind it.
+/// Draws Gemini's gradient four-point curved star.
+class _GeminiSparkPainter extends CustomPainter {
+  const _GeminiSparkPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double r = size.shortestSide / 2;
+    final Offset c = Offset(size.width / 2, size.height / 2);
+    final Path path = Path()
+      ..moveTo(c.dx, c.dy - r)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx + r, c.dy)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy + r)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx - r, c.dy)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy - r)
+      ..close();
+
+    final Rect bounds = Offset.zero & size;
+    final Paint paint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: <Color>[
+          Color(0xFF4285F4),
+          Color(0xFF9B72CB),
+          Color(0xFFD96570),
+        ],
+        stops: <double>[0.0, 0.52, 1.0],
+      ).createShader(bounds)
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(_GeminiSparkPainter oldDelegate) => false;
+}
+
+/// Draws a fluid OpenMinis-style fading sweep arc with a glowing head dot.
 class _OrbitPainter extends CustomPainter {
   const _OrbitPainter({required this.color, required this.progress});
 
@@ -379,28 +504,48 @@ class _OrbitPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final Offset center = Offset(size.width / 2, size.height / 2);
-    final double radius = size.shortestSide / 2 - 2.4;
-    final Paint ring = Paint()
-      ..color = color.withValues(alpha: 0.16)
+    final double radius = size.shortestSide / 2 - 2.2;
+    final Rect rect = Rect.fromCircle(center: center, radius: radius);
+
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..color = color.withValues(alpha: 0.12)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4,
+    );
+
+    final double startAngle = progress * math.pi * 2;
+    const double sweepAngle = math.pi * 1.35;
+    final Paint arcPaint = Paint()
+      ..shader = SweepGradient(
+        startAngle: 0,
+        endAngle: sweepAngle,
+        colors: <Color>[
+          color.withValues(alpha: 0.0),
+          color.withValues(alpha: 0.45),
+          color.withValues(alpha: 0.92),
+        ],
+        stops: const <double>[0.0, 0.55, 1.0],
+        transform: GradientRotation(startAngle),
+      ).createShader(rect)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    canvas.drawCircle(center, radius, ring);
-    for (var index = 0; index < 3; index++) {
-      final double offset = index * 0.16;
-      final double angle = progress * math.pi * 2 - offset;
-      final Offset dot = Offset(
-        center.dx + radius * math.cos(angle),
-        center.dy + radius * math.sin(angle),
-      );
-      canvas.drawCircle(
-        dot,
-        index == 0 ? 2.6 : 1.8 - index * 0.4,
-        Paint()
-          ..color = color.withValues(
-            alpha: index == 0 ? 0.85 : 0.32 - index * 0.09,
-          ),
-      );
-    }
+      ..strokeWidth = 1.9
+      ..strokeCap = StrokeCap.round
+      ..isAntiAlias = true;
+    canvas.drawArc(rect, startAngle, sweepAngle, false, arcPaint);
+
+    final double headAngle = startAngle + sweepAngle;
+    final Offset head = Offset(
+      center.dx + radius * math.cos(headAngle),
+      center.dy + radius * math.sin(headAngle),
+    );
+    canvas.drawCircle(
+      head,
+      2.1,
+      Paint()..color = color.withValues(alpha: 0.95),
+    );
   }
 
   @override
