@@ -9,16 +9,19 @@ import 'package:operit_ui/operit_ui.dart';
 import '../../../../../../../core/proxy/generated/CoreProxyModels.g.dart'
     as core_proxy;
 import '../../../../../../../l10n/generated/app_localizations.dart';
+import '../../../../../../common/ThinkingLevelText.dart';
 import '../../../../../../common/components/OperitDialog.dart';
-import '../../../../../../common/layout/OverlayGeometry.dart';
+import '../../../../../../common/contributions/ToolPkgChatUiCatalog.dart';
 import '../../../../../../theme/OperitTheme.dart';
 import '../../../../../packages/utils/PackageDisplayUtils.dart';
+import '../../../../../settings/model/ProviderLogo.dart';
 import '../../../../viewmodel/ChatViewModel.dart';
 import '../../../ChatLayoutMetrics.dart';
 import '../agent/AgentInputMenuPopup.dart';
 import '../agent/AgentModelSelectorPopup.dart';
 import '../common/ChatAttachmentImagePreview.dart';
-import '../common/ChatAttachmentMenuPopup.dart';
+import '../common/ChatAttachmentMenuPopup.dart' show ChatAttachmentCompletion;
+import '../common/ChatAttachmentSheet.dart';
 import '../common/ChatComposerSendActionMenu.dart';
 import '../common/ChatComposerSlotHost.dart';
 import '../common/ChatInputEnterShortcuts.dart';
@@ -118,11 +121,17 @@ class _ClassicChatInputSectionState extends State<ClassicChatInputSection>
     with WidgetsBindingObserver {
   final GlobalKey _inputMenuPopupTargetKey = GlobalKey();
   final GlobalKey _attachmentPopupTargetKey = GlobalKey();
-  OverlayEntry? _inputMenuPopupEntry;
   int _inputMenuContextGeneration = 0;
-  OverlayEntry? _attachmentPopupEntry;
+  int _modelSummaryGeneration = 0;
+  bool _attachmentSheetOpen = false;
+  bool _controlSheetOpen = false;
   bool _draggingFiles = false;
   bool _inputExpanded = false;
+  String _modelLabel = '';
+  String _providerId = '';
+  String _providerTypeId = '';
+  String _providerName = '';
+  core_proxy.ThinkingLevel? _thinkingLevel;
 
   /// Starts input listeners and observes viewport metric changes.
   @override
@@ -130,6 +139,7 @@ class _ClassicChatInputSectionState extends State<ClassicChatInputSection>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.controller.addListener(_handleInputChanged);
+    unawaited(_refreshModelSummary());
   }
 
   /// Rebinds input listeners and expires menu requests when their chat changes.
@@ -139,11 +149,60 @@ class _ClassicChatInputSectionState extends State<ClassicChatInputSection>
     if (oldWidget.currentChatId != widget.currentChatId ||
         oldWidget.viewModel != widget.viewModel) {
       _inputMenuContextGeneration++;
-      _dismissInputMenuPopup();
+      unawaited(_refreshModelSummary());
     }
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_handleInputChanged);
       widget.controller.addListener(_handleInputChanged);
+    }
+  }
+
+  Future<void> _refreshModelSummary() async {
+    final generation = ++_modelSummaryGeneration;
+    try {
+      final clients = widget.viewModel.clients;
+      final selection = await ToolPkgChatUiCatalog(
+        clients: clients,
+      ).loadModelSelection(chatId: widget.currentChatId);
+      if (!mounted || generation != _modelSummaryGeneration) return;
+      final binding = selection.singleBinding;
+      core_proxy.ProviderProfile? boundProvider;
+      if (binding != null) {
+        try {
+          final profiles = await clients.preferencesModelConfigManager
+              .getProviderProfiles();
+          for (final provider in profiles) {
+            if (provider.id == binding.providerId) {
+              boundProvider = provider;
+              break;
+            }
+          }
+        } catch (_) {}
+      }
+      core_proxy.ThinkingLevel? effort;
+      if (binding != null) {
+        try {
+          final thinking = await clients.preferencesModelConfigManager
+              .getThinkingSettingsForModel(
+                providerId: binding.providerId,
+                modelId: binding.modelId,
+              );
+          effort = thinking.current ?? thinking.levels.firstOrNull?.level;
+          if (effort == null && thinkingAlwaysOn(thinking.spec)) {
+            effort = core_proxy.ThinkingLevel.enabled;
+          }
+        } catch (_) {}
+      }
+      if (!mounted || generation != _modelSummaryGeneration) return;
+      setState(() {
+        _modelLabel = selection.label;
+        _providerId = binding?.providerId ?? '';
+        _providerTypeId = boundProvider?.providerTypeId ?? '';
+        _providerName = boundProvider?.name ?? '';
+        _thinkingLevel = effort;
+      });
+    } catch (_) {
+      // Keep classic composer functional even when minimal test bridges omit RPCs.
     }
   }
 
@@ -163,169 +222,91 @@ class _ClassicChatInputSectionState extends State<ClassicChatInputSection>
   }
 
   /// Invalidates the placement of every open input popup.
-  void _markOpenPopupsForBuild() {
-    _inputMenuPopupEntry?.markNeedsBuild();
-    _attachmentPopupEntry?.markNeedsBuild();
-  }
+  void _markOpenPopupsForBuild() {}
 
   /// Toggles the input height while preserving the active draft and focus.
   void _toggleInputExpansion() {
     final nextExpanded = !_inputExpanded;
-    if (nextExpanded) {
-      _dismissInputMenuPopup();
-      _dismissAttachmentPopup();
-    }
     setState(() {
       _inputExpanded = nextExpanded;
     });
     widget.focusNode.requestFocus();
   }
 
-  /// Toggles the classic settings popup.
-  void _toggleInputMenuPopup() {
-    if (_inputMenuPopupEntry == null) {
-      _dismissAttachmentPopup();
-      _showInputMenuPopup();
-    } else {
-      _dismissInputMenuPopup();
-    }
-  }
-
-  /// Toggles the attachment popup.
-  void _toggleAttachmentPopup() {
-    if (_attachmentPopupEntry == null) {
-      _dismissInputMenuPopup();
-      _showAttachmentPopup();
-    } else {
-      _dismissAttachmentPopup();
-    }
-  }
-
-  /// Shows the input settings popup above the classic settings strip.
-  void _showInputMenuPopup() {
-    final overlay = Overlay.of(context);
+  /// Opens the bottom sheet for classic model & chat controls.
+  Future<void> _toggleInputMenuPopup() async {
+    if (_controlSheetOpen) return;
     final viewModel = widget.viewModel;
     final chatId = widget.currentChatId;
     final generation = ++_inputMenuContextGeneration;
 
-    /// Keeps detached presentations owned by this exact live composer context.
     bool isChatContextCurrent() =>
         mounted &&
         generation == _inputMenuContextGeneration &&
         widget.viewModel == viewModel &&
         widget.currentChatId == chatId;
-    _inputMenuPopupEntry = OverlayEntry(
-      builder: (context) {
-        final placement = _popupPlacement(
-          context,
-          targetKey: _inputMenuPopupTargetKey,
-          alignEnd: false,
-          maxWidth: 300,
-        );
-        return _ClassicPopupShell(
-          left: placement.left,
-          bottom: placement.bottom,
-          width: placement.width,
-          maxHeight: placement.maxHeight,
-          onDismiss: _dismissInputMenuPopup,
+
+    setState(() => _controlSheetOpen = true);
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (sheetContext) => _ClassicControlSheet(
+          onClose: () => Navigator.of(sheetContext).pop(),
           child: AgentInputMenuPopup(
             viewModel: viewModel,
             currentChatId: chatId,
-            onDismiss: _dismissInputMenuPopup,
+            onDismiss: () => Navigator.of(sheetContext).pop(),
             isChatContextCurrent: isChatContextCurrent,
             showNativeStatistics: false,
             leadingChildren: <Widget>[
               AgentModelMenuSection(
                 viewModel: viewModel,
                 currentChatId: chatId,
-                onDismiss: _dismissInputMenuPopup,
+                onDismiss: () => Navigator.of(sheetContext).pop(),
               ),
               const Divider(height: 1),
             ],
           ),
-        );
-      },
-    );
-    overlay.insert(_inputMenuPopupEntry!);
-  }
-
-  /// Shows the attachment popup above the classic input row.
-  void _showAttachmentPopup() {
-    final overlay = Overlay.of(context);
-    _attachmentPopupEntry = OverlayEntry(
-      builder: (context) {
-        final placement = _popupPlacement(
-          context,
-          targetKey: _attachmentPopupTargetKey,
-          alignEnd: true,
-          maxWidth: 200,
-        );
-        return _ClassicPopupShell(
-          left: placement.left,
-          bottom: placement.bottom,
-          width: placement.width,
-          maxHeight: placement.maxHeight,
-          onDismiss: _dismissAttachmentPopup,
-          child: ChatAttachmentMenuPopup(
-            clients: widget.viewModel.clients,
-            chatId: widget.currentChatId,
-            onDismiss: _dismissAttachmentPopup,
-            onAttachmentResult: widget.onPluginAttachment,
-            onAttachImage: _runAttachmentAction(widget.onAttachImage),
-            onTakePhoto: _runAttachmentAction(widget.onTakePhoto),
-            onAttachFile: _runAttachmentAction(widget.onAttachFile),
-            onAttachScreenContent: _runAttachmentAction(
-              widget.onAttachScreenContent,
-            ),
-            onAttachNotifications: _runAttachmentAction(
-              widget.onAttachNotifications,
-            ),
-            onAttachLocation: _runAttachmentAction(widget.onAttachLocation),
-            onAttachPackage: _showAttachmentPackageSelector,
-          ),
-        );
-      },
-    );
-    overlay.insert(_attachmentPopupEntry!);
-  }
-
-  /// Resolves popup placement from a target key.
-  _ClassicPopupPlacement _popupPlacement(
-    BuildContext context, {
-    required GlobalKey targetKey,
-    required bool alignEnd,
-    required double maxWidth,
-  }) {
-    final mediaQuery = MediaQuery.of(context);
-    final overlaySize = overlaySizeOf(context);
-    final horizontalPadding = 12.0 + mediaQuery.padding.left;
-    final rightPadding = 12.0 + mediaQuery.padding.right;
-    final availableWidth = overlaySize.width - horizontalPadding - rightPadding;
-    final width = availableWidth < maxWidth ? availableWidth : maxWidth;
-    final targetRect = _targetRect(targetKey);
-    final desiredLeft = alignEnd ? targetRect.right - width : targetRect.left;
-    final maxLeft = overlaySize.width - rightPadding - width;
-    final left = desiredLeft.clamp(horizontalPadding, maxLeft).toDouble();
-    final bottom = overlaySize.height - targetRect.top + 8;
-    final maxHeight = (targetRect.top - mediaQuery.padding.top - 20).clamp(
-      96.0,
-      420.0,
-    );
-    return _ClassicPopupPlacement(
-      left: left,
-      bottom: bottom,
-      width: width,
-      maxHeight: maxHeight.toDouble(),
-    );
-  }
-
-  /// Reads the anchor rectangle in the popup Overlay coordinate space.
-  Rect _targetRect(GlobalKey targetKey) {
-    final renderObject = targetKey.currentContext?.findRenderObject();
-    if (renderObject is! RenderBox || !renderObject.hasSize) {
-      throw StateError('Classic popup target is not laid out.');
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _controlSheetOpen = false);
+        unawaited(_refreshModelSummary());
+      } else {
+        _controlSheetOpen = false;
+      }
     }
-    return overlayTargetRectOf(context, renderObject);
+  }
+
+  /// Opens the bottom attachment sheet above the classic composer.
+  Future<void> _toggleAttachmentPopup() async {
+    if (_attachmentSheetOpen) return;
+    setState(() => _attachmentSheetOpen = true);
+    try {
+      await ChatAttachmentSheet.show(
+        context,
+        onAttachImage: _runAttachmentAction(widget.onAttachImage),
+        onTakePhoto: _runAttachmentAction(widget.onTakePhoto),
+        onAttachFile: _runAttachmentAction(widget.onAttachFile),
+        onAttachScreenContent: _runAttachmentAction(
+          widget.onAttachScreenContent,
+        ),
+        onAttachNotifications: _runAttachmentAction(
+          widget.onAttachNotifications,
+        ),
+        onAttachLocation: _runAttachmentAction(widget.onAttachLocation),
+        onAttachPackage: _showAttachmentPackageSelector,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _attachmentSheetOpen = false);
+      } else {
+        _attachmentSheetOpen = false;
+      }
+    }
   }
 
   /// Updates the file drag hover state.
@@ -343,15 +324,11 @@ class _ClassicChatInputSectionState extends State<ClassicChatInputSection>
     if (action == null) {
       return null;
     }
-    return () {
-      action();
-      _dismissAttachmentPopup();
-    };
+    return () => action();
   }
 
   /// Opens the package selector dialog for package attachments.
   Future<void> _showAttachmentPackageSelector() async {
-    _dismissAttachmentPopup();
     final packageName = await showOperitDialog<String>(
       context: context,
       builder: (context) {
@@ -366,26 +343,12 @@ class _ClassicChatInputSectionState extends State<ClassicChatInputSection>
     widget.onAttachPackage?.call(packageName);
   }
 
-  /// Removes the input settings popup.
-  void _dismissInputMenuPopup() {
-    _inputMenuPopupEntry?.remove();
-    _inputMenuPopupEntry = null;
-  }
-
-  /// Removes the attachment popup.
-  void _dismissAttachmentPopup() {
-    _attachmentPopupEntry?.remove();
-    _attachmentPopupEntry = null;
-  }
-
   /// Releases listeners, viewport observation, and open popup entries.
   @override
   void dispose() {
     _inputMenuContextGeneration++;
     WidgetsBinding.instance.removeObserver(this);
     widget.controller.removeListener(_handleInputChanged);
-    _dismissInputMenuPopup();
-    _dismissAttachmentPopup();
     super.dispose();
   }
 
@@ -463,6 +426,12 @@ class _ClassicChatInputSectionState extends State<ClassicChatInputSection>
                         inputState: widget.inputState,
                         settingsKey: _inputMenuPopupTargetKey,
                         attachmentKey: _attachmentPopupTargetKey,
+                        modelLabel: _modelLabel,
+                        providerId: _providerId,
+                        providerTypeId: _providerTypeId,
+                        providerName: _providerName,
+                        thinkingLevel: _thinkingLevel,
+                        attachmentOpen: _attachmentSheetOpen,
                         processing: processing,
                         hasDraftText: hasDraftText,
                         canSendMessage: canSendMessage,
@@ -507,6 +476,12 @@ class _ClassicInputBody extends StatelessWidget {
     required this.inputState,
     required this.settingsKey,
     required this.attachmentKey,
+    required this.modelLabel,
+    required this.providerId,
+    required this.providerTypeId,
+    required this.providerName,
+    required this.thinkingLevel,
+    required this.attachmentOpen,
     required this.processing,
     required this.hasDraftText,
     required this.canSendMessage,
@@ -537,6 +512,12 @@ class _ClassicInputBody extends StatelessWidget {
   final core_proxy.InputProcessingState inputState;
   final GlobalKey settingsKey;
   final GlobalKey attachmentKey;
+  final String modelLabel;
+  final String providerId;
+  final String providerTypeId;
+  final String providerName;
+  final core_proxy.ThinkingLevel? thinkingLevel;
+  final bool attachmentOpen;
   final bool processing;
   final bool hasDraftText;
   final bool canSendMessage;
@@ -599,65 +580,40 @@ class _ClassicInputBody extends StatelessWidget {
             transparentSurface: OperitTheme.of(
               context,
             ).themePreferenceSnapshot.transparentSurfaceEnabled,
-            settings: KeyedSubtree(
-              key: settingsKey,
-              child: _ClassicIconTapTarget(
-                icon: OperitIcons.tune_outlined,
-                color: colorScheme.onSurfaceVariant,
-                onTap: onSettings,
-                imageAsset: OperitTheme.of(
-                  context,
-                ).themePreferenceSnapshot.inputSettingsAsset,
-                imageSize: OperitTheme.of(
-                  context,
-                ).themePreferenceSnapshot.inputSettingsAssetSize,
-                size: 18,
-                targetSize: 34,
-                tooltip: l10n.settings,
-              ),
-            ),
-            contentInsertionConfiguration:
-                chatPastedImageContentInsertionConfiguration(
-                  onPasteImages: onPasteImages,
-                ),
             onToggleExpansion: onToggleInputExpansion,
             expandTooltip: l10n.expandInput,
             collapseTooltip: l10n.collapseInput,
           ),
         ),
       ),
+      modelSelector: KeyedSubtree(
+        key: settingsKey,
+        child: _ClassicControlPill(
+          modelLabel: modelLabel,
+          providerId: providerId,
+          providerTypeId: providerTypeId,
+          providerName: providerName,
+          thinkingLevel: thinkingLevel,
+          onTap: onSettings,
+        ),
+      ),
       attachment: KeyedSubtree(
         key: attachmentKey,
-        child: Material(
-          color:
-              (OperitTheme.of(
-                    context,
-                  ).themePreferenceSnapshot.inputAttachmentAsset?.isNotEmpty ??
-                  false)
-              ? Colors.transparent
-              : OperitPalette.of(context).ink.withValues(alpha: 0.06),
-          shape:
-              (OperitTheme.of(
-                    context,
-                  ).themePreferenceSnapshot.inputAttachmentAsset?.isNotEmpty ??
-                  false)
-              ? const RoundedRectangleBorder()
-              : const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: _ClassicIconTapTarget(
-            icon: OperitIcons.attach_file_rounded,
-            color: colorScheme.onSurfaceVariant.withValues(alpha: 0.9),
-            onTap: onAttach,
-            imageAsset: OperitTheme.of(
-              context,
-            ).themePreferenceSnapshot.inputAttachmentAsset,
-            imageSize: OperitTheme.of(
-              context,
-            ).themePreferenceSnapshot.inputAttachmentAssetSize,
-            size: 20,
-            targetSize: 34,
-            tooltip: l10n.addAttachment,
-          ),
+        child: _ClassicIconTapTarget(
+          icon: OperitIcons.add_rounded,
+          color: attachmentOpen
+              ? colorScheme.onSurface
+              : colorScheme.onSurfaceVariant.withValues(alpha: 0.9),
+          onTap: onAttach,
+          imageAsset: OperitTheme.of(
+            context,
+          ).themePreferenceSnapshot.inputAttachmentAsset,
+          imageSize: OperitTheme.of(
+            context,
+          ).themePreferenceSnapshot.inputAttachmentAssetSize,
+          size: 20,
+          targetSize: 32,
+          tooltip: l10n.addAttachment,
         ),
       ),
       action: Row(
@@ -794,65 +750,179 @@ class _ClassicInputBody extends StatelessWidget {
   }
 }
 
-class _ClassicPopupShell extends StatelessWidget {
-  const _ClassicPopupShell({
-    required this.left,
-    required this.bottom,
-    required this.width,
-    required this.maxHeight,
-    required this.onDismiss,
-    required this.child,
+class _ClassicControlPill extends StatelessWidget {
+  const _ClassicControlPill({
+    required this.modelLabel,
+    required this.providerId,
+    required this.providerTypeId,
+    required this.providerName,
+    required this.thinkingLevel,
+    required this.onTap,
   });
 
-  final double left;
-  final double bottom;
-  final double width;
-  final double maxHeight;
-  final VoidCallback onDismiss;
-  final Widget child;
+  final String modelLabel;
+  final String providerId;
+  final String providerTypeId;
+  final String providerName;
+  final core_proxy.ThinkingLevel? thinkingLevel;
+  final VoidCallback onTap;
 
-  /// Builds a dismissible positioned popup shell.
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: <Widget>[
-        Positioned.fill(
-          child: Listener(
-            behavior: HitTestBehavior.opaque,
-            onPointerDown: (_) => onDismiss(),
-            child: const SizedBox.expand(),
+    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
+    final hasModel = modelLabel.trim().isNotEmpty;
+    final effort = thinkingLevel;
+    return Material(
+      color: colorScheme.onSurface.withValues(alpha: 0.055),
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          height: 32,
+          constraints: const BoxConstraints(maxWidth: 215),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (hasModel)
+                ProviderLogo(
+                  providerId: providerId.isNotEmpty ? providerId : null,
+                  providerTypeId: providerTypeId,
+                  fallbackName: providerName.isNotEmpty
+                      ? providerName
+                      : modelLabel,
+                  size: 16,
+                  cornerRadius: 4.5,
+                  showBackdrop: false,
+                  preserveBrandColor: true,
+                )
+              else
+                Icon(
+                  OperitIcons.tune_outlined,
+                  size: 15,
+                  color: palette.ink2,
+                ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  hasModel ? modelLabel : '对话控制',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                    color: palette.ink,
+                    height: 1.0,
+                  ),
+                ),
+              ),
+              if (effort != null) ...<Widget>[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5.5,
+                    vertical: 2.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: effort == core_proxy.ThinkingLevel.off
+                        ? colorScheme.onSurfaceVariant.withValues(alpha: 0.09)
+                        : const Color(0xFF3B82F6).withValues(alpha: 0.11),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: Text(
+                    thinkingLevelName(effort),
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      height: 1.0,
+                      fontWeight: FontWeight.w600,
+                      color: effort == core_proxy.ThinkingLevel.off
+                          ? colorScheme.onSurfaceVariant
+                          : const Color(0xFF3B82F6),
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
-        Positioned(
-          left: left,
-          bottom: bottom,
-          width: width,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {},
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: maxHeight),
-              child: child,
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
 
-class _ClassicPopupPlacement {
-  const _ClassicPopupPlacement({
-    required this.left,
-    required this.bottom,
-    required this.width,
-    required this.maxHeight,
-  });
+class _ClassicControlSheet extends StatelessWidget {
+  const _ClassicControlSheet({required this.onClose, required this.child});
 
-  final double left;
-  final double bottom;
-  final double width;
-  final double maxHeight;
+  final VoidCallback onClose;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.78,
+      ),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            const SizedBox(height: 10),
+            Center(
+              child: Container(
+                width: 34,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: palette.line,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 6, 8, 4),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      '对话与模型控制',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: palette.ink,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: onClose,
+                    icon: Icon(
+                      OperitIcons.close_rounded,
+                      size: 20,
+                      color: palette.ink3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                child: child,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _ClassicAttachmentPackageSelectorDialog extends StatefulWidget {
@@ -1301,9 +1371,9 @@ class _ClassicActionButton extends StatelessWidget {
       imageAsset: imageAsset,
       imageSize: imageSize,
       onPressed: onPressed,
-      buttonSize: 36,
+      buttonSize: 32,
       contentSize: 32,
-      iconSize: 17,
+      iconSize: 16,
     );
   }
 }

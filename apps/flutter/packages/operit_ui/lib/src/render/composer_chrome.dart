@@ -51,7 +51,7 @@ class ThemeClassicComposerTextEditor extends StatelessWidget {
     required this.readOnly,
     required this.hasDraftText,
     required this.transparentSurface,
-    required this.settings,
+    this.settings,
     this.onSubmitted,
     required this.onToggleExpansion,
     required this.expandTooltip,
@@ -65,7 +65,7 @@ class ThemeClassicComposerTextEditor extends StatelessWidget {
   final bool readOnly;
   final bool hasDraftText;
   final bool transparentSurface;
-  final Widget settings;
+  final Widget? settings;
   // IME submission can mean candidate confirmation; chat composers send
   // through hardware shortcuts or the send button instead of this callback.
   final ValueChanged<String>? onSubmitted;
@@ -108,18 +108,7 @@ class ThemeClassicComposerTextEditor extends StatelessWidget {
             border: InputBorder.none,
             enabledBorder: InputBorder.none,
             focusedBorder: InputBorder.none,
-            contentPadding: const EdgeInsets.fromLTRB(0, 7, 34, 6),
-            prefixIconConstraints: const BoxConstraints(
-              minWidth: 0,
-              minHeight: 30,
-            ),
-            prefixIcon: ThemeComposerHorizontalVisibility(
-              width: 32,
-              height: 30,
-              visible: !inputExpanded,
-              alignment: AlignmentDirectional.centerStart,
-              child: settings,
-            ),
+            contentPadding: const EdgeInsets.fromLTRB(0, 4, 34, 6),
           ),
           onSubmitted: onSubmitted,
         ),
@@ -150,17 +139,18 @@ class ThemeClassicComposerBody extends StatelessWidget {
     required this.editor,
     required this.attachment,
     required this.action,
+    this.modelSelector,
     this.actionWidth = 36,
   });
   final bool inputExpanded;
   final Widget editor;
   final Widget attachment;
   final Widget action;
+  final Widget? modelSelector;
   final double actionWidth;
 
   @override
   Widget build(BuildContext context) {
-    final palette = OperitPalette.of(context);
     return AnimatedSize(
       duration: const Duration(milliseconds: 340),
       reverseDuration: const Duration(milliseconds: 300),
@@ -173,20 +163,16 @@ class ThemeClassicComposerBody extends StatelessWidget {
           // Layer one: the writing surface, exactly as wide as the card.
           editor,
           if (!inputExpanded) ...<Widget>[
-            const SizedBox(height: 4),
-            // Layer two: capability bar. Icons only, so labels never wrap
-            // once the composer is narrow.
+            const SizedBox(height: 6),
+            // Layer two: compact capability bar aligned symmetrically.
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
                 attachment,
-                const SizedBox(width: 2),
-                Container(
-                  width: 1,
-                  height: 16,
-                  margin: const EdgeInsets.symmetric(horizontal: 6),
-                  color: palette.lineSoft,
-                ),
+                if (modelSelector != null) ...<Widget>[
+                  const SizedBox(width: 6),
+                  Flexible(fit: FlexFit.loose, child: modelSelector!),
+                ],
                 const Spacer(),
                 action,
               ],

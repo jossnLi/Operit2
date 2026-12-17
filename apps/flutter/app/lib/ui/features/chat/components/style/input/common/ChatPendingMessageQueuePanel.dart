@@ -250,6 +250,15 @@ class _PendingQueueMessageTile extends StatelessWidget {
             ),
             const SizedBox(width: 4),
           ],
+          if (onEditMessage != null)
+            _QueueIconAction(
+              icon: OperitIcons.edit_outlined,
+              iconSize: 13.5,
+              tooltip: l10n.edit,
+              color: actionColor,
+              hoverColor: colorScheme.primary,
+              onTap: () => onEditMessage!(item.id),
+            ),
           if (onGuideMessage != null)
             _QueueIconAction(
               icon: OperitIcons.north_east_outlined,
