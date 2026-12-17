@@ -147,6 +147,11 @@ class AgentModelThinkingSeatState extends State<AgentModelThinkingSeat> {
   Future<void> reloadThinkingSettings() => _reloadThinkingSettings();
 
   Future<void> _reloadThinkingSettings() async {
+    unawaited(
+      ProviderCustomIconStore.instance.ensureLoaded(
+        runtimeStorage: widget.clients.repositoryRuntimeStorageRepository,
+      ),
+    );
     final binding = widget.chatBinding;
     if (binding == null) {
       if (_settings != null && mounted) {

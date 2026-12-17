@@ -155,7 +155,8 @@ const Map<String, Color> providerLogoBrandColors = <String, Color>{
 
 /// Returns whether a provider has a bundled brand logo or a user custom icon.
 bool hasProviderLogoMark(String providerTypeId, {String? providerId}) {
-  if (providerLogoAssets.containsKey(providerTypeId)) {
+  if (providerLogoAssets.containsKey(providerTypeId) ||
+      openMinisFallbackAssets.containsKey(providerTypeId)) {
     return true;
   }
   if (providerId != null &&

@@ -161,6 +161,11 @@ class _ClassicChatInputSectionState extends State<ClassicChatInputSection>
     final generation = ++_modelSummaryGeneration;
     try {
       final clients = widget.viewModel.clients;
+      unawaited(
+        ProviderCustomIconStore.instance.ensureLoaded(
+          runtimeStorage: clients.repositoryRuntimeStorageRepository,
+        ),
+      );
       final selection = await ToolPkgChatUiCatalog(
         clients: clients,
       ).loadModelSelection(chatId: widget.currentChatId);

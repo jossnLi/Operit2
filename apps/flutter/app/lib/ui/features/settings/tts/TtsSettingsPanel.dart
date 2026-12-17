@@ -1,5 +1,6 @@
 // ignore_for_file: file_names
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -70,6 +71,11 @@ class _TtsProviderSectionState extends State<TtsProviderSection> {
   }
 
   Future<_TtsSectionData> _loadData() async {
+    unawaited(
+      ProviderCustomIconStore.instance.ensureLoaded(
+        runtimeStorage: widget.clients.repositoryRuntimeStorageRepository,
+      ),
+    );
     final manager = widget.clients.preferencesTtsConfigManager;
     final configs = await manager.getAllTtsConfigs();
     final currentConfigId = await manager.getCurrentTtsConfigId();
@@ -206,6 +212,11 @@ class _SttProviderSectionState extends State<SttProviderSection> {
   }
 
   Future<_SttSectionData> _loadData() async {
+    unawaited(
+      ProviderCustomIconStore.instance.ensureLoaded(
+        runtimeStorage: widget.clients.repositoryRuntimeStorageRepository,
+      ),
+    );
     final sttManager = widget.clients.preferencesSttConfigManager;
     final sttConfigs = await sttManager.getAllSttConfigs();
     final currentSttConfigId = await sttManager.getSelectedSttConfigId();

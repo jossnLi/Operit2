@@ -1050,37 +1050,42 @@ class _AgentModelMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    if (hasProviderLogoMark(providerTypeId, providerId: providerId)) {
-      return ProviderLogo(
-        providerId: providerId,
-        providerTypeId: providerTypeId,
-        fallbackName: label,
-        size: size,
-        cornerRadius: size * 0.3,
-        showBackdrop: false,
-        preserveBrandColor: true,
-      );
-    }
-    final monogram = _modelMonogram(label);
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: _sheetFill(colorScheme),
-        borderRadius: BorderRadius.circular(size * 0.3),
-      ),
-      child: Text(
-        monogram,
-        maxLines: 1,
-        style: TextStyle(
-          fontSize: monogram.length > 1 ? size * 0.42 : size * 0.48,
-          fontWeight: FontWeight.w600,
-          height: 1,
-          letterSpacing: 0.2,
-          color: _sheetSecondary(colorScheme),
-        ),
-      ),
+    return ValueListenableBuilder<Map<String, String>>(
+      valueListenable: ProviderCustomIconStore.instance.notifier,
+      builder: (context, _, __) {
+        if (hasProviderLogoMark(providerTypeId, providerId: providerId)) {
+          return ProviderLogo(
+            providerId: providerId,
+            providerTypeId: providerTypeId,
+            fallbackName: label,
+            size: size,
+            cornerRadius: size * 0.3,
+            showBackdrop: false,
+            preserveBrandColor: true,
+          );
+        }
+        final monogram = _modelMonogram(label);
+        return Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: _sheetFill(colorScheme),
+            borderRadius: BorderRadius.circular(size * 0.3),
+          ),
+          child: Text(
+            monogram,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: monogram.length > 1 ? size * 0.42 : size * 0.48,
+              fontWeight: FontWeight.w600,
+              height: 1,
+              letterSpacing: 0.2,
+              color: _sheetSecondary(colorScheme),
+            ),
+          ),
+        );
+      },
     );
   }
 }
