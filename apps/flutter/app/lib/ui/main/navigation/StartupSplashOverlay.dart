@@ -176,13 +176,11 @@ class _CaelumStartupSplashOverlayState extends State<CaelumStartupSplashOverlay>
                         ),
                       ),
                     ),
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 52,
-                      child: AnimatedOpacity(
-                        duration: const Duration(milliseconds: 220),
-                        opacity: _showSlowLoading && !_exitStarted ? 1.0 : 0.0,
+                    if (_showSlowLoading && !_exitStarted)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 52,
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
@@ -210,7 +208,6 @@ class _CaelumStartupSplashOverlayState extends State<CaelumStartupSplashOverlay>
                           ],
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
