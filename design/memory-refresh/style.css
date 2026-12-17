@@ -1,0 +1,258 @@
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+:root {
+  --bg: #ffffff;
+  --surface: #f7f8fa;
+  --surface-2: #eff1f5;
+  --card: #ffffff;
+  --border: #e6e8ec;
+  --sep: #edeff2;
+  --text: #111214;
+  --text-2: #525760;
+  --text-3: #8a8f98;
+  --accent: #2563eb;
+  --accent-tint: #eef4ff;
+  --accent-ink: #1d4ed8;
+  --ok: #11845b;
+  --ok-tint: #eaf6ef;
+  --warn: #9a6700;
+  --warn-tint: #fbf2e2;
+  --bad: #c4314b;
+  --bad-tint: #fdecee;
+  --glass: rgba(255, 255, 255, 0.92);
+  --shadow: 0 8px 24px rgba(16, 24, 40, 0.08);
+  --scrim: rgba(17, 18, 20, 0.36);
+}
+body.dark {
+  --bg: #161616;
+  --surface: #1e1f22;
+  --surface-2: #26272b;
+  --card: #1d1e21;
+  --border: #2a2b2f;
+  --sep: #26272b;
+  --text: #ececec;
+  --text-2: #a0a1a7;
+  --text-3: #767880;
+  --accent: #83b0ff;
+  --accent-tint: #1b283f;
+  --accent-ink: #a7c6ff;
+  --ok: #6ed79a;
+  --ok-tint: #17271f;
+  --warn: #e6b45b;
+  --warn-tint: #2a2318;
+  --bad: #f0808e;
+  --bad-tint: #2b1a1e;
+  --glass: rgba(30, 31, 34, 0.92);
+  --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --scrim: rgba(0, 0, 0, 0.58);
+}
+body {
+  width: 390px;
+  height: 820px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "HarmonyOS Sans SC", "Noto Sans SC", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  position: relative;
+  overflow: hidden;
+}
+
+/* 宿主 AppBar（唯一顶栏） */
+.appbar {
+  height: 50px;
+  padding: 0 14px 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.appbar-back {
+  width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text);
+}
+.appbar-title {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  flex: 1;
+}
+.appbar-sub {
+  font-size: 12px;
+  color: var(--text-3);
+  font-weight: 500;
+}
+
+/* 统一控制栏：搜索 + 视图切换 + 更多 */
+.controls {
+  padding: 4px 16px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.search-box {
+  flex: 1;
+  height: 40px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-3);
+  font-size: 13.5px;
+}
+.search-box .val {
+  color: var(--text);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.search-box .ph {
+  flex: 1;
+  color: var(--text-3);
+}
+.search-btn {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.ic-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-2);
+  flex: none;
+}
+.ic-btn.on {
+  background: var(--accent-tint);
+  border-color: transparent;
+  color: var(--accent);
+}
+
+/* 轻量分类胶囊 */
+.chips {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow: hidden;
+}
+.chip {
+  height: 29px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.chip.on {
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+/* 记忆卡片列表 */
+.list {
+  padding: 2px 16px 88px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mcard {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mcard-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mcard-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.35;
+  flex: 1;
+}
+.core-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.mcard-score {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent-ink);
+  background: var(--accent-tint);
+  padding: 2px 8px;
+  border-radius: 999px;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.mcard-body {
+  font-size: 13px;
+  line-height: 1.48;
+  color: var(--text-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.mcard-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-3);
+  margin-top: 1px;
+}
+.tag-mini {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 11px;
+}
+
+/* 底部悬浮操作胶囊 */
+.fab-dock {
+  position: absolute;
+  right: 18px;
+  bottom: 20px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}

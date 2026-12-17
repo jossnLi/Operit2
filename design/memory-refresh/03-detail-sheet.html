@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>记忆 · 详情与关联抽屉</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--scrim);
+    z-index: 10;
+  }
+  .sheet {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    z-index: 11;
+    background: var(--bg);
+    border-radius: 24px 24px 0 0;
+    padding: 10px 18px 24px;
+    box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.14);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .handle {
+    width: 36px; height: 4px;
+    border-radius: 999px;
+    background: var(--border);
+    margin: 0 auto 2px;
+  }
+  .s-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .s-title {
+    flex: 1;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .s-close {
+    width: 28px; height: 28px;
+    border-radius: 999px;
+    background: var(--surface);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-2);
+    flex: none;
+  }
+  .s-content {
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--text-2);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+  }
+  .s-kv {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .s-pill {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text-2);
+  }
+  .s-pill b { color: var(--text); font-weight: 600; }
+  .rel-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-3);
+  }
+  .rel-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .rel-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 13px;
+    font-size: 13px;
+  }
+  .rel-row + .rel-row { border-top: 1px solid var(--sep); }
+  .rel-row .name { flex: 1; color: var(--text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rel-row .kind { font-size: 11.5px; color: var(--accent-ink); background: var(--accent-tint); padding: 2px 7px; border-radius: 6px; }
+  .s-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .btn {
+    height: 42px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn.pri { flex: 1.3; background: var(--text); color: var(--bg); }
+  .btn.sec { flex: 1; background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+  .btn.del { width: 42px; background: var(--bad-tint); color: var(--bad); }
+</style>
+</head>
+<body>
+  <div class="appbar">
+    <div class="appbar-back">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.6 12 15 19.5"/></svg>
+    </div>
+    <div class="appbar-title">记忆</div>
+    <div class="appbar-sub">Operit · 10 条</div>
+  </div>
+  <div class="controls">
+    <div class="search-row">
+      <div class="search-box"><span class="ph">搜索记忆或语义召回...</span></div>
+      <div class="ic-btn"></div>
+      <div class="ic-btn"></div>
+    </div>
+  </div>
+  <div class="list">
+    <div class="mcard"><div class="mcard-title">技能部署事件：douyin-batch 路径迁移</div></div>
+    <div class="mcard"><div class="mcard-title">技能测试：bocha-jev 契约 20/20</div></div>
+  </div>
+
+  <div class="scrim"></div>
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="s-head">
+      <div class="s-title">技能部署事件：douyin-batch 路径迁移至 App 沙箱</div>
+      <div class="s-close">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </div>
+    </div>
+
+    <div class="s-content">
+      用户上传 douyin-batch.zip 后要求安装并测试，测试发现脚本硬编码路径 /var/minis/workspace/douyin-download/ 与输出目录 /var/minis/attach... 需改为读取环境变量与沙箱目录。
+    </div>
+
+    <div class="s-kv">
+      <span class="s-pill">目录 <b>环境配置</b></span>
+      <span class="s-pill">重要度 <b>0.80</b></span>
+      <span class="s-pill">可信度 <b>0.95</b></span>
+      <span class="s-pill">来源 <b>自动提取</b></span>
+    </div>
+
+    <div class="rel-title">关联记忆 (2)</div>
+    <div class="rel-box">
+      <div class="rel-row">
+        <span class="name">技能安装与部署：douyin-batch 抖音批量下载</span>
+        <span class="kind">前置 · 0.90</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:var(--text-3)"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+      </div>
+      <div class="rel-row">
+        <span class="name">App 沙箱路径与文件挂载规范</span>
+        <span class="kind">引用 · 0.78</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:var(--text-3)"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+      </div>
+    </div>
+
+    <div class="s-actions">
+      <div class="btn pri">编辑记忆</div>
+      <div class="btn sec">添加关联</div>
+      <div class="btn del">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+      </div>
+    </div>
+  </div>
+  <script>(function(){var m=/[?&]theme=(dark|light)/.exec(location.search);if(m){document.body.classList.toggle("dark",m[1]==="dark");}})();</script>
+</body>
+</html>
