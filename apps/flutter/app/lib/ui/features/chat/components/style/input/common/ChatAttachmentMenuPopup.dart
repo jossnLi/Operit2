@@ -186,9 +186,61 @@ class _ChatAttachmentMenuPopupState extends State<ChatAttachmentMenuPopup> {
     }
   }
 
+  /// Draws a compact tile for the top quick-attach row.
+  Widget _quickTile({
+    required IconData icon,
+    required String title,
+    required VoidCallback? action,
+  }) {
+    final palette = OperitPalette.of(context);
+    final enabled = action != null;
+    return Expanded(
+      child: Material(
+        color: palette.surfaceAlt,
+        borderRadius: BorderRadius.circular(9),
+        child: InkWell(
+          onTap: action,
+          borderRadius: BorderRadius.circular(9),
+          child: Opacity(
+            opacity: enabled ? 1.0 : 0.45,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(icon, size: 17, color: palette.ink2),
+                  const SizedBox(height: 4),
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      color: palette.ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   /// Draws a compact native attachment row using an explicitly supplied icon.
-  Widget _nativeItem(IconData icon, String title, VoidCallback? action) =>
-      _menuRow(icon: icon, title: title, action: action);
+  Widget _nativeItem(
+    IconData icon,
+    String title,
+    VoidCallback? action, {
+    bool showChevron = false,
+  }) => _menuRow(
+    icon: icon,
+    title: title,
+    action: action,
+    showChevron: showChevron,
+  );
 
   /// Draws registered display metadata without interpreting its opaque input.
   Widget _menuRow({
@@ -196,6 +248,7 @@ class _ChatAttachmentMenuPopupState extends State<ChatAttachmentMenuPopup> {
     required String title,
     required VoidCallback? action,
     Key? key,
+    bool showChevron = false,
   }) {
     final palette = OperitPalette.of(context);
     final enabled = action != null;
@@ -203,21 +256,30 @@ class _ChatAttachmentMenuPopupState extends State<ChatAttachmentMenuPopup> {
     return InkWell(
       key: key,
       onTap: action,
-      borderRadius: BorderRadius.circular(8),
       child: SizedBox(
-        height: 34,
+        height: 35,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
             children: <Widget>[
-              if (icon != null) Icon(icon, size: 18, color: palette.ink3),
-              const SizedBox(width: 10),
+              if (icon != null) ...<Widget>[
+                Icon(icon, size: 16, color: palette.ink3),
+                const SizedBox(width: 10),
+              ],
               Expanded(
                 child: Text(
                   title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 13, color: color),
                 ),
               ),
+              if (showChevron)
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 15,
+                  color: palette.ink3.withValues(alpha: 0.75),
+                ),
             ],
           ),
         ),
@@ -225,7 +287,7 @@ class _ChatAttachmentMenuPopupState extends State<ChatAttachmentMenuPopup> {
     );
   }
 
-  /// Builds the real shared plus-menu with no domain-specific attachment item.
+  /// Builds the compact plus-menu with a 3-tile quick strip and grouped rows.
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -237,92 +299,163 @@ class _ChatAttachmentMenuPopupState extends State<ChatAttachmentMenuPopup> {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: palette.lineSoft),
+        side: BorderSide(color: palette.line),
       ),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: 6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            _nativeItem(
-              OperitIcons.image_outlined,
-              l10n.attachmentPhoto,
-              widget.onAttachImage,
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Row(
+                children: <Widget>[
+                  _quickTile(
+                    icon: OperitIcons.image_outlined,
+                    title: l10n.attachmentPhoto,
+                    action: widget.onAttachImage,
+                  ),
+                  const SizedBox(width: 6),
+                  _quickTile(
+                    icon: OperitIcons.photo_camera_outlined,
+                    title: l10n.attachmentCamera,
+                    action: widget.onTakePhoto,
+                  ),
+                  const SizedBox(width: 6),
+                  _quickTile(
+                    icon: OperitIcons.description_outlined,
+                    title: l10n.attachmentFile,
+                    action: widget.onAttachFile,
+                  ),
+                ],
+              ),
             ),
-            _nativeItem(
-              OperitIcons.photo_camera_outlined,
-              l10n.attachmentCamera,
-              widget.onTakePhoto,
+            Container(height: 1, color: palette.lineSoft),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  _nativeItem(
+                    OperitIcons.desktop_windows_outlined,
+                    l10n.attachmentScreenContent,
+                    widget.onAttachScreenContent,
+                  ),
+                  _nativeItem(
+                    OperitIcons.notifications_none_rounded,
+                    l10n.attachmentNotifications,
+                    widget.onAttachNotifications,
+                  ),
+                  _nativeItem(
+                    OperitIcons.location_on_outlined,
+                    l10n.attachmentLocation,
+                    widget.onAttachLocation,
+                  ),
+                ],
+              ),
             ),
-            _nativeItem(
-              OperitIcons.description_outlined,
-              l10n.attachmentFile,
-              widget.onAttachFile,
-            ),
-            _nativeItem(
-              OperitIcons.desktop_windows_outlined,
-              l10n.attachmentScreenContent,
-              widget.onAttachScreenContent,
-            ),
-            _nativeItem(
-              OperitIcons.notifications_none_rounded,
-              l10n.attachmentNotifications,
-              widget.onAttachNotifications,
-            ),
-            _nativeItem(
-              OperitIcons.location_on_outlined,
-              l10n.attachmentLocation,
-              widget.onAttachLocation,
-            ),
-            _nativeItem(
-              OperitIcons.extension_outlined,
-              l10n.attachmentPackage,
-              widget.onAttachPackage,
-            ),
-            FutureBuilder<List<core_proxy.ToolPkgNavigationEntry>>(
-              future: _entriesFuture,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Text('插件附件入口加载失败：${snapshot.error}'),
-                        TextButton(
-                          onPressed: _reloadEntries,
-                          child: const Text('重试'),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-                final entries = snapshot.data;
-                if (entries == null) {
-                  return const Padding(
-                    padding: EdgeInsets.all(12),
-                    child: LinearProgressIndicator(),
-                  );
-                }
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    for (final entry in entries)
-                      _menuRow(
-                        key: ValueKey(
-                          '${entry.containerPackageName}::${entry.entryId}',
-                        ),
-                        icon: entry.icon == null
-                            ? null
-                            : MaterialIconNameResolver.resolve(entry.icon!),
-                        title: entry.title,
-                        action: _opening || widget.onAttachmentResult == null
-                            ? null
-                            : () => _presentEntry(entry),
-                      ),
-                  ],
-                );
-              },
+            Container(height: 1, color: palette.lineSoft),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  _nativeItem(
+                    OperitIcons.extension_outlined,
+                    l10n.attachmentPackage,
+                    widget.onAttachPackage,
+                    showChevron: true,
+                  ),
+                  FutureBuilder<List<core_proxy.ToolPkgNavigationEntry>>(
+                    future: _entriesFuture,
+                    builder: (context, snapshot) {
+                      if (snapshot.hasError) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          child: Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: Text(
+                                  '扩展加载失败',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: palette.ink3,
+                                  ),
+                                ),
+                              ),
+                              InkWell(
+                                onTap: _reloadEntries,
+                                child: Text(
+                                  '重试',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    color: palette.accentInk,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
+                      final entries = snapshot.data;
+                      if (entries == null) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          child: Row(
+                            children: <Widget>[
+                              SizedBox(
+                                width: 12,
+                                height: 12,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 1.5,
+                                  color: palette.ink3,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '正在加载扩展…',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: palette.ink3,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          for (final entry in entries)
+                            _menuRow(
+                              key: ValueKey(
+                                '${entry.containerPackageName}::${entry.entryId}',
+                              ),
+                              icon: entry.icon == null
+                                  ? null
+                                  : MaterialIconNameResolver.resolve(
+                                      entry.icon!,
+                                    ),
+                              title: entry.title,
+                              showChevron: true,
+                              action:
+                                  _opening || widget.onAttachmentResult == null
+                                  ? null
+                                  : () => _presentEntry(entry),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                ],
+              ),
             ),
           ],
         ),

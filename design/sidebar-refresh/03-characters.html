@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>侧边栏 · 角色卡视图</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .char-row {
+    height: 44px;
+    padding: 0 10px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .char-row.on { background: var(--selected); }
+  .av {
+    width: 26px; height: 26px;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    color: var(--ink-2);
+    font-size: 11.5px;
+    font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+    flex: none;
+  }
+  .char-row.on .av { background: var(--ink); color: var(--bg); }
+  .c-meta { flex: 1; min-width: 0; }
+  .c-nm { font-size: 13px; font-weight: 500; color: var(--ink); }
+  .char-row.on .c-nm { font-weight: 600; }
+  .c-sub { font-size: 11px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="tabs">
+      <div class="tab">工作区</div>
+      <div class="tab on">角色卡</div>
+    </div>
+    <div class="h-spacer"></div>
+    <div class="h-btn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    </div>
+    <div class="h-btn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 5v14M5 12h14"/></svg>
+    </div>
+  </div>
+
+  <div class="scroll">
+    <div class="sec-cap">当前角色</div>
+    <div class="char-row on">
+      <div class="av">O</div>
+      <div class="c-meta">
+        <div class="c-nm">Operit</div>
+        <div class="c-sub">全能开发与日常协作助手</div>
+      </div>
+    </div>
+    <div class="branch" style="margin-top:4px;margin-bottom:6px">
+      <div class="chat-row on"><span class="title">侧边栏与记忆界面优化</span></div>
+      <div class="chat-row"><span class="title">API Key 池管理重构</span></div>
+    </div>
+
+    <div class="sec-cap">全部角色</div>
+    <div class="char-row">
+      <div class="av">军</div>
+      <div class="c-meta">
+        <div class="c-nm">狗头军师</div>
+        <div class="c-sub">2 条对话</div>
+      </div>
+    </div>
+    <div class="char-row">
+      <div class="av">译</div>
+      <div class="c-meta">
+        <div class="c-nm">学术润色</div>
+        <div class="c-sub">1 条对话</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="f-main">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></svg>
+      <span>设置</span>
+    </div>
+    <div class="f-ic">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 4a2 2 0 0 1 4 0v2h3a1.5 1.5 0 0 1 1.5 1.5V11h-2a2 2 0 0 0 0 4h2v3a1.5 1.5 0 0 1-1.5 1.5H14v-2a2 2 0 0 0-4 0v2H7A1.5 1.5 0 0 1 5.5 18v-3.5h2a2 2 0 0 0 0-4h-2V7.5A1.5 1.5 0 0 1 7 6h3Z"/></svg>
+    </div>
+    <div class="f-ic">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+    </div>
+  </div>
+  <script>(function(){var m=/[?&]theme=(dark|light)/.exec(location.search);if(m){document.body.classList.toggle("dark",m[1]==="dark");}})();</script>
+</body>
+</html>

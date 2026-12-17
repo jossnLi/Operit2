@@ -1,0 +1,205 @@
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+:root {
+  --bg: #ffffff;
+  --pill-bg: rgba(17, 18, 20, 0.045);
+  --pill-active: #ffffff;
+  --selected: rgba(17, 18, 20, 0.06);
+  --hover: rgba(17, 18, 20, 0.035);
+  --line-soft: rgba(17, 18, 20, 0.08);
+  --ink: #14161a;
+  --ink-2: rgba(20, 22, 26, 0.78);
+  --ink-3: rgba(20, 22, 26, 0.48);
+  --ink-4: rgba(20, 22, 26, 0.34);
+  --accent: #2563eb;
+}
+body.dark {
+  --bg: #161618;
+  --pill-bg: rgba(255, 255, 255, 0.06);
+  --pill-active: #25262b;
+  --selected: rgba(255, 255, 255, 0.08);
+  --hover: rgba(255, 255, 255, 0.045);
+  --line-soft: rgba(255, 255, 255, 0.08);
+  --ink: #ececec;
+  --ink-2: rgba(236, 236, 236, 0.78);
+  --ink-3: rgba(236, 236, 236, 0.48);
+  --ink-4: rgba(236, 236, 236, 0.34);
+  --accent: #83b0ff;
+}
+body {
+  width: 310px;
+  height: 740px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "HarmonyOS Sans SC", "Noto Sans SC", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  font-size: 13px;
+  line-height: 1.35;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-right: 1px solid var(--line-soft);
+}
+
+/* 顶部单行极简 Header */
+.header {
+  height: 54px;
+  padding: 10px 10px 4px 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tabs {
+  display: inline-flex;
+  background: var(--pill-bg);
+  padding: 2.5px;
+  border-radius: 9px;
+  gap: 2px;
+}
+.tab {
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+  display: flex; align-items: center; justify-content: center;
+}
+.tab.on {
+  background: var(--pill-active);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+.h-spacer { flex: 1; }
+.h-btn {
+  width: 34px; height: 34px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--ink-2);
+}
+
+/* 搜索展开态 Header */
+.search-bar {
+  flex: 1;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--pill-bg);
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.search-bar svg { color: var(--ink-3); flex: none; }
+.search-bar span { flex: 1; }
+
+/* 滚动列表区 */
+.scroll {
+  flex: 1;
+  overflow: hidden;
+  padding: 6px 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.sec-cap {
+  height: 26px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+/* 工作区头（与现有 _WorkspaceHeader 一脉相承，更清爽） */
+.ws-head {
+  height: 30px;
+  padding: 0 6px 0 8px;
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.ws-head svg.arr { color: var(--ink-3); flex: none; }
+.ws-head .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-head .cnt { font-size: 11.5px; font-weight: 400; color: var(--ink-4); font-variant-numeric: tabular-nums; margin-right: 4px; }
+.ws-head .more { color: var(--ink-4); display: flex; }
+
+/* 对话行 */
+.chat-row {
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.chat-row.on {
+  background: var(--selected);
+  color: var(--ink);
+  font-weight: 500;
+}
+.chat-row .title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-row .dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: none;
+}
+.chat-row .sub-cnt {
+  font-size: 11px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.chat-row .pin-ic { color: var(--ink-3); flex: none; }
+
+/* 分支缩进 */
+.branch {
+  margin-left: 16px;
+  padding-left: 10px;
+  border-left: 1px solid var(--line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.branch .chat-row {
+  height: 34px;
+  font-size: 12.5px;
+}
+
+/* 底部极简 Footer（忠于现有 _DrawerFooter） */
+.footer {
+  height: 52px;
+  padding: 0 6px 0 8px;
+  display: flex;
+  align-items: center;
+}
+.f-main {
+  flex: 1;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+.f-ic {
+  width: 34px; height: 34px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--ink-3);
+}

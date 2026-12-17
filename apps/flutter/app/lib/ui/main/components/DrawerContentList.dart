@@ -67,8 +67,13 @@ extension _LazyWorkspaceContent on _DrawerContentState {
 
   /// Projects pinned conversations as their own top block, never repeated below.
   Iterable<_SidebarRow> _pinnedHistoryRows() sync* {
-    final pinned = widget.histories.where((history) => history.pinned).toList()
-      ..sort((left, right) => left.displayOrder.compareTo(right.displayOrder));
+    final pinned =
+        widget.histories
+            .where((history) => history.pinned && _matchesSearch(history))
+            .toList()
+          ..sort(
+            (left, right) => left.displayOrder.compareTo(right.displayOrder),
+          );
     if (pinned.isEmpty) return;
     yield _SidebarRow('pinned:label', _pinnedSectionLabel);
     final children = <String, List<core_proxy.ChatHistoryListItem>>{};
@@ -146,7 +151,9 @@ extension _LazyWorkspaceContent on _DrawerContentState {
     _WorkspaceSection section, {
     required double topPadding,
   }) sync* {
-    final expanded = !_collapsedWorkspaces.contains(section.key);
+    final expanded =
+        _searchQuery.trim().isNotEmpty ||
+        !_collapsedWorkspaces.contains(section.key);
     yield _SidebarRow(
       'header:${section.key}',
       () => Padding(

@@ -100,6 +100,10 @@ class _DrawerContentState extends State<DrawerContent> {
   Set<SidebarDirectory> _pinnedDirectories = const <SidebarDirectory>{};
   bool _recentHistoryCollapsed = false;
   bool _recentHistoryExpanded = false;
+  bool _searchExpanded = false;
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+  String _searchQuery = '';
   String? _errorMessage;
   bool _groupMutationPending = false;
   bool _organizationSweepStarted = false;
@@ -205,6 +209,8 @@ class _DrawerContentState extends State<DrawerContent> {
     unawaited(_workspacesSubscription?.cancel());
     unawaited(_directoryPinsSubscription?.cancel());
     _historyScrollController.dispose();
+    _searchController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
@@ -689,11 +695,19 @@ class _DrawerContentState extends State<DrawerContent> {
     return '${local.month}月${local.day}日';
   }
 
+  bool _matchesSearch(core_proxy.ChatHistoryListItem history) {
+    final query = _searchQuery.trim().toLowerCase();
+    if (query.isEmpty) return true;
+    return history.title.toLowerCase().contains(query);
+  }
+
   /// Projects persisted workspaces first, then places canonical chats inside them.
   List<_WorkspaceSection> _workspaceSections() {
+    final filtering = _searchQuery.trim().isNotEmpty;
     final historiesByWorkspace =
         <String?, List<core_proxy.ChatHistoryListItem>>{};
     for (final history in widget.histories) {
+      if (filtering && !_matchesSearch(history)) continue;
       final workspaceId = history.workspaceId?.trim();
       historiesByWorkspace
           .putIfAbsent(
@@ -730,6 +744,7 @@ class _DrawerContentState extends State<DrawerContent> {
       final histories =
           historiesByWorkspace[workspaceId] ??
           const <core_proxy.ChatHistoryListItem>[];
+      if (filtering && histories.isEmpty) continue;
       final section = _WorkspaceSection(
         key: 'workspace:$workspaceId',
         label: workspace.name,
@@ -953,57 +968,126 @@ class _DrawerContentState extends State<DrawerContent> {
         !recent && _workspaceKey(moved) == _workspaceKey(history),
   );
 
+  void _openSearch() {
+    setState(() => _searchExpanded = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _searchFocusNode.requestFocus();
+    });
+  }
+
+  void _closeSearch() {
+    _searchController.clear();
+    _searchFocusNode.unfocus();
+    setState(() {
+      _searchExpanded = false;
+      _searchQuery = '';
+    });
+  }
+
   Widget _sidebarHeader(Widget tabs) {
     final onCollapse = widget.onCollapseSidebar;
     final desktopHeader = useTabletLayoutForContext(context);
     final topPadding = MediaQuery.paddingOf(context).top;
+    final appearance = widget.appearance;
     final header = Padding(
       padding: EdgeInsetsDirectional.only(
-        start: 16,
+        start: 14,
         end: 10,
         top: desktopHeader ? topPadding : topPadding + 6,
       ),
       child: SizedBox(
         height: 54,
-        child: Row(
-          children: <Widget>[
-            Text(
-              '会话',
-              maxLines: 1,
-              style: TextStyle(
-                fontSize: 15,
-                height: 1.2,
-                letterSpacing: 0.1,
-                fontWeight: FontWeight.w600,
-                color: widget.appearance.titleColor,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: tabs,
+        child: _searchExpanded
+            ? Center(
+                child: Container(
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: appearance.selectedContainerColor.withValues(
+                      alpha: 0.72,
+                    ),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  padding: const EdgeInsetsDirectional.only(start: 10, end: 4),
+                  child: Row(
+                    children: <Widget>[
+                      Icon(
+                        OperitIcons.search_rounded,
+                        size: 15,
+                        color: appearance.itemColor.withValues(alpha: 0.56),
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: TextField(
+                          key: const ValueKey('sidebar-search-input'),
+                          controller: _searchController,
+                          focusNode: _searchFocusNode,
+                          onChanged: (value) =>
+                              setState(() => _searchQuery = value),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: appearance.titleColor,
+                          ),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            filled: false,
+                            contentPadding: EdgeInsets.zero,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            hintText: '搜索会话...',
+                            hintStyle: TextStyle(
+                              fontSize: 13,
+                              color: appearance.itemColor.withValues(
+                                alpha: 0.45,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      _DrawerHeaderButton(
+                        icon: OperitIcons.close_rounded,
+                        tooltip: '关闭搜索',
+                        appearance: appearance,
+                        onClick: _closeSearch,
+                      ),
+                    ],
+                  ),
                 ),
+              )
+            : Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: tabs,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  _DrawerHeaderButton(
+                    icon: OperitIcons.search_rounded,
+                    tooltip: '搜索会话',
+                    appearance: appearance,
+                    onClick: _openSearch,
+                  ),
+                  _DrawerHeaderButton(
+                    icon: OperitIcons.add_rounded,
+                    tooltip: '新建对话',
+                    appearance: appearance,
+                    onClick: () =>
+                        unawaited(_createConversation(inheritWorkspace: true)),
+                  ),
+                  if (onCollapse != null)
+                    _DrawerHeaderButton(
+                      icon: OperitIcons.chevron_left_rounded,
+                      tooltip: widget.conversationsOnly ? '收起会话列表' : '收起侧边栏',
+                      appearance: appearance,
+                      onClick: onCollapse,
+                    ),
+                ],
               ),
-            ),
-            _DrawerHeaderButton(
-              icon: OperitIcons.add_rounded,
-              tooltip: '新建对话',
-              appearance: widget.appearance,
-              onClick: () =>
-                  unawaited(_createConversation(inheritWorkspace: true)),
-            ),
-            if (onCollapse != null)
-              _DrawerHeaderButton(
-                icon: OperitIcons.chevron_left_rounded,
-                tooltip: widget.conversationsOnly ? '收起会话列表' : '收起侧边栏',
-                appearance: widget.appearance,
-                onClick: onCollapse,
-              ),
-          ],
-        ),
       ),
     );
     return desktopHeader
@@ -1065,7 +1149,7 @@ class _DrawerContentState extends State<DrawerContent> {
             if (sections.isEmpty && !widget.loading)
               SliverToBoxAdapter(
                 child: SidebarStatusText(
-                  text: '暂无会话',
+                  text: _searchQuery.trim().isNotEmpty ? '未找到匹配的会话' : '暂无会话',
                   appearance: widget.appearance,
                 ),
               ),
