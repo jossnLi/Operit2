@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="appbar">
+    <div class="appbar-back"></div>
+    <div class="appbar-title">外观与交互</div>
+  </div>
+
+  <div class="modal">
+    <div class="dialog">
+      <div class="dialog-head">
+        <span style="font-size:15px;font-weight:600;">晴空蓝</span>
+        <span style="font-size:12px;color:var(--ink-3);">浅色 · 气泡对话</span>
+      </div>
+      <div class="dialog-body">
+        <div class="chat-flow" style="padding-right:0;gap:12px;">
+          <div class="msg-user">帮我写一段 Flutter 状态管理建议</div>
+          <div class="msg-ai-bubble">建议优先使用原生 ValueNotifier / StreamBuilder 承载局部响应式状态，保持组件树轻量且易于测试。</div>
+          <div class="msg-user">需要引入额外依赖吗？</div>
+          <div class="msg-ai-bubble">中小型页面无需额外依赖，原生方案配合清晰的数据模型即可获得最佳性能。</div>
+        </div>
+        <div class="composer-mock" style="height:38px;">
+          <div class="composer-left"><span>+</span><span class="composer-model">deepseek-v4</span><span>向 Operit 提问</span></div>
+          <div class="composer-send">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <div class="btn-pill">关闭</div>
+        <div class="btn-primary">应用主题</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

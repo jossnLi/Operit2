@@ -1,7 +1,5 @@
 // ignore_for_file: file_names
 
-import 'dart:ui' show PathMetric;
-
 import 'package:flutter/material.dart';
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 
@@ -16,6 +14,7 @@ import '../../../theme/OperitInputDecoration.dart';
 import '../../../theme/OperitTheme.dart';
 import '../../../theme/OperitThemeAssets.dart';
 import '../../../theme/ThemeTemplateService.dart';
+import 'BuiltinThemePresets.dart';
 import 'ChatAppearancePreview.dart';
 import 'ThemeAppearancePreview.dart';
 import 'ThemeCreationDialog.dart';
@@ -49,6 +48,12 @@ class _ThemeConfigurationControlState extends State<ThemeConfigurationControl> {
   late final Stream<core.ThemeConfigState> _catalog = _manager.watch();
   bool _busy = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    ensureBuiltinThemePresets(widget.clients);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +99,7 @@ class _ThemeConfigurationControlState extends State<ThemeConfigurationControl> {
 
         return SingleChildScrollView(
           key: const PageStorageKey('theme-library-scroll'),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -120,29 +125,48 @@ class _ThemeConfigurationControlState extends State<ThemeConfigurationControl> {
                   state.configs.length,
                 ),
               ),
-              const SizedBox(height: 20),
-              Text(
-                '我的主题 (${state.configs.length})',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: scheme.onSurface,
-                ),
+              const SizedBox(height: 16),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      '我的主题 (${state.configs.length})',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: _busy ? null : () => _create(),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 2,
+                      ),
+                      child: Text(
+                        '+ 新建',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: _busy
+                              ? scheme.onSurfaceVariant
+                              : scheme.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               SizedBox(
-                height: 104,
+                height: 76,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
-                  itemCount: state.configs.length + 1,
-                  separatorBuilder: (_, _) => const SizedBox(width: 10),
+                  itemCount: state.configs.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
                   itemBuilder: (context, index) {
-                    if (index == state.configs.length) {
-                      return _NewThemeGalleryCard(
-                        busy: _busy,
-                        onTap: () => _create(),
-                      );
-                    }
                     final config = state.configs[index];
                     final isActive = config.id == state.activeThemeConfigId;
                     return _ThemeGalleryCard(
@@ -168,20 +192,22 @@ class _ThemeConfigurationControlState extends State<ThemeConfigurationControl> {
                   },
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               Text(
-                '快捷外观',
+                '快捷调节',
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: scheme.onSurface,
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               _QuickAppearanceCard(
                 snapshot: activeSnapshot,
                 busy: _busy,
                 onModeChanged: (mode) => _patchMode(activeSnapshot, mode),
+                onChatStyleChanged: (style) =>
+                    _patchChatStyle(activeSnapshot, style),
                 onTransparentSurfaceChanged: (value) =>
                     _patchTransparentSurface(activeSnapshot, value),
                 onOpenDetails: () => _edit(activeConfig, active: true),
@@ -416,6 +442,26 @@ class _ThemeConfigurationControlState extends State<ThemeConfigurationControl> {
     });
   }
 
+  Future<void> _patchChatStyle(
+    ThemePreferenceSnapshot snapshot,
+    String style,
+  ) async {
+    final currentStyle =
+        snapshot.aiChatStyle == UserPreferencesManager.CHAT_STYLE_CURSOR &&
+            snapshot.userChatStyle == UserPreferencesManager.CHAT_STYLE_CURSOR
+        ? UserPreferencesManager.CHAT_STYLE_CURSOR
+        : UserPreferencesManager.CHAT_STYLE_BUBBLE;
+    if (style == currentStyle || _busy) return;
+    await _run(() async {
+      await _manager.patchAppearance(
+        initialSnapshot: snapshot.toJson(),
+        values: {'user_chat_style': style, 'ai_chat_style': style},
+        removeKeys: const [],
+      );
+      await widget.onAppearanceChanged?.call();
+    });
+  }
+
   Future<void> _showActionsSheet(
     core.CoreDataPreferencesThemeConfigManagerThemeConfig config,
     ThemePreferenceSnapshot snapshot,
@@ -520,101 +566,97 @@ class _ThemeStagePreviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final stageHeight = (MediaQuery.sizeOf(context).height * 0.42).clamp(
+      280.0,
+      340.0,
+    );
     return Container(
-      height: 186,
+      height: stageHeight,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: scheme.outlineVariant.withValues(alpha: 0.45),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(19),
-        child: Stack(
-          fit: StackFit.expand,
+        borderRadius: BorderRadius.circular(15),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            ExcludeSemantics(
-              child: IgnorePointer(
-                child: OperitThemePreview(
-                  snapshot: snapshot,
-                  assets: assets,
-                  child: const OverflowBox(
-                    alignment: Alignment.bottomCenter,
-                    minHeight: 0,
-                    maxHeight: 340,
-                    child: ChatAppearancePreview(showInputPreview: true),
+            Container(
+              height: 34,
+              padding: const EdgeInsets.only(left: 12, right: 6),
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(
+                    color: scheme.outlineVariant.withValues(alpha: 0.35),
                   ),
                 ),
               ),
-            ),
-            Positioned.fill(
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(onTap: busy ? null : onTap),
-              ),
-            ),
-            Positioned(
-              top: 10,
-              left: 12,
-              child: IgnorePointer(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    OperitIcons.menu_rounded,
+                    size: 14,
+                    color: scheme.onSurfaceVariant,
                   ),
-                  decoration: BoxDecoration(
-                    color: (isDark ? Colors.black : Colors.white).withValues(
-                      alpha: 0.85,
-                    ),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: scheme.outlineVariant.withValues(alpha: 0.35),
-                    ),
-                  ),
-                  child: Text(
-                    '当前主题效果',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: scheme.primary,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              top: 10,
-              right: 12,
-              child: Material(
-                color: (isDark ? Colors.black : Colors.white).withValues(
-                  alpha: 0.88,
-                ),
-                shape: const CircleBorder(),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: busy ? null : onTap,
-                  child: Container(
-                    width: 32,
-                    height: 32,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: scheme.outlineVariant.withValues(alpha: 0.4),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Operit',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
-                    child: Icon(
-                      OperitIcons.open_in_full_rounded,
-                      size: 15,
-                      color: scheme.onSurface,
+                  ),
+                  Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(6),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(6),
+                      onTap: busy ? null : onTap,
+                      child: SizedBox(
+                        width: 26,
+                        height: 26,
+                        child: Icon(
+                          OperitIcons.open_in_full_rounded,
+                          size: 14,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: busy ? null : onTap,
+                  child: ExcludeSemantics(
+                    child: IgnorePointer(
+                      child: OperitThemePreview(
+                        snapshot: snapshot,
+                        assets: assets,
+                        child: LayoutBuilder(
+                          builder: (context, constraints) => FittedBox(
+                            fit: BoxFit.contain,
+                            alignment: Alignment.bottomCenter,
+                            child: SizedBox(
+                              width: constraints.maxWidth > 0
+                                  ? constraints.maxWidth
+                                  : 340,
+                              child: const ChatAppearancePreview(
+                                showInputPreview: true,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -646,6 +688,9 @@ class _ActiveThemeInfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final okColor = isDark
+        ? const Color(0xFF6ED79A)
+        : const Color(0xFF11845B);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
@@ -661,7 +706,7 @@ class _ActiveThemeInfoRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 18,
+                        fontSize: 16,
                         fontWeight: FontWeight.w600,
                         color: scheme.onSurface,
                       ),
@@ -669,74 +714,69 @@ class _ActiveThemeInfoRow extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
+                    width: 6,
+                    height: 6,
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? const Color(0xFF14532D).withValues(alpha: 0.6)
-                          : const Color(0xFFDCFCE7),
-                      borderRadius: BorderRadius.circular(999),
+                      color: okColor,
+                      shape: BoxShape.circle,
                     ),
-                    child: Text(
-                      '使用中',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: isDark
-                            ? const Color(0xFF86EFAC)
-                            : const Color(0xFF15803D),
-                      ),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '使用中',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      color: okColor,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 2),
               Text(
                 subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
               ),
             ],
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         Material(
-          color: scheme.primary,
+          color: scheme.surfaceContainerHighest.withValues(alpha: 0.72),
           borderRadius: BorderRadius.circular(999),
           child: InkWell(
             key: ValueKey('theme-edit:${config.id}'),
             borderRadius: BorderRadius.circular(999),
             onTap: busy ? null : onEdit,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: Text(
-                '编辑主题',
+                '自定义',
                 style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: scheme.onPrimary,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w500,
+                  color: scheme.onSurface,
                 ),
               ),
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 6),
         Material(
-          color: scheme.surfaceContainerHighest.withValues(alpha: 0.7),
+          color: scheme.surfaceContainerHighest.withValues(alpha: 0.72),
           shape: const CircleBorder(),
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: busy ? null : onMore,
             child: SizedBox(
-              width: 36,
-              height: 36,
+              width: 30,
+              height: 30,
               child: Icon(
                 OperitIcons.more_horiz_rounded,
-                size: 18,
-                color: scheme.onSurface,
+                size: 16,
+                color: scheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -766,33 +806,36 @@ class _ThemeGalleryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final darkCard = snapshot.themeMode == ThemeMode.dark;
+    final isWarm = snapshot.customPrimaryColor == 0xFFD97757;
     final bgColor = darkCard
-        ? const Color(0xFF14161D)
-        : const Color(0xFFF6F7FB);
+        ? const Color(0xFF161616)
+        : (isWarm ? const Color(0xFFFAF6F0) : const Color(0xFFFFFFFF));
     final accentColor =
         snapshot.useCustomColors && snapshot.customPrimaryColor != null
         ? Color(snapshot.customPrimaryColor!)
-        : (darkCard ? const Color(0xFF5B6DF8) : scheme.primary);
-    final replyBarColor = darkCard
-        ? Colors.white.withValues(alpha: 0.14)
-        : Colors.black.withValues(alpha: 0.09);
+        : (darkCard ? const Color(0xFF3B82F6) : scheme.primary);
+    final isStream =
+        snapshot.aiChatStyle == UserPreferencesManager.CHAT_STYLE_CURSOR;
+    final replyColor = darkCard
+        ? Colors.white.withValues(alpha: 0.22)
+        : Colors.black.withValues(alpha: 0.10);
 
     return Material(
-      color: active ? scheme.primary.withValues(alpha: 0.06) : scheme.surface,
-      borderRadius: BorderRadius.circular(16),
+      color: active ? scheme.surface : scheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(13),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(13),
         onTap: busy ? null : onTap,
         child: Container(
-          width: 88,
-          padding: const EdgeInsets.all(6),
+          width: 108,
+          padding: const EdgeInsets.all(5),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(13),
             border: Border.all(
               color: active
                   ? scheme.primary
-                  : scheme.outlineVariant.withValues(alpha: 0.5),
-              width: active ? 1.8 : 1,
+                  : scheme.outlineVariant.withValues(alpha: 0.45),
+              width: active ? 1.5 : 1,
             ),
           ),
           child: Column(
@@ -800,13 +843,13 @@ class _ThemeGalleryCard extends StatelessWidget {
               Expanded(
                 child: Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(7),
+                  padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
                     color: bgColor,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: (darkCard ? Colors.white : Colors.black)
-                          .withValues(alpha: 0.06),
+                          .withValues(alpha: 0.08),
                     ),
                   ),
                   child: Column(
@@ -815,8 +858,8 @@ class _ThemeGalleryCard extends StatelessWidget {
                       Align(
                         alignment: Alignment.centerRight,
                         child: Container(
-                          width: 34,
-                          height: 8,
+                          width: 26,
+                          height: 6,
                           decoration: BoxDecoration(
                             color: accentColor,
                             borderRadius: BorderRadius.circular(999),
@@ -825,29 +868,52 @@ class _ThemeGalleryCard extends StatelessWidget {
                       ),
                       Align(
                         alignment: Alignment.centerLeft,
-                        child: Container(
-                          width: 42,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: replyBarColor,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                        ),
+                        child: isStream
+                            ? Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Container(
+                                    width: 34,
+                                    height: 3.5,
+                                    decoration: BoxDecoration(
+                                      color: replyColor,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Container(
+                                    width: 22,
+                                    height: 3.5,
+                                    decoration: BoxDecoration(
+                                      color: replyColor,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Container(
+                                width: 34,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: replyColor,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                              ),
                       ),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 5),
               Text(
                 config.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 11.5,
                   fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                  color: active ? scheme.primary : scheme.onSurface,
+                  color: active ? scheme.primary : scheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -858,100 +924,12 @@ class _ThemeGalleryCard extends StatelessWidget {
   }
 }
 
-class _NewThemeGalleryCard extends StatelessWidget {
-  const _NewThemeGalleryCard({required this.busy, required this.onTap});
-
-  final bool busy;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: busy ? null : onTap,
-        child: CustomPaint(
-          painter: _DashedRRectPainter(
-            color: scheme.outlineVariant.withValues(alpha: 0.8),
-            radius: 16,
-          ),
-          child: SizedBox(
-            width: 88,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHighest.withValues(
-                      alpha: 0.65,
-                    ),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    OperitIcons.add_rounded,
-                    size: 18,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '新建主题',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DashedRRectPainter extends CustomPainter {
-  const _DashedRRectPainter({required this.color, required this.radius});
-
-  final Color color;
-  final double radius;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)),
-      );
-    for (final PathMetric metric in path.computeMetrics()) {
-      var distance = 0.0;
-      while (distance < metric.length) {
-        final next = (distance + 4.5).clamp(0.0, metric.length);
-        canvas.drawPath(metric.extractPath(distance, next), paint);
-        distance += 8.5;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedRRectPainter oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.radius != radius;
-}
-
 class _QuickAppearanceCard extends StatelessWidget {
   const _QuickAppearanceCard({
     required this.snapshot,
     required this.busy,
     required this.onModeChanged,
+    required this.onChatStyleChanged,
     required this.onTransparentSurfaceChanged,
     required this.onOpenDetails,
   });
@@ -959,6 +937,7 @@ class _QuickAppearanceCard extends StatelessWidget {
   final ThemePreferenceSnapshot snapshot;
   final bool busy;
   final ValueChanged<ThemeMode> onModeChanged;
+  final ValueChanged<String> onChatStyleChanged;
   final ValueChanged<bool> onTransparentSurfaceChanged;
   final VoidCallback onOpenDetails;
 
@@ -969,23 +948,25 @@ class _QuickAppearanceCard extends StatelessWidget {
     final divider = Divider(
       height: 1,
       thickness: 1,
-      indent: 16,
-      endIndent: 16,
-      color: scheme.outlineVariant.withValues(alpha: 0.35),
+      indent: 14,
+      endIndent: 14,
+      color: scheme.outlineVariant.withValues(alpha: 0.32),
     );
+    final currentChatStyle =
+        snapshot.aiChatStyle == UserPreferencesManager.CHAT_STYLE_CURSOR &&
+            snapshot.userChatStyle == UserPreferencesManager.CHAT_STYLE_CURSOR
+        ? UserPreferencesManager.CHAT_STYLE_CURSOR
+        : UserPreferencesManager.CHAT_STYLE_BUBBLE;
 
     return Container(
       decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.45),
-        ),
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+            padding: const EdgeInsets.fromLTRB(14, 8, 12, 8),
             child: Row(
               children: <Widget>[
                 Expanded(
@@ -998,14 +979,14 @@ class _QuickAppearanceCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                _CompactModeSegmentedPill(
+                _CompactSegmentedPill<ThemeMode>(
                   value: snapshot.themeMode,
                   busy: busy,
-                  labels: (
-                    l10n.settingsAppearanceThemeSystem,
-                    l10n.settingsAppearanceThemeLight,
-                    l10n.settingsAppearanceThemeDark,
-                  ),
+                  options: <(ThemeMode, String)>[
+                    (ThemeMode.system, '自动'),
+                    (ThemeMode.light, l10n.settingsAppearanceThemeLight),
+                    (ThemeMode.dark, l10n.settingsAppearanceThemeDark),
+                  ],
                   onChanged: onModeChanged,
                 ),
               ],
@@ -1013,7 +994,34 @@ class _QuickAppearanceCard extends StatelessWidget {
           ),
           divider,
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+            padding: const EdgeInsets.fromLTRB(14, 8, 12, 8),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    '对话排版',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ),
+                _CompactSegmentedPill<String>(
+                  value: currentChatStyle,
+                  busy: busy,
+                  options: const <(String, String)>[
+                    (UserPreferencesManager.CHAT_STYLE_BUBBLE, '气泡'),
+                    (UserPreferencesManager.CHAT_STYLE_CURSOR, '无框流式'),
+                  ],
+                  onChanged: onChatStyleChanged,
+                ),
+              ],
+            ),
+          ),
+          divider,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 5, 12, 5),
             child: Row(
               children: <Widget>[
                 Expanded(
@@ -1036,16 +1044,16 @@ class _QuickAppearanceCard extends StatelessWidget {
           divider,
           InkWell(
             borderRadius: const BorderRadius.vertical(
-              bottom: Radius.circular(18),
+              bottom: Radius.circular(16),
             ),
             onTap: busy ? null : onOpenDetails,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+              padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
               child: Row(
                 children: <Widget>[
                   Expanded(
                     child: Text(
-                      '字体、壁纸与对话细节',
+                      '壁纸、字体与高级定制',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
@@ -1053,14 +1061,6 @@ class _QuickAppearanceCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Text(
-                    '前往编辑',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
                   Icon(
                     OperitIcons.chevron_right_rounded,
                     size: 18,
@@ -1076,33 +1076,27 @@ class _QuickAppearanceCard extends StatelessWidget {
   }
 }
 
-class _CompactModeSegmentedPill extends StatelessWidget {
-  const _CompactModeSegmentedPill({
+class _CompactSegmentedPill<T> extends StatelessWidget {
+  const _CompactSegmentedPill({
     required this.value,
     required this.busy,
-    required this.labels,
+    required this.options,
     required this.onChanged,
   });
 
-  final ThemeMode value;
+  final T value;
   final bool busy;
-  final (String system, String light, String dark) labels;
-  final ValueChanged<ThemeMode> onChanged;
+  final List<(T, String)> options;
+  final ValueChanged<T> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final options = <(ThemeMode, String)>[
-      (ThemeMode.system, labels.$1),
-      (ThemeMode.light, labels.$2),
-      (ThemeMode.dark, labels.$3),
-    ];
-
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.65),
-        borderRadius: BorderRadius.circular(10),
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.7),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1115,16 +1109,16 @@ class _CompactModeSegmentedPill extends StatelessWidget {
                   duration: const Duration(milliseconds: 160),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
-                    vertical: 5,
+                    vertical: 4,
                   ),
                   decoration: BoxDecoration(
                     color: selected ? scheme.surface : Colors.transparent,
-                    borderRadius: BorderRadius.circular(7),
+                    borderRadius: BorderRadius.circular(999),
                     boxShadow: selected
                         ? [
                             BoxShadow(
                               color: Colors.black.withValues(alpha: 0.06),
-                              blurRadius: 4,
+                              blurRadius: 3,
                               offset: const Offset(0, 1),
                             ),
                           ]
@@ -1133,7 +1127,7 @@ class _CompactModeSegmentedPill extends StatelessWidget {
                   child: Text(
                     entry.$2,
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 11.5,
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                       color: selected
                           ? scheme.onSurface

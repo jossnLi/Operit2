@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="appbar">
+    <div class="appbar-back">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </div>
+    <div class="appbar-title">外观与交互</div>
+  </div>
+
+  <div class="main">
+    <!-- 实时效果舞台 -->
+    <div class="stage">
+      <div class="stage-topbar">
+        <div class="stage-topbar-left">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+          <span>Operit</span>
+        </div>
+        <div class="stage-expand">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </div>
+      </div>
+      <div class="chat-flow" style="gap:9px;padding:6px 0;">
+        <div class="msg-user">帮我整理今天的项目推进清单</div>
+        <div class="msg-ai-bubble">已按优先级拆分为 3 项：接口联调、性能压测与灰度发布，是否同步到日历？</div>
+        <div class="msg-user">先同步接口联调到下午两点</div>
+        <div class="msg-ai-bubble">好的，已创建 14:00「接口联调」日程，并将在开始前 15 分钟提醒你。</div>
+      </div>
+      <div class="composer-mock">
+        <div class="composer-left">
+          <span>+</span>
+          <span class="composer-model">deepseek-v4</span>
+          <span>向 Operit 提问</span>
+        </div>
+        <div class="composer-send">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- 当前主题信息行 -->
+    <div class="active-row">
+      <div class="active-info">
+        <div class="active-title-wrap">
+          <span class="active-name">晴空蓝</span>
+          <span class="active-dot"><i></i>使用中</span>
+        </div>
+        <div class="active-desc">浅色 · 气泡对话 · 磨砂质感</div>
+      </div>
+      <div class="active-btns">
+        <div class="btn-pill">自定义</div>
+        <div class="btn-icon">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- 我的主题 -->
+    <div class="sec-head">
+      <span class="sec-title">我的主题 (3)</span>
+      <span class="sec-link">+ 新建</span>
+    </div>
+    <div class="gallery">
+      <div class="theme-item active">
+        <div class="theme-swatch sw-light">
+          <div class="sw-u" style="background:#2563eb;"></div>
+          <div class="sw-a" style="background:#e5e7eb;"></div>
+        </div>
+        <div class="theme-label">晴空蓝</div>
+      </div>
+      <div class="theme-item">
+        <div class="theme-swatch sw-dark">
+          <div class="sw-u" style="background:#2563eb;"></div>
+          <div class="sw-lines"><span style="width:34px;"></span><span style="width:22px;"></span></div>
+        </div>
+        <div class="theme-label">深夜极客</div>
+      </div>
+      <div class="theme-item">
+        <div class="theme-swatch sw-warm">
+          <div class="sw-u" style="background:#d97757;"></div>
+          <div class="sw-a" style="background:rgba(120,70,40,0.14);"></div>
+        </div>
+        <div class="theme-label">暖阳纸墨</div>
+      </div>
+    </div>
+
+    <!-- 快捷调节 -->
+    <div class="sec-head">
+      <span class="sec-title">快捷调节</span>
+    </div>
+    <div class="group">
+      <div class="row">
+        <span class="row-title">外观模式</span>
+        <div class="seg">
+          <span class="seg-btn">自动</span>
+          <span class="seg-btn active">浅色</span>
+          <span class="seg-btn">深色</span>
+        </div>
+      </div>
+      <div class="sep"></div>
+      <div class="row">
+        <span class="row-title">对话排版</span>
+        <div class="seg">
+          <span class="seg-btn active">气泡</span>
+          <span class="seg-btn">无框流式</span>
+        </div>
+      </div>
+      <div class="sep"></div>
+      <div class="row">
+        <span class="row-title">磨砂表面质感</span>
+        <div class="switch on"><div class="switch-dot"></div></div>
+      </div>
+      <div class="sep"></div>
+      <div class="row">
+        <span class="row-title">壁纸、字体与高级定制</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ink-3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

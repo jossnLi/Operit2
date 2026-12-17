@@ -1,0 +1,274 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>记忆 · 重新设计预览</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+  :root {
+    --bg: #ffffff;
+    --surface: #f6f7f9;
+    --sep: #eceef2;
+    --ink: #111214;
+    --ink-2: #525760;
+    --ink-3: #8a8f98;
+    --accent: #2563eb;
+    --chip-on-bg: #111214;
+    --chip-on-ink: #ffffff;
+  }
+  body.dark {
+    --bg: #161616;
+    --surface: #202023;
+    --sep: #2a2b2e;
+    --ink: #ececec;
+    --ink-2: #a0a1a7;
+    --ink-3: #7c7e85;
+    --accent: #83b0ff;
+    --chip-on-bg: #ececec;
+    --chip-on-ink: #161616;
+  }
+  body {
+    width: 390px;
+    height: 760px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "HarmonyOS Sans SC", "Noto Sans SC", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  /* 宿主 AppBar */
+  .appbar {
+    height: 48px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .appbar-btn {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink);
+  }
+  .appbar-title {
+    font-size: 16.5px;
+    font-weight: 600;
+  }
+  /* 子页导航栏：清晰返回 + 右侧克制图标（无边框方块） */
+  .subnav {
+    padding: 4px 16px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .subnav-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .subnav-count {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-3);
+  }
+  .subnav-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .plain-ic {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-2);
+  }
+  /* 整行单层搜索框 */
+  .search-wrap {
+    padding: 0 16px 10px;
+  }
+  .search-box {
+    height: 38px;
+    border-radius: 10px;
+    background: var(--surface);
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .search-ph {
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+  /* 极简筛选条 */
+  .chips {
+    padding: 0 16px 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .chip {
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ink-2);
+    display: inline-flex;
+    align-items: center;
+  }
+  .chip.on {
+    background: var(--chip-on-bg);
+    color: var(--chip-on-ink);
+    font-weight: 600;
+  }
+  /* 清爽无外框列表（对齐现有项目风格） */
+  .list {
+    flex: 1;
+    padding: 2px 16px 24px;
+    overflow: hidden;
+  }
+  .item {
+    padding: 13px 0;
+  }
+  .item + .item {
+    border-top: 1px solid var(--sep);
+  }
+  .item-title {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+  .item-body {
+    font-size: 12.5px;
+    color: var(--ink-2);
+    line-height: 1.48;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+  .item-meta {
+    font-size: 11.5px;
+    color: var(--ink-3);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  /* 悬浮 + 按钮 */
+  .fab {
+    position: absolute;
+    right: 18px;
+    bottom: 22px;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #dbeafe;
+    color: #1d4ed8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.16);
+  }
+  body.dark .fab {
+    background: #1e3a8a;
+    color: #bfdbfe;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  }
+</style>
+</head>
+<body class="dark">
+  <div class="appbar">
+    <div class="appbar-btn">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </div>
+    <div class="appbar-title">记忆</div>
+    <div class="appbar-btn"></div>
+  </div>
+
+  <!-- 子页上下文导航（清晰返回记忆首页 + 无框图标操作） -->
+  <div class="subnav">
+    <div class="subnav-back">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+      <span>Operit</span>
+      <span class="subnav-count">· 10 条</span>
+    </div>
+    <div class="subnav-actions">
+      <div class="plain-ic" title="切换图谱">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="7" r="2.4"/><circle cx="12" cy="18" r="2.4"/><path d="M8.2 7.2 15.6 7"/><path d="M7.5 8.1 10.7 15.8"/><path d="M16.5 9.1 13.3 15.8"/></svg>
+      </div>
+      <div class="plain-ic" title="更多">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- 完整宽度单层搜索框 -->
+  <div class="search-wrap">
+    <div class="search-box">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--ink-3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span class="search-ph">搜索记忆或语义召回...</span>
+    </div>
+  </div>
+
+  <div class="chips">
+    <span class="chip">全部 10</span>
+    <span class="chip">根目录</span>
+    <span class="chip on">环境配置</span>
+  </div>
+
+  <div class="list">
+    <div class="item">
+      <div class="item-title"><span class="dot"></span>技能部署事件：douyin-batch 路径迁移至 App 可访问目录</div>
+      <div class="item-body">用户上传 douyin-batch.zip 后要求安装并测试，测试发现脚本硬编码路径 /var/minis/workspace/douyin-download/ 与输出目录 /var/minis/att...</div>
+      <div class="item-meta"><span>环境配置</span><span>2 条关联</span></div>
+    </div>
+    <div class="item">
+      <div class="item-title"><span class="dot"></span>技能安装与部署：douyin-batch 抖音批量下载</div>
+      <div class="item-body">用户上传 douyin-batch.zip 要求安装，安装为 Operit 技能 douyin-batch，含 SKILL.md 与 scripts/download.py（封装 SolitudeSailor/d...</div>
+      <div class="item-meta"><span>环境配置</span><span>2 条关联</span></div>
+    </div>
+    <div class="item">
+      <div class="item-title">安装事件：APK 上传包损坏导致安装失败</div>
+      <div class="item-body">用户先后上传 openminis-release-apk.zip 与 operit2-android-13bed2e3312750ec8ae27489ac67c29088cd39f0.zip 要求安...</div>
+      <div class="item-meta"><span>环境配置</span><span>1 条关联</span></div>
+    </div>
+    <div class="item">
+      <div class="item-title"><span class="dot"></span>配置事件：DeepSeek TTS 供应商表单填写指导</div>
+      <div class="item-body">用户在 Operit 的“新建 TTS 供应商”页面（供应商类型 DeepSeek / DEEPSEEK_TTS）遇“音色不能为空”报错，询问如何填写。当前表单已...</div>
+      <div class="item-meta"><span>环境配置</span><span>1 条关联</span></div>
+    </div>
+  </div>
+
+  <div class="fab">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  </div>
+
+  <script>(function(){var m=/[?&]theme=(dark|light)/.exec(location.search);if(m){document.body.classList.toggle("dark",m[1]==="dark");}})();</script>
+</body>
+</html>
+

@@ -12,7 +12,7 @@ type MemoryPanel = { type: "memory"; draft: MemoryDraft } | { type: "link"; draf
   | { type: "import"; strategy: "SKIP" | "UPDATE" | "CREATE_NEW"; content: string }
   | { type: "export"; content: string; name: string }
   | { type: "delete-memory"; title: string } | { type: "delete-link"; id: string }  | { type: "settings" };
-interface WorkspaceState { data: MemoryGraphResult | null; panel: MemoryPanel | null; busy: boolean; error: string; notice: string; query: string; appliedQuery: string; searchIds: string[] | null; folder: string; page: number; searchResult: MemorySearchDebug | null; selected: string | null; selectedEdge: string | null; linkSource: string | null; linking: boolean; panelSequence: number; viewMode: "list" | "graph" }
+interface WorkspaceState { data: MemoryGraphResult | null; panel: MemoryPanel | null; busy: boolean; error: string; notice: string; query: string; appliedQuery: string; searchIds: string[] | null; folder: string; page: number; searchResult: MemorySearchDebug | null; selected: string | null; selectedEdge: string | null; linkSource: string | null; linking: boolean; panelSequence: number; viewMode: "list" | "graph"; fabMenuOpen: boolean }
 
 export const MEMORY_GRAPH_PAGE_SIZE = 200;
 export const MEMORY_GRAPH_EDGE_LIMIT = 1000;
@@ -36,7 +36,7 @@ export function memoryGraphPage(data: MemoryGraphResult, page: number): MemoryGr
 /** Provides native memory browsing, editing and tools with an optional read-only web canvas. */
 export function renderMemoryWorkspace(ctx: ComposeDslContext, target: MemoryTarget, close: () => void, instance: string): ComposeNode {
   const key = instance + ":" + target.ownerKey;
-  const { state, live, update } = uiState<WorkspaceState>(ctx, key, { data: null, panel: target.initial === "settings" ? { type: "settings" } : target.initial === "profile" ? { type: "profile", content: "", loaded: false } : null, busy: false, error: "", notice: "", query: "", appliedQuery: "", searchIds: null, folder: "*", page: 0, searchResult: null, selected: null, selectedEdge: null, linkSource: null, linking: false, panelSequence: 0, viewMode: "list" });
+  const { state, live, update } = uiState<WorkspaceState>(ctx, key, { data: null, panel: target.initial === "settings" ? { type: "settings" } : target.initial === "profile" ? { type: "profile", content: "", loaded: false } : null, busy: false, error: "", notice: "", query: "", appliedQuery: "", searchIds: null, folder: "*", page: 0, searchResult: null, selected: null, selectedEdge: null, linkSource: null, linking: false, panelSequence: 0, viewMode: "list", fabMenuOpen: false });
   const ui = nativeUi(ctx, !state.busy), ownerKey = target.ownerKey;
   const alive = ctx.useRef(key + ":alive", true);
   ctx.useEffect(key + ":lifetime", () => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -149,7 +149,7 @@ export function renderMemoryWorkspace(ctx: ComposeDslContext, target: MemoryTarg
     const isGraph = state.viewMode === "graph";
     const searchControl = ctx.UI.Row(
       {
-        weight: 1,
+        fillMaxWidth: true,
         height: 40,
         paddingHorizontal: 12,
         verticalAlignment: "center",
@@ -157,7 +157,7 @@ export function renderMemoryWorkspace(ctx: ComposeDslContext, target: MemoryTarg
         modifier: ctx.Modifier
           .clip({ cornerRadius: 12 })
           .background(colors.surfaceContainerLow)
-          .border(1, state.appliedQuery !== "" ? colors.primary : colors.outlineVariant.copy({ alpha: 0.7 }), { cornerRadius: 12 }),
+          .border(state.appliedQuery !== "" ? 1.2 : 0, state.appliedQuery !== "" ? colors.primary : colors.surfaceContainerLow, { cornerRadius: 12 }),
       },
       [
         ctx.UI.Icon({ name: "Search", size: 17, tint: state.appliedQuery !== "" ? colors.primary : colors.onSurfaceVariant }),
@@ -180,44 +180,9 @@ export function renderMemoryWorkspace(ctx: ComposeDslContext, target: MemoryTarg
         ]),
       ],
     );
-    const viewToggleBtn = ctx.UI.Surface(
-      {
-        key: "memory-view-toggle",
-        width: 40,
-        height: 40,
-        color: isGraph ? colors.primary.copy({ alpha: 0.12 }) : colors.surfaceContainerLow,
-        shape: { cornerRadius: 12 },
-        modifier: ctx.Modifier.border(1, isGraph ? colors.primary.copy({ alpha: 0.35 }) : colors.outlineVariant.copy({ alpha: 0.7 }), { cornerRadius: 12 }),
-        onClick: () => update({ viewMode: isGraph ? "list" : "graph", selected: null, selectedEdge: null }),
-      },
-      ctx.UI.Box(
-        { fillMaxSize: true, contentAlignment: "center" },
-        ctx.UI.Icon({ name: isGraph ? "FormatListBulleted" : "HubOutlined", size: 18, tint: isGraph ? colors.primary : colors.onSurfaceVariant }),
-      ),
-    );
-    const moreMenuBtn = ctx.UI.Surface(
-      {
-        width: 40,
-        height: 40,
-        color: colors.surfaceContainerLow,
-        shape: { cornerRadius: 12 },
-        modifier: ctx.Modifier.border(1, colors.outlineVariant.copy({ alpha: 0.7 }), { cornerRadius: 12 }),
-      },
-      ctx.UI.Box(
-        { fillMaxSize: true, contentAlignment: "center" },
-        ui.menu("memory-more", "更多操作", "MoreHoriz", [
-          { key: "memory-settings-open", label: "记忆设置", name: "Tune", action: () => open({ type: "settings" }) },
-          { key: "memory-user-profile", label: "用户资料 (USER.md)", name: "PersonOutline", action: () => open({ type: "profile", content: "", loaded: false }) },
-          { key: "memory-link-toggle", label: state.linking ? "退出链接模式" : "建立记忆链接", name: "HubOutlined", enabled: data !== null && data.items.length > 1, action: () => update({ linking: !live.current.linking, linkSource: null }) },
-          { key: "memory-refresh", label: "刷新记忆库", name: "Refresh", enabled: data !== null, action: () => act(refresh) },
-          { key: "memory-import", label: "导入记忆 JSON", name: "Upload", enabled: data !== null, action: () => open({ type: "import", strategy: "SKIP", content: "" }) },
-          { key: "memory-export", label: "导出记忆 JSON", name: "Download", enabled: data !== null, action: () => act(async () => { const result = await uiRequest({ action: "exportMemory", ownerKey }); if (alive.current) open({ type: "export", name: "memory-backup.json", content: result.content }); }) },
-        ], false),
-      ),
-    );
-    const topControls = ctx.UI.Row(
-      { fillMaxWidth: true, paddingHorizontal: 16, paddingTop: 6, paddingBottom: 10, spacing: 8, verticalAlignment: "center" },
-      [searchControl, viewToggleBtn, moreMenuBtn],
+    const topControls = ctx.UI.Box(
+      { fillMaxWidth: true, paddingHorizontal: 16, paddingTop: 6, paddingBottom: 10 },
+      searchControl,
     );
 
     let body: ComposeNode;
@@ -275,47 +240,36 @@ export function renderMemoryWorkspace(ctx: ComposeDslContext, target: MemoryTarg
         ]);
 
         const listNodes: ComposeNode[] = [];
-        for (const item of projection.items) {
+        const ruleColor = colors.outlineVariant.copy({ alpha: 0.45 });
+        for (let idx = 0; idx < projection.items.length; idx++) {
+          const item = projection.items[idx];
           const hit = scores.get(item.uuid);
           const relCount = data.graph.edges.filter(e => e.sourceId === item.uuid || e.targetId === item.uuid).length;
           const isSelected = selected?.uuid === item.uuid || state.linkSource === item.uuid;
           const folderLabel = (item.folderPath ?? "") === "" ? "根目录" : item.folderPath!;
           const isCore = item.importance >= 0.75;
+          if (idx > 0) {
+            listNodes.push(ctx.UI.Box({ fillMaxWidth: true, height: 1, modifier: ctx.Modifier.background(ruleColor) }));
+          }
           listNodes.push(
             ctx.UI.Surface(
               {
                 key: "memory-select:" + item.uuid,
                 fillMaxWidth: true,
-                color: colors.surfaceContainerLow,
-                shape: { cornerRadius: 16 },
-                modifier: ctx.Modifier.border(isSelected ? 1.5 : 1, isSelected ? colors.primary : colors.outlineVariant.copy({ alpha: 0.65 }), { cornerRadius: 16 }),
+                color: isSelected ? colors.primary.copy({ alpha: 0.06 }) : colors.surface,
+                shape: { cornerRadius: 10 },
                 onClick: () => select("memory", item.uuid),
               },
-              ctx.UI.Column({ fillMaxWidth: true, padding: 14, spacing: 6 }, [
-                ctx.UI.Row({ fillMaxWidth: true, verticalAlignment: "center", spacing: 8 }, [
-                  ...(isCore ? [ctx.UI.Box({ width: 6, height: 6, modifier: ctx.Modifier.clip({ type: "circle" }).background(colors.primary) })] : []),
+              ctx.UI.Column({ fillMaxWidth: true, paddingVertical: 12, paddingHorizontal: 2, spacing: 5 }, [
+                ctx.UI.Row({ fillMaxWidth: true, verticalAlignment: "center", spacing: 6 }, [
+                  ...(isCore ? [ctx.UI.Box({ width: 5, height: 5, modifier: ctx.Modifier.clip({ type: "circle" }).background(colors.primary) })] : []),
                   ctx.UI.Text({ text: item.title, fontSize: 14.5, fontWeight: "600", weight: 1, maxLines: 2, overflow: "ellipsis" }),
-                  ...(hit ? [
-                    ctx.UI.Surface(
-                      { color: colors.primary.copy({ alpha: 0.1 }), shape: { cornerRadius: 999 } },
-                      ctx.UI.Text({
-                        text: `${Math.round(hit.score * 100)}% 匹配`,
-                        fontSize: 11,
-                        fontWeight: "600",
-                        color: colors.primary,
-                        paddingHorizontal: 8,
-                        paddingVertical: 2,
-                      }),
-                    ),
-                  ] : []),
                 ]),
-                ctx.UI.Text({ text: item.content, fontSize: 13, lineHeight: 1.45, color: colors.onSurfaceVariant, maxLines: 2, overflow: "ellipsis" }),
-                ctx.UI.Row({ fillMaxWidth: true, verticalAlignment: "center", spacing: 8 }, [
-                  ctx.UI.Surface(
-                    { color: colors.surfaceContainerHigh, shape: { cornerRadius: 6 } },
-                    ctx.UI.Text({ text: folderLabel, fontSize: 11, color: colors.onSurfaceVariant, paddingHorizontal: 7, paddingVertical: 2 }),
-                  ),
-                  ...(relCount > 0 ? [ctx.UI.Text({ text: `${relCount} 条关联`, fontSize: 11.5, color: colors.onSurfaceVariant.copy({ alpha: 0.72 }) })] : []),
+                ctx.UI.Text({ text: item.content, fontSize: 12.5, lineHeight: 1.48, color: colors.onSurfaceVariant, maxLines: 2, overflow: "ellipsis" }),
+                ctx.UI.Row({ fillMaxWidth: true, verticalAlignment: "center", spacing: 10 }, [
+                  ...(hit ? [ctx.UI.Text({ text: `相关度 ${Math.round(hit.score * 100)}%`, fontSize: 11.5, fontWeight: "600", color: colors.primary })] : []),
+                  ctx.UI.Text({ text: folderLabel, fontSize: 11.5, color: colors.onSurfaceVariant.copy({ alpha: 0.75 }) }),
+                  ...(relCount > 0 ? [ctx.UI.Text({ text: `${relCount} 条关联`, fontSize: 11.5, color: colors.onSurfaceVariant.copy({ alpha: 0.75 }) })] : []),
                 ]),
               ]),
             ),
@@ -332,17 +286,11 @@ export function renderMemoryWorkspace(ctx: ComposeDslContext, target: MemoryTarg
           );
         }
 
-        body = ctx.UI.Box({ fillMaxSize: true }, [
-          ctx.UI.Column({ fillMaxSize: true }, [
-            topControls,
-            filters,
-            ...(state.busy ? [ctx.UI.LinearProgressIndicator({ fillMaxWidth: true })] : []),
-            ui.list("memory-inspector-list", [...listNodes, ...(listNodes.length === 0 ? [ui.note(state.searchResult ? "没有达到聊天检索阈值的记忆" : "暂无匹配的记忆，点击右下角 + 记一条")] : [])]),
-          ]),
-          ctx.UI.Box(
-            { modifier: ctx.Modifier.align("bottomEnd"), padding: 18 },
-            ctx.UI.FloatingActionButton({ key: "memory-create", shape: { cornerRadius: 999 }, icon: "Add", text: "记一条", onClick: () => editMemory(null) }),
-          ),
+        body = ctx.UI.Column({ fillMaxSize: true }, [
+          topControls,
+          filters,
+          ...(state.busy ? [ctx.UI.LinearProgressIndicator({ fillMaxWidth: true })] : []),
+          ui.list("memory-inspector-list", [...listNodes, ...(listNodes.length === 0 ? [ui.note(state.searchResult ? "没有达到聊天检索阈值的记忆" : "暂无匹配的记忆，点击右下角 + 新建")] : [])]),
         ]);
       } else {
         const canvas = ctx.UI.Box(
@@ -409,10 +357,70 @@ export function renderMemoryWorkspace(ctx: ComposeDslContext, target: MemoryTarg
         ]);
       }
     }
+    const fabMenuItem = (itemKey: string, icon: string, label: string, onClick: () => void, primary = false, enabled = true): ComposeNode =>
+      ctx.UI.Row(
+        {
+          key: itemKey,
+          fillMaxWidth: true,
+          height: 40,
+          paddingHorizontal: 11,
+          spacing: 10,
+          verticalAlignment: "center",
+          onClick: enabled ? () => { update({ fabMenuOpen: false }); onClick(); } : undefined,
+        },
+        [
+          ctx.UI.Icon({ name: icon, size: 17, tint: !enabled ? colors.onSurfaceVariant.copy({ alpha: 0.35 }) : (primary ? colors.primary : colors.onSurface) }),
+          ctx.UI.Text({ text: label, fontSize: 13.5, fontWeight: primary ? "600" : "500", color: !enabled ? colors.onSurfaceVariant.copy({ alpha: 0.35 }) : (primary ? colors.primary : colors.onSurface) }),
+        ],
+      );
+    const fabOverlay: ComposeNode[] = data !== null && projection !== null && state.panel === null ? [
+      ...(state.fabMenuOpen ? [
+        ctx.UI.Surface(
+          { key: "memory-fab-scrim", fillMaxSize: true, color: colors.scrim.copy({ alpha: 0.28 }), onClick: () => update({ fabMenuOpen: false }) },
+          ctx.UI.Box({ fillMaxSize: true }),
+        ),
+        ctx.UI.Box(
+          { modifier: ctx.Modifier.align("bottomEnd"), padding: 18, paddingBottom: 78 },
+          ctx.UI.Surface(
+            {
+              key: "memory-fab-menu",
+              width: 210,
+              color: colors.surface,
+              shape: { cornerRadius: 16 },
+              shadowElevation: 10,
+              modifier: ctx.Modifier.border(1, colors.outlineVariant.copy({ alpha: 0.5 }), { cornerRadius: 16 }),
+            },
+            ctx.UI.Column({ fillMaxWidth: true, padding: 6, spacing: 2 }, [
+              fabMenuItem("memory-create", "Add", "新建记忆", () => editMemory(null), true),
+              ctx.UI.Box({ fillMaxWidth: true, height: 1, paddingHorizontal: 8 }, ctx.UI.Box({ fillMaxSize: true, modifier: ctx.Modifier.background(colors.outlineVariant.copy({ alpha: 0.45 })) })),
+              fabMenuItem("memory-view-toggle", isGraph ? "FormatListBulleted" : "HubOutlined", isGraph ? "切换列表视图" : "切换图谱视图", () => update({ viewMode: isGraph ? "list" : "graph", selected: null, selectedEdge: null })),
+              fabMenuItem("memory-link-toggle", "HubOutlined", state.linking ? "退出链接模式" : "建立记忆链接", () => update({ linking: !live.current.linking, linkSource: null }), false, data.items.length > 1),
+              fabMenuItem("memory-user-profile", "PersonOutline", "用户资料 (USER.md)", () => open({ type: "profile", content: "", loaded: false })),
+              fabMenuItem("memory-settings-open", "Tune", "记忆设置", () => open({ type: "settings" })),
+              fabMenuItem("memory-refresh", "Refresh", "刷新记忆库", () => { void act(refresh); }),
+              fabMenuItem("memory-import", "Upload", "导入记忆 JSON", () => open({ type: "import", strategy: "SKIP", content: "" })),
+              fabMenuItem("memory-export", "Download", "导出记忆 JSON", () => { void act(async () => { const result = await uiRequest({ action: "exportMemory", ownerKey }); if (alive.current) open({ type: "export", name: "memory-backup.json", content: result.content }); }); }),
+              ctx.UI.Box({ fillMaxWidth: true, height: 1, paddingHorizontal: 8 }, ctx.UI.Box({ fillMaxSize: true, modifier: ctx.Modifier.background(colors.outlineVariant.copy({ alpha: 0.45 })) })),
+              fabMenuItem("memory-back", "ArrowBack", "返回记忆首页", () => { if (!live.current.busy) close(); }),
+            ]),
+          ),
+        ),
+      ] : []),
+      ctx.UI.Box(
+        { modifier: ctx.Modifier.align("bottomEnd"), padding: 18 },
+        ctx.UI.FloatingActionButton({
+          key: "memory-fab",
+          shape: { cornerRadius: 999 },
+          icon: state.fabMenuOpen ? "Close" : "Add",
+          onClick: () => update({ fabMenuOpen: !live.current.fabMenuOpen }),
+        }),
+      ),
+    ] : [];
+
     layers.push(
       ctx.UI.Surface(
         { key: "memory-graph-page", fillMaxSize: true, color: colors.surface },
-        body,
+        ctx.UI.Box({ fillMaxSize: true }, [body, ...fabOverlay]),
       ),
     );
     if (selected !== undefined && state.viewMode === "list" && state.panel === null) {

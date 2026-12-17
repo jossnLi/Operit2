@@ -274,7 +274,8 @@ InputDecoration? _textFieldDecoration(BuildContext context, Object? raw) {
   final radius = _number(raw['cornerRadius']);
   final borderColor = _color(context, raw['borderColor']);
   final focusedColor = _color(context, raw['focusedBorderColor']);
-  final border = raw['borderless'] == true
+  final isBorderless = raw['borderless'] == true;
+  final border = isBorderless
       ? InputBorder.none
       : radius == null && borderColor == null && focusedColor == null
       ? null
@@ -286,15 +287,21 @@ InputDecoration? _textFieldDecoration(BuildContext context, Object? raw) {
         );
   return InputDecoration(
     isDense: raw['isDense'] == null ? null : _bool(raw['isDense']),
-    filled: raw['filled'] == null ? null : _bool(raw['filled']),
-    fillColor: _color(context, raw['fillColor']),
+    filled: raw['filled'] == null
+        ? (isBorderless ? false : null)
+        : _bool(raw['filled']),
+    fillColor: raw['fillColor'] == null && isBorderless
+        ? Colors.transparent
+        : _color(context, raw['fillColor']),
     contentPadding: raw['contentPadding'] == null
         ? null
         : _edgeInsetsFromValue(raw['contentPadding']),
     hintStyle: _textFieldStyle(context, raw['hintStyle']),
     border: border,
     enabledBorder: border,
-    focusedBorder: focusedColor == null
+    focusedBorder: isBorderless
+        ? InputBorder.none
+        : focusedColor == null
         ? null
         : border!.copyWith(borderSide: BorderSide(color: focusedColor)),
   );
