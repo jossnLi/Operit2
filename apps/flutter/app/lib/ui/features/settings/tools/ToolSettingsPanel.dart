@@ -455,21 +455,37 @@ class _CapabilityMatrix extends StatelessWidget {
             : const Color(0xFFFAFAFA),
         border: Border(top: BorderSide(color: palette.lineSoft)),
       ),
-      padding: const EdgeInsets.fromLTRB(15, 11, 15, 12),
       child: Column(
         children: <Widget>[
           for (var i = 0; i < capabilities.length; i += 2) ...[
-            if (i > 0) const SizedBox(height: 10),
-            Row(
-              children: <Widget>[
-                Expanded(child: _CapabilityCell(item: capabilities[i])),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: i + 1 < capabilities.length
-                      ? _CapabilityCell(item: capabilities[i + 1])
-                      : const SizedBox.shrink(),
-                ),
-              ],
+            if (i > 0) Divider(height: 1, thickness: 1, color: palette.lineSoft),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 15,
+                        vertical: 10,
+                      ),
+                      child: _CapabilityCell(item: capabilities[i]),
+                    ),
+                  ),
+                  Container(width: 1, color: palette.lineSoft),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 15,
+                        vertical: 10,
+                      ),
+                      child: i + 1 < capabilities.length
+                          ? _CapabilityCell(item: capabilities[i + 1])
+                          : const SizedBox.shrink(),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ],
@@ -494,7 +510,7 @@ class _CapabilityCell extends StatelessWidget {
         ? OperitIcons.error_outline_rounded
         : (item.allowed
               ? OperitIcons.check_circle_outline_rounded
-              : OperitIcons.close_rounded);
+              : OperitIcons.cancel_outlined);
     return Row(
       children: <Widget>[
         Icon(icon, size: 15, color: iconColor),

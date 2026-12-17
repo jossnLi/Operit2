@@ -19,20 +19,28 @@ export 'ProviderIconLibrary.dart'
 const Map<String, String> providerLogoAssets = <String, String>{
   'ALIPAY_BAILING': 'assets/model_logos/ALIPAY_BAILING.svg',
   'ALIYUN': 'assets/model_logos/ALIYUN.svg',
+  'ALIYUN_TTS': 'assets/model_logos/ALIYUN.svg',
   'ANTHROPIC': 'assets/model_logos/ANTHROPIC.svg',
   'ANTHROPIC_CLAUDE': 'assets/model_logos/ANTHROPIC.svg',
   'ANTHROPIC_GENERIC': 'assets/model_logos/ANTHROPIC_GENERIC.svg',
   'BAICHUAN': 'assets/model_logos/BAICHUAN.svg',
   'BAIDU': 'assets/model_logos/BAIDU.svg',
+  'BAIDU_TTS': 'assets/model_logos/BAIDU.svg',
+  'COSYVOICE': 'assets/model_logos/ALIYUN.svg',
   'DEEPSEEK': 'assets/model_logos/DEEPSEEK.svg',
+  'DEEPSEEK_STT': 'assets/model_logos/DEEPSEEK.svg',
+  'DEEPSEEK_TTS': 'assets/model_logos/DEEPSEEK.svg',
   'DOUBAO': 'assets/model_logos/DOUBAO.svg',
+  'DOUBAO_TTS': 'assets/model_logos/DOUBAO.svg',
   'FOUR_ROUTER': 'assets/model_logos/FOUR_ROUTER.svg',
   'GEMINI_GENERIC': 'assets/model_logos/GEMINI_GENERIC.svg',
+  'GEMINI_TTS': 'assets/model_logos/GEMINI_GENERIC.svg',
   'GOOGLE': 'assets/model_logos/GOOGLE.svg',
   'INFINIAI': 'assets/model_logos/INFINIAI.png',
   'LMSTUDIO': 'assets/model_logos/LMSTUDIO.svg',
   'MIMO': 'assets/model_logos/MIMO.svg',
   'MINIMAX': 'assets/model_logos/MINIMAX.svg',
+  'MINIMAX_TTS': 'assets/model_logos/MINIMAX.svg',
   'MISTRAL': 'assets/model_logos/MISTRAL.svg',
   'MOONSHOT': 'assets/model_logos/MOONSHOT.svg',
   'NOUS_PORTAL': 'assets/model_logos/NOUS_PORTAL.svg',
@@ -41,17 +49,25 @@ const Map<String, String> providerLogoAssets = <String, String>{
   'OLLAMA': 'assets/model_logos/OLLAMA.svg',
   'OPENAI': 'assets/model_logos/OPENAI.svg',
   'OPENAI_CODEX': 'assets/model_logos/OPENAI_CODEX.svg',
+  'OPENAI_COMPATIBLE': 'assets/model_logos/OPENAI.svg',
   'OPENAI_GENERIC': 'assets/model_logos/OPENAI_GENERIC.svg',
   'OPENAI_LOCAL': 'assets/model_logos/OPENAI_LOCAL.svg',
   'OPENAI_RESPONSES': 'assets/model_logos/OPENAI_RESPONSES.svg',
   'OPENAI_RESPONSES_GENERIC': 'assets/model_logos/OPENAI_RESPONSES_GENERIC.svg',
+  'OPENAI_STT': 'assets/model_logos/OPENAI.svg',
+  'OPENAI_TTS': 'assets/model_logos/OPENAI.svg',
   'OPENCODE': 'assets/model_logos/OPENCODE.svg',
   'OPENROUTER': 'assets/model_logos/OPENROUTER.svg',
   'PPINFRA': 'assets/model_logos/PPINFRA.svg',
   'SILICONFLOW': 'assets/model_logos/SILICONFLOW.svg',
+  'SILICONFLOW_STT': 'assets/model_logos/SILICONFLOW.svg',
+  'SILICONFLOW_TTS': 'assets/model_logos/SILICONFLOW.svg',
   'XAI': 'assets/model_logos/XAI.svg',
   'XUNFEI': 'assets/model_logos/XUNFEI.svg',
+  'XUNFEI_TTS': 'assets/model_logos/XUNFEI.svg',
   'ZHIPU': 'assets/model_logos/ZHIPU.svg',
+  'ZHIPU_STT': 'assets/model_logos/ZHIPU.svg',
+  'ZHIPU_TTS': 'assets/model_logos/ZHIPU.svg',
 };
 
 /// Logos that carry brand colors and keep them in both themes.
@@ -70,14 +86,20 @@ const Map<String, String> providerLogoColorAssets = <String, String>{
   'ANTHROPIC_CLAUDE': 'assets/model_logos/ANTHROPIC_COLOR.svg',
   'ANTHROPIC_GENERIC': 'assets/model_logos/ANTHROPIC_COLOR.svg',
   'DEEPSEEK': 'assets/model_logos/DEEPSEEK_COLOR.svg',
+  'DEEPSEEK_STT': 'assets/model_logos/DEEPSEEK_COLOR.svg',
+  'DEEPSEEK_TTS': 'assets/model_logos/DEEPSEEK_COLOR.svg',
   'GEMINI_GENERIC': 'assets/model_logos/GEMINI_COLOR.svg',
+  'GEMINI_TTS': 'assets/model_logos/GEMINI_COLOR.svg',
   'GOOGLE': 'assets/model_logos/GEMINI_COLOR.svg',
   'OPENAI': 'assets/model_logos/OPENAI_COLOR.svg',
   'OPENAI_CODEX': 'assets/model_logos/OPENAI_COLOR.svg',
+  'OPENAI_COMPATIBLE': 'assets/model_logos/OPENAI_COLOR.svg',
   'OPENAI_GENERIC': 'assets/model_logos/OPENAI_COLOR.svg',
   'OPENAI_LOCAL': 'assets/model_logos/OPENAI_COLOR.svg',
   'OPENAI_RESPONSES': 'assets/model_logos/OPENAI_COLOR.svg',
   'OPENAI_RESPONSES_GENERIC': 'assets/model_logos/OPENAI_COLOR.svg',
+  'OPENAI_STT': 'assets/model_logos/OPENAI_COLOR.svg',
+  'OPENAI_TTS': 'assets/model_logos/OPENAI_COLOR.svg',
 };
 
 /// OpenAI's mark is a single dark path, so the dark theme needs its own asset.
@@ -90,30 +112,58 @@ const String _openAIColorDarkAsset = 'assets/model_logos/OPENAI_COLOR_DARK.svg';
 /// instead of every logo inheriting `onSurface`.
 const Map<String, Color> providerLogoBrandColors = <String, Color>{
   'ALIYUN': Color(0xFFFF6A00),
+  'ALIYUN_TTS': Color(0xFFFF6A00),
   'ANTHROPIC': Color(0xFFD97757),
   'ANTHROPIC_CLAUDE': Color(0xFFD97757),
   'ANTHROPIC_GENERIC': Color(0xFFD97757),
   'BAICHUAN': Color(0xFF1F6BFF),
   'BAIDU': Color(0xFF2932E1),
+  'BAIDU_TTS': Color(0xFF2932E1),
+  'COSYVOICE': Color(0xFFFF6A00),
   'DEEPSEEK': Color(0xFF4D6BFE),
+  'DEEPSEEK_STT': Color(0xFF4D6BFE),
+  'DEEPSEEK_TTS': Color(0xFF4D6BFE),
   'DOUBAO': Color(0xFF2F6BFF),
+  'DOUBAO_TTS': Color(0xFF2F6BFF),
   'GEMINI_GENERIC': Color(0xFF4285F4),
+  'GEMINI_TTS': Color(0xFF4285F4),
   'GOOGLE': Color(0xFF4285F4),
   'MINIMAX': Color(0xFFE7355C),
+  'MINIMAX_TTS': Color(0xFFE7355C),
   'MISTRAL': Color(0xFFFF7000),
   'MOONSHOT': Color(0xFF111111),
   'OPENAI': Color(0xFF10A37F),
   'OPENAI_CODEX': Color(0xFF10A37F),
+  'OPENAI_COMPATIBLE': Color(0xFF10A37F),
   'OPENAI_GENERIC': Color(0xFF10A37F),
   'OPENAI_LOCAL': Color(0xFF10A37F),
   'OPENAI_RESPONSES': Color(0xFF10A37F),
   'OPENAI_RESPONSES_GENERIC': Color(0xFF10A37F),
+  'OPENAI_STT': Color(0xFF10A37F),
+  'OPENAI_TTS': Color(0xFF10A37F),
   'OPENROUTER': Color(0xFF6C5CE7),
   'SILICONFLOW': Color(0xFF6C5CE7),
+  'SILICONFLOW_STT': Color(0xFF6C5CE7),
+  'SILICONFLOW_TTS': Color(0xFF6C5CE7),
   'XAI': Color(0xFF111111),
   'XUNFEI': Color(0xFF1A6EFF),
+  'XUNFEI_TTS': Color(0xFF1A6EFF),
   'ZHIPU': Color(0xFF3859FF),
+  'ZHIPU_STT': Color(0xFF3859FF),
+  'ZHIPU_TTS': Color(0xFF3859FF),
 };
+
+/// Returns whether a provider has a bundled brand logo or a user custom icon.
+bool hasProviderLogoMark(String providerTypeId, {String? providerId}) {
+  if (providerLogoAssets.containsKey(providerTypeId)) {
+    return true;
+  }
+  if (providerId != null &&
+      ProviderCustomIconStore.instance.iconFor(providerId) != null) {
+    return true;
+  }
+  return false;
+}
 
 /// OpenAI's official mark is monochrome; tinting it with the legacy teal would
 /// not match the brand, so it follows the surface color instead of a brand hue.

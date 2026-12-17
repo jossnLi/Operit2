@@ -418,6 +418,7 @@ class AgentModelThinkingSeatState extends State<AgentModelThinkingSeat> {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           _ModelFamilyBrandBadge(
+            providerId: widget.chatBinding?.providerId,
             providerTypeId: widget.providerTypeId,
             fallbackName: widget.providerName.isNotEmpty
                 ? widget.providerName
@@ -719,6 +720,7 @@ class AgentModelThinkingSeatState extends State<AgentModelThinkingSeat> {
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
                           _ModelFamilyBrandBadge(
+                            providerId: widget.chatBinding?.providerId,
                             providerTypeId: widget.providerTypeId,
                             fallbackName: widget.providerName.isNotEmpty
                                 ? widget.providerName
@@ -806,16 +808,19 @@ class AgentModelThinkingSeatState extends State<AgentModelThinkingSeat> {
 
 class _ModelFamilyBrandBadge extends StatelessWidget {
   const _ModelFamilyBrandBadge({
+    this.providerId,
     required this.providerTypeId,
     required this.fallbackName,
   });
 
+  final String? providerId;
   final String providerTypeId;
   final String fallbackName;
 
   @override
   Widget build(BuildContext context) {
     return ProviderLogo(
+      providerId: providerId,
       providerTypeId: providerTypeId,
       fallbackName: fallbackName,
       size: 17,

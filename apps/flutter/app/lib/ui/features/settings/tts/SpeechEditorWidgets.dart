@@ -227,6 +227,8 @@ class _SpeechPlatformGrid extends StatelessWidget {
                   providerTypeId: item.id,
                   fallbackName: item.label,
                   size: 22,
+                  showBackdrop: false,
+                  preserveBrandColor: true,
                 ),
               const SizedBox(height: 7),
               Text(
@@ -656,9 +658,11 @@ class _SpeechReuseProviderList extends StatelessWidget {
           child: Row(
             children: <Widget>[
               ProviderLogo(
+                providerId: profile.id,
                 providerTypeId: profile.providerTypeId,
                 fallbackName: profile.name,
                 size: 24,
+                preserveBrandColor: true,
               ),
               const SizedBox(width: 12),
               Expanded(

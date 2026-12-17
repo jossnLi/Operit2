@@ -837,6 +837,7 @@ class _AgentModelGroupHeader extends StatelessWidget {
         child: Row(
           children: <Widget>[
             _AgentModelMark(
+              providerId: provider.id,
               providerTypeId: provider.providerTypeId,
               label: provider.name,
               size: 16,
@@ -1035,11 +1036,13 @@ class _AgentModelRow extends StatelessWidget {
 /// Official brand mark when one exists, otherwise the model monogram.
 class _AgentModelMark extends StatelessWidget {
   const _AgentModelMark({
+    this.providerId,
     required this.providerTypeId,
     required this.label,
     required this.size,
   });
 
+  final String? providerId;
   final String providerTypeId;
   final String label;
   final double size;
@@ -1047,8 +1050,9 @@ class _AgentModelMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    if (providerLogoAssets.containsKey(providerTypeId)) {
+    if (hasProviderLogoMark(providerTypeId, providerId: providerId)) {
       return ProviderLogo(
+        providerId: providerId,
         providerTypeId: providerTypeId,
         fallbackName: label,
         size: size,
@@ -2203,9 +2207,11 @@ class AgentModelProviderRow extends StatelessWidget {
               child: Row(
                 children: <Widget>[
                   ProviderLogo(
+                    providerId: provider.id,
                     providerTypeId: provider.providerTypeId,
                     fallbackName: provider.name,
                     size: 16,
+                    preserveBrandColor: true,
                   ),
                   const SizedBox(width: 7),
                   Expanded(
