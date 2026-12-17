@@ -269,6 +269,53 @@ void main() {
     expect(find.text('Frontend toast'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'snack bars wrapped in Row or layout widgets still resolve notice text',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AppToastHost(
+            child: MacNoticeScaffoldMessenger(
+              child: Scaffold(
+                body: Builder(
+                  builder: (context) {
+                    return TextButton(
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Row(
+                              children: <Widget>[
+                                SizedBox(width: 14, height: 14),
+                                SizedBox(width: 10),
+                                Expanded(child: Text('正在用 AI 整理 2 个未分组对话…')),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                      child: const Text('notify-row'),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('notify-row'));
+      await _pumpNotice(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('正在用 AI 整理 2 个未分组对话…'), findsOneWidget);
+
+      ScaffoldMessenger.of(
+        tester.element(find.text('notify-row')),
+      ).hideCurrentSnackBar();
+      await _pumpNotice(tester);
+    },
+  );
 }
 
 /// Advances a notice through its slide animation.

@@ -299,17 +299,7 @@ extension _NativeWorkspaceGroups on _DrawerContentState {
       messenger.hideCurrentSnackBar();
       messenger.showSnackBar(
         SnackBar(
-          content: Row(
-            children: <Widget>[
-              const SizedBox(
-                width: 14,
-                height: 14,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-              const SizedBox(width: 10),
-              Expanded(child: Text('正在用 AI 整理 ${members.length} 个未分组对话…')),
-            ],
-          ),
+          content: Text('正在用 AI 整理 ${members.length} 个未分组对话…'),
           duration: const Duration(minutes: 3),
         ),
       );

@@ -94,14 +94,25 @@ Duration noticeDurationForSnackBar(String text, Duration snackBarDuration) {
 /// Reads plain text from the snack bar content widget.
 String _readNoticeText(Widget widget) {
   return switch (widget) {
-    Text(:final data, :final textSpan) => data ?? textSpan!.toPlainText(),
+    Text(:final data, :final textSpan) => data ?? textSpan?.toPlainText() ?? '',
     SelectableText(:final data, :final textSpan) =>
-      data ?? textSpan!.toPlainText(),
+      data ?? textSpan?.toPlainText() ?? '',
     RichText(:final text) => text.toPlainText(),
-    _ => throw ArgumentError.value(
-      widget.runtimeType,
-      'content',
-      'SnackBar content must be a text widget',
-    ),
+    Flex(:final children) => _joinChildTexts(children),
+    Wrap(:final children) => _joinChildTexts(children),
+    SingleChildRenderObjectWidget(:final child?) => _readNoticeText(child),
+    ProxyWidget(:final child) => _readNoticeText(child),
+    _ => '',
   };
+}
+
+String _joinChildTexts(List<Widget> children) {
+  final parts = <String>[];
+  for (final child in children) {
+    final text = _readNoticeText(child).trim();
+    if (text.isNotEmpty) {
+      parts.add(text);
+    }
+  }
+  return parts.join(' ');
 }
