@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Android UI 自动化 · 托管虚拟小窗预览</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+  body {
+    width: 390px;
+    height: 820px;
+    background: #ffffff;
+    font-family: "HarmonyOS Sans SC", "Noto Sans SC", "Segoe UI", sans-serif;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .sys-status {
+    height: 36px; padding: 10px 20px 0;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12.5px; font-weight: 600; color: #111214;
+  }
+  /* 底层 Caelum 对话界面 */
+  .caelum-app {
+    flex: 1; display: flex; flex-direction: column; padding: 0 16px 20px;
+  }
+  .caelum-top {
+    height: 46px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .caelum-title { font-size: 15px; font-weight: 600; color: #111214; }
+  .chat-body {
+    flex: 1; display: flex; flex-direction: column; gap: 12px; padding-top: 12px;
+  }
+  .u-msg {
+    align-self: flex-end; background: #2563eb; color: #fff;
+    padding: 9px 13px; border-radius: 14px 14px 4px 14px; font-size: 13px;
+  }
+  .a-msg {
+    font-size: 13.5px; color: #1e293b; line-height: 1.55;
+  }
+  .tool-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #f3f5f8; border-radius: 999px; padding: 5px 11px;
+    font-size: 12px; color: #475569; width: fit-content;
+  }
+  .composer {
+    height: 76px; border-radius: 20px; background: #f6f7f9; border: 1px solid #e5e7eb;
+    padding: 12px 14px; font-size: 13px; color: #8a8f98;
+  }
+
+  /* Android 11+ Shizuku/Root 托管小窗 + 贴合窗口边界的极光边框 */
+  .hosted-window {
+    position: absolute;
+    left: 26px;
+    right: 26px;
+    top: 230px;
+    height: 360px;
+    border-radius: 18px;
+    background: #ffffff;
+    box-shadow:
+      0 20px 44px rgba(15, 23, 42, 0.24),
+      0 0 24px 4px rgba(103, 245, 226, 0.35),
+      0 0 30px 2px rgba(167, 145, 255, 0.30);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    z-index: 15;
+  }
+  .hosted-chrome {
+    height: 32px;
+    background: #f1f5f9;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #334155;
+  }
+  .hosted-content {
+    flex: 1;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: #fafafa;
+  }
+  .mock-card {
+    background: #ffffff; border-radius: 12px; padding: 12px;
+    border: 1px solid #e2e8f0;
+  }
+  .aurora-border {
+    position: absolute;
+    inset: 0;
+    border-radius: 18px;
+    border: 2.5px solid transparent;
+    background: linear-gradient(135deg, #67F5E2, #62ABFF, #A791FF, #F094D8) border-box;
+    -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+  .orb-mini {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #67F5E2 0%, #6C9CFF 50%, #A791FF 100%);
+    padding: 1.5px;
+    box-shadow: 0 6px 18px rgba(16, 21, 38, 0.35);
+    z-index: 20;
+  }
+  .orb-inner {
+    width: 100%; height: 100%; border-radius: 50%;
+    background: linear-gradient(180deg, #263854 0%, #101526 100%);
+    display: flex; align-items: center; justify-content: center; position: relative;
+  }
+</style>
+</head>
+<body>
+  <div class="sys-status"><span>12:50</span><span>5G · 92%</span></div>
+
+  <div class="caelum-app">
+    <div class="caelum-top">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111214" stroke-width="2"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+      <span class="caelum-title">Caelum</span>
+      <span style="width:20px;"></span>
+    </div>
+    <div class="chat-body">
+      <div class="u-msg">帮我打开备忘录新建一条待办</div>
+      <div class="tool-pill">
+        <span style="width:6px;height:6px;border-radius:50%;background:#10b981;"></span>
+        <span>正在托管小窗中操作 · 备忘录</span>
+      </div>
+      <div class="a-msg">已启动备忘录托管窗口并定位到新建按钮，正在填入待办内容…</div>
+    </div>
+    <div class="composer">向 Caelum 提问</div>
+  </div>
+
+  <!-- 悬浮托管小窗（贴合窗口的极光指示边框 + 状态球） -->
+  <div class="hosted-window">
+    <div class="hosted-chrome">
+      <span>备忘录（托管小窗）</span>
+      <span>⛶  ✕</span>
+    </div>
+    <div class="hosted-content">
+      <div class="mock-card">
+        <div style="font-size:14px;font-weight:600;color:#0f172a;margin-bottom:4px;">今日项目待办</div>
+        <div style="font-size:12.5px;color:#475569;line-height:1.5;">1. 验证 Caelum 启动动画与图标<br>2. 检查 Android CI 构建状态</div>
+      </div>
+      <div class="mock-card" style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:12.5px;color:#64748b;">提醒时间</span>
+        <span style="font-size:12.5px;font-weight:600;color:#2563eb;">今天 14:00</span>
+      </div>
+    </div>
+    <div class="aurora-border"></div>
+    <div class="orb-mini">
+      <div class="orb-inner">
+        <svg style="position:absolute;width:36px;height:36px;" viewBox="0 0 44 44">
+          <circle cx="22" cy="22" r="19" fill="none" stroke="rgba(107,246,223,0.18)" stroke-width="2"/>
+          <path d="M22 3 A19 19 0 0 1 41 22" fill="none" stroke="#6BF6DF" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="#F2FFFD">
+          <path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.21 0-.65-.4-1.21-.91-1.38z"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

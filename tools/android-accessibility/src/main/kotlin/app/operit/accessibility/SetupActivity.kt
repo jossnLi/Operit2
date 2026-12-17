@@ -15,10 +15,14 @@ import android.widget.TextView
 
 /** Presents the companion's connection state and the system authorization entry point. */
 class SetupActivity : Activity() {
+    private lateinit var heroTitle: TextView
+    private lateinit var heroDescription: TextView
+    private lateinit var statusDot: View
     private lateinit var status: TextView
     private lateinit var badge: TextView
     private lateinit var description: TextView
     private lateinit var settingsButton: Button
+    private lateinit var secondaryButton: Button
     private val riskConsent = AccessibilityRiskConsent(this)
 
     /** Presents the branded, responsive service setup screen with native Android controls. */
@@ -45,19 +49,37 @@ class SetupActivity : Activity() {
             requestApplyInsets()
         }
         val content = findViewById<View>(R.id.setup_content)
-        content.parent.let { it as View }.addOnLayoutChangeListener { parent, left, _, right, _, _, _, _, _ ->
+        content.parent.let { it as View }.addOnLayoutChangeListener { _, left, _, right, _, _, _, _, _ ->
             val width = minOf(right - left, (608 * resources.displayMetrics.density).toInt())
             if (content.layoutParams.width != width) content.layoutParams = FrameLayout.LayoutParams(
                 width, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER_HORIZONTAL)
         }
+        val density = resources.displayMetrics.density
+        val pillDrawable = GradientDrawable().apply {
+            cornerRadius = 7 * density
+            setColor(getColor(R.color.provider_pill))
+        }
+        findViewById<TextView>(R.id.step_one_num).background = pillDrawable
+        findViewById<TextView>(R.id.step_two_num).background = pillDrawable.constantState?.newDrawable()?.mutate()
+
+        heroTitle = findViewById(R.id.hero_title)
+        heroDescription = findViewById(R.id.hero_description)
+        statusDot = findViewById(R.id.status_dot)
         status = findViewById(R.id.service_status)
         badge = findViewById(R.id.status_badge)
         description = findViewById(R.id.status_description)
         settingsButton = findViewById<Button>(R.id.open_settings).apply {
             setOnClickListener {
-                if (UiAccessibilityService.connected != null) openSettings()
+                if (UiAccessibilityService.connected != null) returnToHostApp()
                 else riskConsent.request { accepted -> if (accepted) openSettings() }
             }
+        }
+        secondaryButton = findViewById<Button>(R.id.secondary_settings).apply {
+            background = GradientDrawable().apply {
+                cornerRadius = 12 * density
+                setColor(getColor(R.color.provider_pill))
+            }
+            setOnClickListener { openSettings() }
         }
         findViewById<TextView>(R.id.provider_version).text = getString(R.string.version_label,
             packageManager.getPackageInfo(packageName, 0).versionName)
@@ -72,15 +94,29 @@ class SetupActivity : Activity() {
     /** Refreshes the card using the service's actual connection state. */
     private fun refreshStatus() {
         val connected = UiAccessibilityService.connected != null
-        status.setText(if (connected) R.string.status_enabled else R.string.status_disabled)
-        badge.setText(if (connected) R.string.badge_enabled else R.string.badge_disabled)
-        badge.setTextColor(getColor(if (connected) R.color.provider_success else R.color.provider_pending))
-        badge.background = GradientDrawable().apply {
-            cornerRadius = 24 * resources.displayMetrics.density
-            setColor(getColor(if (connected) R.color.provider_success_soft else R.color.provider_pending_soft))
+        val stateColor = getColor(if (connected) R.color.provider_success else R.color.provider_pending)
+        heroTitle.setText(if (connected) R.string.hero_title_enabled else R.string.hero_title)
+        heroDescription.setText(if (connected) R.string.hero_description_enabled else R.string.hero_description)
+        statusDot.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(stateColor)
         }
+        badge.setText(if (connected) R.string.badge_enabled else R.string.badge_disabled)
+        badge.setTextColor(stateColor)
+        status.setText(if (connected) R.string.status_enabled else R.string.status_disabled)
         description.setText(if (connected) R.string.description_enabled else R.string.description_disabled)
-        settingsButton.setText(if (connected) R.string.manage_settings else R.string.open_settings)
+        settingsButton.setText(if (connected) R.string.return_to_app else R.string.open_settings)
+        secondaryButton.visibility = if (connected) View.VISIBLE else View.GONE
+    }
+
+    /** Returns to the host Caelum application when installed, otherwise closes setup. */
+    private fun returnToHostApp() {
+        val hostLaunch = listOf("com.ai.assistance.operit", "app.operit", "app.operit2")
+            .firstNotNullOfOrNull { packageManager.getLaunchIntentForPackage(it) }
+        if (hostLaunch != null) {
+            startActivity(hostLaunch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
+        }
+        finish()
     }
 
     /** Opens the Android-owned accessibility authorization screen. */

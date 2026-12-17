@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="companion-v2.css">
+<style>
+  .scrim {
+    position: absolute; inset: 0; background: rgba(15, 23, 42, 0.42);
+    backdrop-filter: blur(2px);
+    display: flex; flex-direction: column; justify-content: flex-end; padding: 14px;
+  }
+  .modal-sheet {
+    background: var(--bg); border-radius: 22px; padding: 20px 18px 18px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.22);
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .modal-title { font-size: 17px; font-weight: 600; color: var(--ink); }
+  .risk-box {
+    background: var(--card); border-radius: 14px; padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; color: var(--ink-2);
+  }
+  .risk-item { display: flex; gap: 8px; align-items: flex-start; }
+  .risk-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--warn); margin-top: 7px; flex-shrink: 0; }
+  .phrase-box {
+    background: var(--card); border-radius: 12px; padding: 10px 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 13px; font-weight: 600; color: var(--ink);
+  }
+  .consent-input {
+    height: 44px; border-radius: 12px; background: var(--pill);
+    padding: 0 10px 0 13px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 13px; color: var(--ink-3);
+  }
+  .mini-action {
+    height: 28px; padding: 0 10px; border-radius: 8px;
+    background: var(--bg); color: var(--accent);
+    font-size: 12px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .btn-disabled {
+    flex: 1; height: 44px; border-radius: 12px;
+    background: var(--pill); color: var(--ink-3);
+    font-size: 14px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+  }
+</style>
+</head>
+<body style="position:relative;">
+  <div class="top-wrap">
+    <div class="header">
+      <div class="brand">
+        <div class="brand-icon"><img src="../startup-splash/operit-brand-icon.png" alt="Caelum" /></div>
+        <span class="brand-title">Caelum 无障碍</span>
+      </div>
+      <span class="brand-ver">v1.0</span>
+    </div>
+    <div class="hero">
+      <h1>开启屏幕交互能力</h1>
+      <p>授权后，Caelum 可读取界面元素并协助完成跨应用操作。</p>
+    </div>
+    <div class="status-card">
+      <div class="dot-row warn"><span class="dot"></span>等待系统授权</div>
+      <div class="status-main">无障碍服务未开启</div>
+      <div class="btn-row"><div class="btn-primary">前往系统开启</div></div>
+    </div>
+  </div>
+
+  <!-- 授权前风险确认弹窗（未输入禁用态） -->
+  <div class="scrim">
+    <div class="modal-sheet">
+      <div class="dot-row warn"><span class="dot"></span>安全与风险告知</div>
+      <div class="modal-title">授权前，请确认以下风险</div>
+      <div class="risk-box">
+        <div class="risk-item"><span class="risk-dot"></span><span>无障碍服务可读取屏幕界面内容并模拟点击与输入。</span></div>
+        <div class="risk-item"><span class="risk-dot"></span><span>部分第三方应用可能检测此服务并限制或封禁账号。</span></div>
+      </div>
+      <div style="font-size:12px;color:var(--ink-2);margin-bottom:-6px;">确认以下声明后方可继续（支持一键复制粘贴）：</div>
+      <div class="phrase-box">
+        <span>我已知晓无障碍服务风险并自愿开启</span>
+        <span class="mini-action">复制</span>
+      </div>
+      <div class="consent-input">
+        <span>在此输入或粘贴上方确认语...</span>
+        <span class="mini-action">粘贴</span>
+      </div>
+      <div class="btn-row" style="margin-top:2px;">
+        <div class="btn-secondary">暂不开启</div>
+        <div class="btn-disabled">继续授权</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

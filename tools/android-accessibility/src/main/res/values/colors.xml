@@ -1,14 +1,16 @@
 <resources>
-    <color name="provider_background">#F3F6FB</color>
-    <color name="provider_surface">#FFFFFF</color>
-    <color name="provider_text">#14243E</color>
-    <color name="provider_secondary">#63738B</color>
-    <color name="provider_primary">#2563EB</color>
-    <color name="provider_soft">#E8EFFF</color>
-    <color name="provider_line">#E1E8F2</color>
-    <color name="provider_success">#128362</color>
+    <color name="provider_background">#FFFFFF</color>
+    <color name="provider_surface">#F6F7F9</color>
+    <color name="provider_pill">#EFF1F4</color>
+    <color name="provider_text">#111214</color>
+    <color name="provider_secondary">#525760</color>
+    <color name="provider_muted">#8A8F98</color>
+    <color name="provider_primary">#D96B4B</color>
+    <color name="provider_soft">#FFF1EC</color>
+    <color name="provider_line">#E8EAEF</color>
+    <color name="provider_success">#11845B</color>
     <color name="provider_success_soft">#E4F5EF</color>
-    <color name="provider_pending">#9A650E</color>
+    <color name="provider_pending">#B45309</color>
     <color name="provider_pending_soft">#FFF3DB</color>
-    <color name="provider_icon_background">#B9A8E9</color>
+    <color name="provider_icon_background">#D96B4B</color>
 </resources>

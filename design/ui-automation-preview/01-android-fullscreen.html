@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Android UI 自动化 · 全屏操作态预览</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+  body {
+    width: 390px;
+    height: 820px;
+    background: #f5f6f8;
+    font-family: "HarmonyOS Sans SC", "Noto Sans SC", "Segoe UI", sans-serif;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  /* 模拟底层正在被操控的安卓系统设置/第三方应用 */
+  .sys-status {
+    height: 36px;
+    padding: 10px 20px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #1e293b;
+    background: #ffffff;
+  }
+  .target-app {
+    flex: 1;
+    background: #ffffff;
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .target-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 0 4px;
+  }
+  .target-title {
+    font-size: 22px;
+    font-weight: 600;
+    color: #111827;
+  }
+  .target-search {
+    height: 42px;
+    border-radius: 999px;
+    background: #f1f3f6;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #64748b;
+    font-size: 14px;
+  }
+  .sys-group {
+    background: #f8fafc;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid #eef2f6;
+  }
+  .sys-row {
+    padding: 15px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .sys-row + .sys-row {
+    border-top: 1px solid #eef2f6;
+  }
+  .sys-ic {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .sys-txt { flex: 1; }
+  .sys-name { font-size: 15px; font-weight: 500; color: #0f172a; }
+  .sys-sub { font-size: 12px; color: #64748b; margin-top: 2px; }
+
+  /* 极光流光边框（对应 ui.ts GlowBorder） */
+  .aurora-overlay {
+    position: absolute;
+    top: 36px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+    z-index: 20;
+  }
+  .aurora-glow {
+    position: absolute;
+    inset: 0;
+    box-shadow:
+      inset 0 0 28px 6px rgba(103, 245, 226, 0.42),
+      inset 14px 0 38px 4px rgba(98, 171, 255, 0.34),
+      inset -14px 0 38px 4px rgba(167, 145, 255, 0.36),
+      inset 0 -14px 36px 4px rgba(240, 148, 216, 0.34);
+  }
+  .aurora-stroke {
+    position: absolute;
+    inset: 0;
+    border: 3px solid transparent;
+    background: linear-gradient(135deg, #67F5E2, #62ABFF, #A791FF, #F094D8) border-box;
+    -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+
+  /* 右上角悬浮状态球（58x58 深蓝玻璃 + 青紫渐变描边 + 青绿进度环 + TouchApp） */
+  .orb-wrap {
+    position: absolute;
+    top: 30px;
+    right: 18px;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #67F5E2 0%, #6C9CFF 50%, #A791FF 100%);
+    padding: 1.5px;
+    box-shadow: 0 8px 24px rgba(16, 21, 38, 0.35), 0 0 18px rgba(103, 245, 226, 0.32);
+    z-index: 30;
+  }
+  .orb-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #263854 0%, #101526 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .orb-ring {
+    position: absolute;
+    width: 43px;
+    height: 43px;
+  }
+</style>
+</head>
+<body>
+  <div class="sys-status">
+    <span>12:50</span>
+    <span>5G · 92%</span>
+  </div>
+
+  <div class="target-app">
+    <div class="target-header">
+      <div class="target-title">系统设置</div>
+    </div>
+    <div class="target-search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span>搜索设置项</span>
+    </div>
+
+    <div class="sys-group">
+      <div class="sys-row">
+        <div class="sys-ic" style="background:#dbeafe;color:#2563eb;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+        </div>
+        <div class="sys-txt">
+          <div class="sys-name">WLAN 与网络</div>
+          <div class="sys-sub">已连接 Office-5G</div>
+        </div>
+      </div>
+      <div class="sys-row">
+        <div class="sys-ic" style="background:#e0e7ff;color:#4f46e5;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>
+        </div>
+        <div class="sys-txt">
+          <div class="sys-name">蓝牙</div>
+          <div class="sys-sub">已开启</div>
+        </div>
+      </div>
+      <div class="sys-row">
+        <div class="sys-ic" style="background:#dcfce7;color:#16a34a;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="18" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/></svg>
+        </div>
+        <div class="sys-txt">
+          <div class="sys-name">电池与性能</div>
+          <div class="sys-sub">92% · 均衡模式</div>
+        </div>
+      </div>
+      <div class="sys-row">
+        <div class="sys-ic" style="background:#fef3c7;color:#d97706;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.72 0-1.25.4-1.51 1z"/></svg>
+        </div>
+        <div class="sys-txt">
+          <div class="sys-name">辅助功能与无障碍</div>
+          <div class="sys-sub">UI 自动化伴侣服务 · 已开启</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 点击穿透的极光指示浮层 -->
+  <div class="aurora-overlay">
+    <div class="aurora-glow"></div>
+    <div class="aurora-stroke"></div>
+    <div class="orb-wrap">
+      <div class="orb-inner">
+        <svg class="orb-ring" viewBox="0 0 44 44">
+          <circle cx="22" cy="22" r="19" fill="none" stroke="rgba(107,246,223,0.18)" stroke-width="2"/>
+          <path d="M22 3 A19 19 0 0 1 41 22" fill="none" stroke="#6BF6DF" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <!-- TouchApp icon -->
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="#F2FFFD">
+          <path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.21 0-.65-.4-1.21-.91-1.38z"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

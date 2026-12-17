@@ -1,63 +1,285 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/setup_root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@color/provider_background" android:fillViewport="true" android:clipToPadding="false">
-    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content">
-        <LinearLayout android:id="@+id/setup_content" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal" android:orientation="vertical" android:padding="24dp">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-                <ImageView android:layout_width="52dp" android:layout_height="52dp" android:src="@mipmap/ic_launcher" android:importantForAccessibility="no" />
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/brand_name"
-                        android:fontFamily="sans-serif-medium" android:textSize="20sp" android:textColor="@color/provider_text" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="@string/provider_label"
-                        android:textSize="12sp" android:textColor="@color/provider_secondary" />
+    android:id="@+id/setup_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/provider_background"
+    android:clipToPadding="false"
+    android:fillViewport="true">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <LinearLayout
+            android:id="@+id/setup_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="24dp"
+            android:paddingBottom="24dp">
+
+            <!-- 顶部精简品牌行 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/caelum_brand_icon" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="11dp"
+                    android:layout_weight="1"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="@string/brand_name"
+                    android:textColor="@color/provider_text"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/provider_version"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/provider_muted"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- 标题与引导语 -->
+            <TextView
+                android:id="@+id/hero_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:accessibilityHeading="true"
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/hero_title"
+                android:textColor="@color/provider_text"
+                android:textSize="24sp" />
+
+            <TextView
+                android:id="@+id/hero_description"
+                style="@style/ProviderBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/hero_description"
+                android:textColor="@color/provider_secondary"
+                android:textSize="13.5sp" />
+
+            <!-- 核心状态聚焦卡片 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:background="@drawable/provider_card"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:id="@+id/status_dot"
+                        android:layout_width="7dp"
+                        android:layout_height="7dp" />
+
+                    <TextView
+                        android:id="@+id/status_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="7dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/service_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="@color/provider_text"
+                    android:textSize="18sp" />
+
+                <TextView
+                    android:id="@+id/status_description"
+                    style="@style/ProviderBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/provider_secondary"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/open_settings"
+                        android:layout_width="0dp"
+                        android:layout_height="46dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/provider_button"
+                        android:backgroundTint="@null"
+                        android:fontFamily="sans-serif-medium"
+                        android:paddingHorizontal="12dp"
+                        android:stateListAnimator="@null"
+                        android:textAllCaps="false"
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp" />
+
+                    <Button
+                        android:id="@+id/secondary_settings"
+                        android:layout_width="wrap_content"
+                        android:layout_height="46dp"
+                        android:layout_marginStart="8dp"
+                        android:backgroundTint="@null"
+                        android:fontFamily="sans-serif-medium"
+                        android:paddingHorizontal="16dp"
+                        android:stateListAnimator="@null"
+                        android:text="@string/manage_settings"
+                        android:textAllCaps="false"
+                        android:textColor="@color/provider_text"
+                        android:textSize="13.5sp"
+                        android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="36dp"
-                android:text="@string/hero_title" android:textSize="30sp" android:fontFamily="sans-serif-medium" android:textColor="@color/provider_text"
-                android:lineSpacingExtra="3dp" android:accessibilityHeading="true" />
-            <TextView style="@style/ProviderBody" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="12dp" android:text="@string/hero_description" />
 
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp"
-                android:background="@drawable/provider_card" android:padding="22dp" android:orientation="vertical">
-                <TextView android:id="@+id/status_badge" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:paddingHorizontal="12dp" android:paddingVertical="7dp" android:textSize="12sp" android:fontFamily="sans-serif-medium" />
-                <TextView android:id="@+id/service_status" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp" android:textSize="23sp" android:fontFamily="sans-serif-medium" android:textColor="@color/provider_text"
-                    android:accessibilityLiveRegion="polite" />
-                <TextView android:id="@+id/status_description" style="@style/ProviderBody" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:layout_marginTop="8dp" />
-                <Button android:id="@+id/open_settings" android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="22dp"
-                    android:background="@drawable/provider_button" android:backgroundTint="@null" android:stateListAnimator="@null"
-                    android:textColor="#FFFFFF" android:textSize="15sp" android:textAllCaps="false" android:fontFamily="sans-serif-medium"
-                    android:paddingHorizontal="12dp" />
-            </LinearLayout>
+            <!-- 精简两步分组卡 -->
+            <TextView
+                style="@style/ProviderSectionTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:accessibilityHeading="true"
+                android:text="@string/steps_title"
+                android:textColor="@color/provider_muted"
+                android:textSize="12sp" />
 
-            <TextView style="@style/ProviderSectionTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="30dp" android:text="@string/steps_title" android:accessibilityHeading="true" />
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:orientation="horizontal">
-                <TextView style="@style/ProviderStepNumber" android:text="01" />
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
-                    <TextView style="@style/ProviderSectionTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/step_one_title" android:textSize="14sp" />
-                    <TextView style="@style/ProviderBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="@string/step_one_description" android:textSize="13sp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/provider_card"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="top"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="13dp">
+
+                    <TextView
+                        android:id="@+id/step_one_num"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_marginTop="1dp"
+                        android:gravity="center"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="1"
+                        android:textColor="@color/provider_secondary"
+                        android:textSize="11.5sp" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/step_one_title"
+                            android:textColor="@color/provider_text"
+                            android:textSize="13.5sp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/step_one_description"
+                            android:textColor="@color/provider_muted"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginHorizontal="16dp"
+                    android:background="@color/provider_line" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="top"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="13dp">
+
+                    <TextView
+                        android:id="@+id/step_two_num"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_marginTop="1dp"
+                        android:gravity="center"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="2"
+                        android:textColor="@color/provider_secondary"
+                        android:textSize="11.5sp" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/step_two_title"
+                            android:textColor="@color/provider_text"
+                            android:textSize="13.5sp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/step_two_description"
+                            android:textColor="@color/provider_muted"
+                            android:textSize="12sp" />
+                    </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:orientation="horizontal">
-                <TextView style="@style/ProviderStepNumber" android:text="02" />
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
-                    <TextView style="@style/ProviderSectionTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/step_two_title" android:textSize="14sp" />
-                    <TextView style="@style/ProviderBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="@string/step_two_description" android:textSize="13sp" />
-                </LinearLayout>
-            </LinearLayout>
 
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="26dp"
-                android:background="@drawable/provider_card" android:padding="20dp" android:orientation="vertical">
-                <TextView style="@style/ProviderSectionTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/control_title" android:textSize="14sp" />
-                <TextView style="@style/ProviderBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/control_description" android:textSize="13sp" />
-            </LinearLayout>
-            <TextView android:id="@+id/provider_version" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="24dp" android:layout_marginBottom="8dp" android:gravity="center" android:textSize="12sp" android:textColor="@color/provider_secondary" />
+            <!-- 底部轻量隐私提示 -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:gravity="center"
+                android:text="@string/control_description"
+                android:textColor="@color/provider_muted"
+                android:textSize="12sp" />
         </LinearLayout>
     </FrameLayout>
 </ScrollView>
