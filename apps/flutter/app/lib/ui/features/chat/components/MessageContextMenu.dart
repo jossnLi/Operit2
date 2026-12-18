@@ -623,74 +623,25 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
     await widget.onRefresh?.call();
   }
 
+  /// Confirms a destructive message action with the app's centered dialog.
+  ///
+  /// The confirmation used to be anchored to the long-press point, so a message
+  /// near the bottom edge opened it partly past the screen. A destructive
+  /// confirmation is a decision, not a cursor command, and matches the dialog
+  /// multi-select deletion already uses.
   Future<bool> _confirm(String title, String message) async {
     final l10n = AppLocalizations.of(context);
-    final anchor = _menuPosition;
     final result = await showOperitDialog<bool>(
       context: context,
-      builder: (context) {
-        return CursorAnchoredDialog(
-          anchorGlobalPosition: anchor,
-          child: Material(
-            type: MaterialType.transparency,
-            child: OperitGlassSurface(
-              color: OperitSurfaceScrim.isActive(context)
-                  ? Theme.of(
-                      context,
-                    ).colorScheme.surface.withValues(alpha: 0.94)
-                  : Theme.of(context).colorScheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: OperitSurfaceScrim.panelBorder(context),
-              ),
-              layer: OperitGlassSurfaceLayer.card,
-              clip: true,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 16, 12, 8),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      title,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      message,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontSize: 12.5,
-                        height: 1.5,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: <Widget>[
-                        TextButton(
-                          onPressed: () => Navigator.of(context).pop(false),
-                          child: Text(l10n?.cancel ?? '取消'),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.of(context).pop(true),
-                          style: TextButton.styleFrom(
-                            foregroundColor: Theme.of(
-                              context,
-                            ).colorScheme.error,
-                          ),
-                          child: Text(l10n?.delete ?? '删除'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
+      builder: (context) => OperitConfirmDialog(
+        title: title,
+        message: message,
+        confirmLabel: l10n?.delete ?? '删除',
+        cancelLabel: l10n?.cancel ?? '取消',
+        destructive: true,
+        confirmValue: true,
+        cancelValue: false,
+      ),
     );
     return result == true;
   }

@@ -300,7 +300,17 @@ class CursorPopupLayoutDelegate extends SingleChildLayoutDelegate {
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
-    return constraints.loosen();
+    // Reserve the margin on both sides so a wide or tall child can always be
+    // placed fully inside the viewport by getPositionForChild instead of
+    // hanging past the screen edge.
+    final loose = constraints.loosen();
+    final maxWidth = loose.maxWidth.isFinite
+        ? (loose.maxWidth - margin * 2).clamp(0.0, double.infinity)
+        : double.infinity;
+    final maxHeight = loose.maxHeight.isFinite
+        ? (loose.maxHeight - margin * 2).clamp(0.0, double.infinity)
+        : double.infinity;
+    return loose.copyWith(maxWidth: maxWidth, maxHeight: maxHeight);
   }
 
   @override
