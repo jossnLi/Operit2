@@ -10,6 +10,7 @@ import 'ChatShareImageGenerator.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 
+/// Full-height bottom sheet previewing the rendered share image.
 class ChatShareImagePreviewDialog extends StatefulWidget {
   const ChatShareImagePreviewDialog({
     super.key,
@@ -34,37 +35,78 @@ class _ChatShareImagePreviewDialogState
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return OperitDialogScaffold(
+    final previewHeight = MediaQuery.sizeOf(context).height * 0.58;
+    return OperitSheetSurface(
       title: '长图预览',
-      maxWidth: 560,
-      maxHeight: 760,
-      showCloseButton: true,
-      onClose: widget.onDismiss,
-      actions: <Widget>[
-        OutlinedButton.icon(
-          onPressed: _busy ? null : _saveImage,
-          icon: const Icon(OperitIcons.download_rounded),
-          label: const Text('保存到文件'),
-        ),
-        Builder(
-          builder: (buttonContext) => FilledButton.icon(
-            onPressed: _busy ? null : () => _shareImage(buttonContext),
-            icon: const Icon(OperitIcons.share_outlined),
-            label: const Text('分享图片'),
-          ),
+      maxHeightFactor: 0.96,
+      showCloseButton: false,
+      titleActions: <Widget>[
+        IconButton(
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+          onPressed: widget.onDismiss,
+          icon: const Icon(OperitIcons.close_rounded),
         ),
       ],
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: InteractiveViewer(
-            minScale: 0.4,
-            maxScale: 5,
-            child: Center(child: Image.memory(widget.image.bytes)),
+      footer: Row(
+        children: <Widget>[
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: _busy ? null : _saveImage,
+              icon: const Icon(OperitIcons.download_rounded, size: 18),
+              label: const Text('保存到文件'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: colorScheme.onSurface,
+                side: BorderSide(
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.7),
+                ),
+                minimumSize: const Size(0, 48),
+                shape: const StadiumBorder(),
+                textStyle: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Builder(
+              builder: (buttonContext) => FilledButton.icon(
+                onPressed: _busy ? null : () => _shareImage(buttonContext),
+                icon: const Icon(OperitIcons.share_outlined, size: 18),
+                label: const Text('分享图片'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                  shape: const StadiumBorder(),
+                  textStyle: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 2, 18, 6),
+        child: SizedBox(
+          height: previewHeight,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerHighest.withValues(
+                alpha: 0.45,
+              ),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: InteractiveViewer(
+                minScale: 0.4,
+                maxScale: 5,
+                child: Center(child: Image.memory(widget.image.bytes)),
+              ),
+            ),
           ),
         ),
       ),

@@ -443,6 +443,7 @@ class OperitSheetSurface extends StatelessWidget {
     required this.child,
     this.footer,
     this.showCloseButton = true,
+    this.titleActions = const <Widget>[],
     this.maxHeightFactor = 0.82,
     this.maxWidth = 560,
     this.padding = EdgeInsets.zero,
@@ -454,6 +455,9 @@ class OperitSheetSurface extends StatelessWidget {
   /// Pinned below the body so a scrolling list never hides the way out.
   final Widget? footer;
   final bool showCloseButton;
+
+  /// Extra title-row actions placed before the close button.
+  final List<Widget> titleActions;
 
   /// Fraction of the screen height a long list may claim before it scrolls.
   final double maxHeightFactor;
@@ -515,6 +519,7 @@ class OperitSheetSurface extends StatelessWidget {
                               ),
                             ),
                           ),
+                          for (final action in titleActions) action,
                           if (showCloseButton)
                             IconButton(
                               tooltip: MaterialLocalizations.of(

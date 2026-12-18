@@ -6,7 +6,6 @@ import 'dart:convert';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:operit2/l10n/generated/app_localizations.dart';
-import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 import 'style/MessageHeaderMetadata.dart';
 
 import '../../../common/components/OperitDialog.dart';
@@ -181,20 +180,9 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
     _longPressPointer = null;
   }
 
-  /// Positions the route menu in its owning Navigator overlay coordinates.
+  /// Presents the message actions as a grouped bottom sheet.
   Future<void> _showContextMenu() async {
     _cancelLongPress();
-    final position = _menuPosition;
-    if (position == null) {
-      return;
-    }
-    final overlay =
-        Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
-    final localPosition = overlay.globalToLocal(position);
-    final rect = RelativeRect.fromRect(
-      localPosition & const Size(1, 1),
-      Offset.zero & overlay.size,
-    );
     final useEnglish = Localizations.localeOf(context).languageCode == 'en';
     final toolPkgItems = widget.message.isHiddenUserPlaceholder
         ? const <core_proxy.ToolPkgChatMessageMenuItem>[]
@@ -205,28 +193,64 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
     if (!mounted) {
       return;
     }
-    final palette = OperitPalette.of(context);
-    final action = await showMenu<_MessageMenuSelection>(
+    final entries = _sheetEntries(toolPkgItems);
+    final isAi = widget.message.sender == 'ai';
+    final previewText = widget.message.isHiddenUserPlaceholder
+        ? ''
+        : cleanMessageContent(
+            widget.message.copySourceText,
+          ).replaceAll(RegExp(r'\s+'), ' ').trim();
+    final quickActions = <_MessageMenuSheetEntry>[];
+    for (final action in const <_MessageMenuAction>[
+      _MessageMenuAction.copy,
+      _MessageMenuAction.multiSelect,
+      _MessageMenuAction.favorite,
+      _MessageMenuAction.reply,
+      _MessageMenuAction.editAndResend,
+    ]) {
+      if (quickActions.length >= 4) {
+        break;
+      }
+      for (final entry in entries) {
+        if (entry.builtInAction == action && !quickActions.contains(entry)) {
+          quickActions.add(entry);
+          break;
+        }
+      }
+    }
+    final quickSelections = quickActions
+        .map((entry) => entry.selection)
+        .toSet();
+    final listEntries = entries
+        .where(
+          (entry) =>
+              entry.builtInAction != _MessageMenuAction.delete &&
+              !quickSelections.contains(entry.selection),
+        )
+        .toList(growable: false);
+    _MessageMenuSheetEntry? deleteEntry;
+    for (final entry in entries) {
+      if (entry.builtInAction == _MessageMenuAction.delete) {
+        deleteEntry = entry;
+        break;
+      }
+    }
+    final selection = await showOperitSheet<_MessageMenuSelection>(
       context: context,
-      position: rect,
-      constraints: const BoxConstraints(minWidth: 190, maxWidth: 224),
-      color: palette.surface,
-      elevation: 10,
-      shadowColor: palette.shadow.withValues(alpha: 0.5),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: palette.line.withValues(alpha: 0.7),
-          width: 0.8,
-        ),
+      builder: (sheetContext) => _MessageActionSheet(
+        senderLabel: isAi ? 'Operit' : '你',
+        previewText: previewText,
+        isAi: isAi,
+        quickActions: quickActions,
+        listEntries: listEntries,
+        deleteEntry: deleteEntry,
+        onSelected: (value) => Navigator.of(sheetContext).pop(value),
       ),
-      popUpAnimationStyle: AnimationStyle.noAnimation,
-      items: _menuItems(context, toolPkgItems),
     );
-    if (!mounted || action == null) {
+    if (!mounted || selection == null) {
       return;
     }
-    await _handleAction(action);
+    await _handleAction(selection);
   }
 
   @override
@@ -235,24 +259,21 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
     super.dispose();
   }
 
-  /// Builds built-in and ToolPkg context-menu entries for the selected message.
-  List<PopupMenuEntry<_MessageMenuSelection>> _menuItems(
-    BuildContext context,
+  /// Builds the sheet entries for the selected message in reading order.
+  List<_MessageMenuSheetEntry> _sheetEntries(
     List<core_proxy.ToolPkgChatMessageMenuItem> toolPkgItems,
   ) {
     final message = widget.message;
     final isHidden = message.isHiddenUserPlaceholder;
-    final items = <PopupMenuEntry<_MessageMenuSelection>>[
+    final l10n = AppLocalizations.of(context);
+    final entries = <_MessageMenuSheetEntry>[
       if (!isHidden)
-        _menuItem(
+        _sheetEntry(
           value: _MessageMenuAction.copy,
           icon: OperitIcons.content_copy_outlined,
           label: '复制消息',
         ),
-    ];
-    final l10n = AppLocalizations.of(context);
-    items.add(
-      _menuItem(
+      _sheetEntry(
         value: _MessageMenuAction.favorite,
         icon: message.isFavorite
             ? OperitIcons.star_rounded
@@ -261,155 +282,101 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
             ? (l10n?.messageLocatorRemoveFavorite ?? '取消收藏')
             : (l10n?.messageLocatorAddFavorite ?? '收藏消息'),
       ),
-    );
-    if (message.sender == 'user') {
-      items.addAll(<PopupMenuEntry<_MessageMenuSelection>>[
+      if (message.sender == 'user') ...<_MessageMenuSheetEntry>[
         if (!isHidden)
-          _menuItem(
+          _sheetEntry(
             value: _MessageMenuAction.editAndResend,
             icon: OperitIcons.edit_outlined,
             label: '编辑并重发',
           ),
-        _menuItem(
+        _sheetEntry(
           value: _MessageMenuAction.rollback,
           icon: OperitIcons.delete_sweep_outlined,
           label: '回滚到此处',
         ),
-      ]);
-    }
-    if (message.sender == 'ai') {
-      items.addAll(<PopupMenuEntry<_MessageMenuSelection>>[
-        _menuItem(
+      ],
+      if (message.sender == 'ai') ...<_MessageMenuSheetEntry>[
+        _sheetEntry(
           value: _MessageMenuAction.regenerate,
           icon: OperitIcons.refresh_rounded,
           label: '重新生成',
           enabled: !widget.isChatBusy && widget.onRegenerateMessage != null,
         ),
-        _menuItem(
+        _sheetEntry(
           value: _MessageMenuAction.modifyMemory,
           icon: OperitIcons.psychology_outlined,
           label: '修改记忆',
         ),
-        _menuItem(
+        _sheetEntry(
           value: _MessageMenuAction.playVoice,
           icon: OperitIcons.volume_up_outlined,
           label: '生成/播放语音',
         ),
-      ]);
-      if (message.variantCount > 1) {
-        items.add(
-          _menuItem(
+        if (message.variantCount > 1)
+          _sheetEntry(
             value: _MessageMenuAction.deleteVariant,
             icon: OperitIcons.delete_outline_rounded,
             label: '删除当前变体',
           ),
-        );
-      }
-    }
-    items.addAll(<PopupMenuEntry<_MessageMenuSelection>>[
-      _menuItem(
+      ],
+      _sheetEntry(
         value: _MessageMenuAction.delete,
         icon: OperitIcons.delete_outline_rounded,
         label: '删除',
+        destructive: true,
       ),
-    ]);
-    if (message.sender == 'ai') {
-      items.add(
-        _menuItem(
+      if (message.sender == 'ai')
+        _sheetEntry(
           value: _MessageMenuAction.reply,
           icon: OperitIcons.reply_rounded,
           label: '回复',
         ),
-      );
-    }
-    items.addAll(<PopupMenuEntry<_MessageMenuSelection>>[
-      _menuItem(
+      _sheetEntry(
         value: _MessageMenuAction.insertSummary,
         icon: OperitIcons.summarize_outlined,
         label: '插入总结',
       ),
-      _menuItem(
+      _sheetEntry(
         value: _MessageMenuAction.createBranch,
         icon: OperitIcons.alt_route_rounded,
         label: '创建分支',
       ),
-      _menuItem(
+      _sheetEntry(
         value: _MessageMenuAction.info,
         icon: OperitIcons.info_outline_rounded,
         label: '信息',
       ),
-      _menuItem(
+      _sheetEntry(
         value: _MessageMenuAction.multiSelect,
         icon: OperitIcons.checklist_rounded,
         label: '多选',
       ),
-    ]);
-    if (!isHidden && toolPkgItems.isNotEmpty) {
-      items.add(const PopupMenuDivider());
-      items.addAll(
-        toolPkgItems.map(
-          (item) => PopupMenuItem<_MessageMenuSelection>(
-            value: _MessageMenuSelection.toolPkg(item),
-            height: 34,
-            child: Row(
-              children: <Widget>[
-                if (item.icon != null)
-                  Icon(
-                    MaterialIconNameResolver.resolve(item.icon!),
-                    size: 16,
-                    color: OperitPalette.of(context).ink3,
-                  ),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Text(
-                    item.title,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      height: 1.3,
-                      color: OperitPalette.of(context).ink,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+      if (!isHidden && toolPkgItems.isNotEmpty)
+        for (final item in toolPkgItems)
+          _MessageMenuSheetEntry(
+            selection: _MessageMenuSelection.toolPkg(item),
+            icon: item.icon == null
+                ? null
+                : MaterialIconNameResolver.resolve(item.icon!),
+            label: item.title,
           ),
-        ),
-      );
-    }
-    return items;
+    ];
+    return entries;
   }
 
-  /// Builds one built-in context-menu entry.
-  PopupMenuItem<_MessageMenuSelection> _menuItem({
+  _MessageMenuSheetEntry _sheetEntry({
     required _MessageMenuAction value,
     required IconData icon,
     required String label,
     bool enabled = true,
+    bool destructive = false,
   }) {
-    final palette = OperitPalette.of(context);
-    return PopupMenuItem<_MessageMenuSelection>(
-      value: _MessageMenuSelection.builtIn(value),
+    return _MessageMenuSheetEntry(
+      selection: _MessageMenuSelection.builtIn(value),
+      icon: icon,
+      label: label,
       enabled: enabled,
-      height: 34,
-      child: Row(
-        children: <Widget>[
-          Icon(
-            icon,
-            size: 16,
-            color: enabled ? palette.ink3 : palette.ink3.withValues(alpha: 0.5),
-          ),
-          const SizedBox(width: 11),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12.5,
-              height: 1.3,
-              color: enabled ? palette.ink : palette.ink.withValues(alpha: 0.4),
-            ),
-          ),
-        ],
-      ),
+      destructive: destructive,
     );
   }
 
@@ -789,6 +756,368 @@ class _MessageMenuSelection {
 
   final _MessageMenuAction? builtInAction;
   final core_proxy.ToolPkgChatMessageMenuItem? toolPkgItem;
+}
+
+/// One row or quick card inside the message action sheet.
+class _MessageMenuSheetEntry {
+  const _MessageMenuSheetEntry({
+    required this.selection,
+    required this.icon,
+    required this.label,
+    this.enabled = true,
+    this.destructive = false,
+  });
+
+  final _MessageMenuSelection selection;
+  final IconData? icon;
+  final String label;
+  final bool enabled;
+  final bool destructive;
+
+  _MessageMenuAction? get builtInAction => selection.builtInAction;
+}
+
+/// Grouped bottom sheet replacing the old anchored popup menu.
+class _MessageActionSheet extends StatelessWidget {
+  const _MessageActionSheet({
+    required this.senderLabel,
+    required this.previewText,
+    required this.isAi,
+    required this.quickActions,
+    required this.listEntries,
+    required this.deleteEntry,
+    required this.onSelected,
+  });
+
+  final String senderLabel;
+  final String previewText;
+  final bool isAi;
+  final List<_MessageMenuSheetEntry> quickActions;
+  final List<_MessageMenuSheetEntry> listEntries;
+  final _MessageMenuSheetEntry? deleteEntry;
+  final ValueChanged<_MessageMenuSelection> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final overWallpaper = OperitSurfaceScrim.isActive(context);
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 560,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.86,
+        ),
+        child: OperitGlassSurface(
+          color: overWallpaper
+              ? colorScheme.surface.withValues(alpha: 0.94)
+              : colorScheme.surfaceContainerLow,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          border: Border.all(color: OperitSurfaceScrim.panelBorder(context)),
+          layer: OperitGlassSurfaceLayer.card,
+          clip: true,
+          child: Material(
+            type: MaterialType.transparency,
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  const SizedBox(height: 9),
+                  Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: colorScheme.onSurfaceVariant.withValues(
+                        alpha: 0.22,
+                      ),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
+                            child: Row(
+                              children: <Widget>[
+                                Container(
+                                  width: 38,
+                                  height: 38,
+                                  decoration: BoxDecoration(
+                                    color: colorScheme.surfaceContainerHighest
+                                        .withValues(alpha: 0.7),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    isAi
+                                        ? OperitIcons.smart_toy_outlined
+                                        : OperitIcons.person_outline_rounded,
+                                    size: 19,
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(
+                                        senderLabel,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                          color: colorScheme.onSurface,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        previewText.isEmpty
+                                            ? '（无文本内容）'
+                                            : previewText,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          color: colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (quickActions.isNotEmpty) ...<Widget>[
+                            Row(
+                              children: <Widget>[
+                                for (
+                                  var i = 0;
+                                  i < quickActions.length;
+                                  i++
+                                ) ...<Widget>[
+                                  if (i > 0) const SizedBox(width: 10),
+                                  Expanded(
+                                    child: _SheetQuickActionCard(
+                                      entry: quickActions[i],
+                                      onTap: quickActions[i].enabled
+                                          ? () => onSelected(
+                                              quickActions[i].selection,
+                                            )
+                                          : null,
+                                      highlighted:
+                                          quickActions[i].builtInAction ==
+                                          _MessageMenuAction.multiSelect,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          if (listEntries.isNotEmpty)
+                            _SheetGroupContainer(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  for (
+                                    var i = 0;
+                                    i < listEntries.length;
+                                    i++
+                                  ) ...<Widget>[
+                                    if (i > 0)
+                                      Divider(
+                                        height: 1,
+                                        thickness: 0.7,
+                                        indent: 44,
+                                        endIndent: 14,
+                                        color: colorScheme.outlineVariant
+                                            .withValues(alpha: 0.28),
+                                      ),
+                                    _SheetActionRow(
+                                      entry: listEntries[i],
+                                      onTap: listEntries[i].enabled
+                                          ? () => onSelected(
+                                              listEntries[i].selection,
+                                            )
+                                          : null,
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          if (deleteEntry != null) ...<Widget>[
+                            const SizedBox(height: 10),
+                            _SheetGroupContainer(
+                              child: _SheetActionRow(
+                                entry: deleteEntry!,
+                                onTap: deleteEntry!.enabled
+                                    ? () => onSelected(deleteEntry!.selection)
+                                    : null,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SheetGroupContainer extends StatelessWidget {
+  const _SheetGroupContainer({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.28),
+          width: 0.8,
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _SheetQuickActionCard extends StatelessWidget {
+  const _SheetQuickActionCard({
+    required this.entry,
+    required this.onTap,
+    required this.highlighted,
+  });
+
+  final _MessageMenuSheetEntry entry;
+  final VoidCallback? onTap;
+  final bool highlighted;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final enabled = onTap != null;
+    final Color foreground;
+    final Color background;
+    if (!enabled) {
+      foreground = colorScheme.onSurfaceVariant.withValues(alpha: 0.4);
+      background = colorScheme.surfaceContainerHighest.withValues(alpha: 0.3);
+    } else if (highlighted) {
+      foreground = colorScheme.primary;
+      background = colorScheme.primary.withValues(alpha: 0.18);
+    } else {
+      foreground = colorScheme.onSurface;
+      background = colorScheme.surfaceContainerHighest.withValues(alpha: 0.55);
+    }
+    return Material(
+      color: background,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: SizedBox(
+          height: 76,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              if (entry.icon case final icon?)
+                Icon(icon, size: 20, color: foreground),
+              const SizedBox(height: 7),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  entry.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.2,
+                    fontWeight: FontWeight.w600,
+                    color: foreground,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SheetActionRow extends StatelessWidget {
+  const _SheetActionRow({required this.entry, required this.onTap});
+
+  final _MessageMenuSheetEntry entry;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final enabled = onTap != null;
+    final Color foreground;
+    if (!enabled) {
+      foreground = colorScheme.onSurface.withValues(alpha: 0.38);
+    } else if (entry.destructive) {
+      foreground = colorScheme.error;
+    } else {
+      foreground = colorScheme.onSurface;
+    }
+    return InkWell(
+      onTap: onTap,
+      child: SizedBox(
+        height: 50,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            children: <Widget>[
+              if (entry.icon case final icon?)
+                Icon(
+                  icon,
+                  size: 18,
+                  color: entry.destructive && enabled
+                      ? colorScheme.error
+                      : enabled
+                      ? colorScheme.onSurfaceVariant
+                      : colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+                ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  entry.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    height: 1.3,
+                    fontWeight: FontWeight.w500,
+                    color: foreground,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Converts a JSON object while rejecting values with non-string keys.

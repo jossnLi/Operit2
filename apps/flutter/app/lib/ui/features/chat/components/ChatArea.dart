@@ -1658,37 +1658,54 @@ class _SelectableMessageFrame extends StatelessWidget {
       return child;
     }
     final colorScheme = Theme.of(context).colorScheme;
+    // Only selected messages carry a visual marker; unselected rows stay clean
+    // instead of drawing an outline box around every message in selection mode.
     return Stack(
       children: <Widget>[
         AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
+          duration: const Duration(milliseconds: 140),
+          curve: Curves.easeOut,
           decoration: BoxDecoration(
             color: selected
-                ? colorScheme.primary.withValues(alpha: 0.08)
+                ? colorScheme.primary.withValues(alpha: 0.11)
                 : Colors.transparent,
             border: Border.all(
               color: selected
-                  ? colorScheme.primary
-                  : colorScheme.outlineVariant.withValues(alpha: 0.45),
-              width: selected ? 1.5 : 1,
+                  ? colorScheme.primary.withValues(alpha: 0.28)
+                  : Colors.transparent,
+              width: 1,
             ),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
           ),
           child: child,
         ),
-        Positioned(
-          left: 6,
-          top: 6,
-          child: Icon(
-            selected
-                ? OperitIcons.check_box_rounded
-                : OperitIcons.check_box_outline_blank_rounded,
-            size: 18,
-            color: selected
-                ? colorScheme.primary
-                : colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+        if (selected)
+          Positioned(
+            left: 8,
+            top: 8,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colorScheme.primary,
+                shape: BoxShape.circle,
+                boxShadow: <BoxShadow>[
+                  BoxShadow(
+                    color: colorScheme.primary.withValues(alpha: 0.32),
+                    blurRadius: 6,
+                    offset: const Offset(0, 1),
+                  ),
+                ],
+              ),
+              child: SizedBox(
+                width: 22,
+                height: 22,
+                child: Icon(
+                  Icons.check_rounded,
+                  size: 15,
+                  color: colorScheme.onPrimary,
+                ),
+              ),
+            ),
           ),
-        ),
       ],
     );
   }

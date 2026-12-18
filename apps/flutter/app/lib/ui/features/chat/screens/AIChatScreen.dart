@@ -2561,12 +2561,27 @@ class _AIChatSurfaceState extends State<_AIChatSurface> {
     _inputFocusNode.requestFocus();
   }
 
+  /// Number of messages that can be picked in multi-select mode.
+  int get _multiSelectableMessageCount {
+    return _messages.where((message) {
+      final sender = message.sender;
+      return sender == 'user' || sender == 'ai';
+    }).length;
+  }
+
+  bool get _allSelectableMessagesSelected {
+    final selectableCount = _multiSelectableMessageCount;
+    return selectableCount > 0 &&
+        selectableCount == _selectedMessageTimestamps.length;
+  }
+
   /// Starts multi-select mode with one message timestamp selected.
   void _toggleMultiSelectMode(int messageTimestamp) {
     _mutateChatContentData(() {
       _isMultiSelectMode = true;
       _selectedMessageTimestamps = <int>{messageTimestamp};
     });
+    _updateSelectionTopBar();
   }
 
   /// Toggles one message timestamp in the current selection.
@@ -2580,6 +2595,7 @@ class _AIChatSurfaceState extends State<_AIChatSurface> {
       }
       _selectedMessageTimestamps = next;
     });
+    _updateSelectionTopBar();
   }
 
   void _exitMultiSelectMode() {
@@ -2587,12 +2603,14 @@ class _AIChatSurfaceState extends State<_AIChatSurface> {
       _isMultiSelectMode = false;
       _selectedMessageTimestamps = const <int>{};
     });
+    _updateSelectionTopBar();
   }
 
   void _clearMessageSelection() {
     _mutateChatContentData(() {
       _selectedMessageTimestamps = const <int>{};
     });
+    _updateSelectionTopBar();
   }
 
   void _selectAllMessages() {
@@ -2606,6 +2624,13 @@ class _AIChatSurfaceState extends State<_AIChatSurface> {
           .map((message) => message.timestamp)
           .toSet();
     });
+    _updateSelectionTopBar();
+  }
+
+  /// Refreshes the shared top bar after any multi-select state change.
+  void _updateSelectionTopBar() {
+    _updateTopBarTitle();
+    _updateTopBarActions();
   }
 
   Future<void> _deleteSelectedMessages() async {
@@ -2722,6 +2747,45 @@ class _AIChatSurfaceState extends State<_AIChatSurface> {
     if (controller == null || !_isCurrentMainScreen) {
       return;
     }
+    if (_isMultiSelectMode) {
+      final selectedCount = _selectedMessageTimestamps.length;
+      final title = selectedCount == 0 ? '选择消息' : '已选 $selectedCount 条';
+      controller.setTitleContent(
+        TopBarTitleContent(
+          (context) {
+            final colorScheme = Theme.of(context).colorScheme;
+            return Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: colorScheme.onSurface,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.2,
+              ),
+            );
+          },
+          leading: (context) {
+            final colorScheme = Theme.of(context).colorScheme;
+            return Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colorScheme.onSurface.withValues(alpha: 0.08),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(OperitIcons.close_rounded, size: 19),
+            );
+          },
+          onLeadingTap: _exitMultiSelectMode,
+          leadingTooltip: '退出多选',
+          hideAppBarEntries: true,
+        ),
+        owner: _topBarTitleOwner,
+      );
+      return;
+    }
     final workspaceName = _getBoundWorkspaceName();
     final chatTitle = _currentChatTitle.trim();
 
@@ -2750,6 +2814,31 @@ class _AIChatSurfaceState extends State<_AIChatSurface> {
   void _updateTopBarActions() {
     final controller = _topBarController;
     if (controller == null || !_isCurrentMainScreen) {
+      return;
+    }
+    if (_isMultiSelectMode) {
+      final allSelected = _allSelectableMessagesSelected;
+      controller.setActions((context) {
+        final colorScheme = Theme.of(context).colorScheme;
+        return <Widget>[
+          TextButton(
+            onPressed: allSelected
+                ? _clearMessageSelection
+                : _selectAllMessages,
+            style: TextButton.styleFrom(
+              foregroundColor: colorScheme.primary,
+              textStyle: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              minimumSize: const Size(44, 34),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(allSelected ? '取消全选' : '全选'),
+          ),
+        ];
+      }, owner: _topBarActionsOwner);
       return;
     }
     controller.setActions((context) {

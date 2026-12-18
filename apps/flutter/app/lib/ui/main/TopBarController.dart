@@ -11,9 +11,22 @@ class TopBarTitleContent {
     this.content, {
     this.toolbarHeight,
     this.surfaceColor,
+    this.leading,
+    this.onLeadingTap,
+    this.leadingTooltip,
+    this.hideAppBarEntries = false,
   });
 
   final TopBarTitleBuilder content;
+
+  /// Replaces the shell's navigation mark (drawer / back) for pages that need
+  /// their own leading affordance, such as the chat selection header.
+  final WidgetBuilder? leading;
+  final VoidCallback? onLeadingTap;
+  final String? leadingTooltip;
+
+  /// Hides shell-level app bar entries while the page owns the whole bar.
+  final bool hideAppBarEntries;
 
   /// Optional page-specific bar height; keeps compact pages from inheriting
   /// the shared chrome height.

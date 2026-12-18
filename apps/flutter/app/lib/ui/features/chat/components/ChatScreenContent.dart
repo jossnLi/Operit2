@@ -1,11 +1,14 @@
 // ignore_for_file: file_names
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/host/AppToastController.dart';
 import '../../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
+import '../../../common/icons/operit_icons.dart';
 import 'ChatToolPermissionPanel.dart';
 import '../../../../data/preferences/UserPreferencesManager.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -341,17 +344,6 @@ class ChatScreenContent extends StatelessWidget {
                       child: isMultiSelectMode
                           ? ChatMultiSelectBar(
                               selectedCount: selectedMessageTimestamps.length,
-                              allSelected:
-                                  _selectableMessageTimestamps.isNotEmpty &&
-                                  _selectableMessageTimestamps.length ==
-                                      selectedMessageTimestamps.length,
-                              onClose: onExitMultiSelectMode,
-                              onToggleSelectAll:
-                                  _selectableMessageTimestamps.isNotEmpty &&
-                                      _selectableMessageTimestamps.length ==
-                                          selectedMessageTimestamps.length
-                                  ? onClearMessageSelection
-                                  : onSelectAllMessages,
                               onCopy: selectedMessageTimestamps.isEmpty
                                   ? null
                                   : () => _copySelectedMessages(context),
@@ -605,17 +597,6 @@ class ChatScreenContent extends StatelessWidget {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  /// Resolves the message timestamps eligible for multi-select actions.
-  Set<int> get _selectableMessageTimestamps {
-    return messages
-        .where((message) {
-          final sender = message.sender;
-          return sender == 'user' || sender == 'ai';
-        })
-        .map((message) => message.timestamp)
-        .toSet();
-  }
-
   /// Resolves selected visible messages in display order.
   List<ChatUiMessage> get _selectedVisibleMessages {
     return messages
@@ -627,9 +608,14 @@ class ChatScreenContent extends StatelessWidget {
 
   /// Copies the selected messages into the system clipboard.
   Future<void> _copySelectedMessages(BuildContext context) async {
-    final text = buildMessagesCopyText(_selectedVisibleMessages);
+    final selectedMessages = _selectedVisibleMessages;
+    final text = buildMessagesCopyText(selectedMessages);
     try {
       await Clipboard.setData(ClipboardData(text: text));
+      if (!context.mounted) {
+        return;
+      }
+      _showCopySuccess(context, selectedMessages.length);
     } on PlatformException catch (error) {
       if (!context.mounted) {
         return;
@@ -640,19 +626,71 @@ class ChatScreenContent extends StatelessWidget {
     }
   }
 
-  /// Confirms deletion of the selected messages.
+  /// Shows a short-lived pill above the dock once messages reach the clipboard.
+  void _showCopySuccess(BuildContext context, int count) {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) {
+      return;
+    }
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: colorScheme.surfaceContainerHigh,
+        elevation: 6,
+        margin: EdgeInsets.fromLTRB(56, 0, 56, bottomInset + 96),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+        shape: const StadiumBorder(),
+        duration: const Duration(milliseconds: 1600),
+        content: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            const Icon(
+              OperitIcons.check_circle_rounded,
+              size: 18,
+              color: Color(0xFF4CC38A),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                '已复制 $count 条消息',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.2,
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.onSurface,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Confirms deletion of the selected messages with a short preview list.
   Future<void> _confirmDeleteSelected(BuildContext context) async {
+    final selectedMessages = _selectedVisibleMessages;
+    final count = selectedMessageTimestamps.length;
+    final previews = selectedMessages
+        .map((message) {
+          final cleaned = cleanMessageContent(
+            message.copySourceText,
+          ).replaceAll(RegExp(r'\s+'), ' ').trim();
+          return cleaned.isEmpty ? '（空消息）' : cleaned;
+        })
+        .take(2)
+        .toList(growable: false);
     final confirmed = await showOperitDialog<bool>(
       context: context,
-      builder: (dialogContext) => OperitConfirmDialog(
-        title: '确认删除',
-        message: '确定删除已选的 ${selectedMessageTimestamps.length} 条消息？',
-        confirmLabel: '删除',
-        cancelLabel: '取消',
-        destructive: true,
-        confirmValue: true,
-        cancelValue: false,
-      ),
+      builder: (dialogContext) =>
+          _DeleteSelectedConfirmDialog(count: count, previews: previews),
     );
     if (confirmed == true) {
       await onDeleteSelectedMessages();
@@ -661,57 +699,354 @@ class ChatScreenContent extends StatelessWidget {
 
   /// Generates and previews a share image for the selected messages.
   Future<void> _generateShareImage(BuildContext context) async {
-    showOperitDialog<void>(
+    final selectedMessages = _selectedVisibleMessages;
+    var canceled = false;
+    var sheetOpen = true;
+    final sheetFuture = showOperitSheet<void>(
       context: context,
       barrierDismissible: false,
-      builder: (context) {
-        return const OperitDialogSurface(
-          maxWidth: 300,
-          padding: EdgeInsets.fromLTRB(22, 20, 22, 20),
-          child: Row(
-            children: <Widget>[
-              SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.5),
-              ),
-              SizedBox(width: 14),
-              Text('正在生成长图...'),
-            ],
-          ),
-        );
-      },
+      builder: (sheetContext) => _ShareImageGeneratingSheet(
+        selectedCount: selectedMessages.length,
+        onCancel: () {
+          canceled = true;
+          Navigator.of(sheetContext).pop();
+        },
+      ),
+    );
+    unawaited(
+      sheetFuture.whenComplete(() {
+        sheetOpen = false;
+      }),
     );
 
     try {
       final image = await ChatShareImageGenerator.generate(
         context: context,
-        messages: _selectedVisibleMessages,
+        messages: selectedMessages,
         splitMarkdownContent: viewModel.splitMarkdownContent,
       );
       if (!context.mounted) {
         return;
       }
-      Navigator.of(context).pop();
-      showOperitDialog<void>(
+      if (sheetOpen) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+      if (canceled || !context.mounted) {
+        return;
+      }
+      await showOperitSheet<void>(
         context: context,
-        builder: (context) {
-          return ChatShareImagePreviewDialog(
-            image: image,
-            onDismiss: () => Navigator.of(context).pop(),
-          );
-        },
+        builder: (sheetContext) => ChatShareImagePreviewDialog(
+          image: image,
+          onDismiss: () => Navigator.of(sheetContext).pop(),
+        ),
       );
     } catch (error, stackTrace) {
       debugPrint('Failed to generate share image: $error\n$stackTrace');
       if (!context.mounted) {
         return;
       }
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(
+      if (sheetOpen) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+      if (canceled) {
+        return;
+      }
+      ScaffoldMessenger.maybeOf(
         context,
-      ).showSnackBar(SnackBar(content: Text('生成长图失败：$error')));
+      )?.showSnackBar(SnackBar(content: Text('生成长图失败：$error')));
     }
+  }
+}
+
+/// Centered confirmation that previews the messages about to be removed.
+class _DeleteSelectedConfirmDialog extends StatelessWidget {
+  const _DeleteSelectedConfirmDialog({
+    required this.count,
+    required this.previews,
+  });
+
+  final int count;
+  final List<String> previews;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return OperitDialogSurface(
+      maxWidth: 340,
+      radius: 20,
+      padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            '删除 $count 条消息？',
+            style: TextStyle(
+              fontSize: 17,
+              height: 1.3,
+              fontWeight: FontWeight.w600,
+              color: colorScheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '删除后无法恢复，请确认。',
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.5,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          if (previews.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 16),
+            Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: colorScheme.surfaceContainerHighest.withValues(
+                  alpha: 0.45,
+                ),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.25),
+                  width: 0.8,
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  for (var index = 0; index < previews.length; index++) ...[
+                    if (index > 0)
+                      Divider(
+                        height: 1,
+                        thickness: 0.7,
+                        indent: 14,
+                        endIndent: 14,
+                        color: colorScheme.outlineVariant.withValues(
+                          alpha: 0.3,
+                        ),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Icon(
+                            OperitIcons.chat_bubble_outline_rounded,
+                            size: 16,
+                            color: colorScheme.onSurfaceVariant.withValues(
+                              alpha: 0.8,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              previews[index],
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                height: 1.35,
+                                color: colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (count > previews.length)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(40, 0, 14, 11),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          '以及另外 ${count - previews.length} 条',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: <Widget>[
+              OutlinedButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: colorScheme.onSurface,
+                  side: BorderSide(
+                    color: colorScheme.outlineVariant.withValues(alpha: 0.7),
+                  ),
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: const StadiumBorder(),
+                  textStyle: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                child: const Text('取消'),
+              ),
+              const SizedBox(width: 10),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                style: FilledButton.styleFrom(
+                  backgroundColor: colorScheme.error,
+                  foregroundColor: colorScheme.onError,
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: const StadiumBorder(),
+                  textStyle: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                child: const Text('删除'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Non-blocking bottom sheet shown while the share image is being rendered.
+class _ShareImageGeneratingSheet extends StatelessWidget {
+  const _ShareImageGeneratingSheet({
+    required this.selectedCount,
+    required this.onCancel,
+  });
+
+  final int selectedCount;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return OperitSheetSurface(
+      title: '生成长图',
+      showCloseButton: false,
+      maxHeightFactor: 0.86,
+      titleActions: <Widget>[
+        TextButton(
+          onPressed: onCancel,
+          style: TextButton.styleFrom(
+            foregroundColor: colorScheme.onSurfaceVariant,
+            minimumSize: const Size(44, 34),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            textStyle: const TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          child: const Text('取消'),
+        ),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 6, 22, 22),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            const _ShareImageSkeleton(),
+            const SizedBox(height: 18),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                minHeight: 3,
+                backgroundColor: colorScheme.outlineVariant.withValues(
+                  alpha: 0.35,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '正在生成长图…',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '已选 $selectedCount 条消息',
+              style: TextStyle(
+                fontSize: 12.5,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ShareImageSkeleton extends StatelessWidget {
+  const _ShareImageSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final barColor = colorScheme.onSurface.withValues(alpha: 0.14);
+    return Container(
+      width: 186,
+      height: 250,
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+          width: 0.8,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          _bar(barColor, 0.55, 12),
+          const SizedBox(height: 12),
+          _bar(barColor, 1.0, 10),
+          const SizedBox(height: 10),
+          _bar(barColor, 0.9, 10),
+          const SizedBox(height: 22),
+          _bar(barColor, 0.85, 10),
+          const SizedBox(height: 10),
+          _bar(barColor, 0.7, 10),
+          const SizedBox(height: 10),
+          _bar(barColor, 0.4, 10),
+          const SizedBox(height: 22),
+          _bar(barColor, 0.6, 12),
+        ],
+      ),
+    );
+  }
+
+  Widget _bar(Color color, double widthFactor, double height) {
+    return FractionallySizedBox(
+      widthFactor: widthFactor,
+      alignment: AlignmentDirectional.centerStart,
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(6),
+        ),
+      ),
+    );
   }
 }
 

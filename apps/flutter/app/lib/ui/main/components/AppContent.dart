@@ -297,19 +297,32 @@ class _AppContentState extends State<AppContent> {
                     widget.currentScreen.showTopBarNavigation;
                 final rootNavigationIcon =
                     widget.currentScreen.rootNavigationIcon;
-                final navigationIcon = widget.canGoBack
+                final navigationIconValue = widget.canGoBack
                     ? OperitIcons.chevron_left_rounded
                     : !showRootNavigation
                     ? null
                     : rootNavigationIcon;
                 // 根页面的抽屉入口用三横字形，替代原来的侧边栏方框；页面自己
                 // 指定了图标时仍然让位给页面。
+                final customLeading = titleContent?.leading?.call(context);
                 final navigationLeading =
-                    !widget.canGoBack &&
-                        showRootNavigation &&
-                        rootNavigationIcon == null
-                    ? ThemeMenuGlyph(color: appBarContentColor)
-                    : null;
+                    customLeading ??
+                    (!widget.canGoBack &&
+                            showRootNavigation &&
+                            rootNavigationIcon == null
+                        ? ThemeMenuGlyph(color: appBarContentColor)
+                        : null);
+                final navigationIcon = customLeading != null
+                    ? null
+                    : navigationIconValue;
+                final navigationPressed =
+                    titleContent?.onLeadingTap ??
+                    (widget.canGoBack
+                        ? widget.onGoBack
+                        : widget.onNavigationButtonPressed);
+                final navigationTooltip =
+                    titleContent?.leadingTooltip ??
+                    (widget.canGoBack ? 'Back' : 'Navigation');
                 final shouldFlipNavigationIcon = false;
                 // A page that scrims a custom background also owns the chrome
                 // fill, so the title bar and the body read as one sheet.
@@ -326,10 +339,8 @@ class _AppContentState extends State<AppContent> {
                       ),
                   navigationIcon: navigationIcon,
                   navigationLeading: navigationLeading,
-                  navigationTooltip: widget.canGoBack ? 'Back' : 'Navigation',
-                  onNavigationPressed: widget.canGoBack
-                      ? widget.onGoBack
-                      : widget.onNavigationButtonPressed,
+                  navigationTooltip: navigationTooltip,
+                  onNavigationPressed: navigationPressed,
                   contentColor: pageSurfaceColor ?? contentColor,
                   contentForeground: appBarContentColor,
                   topPadding: topPadding,
@@ -342,12 +353,13 @@ class _AppContentState extends State<AppContent> {
                       !widget.canGoBack,
                   actions: <Widget>[
                     if (actions != null) ...actions(context),
-                    for (final entry in widget.appBarEntries)
-                      IconButton(
-                        tooltip: entry.title,
-                        onPressed: () => widget.onAppBarEntrySelected(entry),
-                        icon: Icon(entry.icon, color: appBarContentColor),
-                      ),
+                    if (!(titleContent?.hideAppBarEntries ?? false))
+                      for (final entry in widget.appBarEntries)
+                        IconButton(
+                          tooltip: entry.title,
+                          onPressed: () => widget.onAppBarEntrySelected(entry),
+                          icon: Icon(entry.icon, color: appBarContentColor),
+                        ),
                   ],
                 );
               },

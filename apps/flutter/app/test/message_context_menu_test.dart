@@ -45,17 +45,12 @@ void main() {
       isChatBusy: true,
       onRegenerateMessage: (timestamp) async => actions.add(timestamp),
     );
-    final entry = tester.widget<PopupMenuItem<dynamic>>(
+    final entry = tester.widget<InkWell>(
       find
-          .ancestor(
-            of: find.text('重新生成'),
-            matching: find.byWidgetPredicate(
-              (widget) => widget is PopupMenuItem,
-            ),
-          )
+          .ancestor(of: find.text('重新生成'), matching: find.byType(InkWell))
           .first,
     );
-    expect(entry.enabled, isFalse);
+    expect(entry.onTap, isNull);
     await tester.tap(find.text('重新生成'));
     await tester.pumpAndSettle();
     expect(actions, isEmpty);
@@ -324,7 +319,6 @@ Future<void> _openMenu(
         ? '自动触发'
         : 'Assistant reply',
   );
-  final anchor = tester.getCenter(content);
   await tester.longPress(content);
   await tester.pumpAndSettle();
   expect(
@@ -337,15 +331,7 @@ Future<void> _openMenu(
     ),
     findsOneWidget,
   );
-  final firstItem = tester.getRect(
-    find.byWidgetPredicate((widget) => widget is PopupMenuItem).first,
-  );
-  if (anchor.dx < 400) {
-    expect(firstItem.left, closeTo(anchor.dx, 0.1));
-  } else {
-    expect(firstItem.right, closeTo(anchor.dx + 1, 0.1));
-  }
-  expect(firstItem.top, closeTo(anchor.dy + 8, 0.1));
+  expect(tester.takeException(), isNull);
 }
 
 /// Supplies an empty extension menu through the actual Core bridge codec.
