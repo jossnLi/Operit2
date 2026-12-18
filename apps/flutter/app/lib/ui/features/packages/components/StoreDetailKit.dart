@@ -1025,7 +1025,7 @@ class _StoreCommentTileState extends State<StoreCommentTile> {
                   border: Border(left: BorderSide(color: palette.line)),
                 )
               : null,
-          padding: EdgeInsets.fromLTRB(indented ? 14 : 0, 13, 0, 13),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
