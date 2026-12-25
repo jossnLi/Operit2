@@ -1,7 +1,10 @@
 // ignore_for_file: file_names
 
 import 'package:flutter/material.dart';
+import 'package:operit_folder_access/operit_folder_access.dart';
 
+import '../../../core/proxy/generated/CoreProxyClients.g.dart'
+    show GeneratedChatRuntimeHolderMainCoreProxy;
 import '../../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../../../l10n/generated/app_localizations.dart';
 import '../../common/components/OperitDialog.dart';
@@ -115,6 +118,244 @@ class DeleteWorkspaceDialog extends StatelessWidget {
       cancelLabel: l10n.cancel,
       destructive: true,
       confirmValue: true,
+    );
+  }
+}
+
+class WorkspaceSettingsDialog extends StatefulWidget {
+  /// Edits mounted folders for the selected workspace independently of active chats.
+  const WorkspaceSettingsDialog({
+    super.key,
+    required this.workspace,
+    required this.core,
+  });
+
+  final core_proxy.Workspace workspace;
+  final GeneratedChatRuntimeHolderMainCoreProxy core;
+
+  /// Opens the standalone workspace folder-mount settings dialog.
+  static Future<void> show(
+    BuildContext context,
+    core_proxy.Workspace workspace,
+    GeneratedChatRuntimeHolderMainCoreProxy core,
+  ) => showOperitDialog<void>(
+    context: context,
+    builder: (_) => WorkspaceSettingsDialog(workspace: workspace, core: core),
+  );
+
+  @override
+  State<WorkspaceSettingsDialog> createState() =>
+      _WorkspaceSettingsDialogState();
+}
+
+class _WorkspaceSettingsDialogState extends State<WorkspaceSettingsDialog> {
+  late core_proxy.Workspace _workspace = widget.workspace;
+  bool _mutating = false;
+  String? _error;
+
+  Future<void> _addFolder() async {
+    if (_mutating) return;
+    final source = await OperitFolderAccess.pickWorkspaceDirectory();
+    if (!mounted || source == null) return;
+    setState(() {
+      _mutating = true;
+      _error = null;
+    });
+    try {
+      final updated = await widget.core.mountWorkspaceFolder(
+        workspaceId: _workspace.id,
+        source: source.encode(),
+      );
+      if (!mounted) return;
+      setState(() {
+        _workspace = updated;
+        _mutating = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _mutating = false;
+        _error = error.toString();
+      });
+    }
+  }
+
+  Future<void> _removeFolder(core_proxy.WorkspaceFolder folder) async {
+    if (_mutating || _workspace.folders.length <= 1) return;
+    setState(() {
+      _mutating = true;
+      _error = null;
+    });
+    try {
+      final updated = await widget.core.unmountWorkspaceFolder(
+        workspaceId: _workspace.id,
+        folderName: folder.name,
+        folderPath: folder.path,
+      );
+      if (!mounted) return;
+      setState(() {
+        _workspace = updated;
+        _mutating = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _mutating = false;
+        _error = error.toString();
+      });
+    }
+  }
+
+  (IconData, String) _scopeForPath(String path) {
+    final address = Uri.parse(path);
+    final local = address.scheme == 'vfs'
+        ? address.path
+        : address.hasAuthority
+        ? '/${address.host}${address.path}'
+        : address.path;
+    if (local.startsWith('/virtual/')) {
+      return (OperitIcons.folder_outlined, '外部');
+    }
+    if (local.startsWith('/workspaces/')) {
+      return (OperitIcons.cloud_outlined, '共享');
+    }
+    return (OperitIcons.computer_rounded, '本机');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
+    final folders = _workspace.folders;
+    return OperitDialogScaffold(
+      title: '${_workspace.name}（${folders.length} 个文件夹）',
+      maxWidth: 500,
+      actions: <Widget>[
+        TextButton.icon(
+          onPressed: _mutating ? null : _addFolder,
+          icon: const Icon(OperitIcons.add_rounded, size: 18),
+          label: const Text('挂载文件夹'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.close),
+        ),
+      ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 380),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (_error case final message?) ...<Widget>[
+                Text(
+                  message,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.error,
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+              if (folders.isEmpty)
+                Text(
+                  '暂无挂载文件夹',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              for (var i = 0; i < folders.length; i++) ...<Widget>[
+                if (i > 0) const SizedBox(height: 8),
+                _buildFolderCard(context, folders[i], folders.length <= 1),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFolderCard(
+    BuildContext context,
+    core_proxy.WorkspaceFolder folder,
+    bool isLast,
+  ) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final (icon, scope) = _scopeForPath(folder.path);
+    return Container(
+      key: ValueKey(folder.path),
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.45),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(icon, size: 18, color: scheme.primary),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Flexible(
+                      child: Text(
+                        folder.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: ShapeDecoration(
+                        color: scheme.primary.withValues(alpha: 0.11),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Text(
+                        scope,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.primary,
+                          fontSize: 10.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                SelectableText(
+                  folder.path,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: const Icon(OperitIcons.remove_rounded, size: 18),
+            tooltip: isLast ? '至少保留一个挂载目录' : '卸载文件夹',
+            onPressed: isLast || _mutating ? null : () => _removeFolder(folder),
+          ),
+        ],
+      ),
     );
   }
 }

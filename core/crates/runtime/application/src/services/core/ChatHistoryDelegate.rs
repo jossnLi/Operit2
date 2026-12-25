@@ -1861,6 +1861,46 @@ impl ChatHistoryDelegate {
         chatId: String,
         folderPath: String,
     ) -> Result<operit_model::Workspace::Workspace, String> {
+        let folder = self.resolveWorkspaceFolder(folderPath, None)?;
+        let workspace = match self
+            .chatHistoryManager
+            .getWorkspaceForChat(&chatId)
+            .map_err(|error| error.to_string())?
+        {
+            Some(existing) => {
+                if existing
+                    .folders
+                    .iter()
+                    .any(|item| item.path == folder.path)
+                {
+                    existing
+                } else {
+                    self.chatHistoryManager
+                        .addWorkspaceFolder(existing.id, folder)
+                        .map_err(|error| error.to_string())?
+                }
+            }
+            None => {
+                let created = self
+                    .chatHistoryManager
+                    .createWorkspace(folder.name.clone(), vec![folder])
+                    .map_err(|error| error.to_string())?;
+                self.chatHistoryManager
+                    .updateChatWorkspaceId(chatId.clone(), Some(created.id.clone()))
+                    .map_err(|error| error.to_string())?;
+                created
+            }
+        };
+        self.notifyChatWorkspaceChanged(&chatId);
+        Ok(workspace)
+    }
+
+    /// Registers a host selection and resolves its canonical workspace address.
+    pub(crate) fn resolveWorkspaceFolder(
+        &self,
+        folderPath: String,
+        name: Option<String>,
+    ) -> Result<operit_model::Workspace::WorkspaceFolder, String> {
         let selection = folderPath.trim();
         let source = if let Some(json) =
             selection.strip_prefix(operit_vfs::MountRegistry::MOUNT_SOURCE_PREFIX)
@@ -1901,54 +1941,45 @@ impl ChatHistoryDelegate {
                 VfsPath::normalizeWorkspaceBindingPath(&folderPath)?,
             ),
         };
-        let folderName = match mountedName {
+        let folderName = match name.or(mountedName) {
             Some(name) => name,
             None => operit_model::Workspace::Workspace::folderNameFromPath(&path)?,
         };
         let folderPath = operit_util::FileUtils::FileUtils::qualifyVfsPath(&nodeId, &path);
-        let workspace = match self
+        Ok(operit_model::Workspace::WorkspaceFolder {
+            name: folderName,
+            path: folderPath,
+        })
+    }
+
+    /// Notifies every bound conversation after a workspace's mounted folders change.
+    pub(crate) fn notifyWorkspaceFoldersChanged(&self, workspaceId: &str) -> Result<(), String> {
+        let chats = self
             .chatHistoryManager
-            .getWorkspaceForChat(&chatId)
-            .map_err(|error| error.to_string())?
-        {
-            Some(existing) => {
-                if existing
-                    .folders
-                    .iter()
-                    .any(|folder| folder.path == folderPath)
-                {
-                    existing
-                } else {
-                    self.chatHistoryManager
-                        .addWorkspaceFolder(
-                            existing.id,
-                            operit_model::Workspace::WorkspaceFolder {
-                                name: folderName,
-                                path: folderPath,
-                            },
-                        )
-                        .map_err(|error| error.to_string())?
-                }
+            .loadChatHistories()
+            .map_err(|error| error.to_string())?;
+        for chat in chats {
+            if chat.workspaceId.as_deref() == Some(workspaceId) {
+                self.notifyChatWorkspaceChanged(&chat.id);
             }
-            None => {
-                let created = self
-                    .chatHistoryManager
-                    .createWorkspace(
-                        folderName.clone(),
-                        vec![operit_model::Workspace::WorkspaceFolder {
-                            name: folderName,
-                            path: folderPath,
-                        }],
-                    )
-                    .map_err(|error| error.to_string())?;
-                self.chatHistoryManager
-                    .updateChatWorkspaceId(chatId.clone(), Some(created.id.clone()))
-                    .map_err(|error| error.to_string())?;
-                created
-            }
-        };
-        self.notifyChatWorkspaceChanged(&chatId);
-        Ok(workspace)
+        }
+        Ok(())
+    }
+
+    /// Removes a mounted folder from a workspace while keeping at least one folder.
+    pub(crate) fn detachWorkspaceFolder(
+        &self,
+        workspace: operit_model::Workspace::Workspace,
+        folderName: String,
+        folderPath: String,
+    ) -> Result<operit_model::Workspace::Workspace, String> {
+        let _ = folderPath;
+        let updated = self
+            .chatHistoryManager
+            .removeWorkspaceFolder(workspace.id.clone(), folderName)
+            .map_err(|error| error.to_string())?;
+        self.notifyWorkspaceFoldersChanged(&updated.id)?;
+        Ok(updated)
     }
 
     /// Returns the primary folder path for a chat history row.

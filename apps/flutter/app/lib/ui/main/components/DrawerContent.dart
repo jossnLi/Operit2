@@ -757,6 +757,7 @@ class _DrawerContentState extends State<DrawerContent> {
         key: 'workspace:$workspaceId',
         label: workspace.name,
         workspaceId: workspaceId,
+        workspace: workspace,
         subtitle: workspace.folders.isEmpty
             ? null
             : workspace.folders.first.path,
@@ -1422,19 +1423,21 @@ class _WorkspaceSection {
     required this.key,
     required this.label,
     this.workspaceId,
+    this.workspace,
     this.subtitle,
     required this.canCreate,
   });
   final String key;
   final String label;
   final String? workspaceId;
+  final core_proxy.Workspace? workspace;
   final String? subtitle;
   final bool canCreate;
   final List<core_proxy.ChatHistoryListItem> histories =
       <core_proxy.ChatHistoryListItem>[];
 }
 
-enum _WorkspaceQuickAction { createChat, createGroup, togglePinned, delete }
+enum _WorkspaceQuickAction { createChat, createGroup, settings, togglePinned, delete }
 
 class _WorkspaceHeader extends StatelessWidget {
   const _WorkspaceHeader({
@@ -1452,6 +1455,7 @@ class _WorkspaceHeader extends StatelessWidget {
     required this.onCreateConversation,
     required this.onCreateGroup,
     required this.onTogglePinned,
+    this.onSettings,
     this.onDelete,
   });
 
@@ -1468,6 +1472,7 @@ class _WorkspaceHeader extends StatelessWidget {
   final VoidCallback onCreateConversation;
   final VoidCallback onCreateGroup;
   final VoidCallback onTogglePinned;
+  final VoidCallback? onSettings;
   final VoidCallback? onDelete;
 
   void _select(_WorkspaceQuickAction action) {
@@ -1476,6 +1481,8 @@ class _WorkspaceHeader extends StatelessWidget {
         onCreateConversation();
       case _WorkspaceQuickAction.createGroup:
         onCreateGroup();
+      case _WorkspaceQuickAction.settings:
+        onSettings?.call();
       case _WorkspaceQuickAction.togglePinned:
         onTogglePinned();
       case _WorkspaceQuickAction.delete:
@@ -1571,6 +1578,7 @@ class _WorkspaceHeader extends StatelessWidget {
               pinned: pinned,
               canCreate: canCreate,
               onSelected: _select,
+              canSettings: onSettings != null,
               canDelete: onDelete != null,
             ),
           ),
@@ -1704,6 +1712,7 @@ class _WorkspaceActionsMenu extends StatelessWidget {
     required this.appearance,
     required this.pinned,
     required this.canCreate,
+    required this.canSettings,
     required this.canDelete,
     required this.onSelected,
   });
@@ -1711,6 +1720,7 @@ class _WorkspaceActionsMenu extends StatelessWidget {
   final NavigationDrawerAppearance appearance;
   final bool pinned;
   final bool canCreate;
+  final bool canSettings;
   final bool canDelete;
   final ValueChanged<_WorkspaceQuickAction> onSelected;
 
@@ -1734,6 +1744,12 @@ class _WorkspaceActionsMenu extends StatelessWidget {
             label: '新建分组',
             enabled: canCreate,
           ),
+          if (canSettings)
+            const SidebarMenuAction(
+              value: _WorkspaceQuickAction.settings,
+              icon: OperitIcons.settings_outlined,
+              label: '文件夹挂载设置',
+            ),
           SidebarMenuAction(
             value: _WorkspaceQuickAction.togglePinned,
             icon: pinned
