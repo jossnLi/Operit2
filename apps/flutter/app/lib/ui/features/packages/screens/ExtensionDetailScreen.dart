@@ -24,6 +24,7 @@ import '../dialogs/MCPConfigDialogs.dart';
 import '../dialogs/A2AImportDialog.dart';
 import '../dialogs/A2ATaskDialog.dart';
 import '../dialogs/MCPToolRunDialog.dart';
+import '../dialogs/PackageEnvironmentVariablesDialog.dart';
 import '../dialogs/PackageToolRunDialog.dart';
 import '../model/DeviceSpaceState.dart';
 import '../model/ExtensionCatalogController.dart';
@@ -1033,7 +1034,44 @@ class _ExtensionDetailScreenState extends State<ExtensionDetailScreen>
 
   List<Widget> _scriptSections(_ScriptDetails data) {
     final package = data.package;
+
+    Future<void> editEnvironment([String? variable]) =>
+        PackageEnvironmentVariablesDialog.show(
+          context: context,
+          clients: _clients,
+          package: package,
+          focusVariable: variable,
+        );
+
     return <Widget>[
+      if (package.env.isNotEmpty)
+        StoreDetailSection(
+          title: '环境变量',
+          count: package.env.length,
+          trailing: TextButton.icon(
+            onPressed: () => editEnvironment(),
+            icon: const Icon(OperitIcons.edit_outlined, size: 18),
+            label: const Text('编辑'),
+          ),
+          child: StoreGroupedList(
+            children: <Widget>[
+              for (final env in package.env)
+                StoreListRow(
+                  leading: const StoreRowGlyph(icon: OperitIcons.key_outlined),
+                  title: env.name,
+                  onTap: () => editEnvironment(env.name),
+                  monospaceTitle: true,
+                  subtitle: localizedText(env.description),
+                  trailing: env.requiredValue
+                      ? const StoreBadge(
+                          label: '必填',
+                          tone: StoreBadgeTone.danger,
+                        )
+                      : null,
+                ),
+            ],
+          ),
+        ),
       StoreDetailSection(
         title: '工具',
         count: package.tools.length,
@@ -1072,28 +1110,6 @@ class _ExtensionDetailScreenState extends State<ExtensionDetailScreen>
                 ],
               ),
       ),
-      if (package.env.isNotEmpty)
-        StoreDetailSection(
-          title: '环境变量',
-          count: package.env.length,
-          child: StoreGroupedList(
-            children: <Widget>[
-              for (final env in package.env)
-                StoreListRow(
-                  leading: const StoreRowGlyph(icon: OperitIcons.key_outlined),
-                  title: env.name,
-                  monospaceTitle: true,
-                  subtitle: localizedText(env.description),
-                  trailing: env.requiredValue
-                      ? const StoreBadge(
-                          label: '必填',
-                          tone: StoreBadgeTone.danger,
-                        )
-                      : null,
-                ),
-            ],
-          ),
-        ),
       if (package.states.isNotEmpty)
         StoreDetailSection(
           title: '状态',

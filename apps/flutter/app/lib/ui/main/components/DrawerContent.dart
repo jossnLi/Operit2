@@ -497,7 +497,15 @@ class _DrawerContentState extends State<DrawerContent> {
       ),
     );
     if (!mounted || workspaceId == null) return;
-    await _runGroupMutation(
+    await _moveConversationToWorkspace(history, workspaceId);
+  }
+
+  /// Persists the workspace selected by the picker or a sidebar drop.
+  Future<void> _moveConversationToWorkspace(
+    core_proxy.ChatHistoryListItem history,
+    String workspaceId,
+  ) {
+    return _runGroupMutation(
       () => _chatCoreProxy.moveChatToWorkspace(
         chatId: history.id,
         workspaceId: workspaceId,
@@ -847,13 +855,19 @@ class _DrawerContentState extends State<DrawerContent> {
     await _saveOrder(reordered, history);
   }
 
-  /// Accepts native row drops only inside the same workspace projection.
+  /// Reorders within a workspace or changes the binding across workspaces.
   Future<void> _moveConversationTo(
     core_proxy.ChatHistoryListItem moved,
     core_proxy.ChatHistoryListItem target,
   ) async {
-    if (moved.id == target.id ||
-        _workspaceKey(moved) != _workspaceKey(target)) {
+    if (moved.id == target.id) {
+      return;
+    }
+    if (_workspaceKey(moved) != _workspaceKey(target)) {
+      final targetWorkspaceId = target.workspaceId?.trim();
+      if (targetWorkspaceId != null && targetWorkspaceId.isNotEmpty) {
+        return _moveConversationToWorkspace(moved, targetWorkspaceId);
+      }
       return;
     }
     final from = widget.histories.indexWhere((item) => item.id == moved.id);
@@ -863,7 +877,7 @@ class _DrawerContentState extends State<DrawerContent> {
     }
     final reordered = List<core_proxy.ChatHistoryListItem>.of(widget.histories);
     reordered.insert(to, reordered.removeAt(from));
-    await _saveOrder(reordered, moved);
+    await _runGroupMutation(() => _saveOrder(reordered, moved));
   }
 
   /// Persists native ordering through the generic canonical conversation operation.
@@ -962,10 +976,15 @@ class _DrawerContentState extends State<DrawerContent> {
     ),
     onMoveTo: (moved) {
       if (recent) return;
-      unawaited(_runGroupMutation(() => _moveConversationTo(moved, history)));
+      unawaited(_moveConversationTo(moved, history));
     },
     canAcceptDrop: (moved) =>
-        !recent && _workspaceKey(moved) == _workspaceKey(history),
+        !recent &&
+        !_groupMutationPending &&
+        (_workspaceKey(moved) == _workspaceKey(history) ||
+            _workspaces.any(
+              (workspace) => workspace.id.trim() == history.workspaceId?.trim(),
+            )),
   );
 
   void _openSearch() {

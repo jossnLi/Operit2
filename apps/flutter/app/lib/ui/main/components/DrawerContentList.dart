@@ -147,6 +147,28 @@ extension _LazyWorkspaceContent on _DrawerContentState {
   }
 
   /// Flattens a project header and only its currently expanded groups.
+  /// Keeps collapsed and empty workspaces available as drop destinations.
+  Widget _workspaceDropTarget(_WorkspaceSection section, Widget header) {
+    final id = section.workspaceId;
+    if (id == null || !section.canCreate) return header;
+    return DragTarget<core_proxy.ChatHistoryListItem>(
+      onWillAcceptWithDetails: (details) =>
+          !_groupMutationPending && _workspaceKey(details.data) != section.key,
+      onAcceptWithDetails: (details) =>
+          unawaited(_moveConversationToWorkspace(details.data, id)),
+      builder: (context, candidates, rejected) => DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          color: candidates.isEmpty
+              ? null
+              : widget.appearance.statusAvailableColor.withValues(alpha: 0.15),
+        ),
+        child: header,
+      ),
+    );
+  }
+
+  /// Lists workspace sections and rows for the sidebar list.
   Iterable<_SidebarRow> _workspaceSectionRows(
     _WorkspaceSection section, {
     required double topPadding,
@@ -158,31 +180,34 @@ extension _LazyWorkspaceContent on _DrawerContentState {
       'header:${section.key}',
       () => Padding(
         padding: EdgeInsets.only(top: topPadding),
-        child: _WorkspaceHeader(
-          key: ValueKey('workspace-header:${section.key}'),
-          label: section.label,
-          subtitle: section.subtitle,
-          unbound: section.workspaceId == null,
-          flat: widget.conversationsOnly,
-          expanded: expanded,
-          count: section.histories.length,
-          pinned: _pinnedDirectories.contains(
-            SidebarDirectory.workspace(section.workspaceId),
-          ),
-          appearance: widget.appearance,
-          canCreate: section.canCreate,
-          onToggleExpanded: () => _toggleWorkspace(section.key),
-          onCreateConversation: () =>
-              unawaited(_createConversation(workspaceId: section.workspaceId)),
-          onCreateGroup: () => unawaited(_createWorkspaceGroup(section)),
-          onTogglePinned: () => unawaited(
-            _toggleDirectoryPinned(
+        child: _workspaceDropTarget(
+          section,
+          _WorkspaceHeader(
+            key: ValueKey('workspace-header:${section.key}'),
+            label: section.label,
+            subtitle: section.subtitle,
+            unbound: section.workspaceId == null,
+            flat: widget.conversationsOnly,
+            expanded: expanded,
+            count: section.histories.length,
+            pinned: _pinnedDirectories.contains(
               SidebarDirectory.workspace(section.workspaceId),
             ),
+            appearance: widget.appearance,
+            canCreate: section.canCreate,
+            onToggleExpanded: () => _toggleWorkspace(section.key),
+            onCreateConversation: () =>
+                unawaited(_createConversation(workspaceId: section.workspaceId)),
+            onCreateGroup: () => unawaited(_createWorkspaceGroup(section)),
+            onTogglePinned: () => unawaited(
+              _toggleDirectoryPinned(
+                SidebarDirectory.workspace(section.workspaceId),
+              ),
+            ),
+            onDelete: section.workspaceId == null
+                ? null
+                : () => unawaited(_deleteWorkspace(section)),
           ),
-          onDelete: section.workspaceId == null
-              ? null
-              : () => unawaited(_deleteWorkspace(section)),
         ),
       ),
     );

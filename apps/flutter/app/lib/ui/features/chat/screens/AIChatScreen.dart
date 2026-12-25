@@ -384,8 +384,10 @@ class _AIChatSurfaceState extends State<_AIChatSurface> {
   bool _pendingQueueEnqueueInFlight = false;
   bool _cameraRequestInFlight = false;
   bool _isApplyingChatDraft = false;
+  static const Duration _maxSpeechCaptureDuration = Duration(minutes: 10);
   bool _isSpeechRecording = false;
   bool _isSpeechTranscribing = false;
+  Timer? _speechMaxDurationTimer;
   List<core_proxy.RuntimeHostInteractionToolPermissionRequest>
   _toolPermissionRequests =
       const <core_proxy.RuntimeHostInteractionToolPermissionRequest>[];
@@ -489,6 +491,8 @@ class _AIChatSurfaceState extends State<_AIChatSurface> {
     _workspacesSubscription?.cancel();
     unawaited(_chatUiCatalogSubscription?.cancel());
     PluginHotReload.revision.removeListener(_requestChatUiContextRefresh);
+    _speechMaxDurationTimer?.cancel();
+    _speechMaxDurationTimer = null;
     unawaited(_speechRecorder.dispose());
     _topBarController?.clearActions(owner: _topBarActionsOwner);
     _topBarController?.clearTitleContent(owner: _topBarTitleOwner);
@@ -2209,6 +2213,12 @@ class _AIChatSurfaceState extends State<_AIChatSurface> {
     if (!mounted) {
       return;
     }
+    _speechMaxDurationTimer?.cancel();
+    _speechMaxDurationTimer = Timer(_maxSpeechCaptureDuration, () {
+      if (mounted && _isSpeechRecording && !_isSpeechTranscribing) {
+        unawaited(_finishSpeechInput());
+      }
+    });
     _mutateChatContentData(() {
       _isSpeechRecording = true;
     });
@@ -2216,6 +2226,8 @@ class _AIChatSurfaceState extends State<_AIChatSurface> {
 
   /// Stops recording, transcribes its bytes, and updates the current draft.
   Future<void> _finishSpeechInput() async {
+    _speechMaxDurationTimer?.cancel();
+    _speechMaxDurationTimer = null;
     _mutateChatContentData(() {
       _isSpeechRecording = false;
       _isSpeechTranscribing = true;
