@@ -1,18 +1,26 @@
 // ignore_for_file: file_names
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
-import 'MarkdownFileScope.dart';
-import 'package:flutter/gestures.dart';
-
 import 'MarkdownCodeTypeface.dart';
+import 'MarkdownFileScope.dart';
 import 'MarkdownFootnotes.dart';
 import 'MarkdownLatexBlock.dart';
 import 'MarkdownLink.dart';
 import 'MarkdownNodeGrouper.dart';
 
-const double markdownLineHeight = 1.6;
-const double markdownLetterSpacing = 0.35;
+const double markdownLineHeight = 1.7;
+const double markdownLetterSpacing = 0.15;
+
+/// Threshold for rendering inline code as an atomic rounded editorial chip.
+bool isInlineCodeChipNode(MarkdownNodeStable node) {
+  if (node.type != MarkdownNodeType.inlineCode || node.children.isNotEmpty) {
+    return false;
+  }
+  final text = node.content;
+  return text.isNotEmpty && text.length <= 56 && !text.contains('\n');
+}
 
 /// Paints Core's semantic inline tree. This layer never reads Markdown syntax.
 TextSpan buildMarkdownInlineSpannableFromMarkdownNodes({
@@ -74,10 +82,61 @@ InlineSpan _inlineSpan(
       ),
     );
   }
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  if (isInlineCodeChipNode(node)) {
+    final baseFontSize = inherited.fontSize ?? 14.5;
+    final codeColor = isDark
+        ? const Color(0xFFEF908B)
+        : const Color(0xFFB23B38);
+    final chipBg = isDark ? const Color(0xFF23252C) : const Color(0xFFF3F3F5);
+    final textStyle = inherited.copyWith(
+      fontSize: baseFontSize * 0.85,
+      height: 1.35,
+      letterSpacing: 0,
+      fontWeight: FontWeight.w500,
+      color: linkUrl != null
+          ? (isDark ? const Color(0xFF7DAEFF) : const Color(0xFF2F6FEB))
+          : codeColor,
+      fontFamily: markdownCodeFontFamily,
+      fontFamilyFallback: markdownCodeFontFamilyFallback,
+      backgroundColor: Colors.transparent,
+    );
+    final chip = Container(
+      margin: const EdgeInsets.symmetric(horizontal: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 1.5),
+      decoration: BoxDecoration(
+        color: chipBg,
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Text(node.content, style: textStyle),
+    );
+    final resolvedLinkUrl = linkUrl;
+    final interactiveChip = resolvedLinkUrl == null
+        ? chip
+        : GestureDetector(
+            onTap: () => activateMarkdownLink(
+              resolvedLinkUrl,
+              onLinkClick ??
+                  (url) => openMarkdownFileLink(
+                    url,
+                    MarkdownFileScope.maybeOf(context)?.clients,
+                    onOpenFile: MarkdownLinkScope.maybeOf(context)?.onOpenFile,
+                    basePath: MarkdownFileScope.maybeOf(context)?.basePath,
+                  ),
+            ),
+            child: chip,
+          );
+    return WidgetSpan(
+      alignment: PlaceholderAlignment.baseline,
+      baseline: TextBaseline.alphabetic,
+      child: interactiveChip,
+    );
+  }
+
   var style = inherited;
   switch (node.type) {
     case MarkdownNodeType.bold:
-      style = style.copyWith(fontWeight: FontWeight.w700);
+      style = style.copyWith(fontWeight: FontWeight.w600);
       break;
     case MarkdownNodeType.italic:
       style = style.copyWith(fontStyle: FontStyle.italic);
@@ -94,25 +153,30 @@ InlineSpan _inlineSpan(
         linkUrl =
             MarkdownFileScope.maybeOf(context)?.resolve(linkUrl) ?? linkUrl;
       }
-      final color = Theme.of(context).colorScheme.primary;
-      style = _decorate(
-        style,
-        TextDecoration.underline,
-      ).copyWith(color: color, decorationColor: color);
+      final linkColor = isDark
+          ? const Color(0xFF7DAEFF)
+          : const Color(0xFF2F6FEB);
+      style = style.copyWith(
+        color: linkColor,
+        fontWeight: FontWeight.w500,
+        decoration: TextDecoration.none,
+      );
       break;
     case MarkdownNodeType.inlineCode:
-      const fontSizeFactor = .9;
-      final color = style.color ?? Colors.black;
+      const fontSizeFactor = 0.86;
+      final codeColor = isDark
+          ? const Color(0xFFEF908B)
+          : const Color(0xFFB23B38);
+      final chipBg = isDark ? const Color(0xFF23252C) : const Color(0xFFF3F3F5);
       style = style
           .apply(fontSizeFactor: fontSizeFactor)
           .copyWith(
-            // Keep the surrounding line height when reducing the glyph size.
             height: (style.height ?? markdownLineHeight) / fontSizeFactor,
+            color: codeColor,
+            letterSpacing: 0,
             fontFamily: markdownCodeFontFamily,
             fontFamilyFallback: markdownCodeFontFamilyFallback,
-            backgroundColor: color.withValues(
-              alpha: color.computeLuminance() > .5 ? .18 : .12,
-            ),
+            backgroundColor: chipBg,
           );
       break;
     default:

@@ -558,7 +558,7 @@ void main() {
           complete: true,
         );
         await tester.pump(const Duration(milliseconds: 250));
-        expect(find.textContaining('正在执行 · 1 次思考 · 1 次调用'), findsOneWidget);
+        expect(find.textContaining('正在工作 · 1 次思考 · 1 次调用'), findsOneWidget);
         expect(
           find.descendant(
             of: find.byType(ToolCallRow),
@@ -575,7 +575,7 @@ void main() {
           complete: true,
         );
         await tester.pump(const Duration(milliseconds: 250));
-        expect(find.textContaining('正在执行 · 1 次思考 · 1 次调用'), findsOneWidget);
+        expect(find.textContaining('正在工作 · 1 次思考 · 1 次调用'), findsOneWidget);
         expect(
           find.descendant(
             of: find.byType(ToolCallRow),
@@ -599,8 +599,8 @@ void main() {
         final firstGroupHeader = find.textContaining('1 次思考 · 1 次调用');
         expect(markdownA, findsOneWidget);
         expect(firstGroupHeader, findsOneWidget);
-        expect(find.text('已完成 · 1 次思考 · 1 次调用'), findsOneWidget);
-        expect(find.textContaining('正在执行'), findsNothing);
+        expect(find.text('已工作 · 1 次思考 · 1 次调用'), findsOneWidget);
+        expect(find.textContaining('正在工作'), findsNothing);
         // Finished phases fold away automatically once body text arrives.
         expect(find.text('read_file'), findsNothing);
 
@@ -626,7 +626,7 @@ void main() {
 
         expect(markdownA, findsOneWidget);
         expect(firstGroupHeader, findsNWidgets(2));
-        expect(find.text('已完成 · 1 次思考 · 1 次调用'), findsOneWidget);
+        expect(find.text('已工作 · 1 次思考 · 1 次调用'), findsOneWidget);
         expect(
           find.descendant(
             of: find.byType(ToolCallRow),
@@ -659,7 +659,7 @@ void main() {
           findsOneWidget,
         );
         expect(firstGroupHeader, findsNWidgets(2));
-        expect(find.textContaining('正在执行'), findsNothing);
+        expect(find.textContaining('正在工作'), findsNothing);
         // The second phase auto-collapses on completion; the manually opened
         // first phase stays expanded.
         expect(find.text('grep_code'), findsNothing);
@@ -676,22 +676,22 @@ void main() {
       expect(formatExecutionDuration(Duration.zero), '0s');
       expect(formatExecutionDuration(const Duration(seconds: 45)), '45s');
       expect(formatExecutionDuration(const Duration(seconds: 59)), '59s');
-      expect(formatExecutionDuration(const Duration(seconds: 60)), '1min');
-      expect(formatExecutionDuration(const Duration(seconds: 61)), '1min 1s');
-      expect(formatExecutionDuration(const Duration(seconds: 90)), '1min 30s');
-      expect(formatExecutionDuration(const Duration(seconds: 120)), '2min');
+      expect(formatExecutionDuration(const Duration(seconds: 60)), '1m');
+      expect(formatExecutionDuration(const Duration(seconds: 61)), '1m 1s');
+      expect(formatExecutionDuration(const Duration(seconds: 90)), '1m 30s');
+      expect(formatExecutionDuration(const Duration(seconds: 120)), '2m');
       expect(
         formatExecutionDuration(const Duration(seconds: 3599)),
-        '59min 59s',
+        '59m 59s',
       );
       expect(formatExecutionDuration(const Duration(seconds: 3600)), '1h');
       expect(formatExecutionDuration(const Duration(seconds: 3605)), '1h 5s');
-      expect(formatExecutionDuration(const Duration(seconds: 3660)), '1h 1min');
+      expect(formatExecutionDuration(const Duration(seconds: 3660)), '1h 1m');
       expect(
         formatExecutionDuration(const Duration(seconds: 3665)),
-        '1h 1min 5s',
+        '1h 1m 5s',
       );
-      expect(formatExecutionDuration(const Duration(seconds: 7320)), '2h 2min');
+      expect(formatExecutionDuration(const Duration(seconds: 7320)), '2h 2m');
     });
   });
 }

@@ -28,7 +28,7 @@ test('failed file tools contribute no changes and leave successful changes visib
   const input = message([failed, toolResult('written.ts', '+written')]);
   assert.deepEqual(JSON.parse(JSON.stringify(model.reviewForMessage(input))).map(file => file.path), ['written.ts']);
   const page = await screen('../src/ui/summary.ui.ts', { message: input, locale: 'en' });
-  assert.ok(page.nodes().some(node => node.props.text === 'Edited 1 file'));
+  assert.ok(page.nodes().some(node => node.props.text === '1 file changed'));
   await page.update({ message: message([failed]), locale: 'en' });
   assert.equal(page.nodes().some(node => node.type === 'Card'), false);
 });
@@ -73,7 +73,7 @@ test('summary is absent for streaming, user messages and results without file ch
 test('Undo targets the host-bound message and View changes carries the exact answer revision', async () => {
   const page = await screen('../src/ui/summary.ui.ts', { message: message(), chatId: 'chat-a', locale: 'en' });
   const nodes = page.nodes();
-  assert.ok(nodes.some(node => node.props.text === 'Edited 1 file'));
+  assert.ok(nodes.some(node => node.props.text === '1 file changed'));
   const undo = nodes.find(node => node.type === 'TextButton');
   const undoResult = await page.click(undo);
   assert.deepEqual(JSON.parse(JSON.stringify(undoResult.actionResult)), { type: 'toolpkg.message.rollback' });
@@ -101,7 +101,7 @@ test('collapse preserves local state across revision updates and then uses the n
   assert.equal(page.nodes().some(node => node.type === 'ScrollArea'), false);
   await page.update({ message: { ...message([toolResult('next.rs', '+a\n+b')]), variantIndex: 0 }, chatId: 'chat-a', locale: 'en' });
   assert.equal(page.nodes().some(node => node.type === 'ScrollArea'), false);
-  assert.ok(page.nodes().some(node => node.props.text === 'Edited 1 file'));
+  assert.ok(page.nodes().some(node => node.props.text === '1 file changed'));
   await page.click(page.nodes().find(node => node.type === 'InkWell'));
   assert.ok(page.nodes().some(node => node.type === 'RichText' && node.props.spans.some(span => span.text === 'next.rs')));
   assert.ok(page.nodes().some(node => node.props.text === '+2'));
@@ -112,7 +112,7 @@ test('file rows preserve visible paths and both line counts with bounded scrolli
   const nodes = page.nodes();
   assert.equal(nodes.filter(node => node.type === 'Svg').length, 6);
   assert.equal(nodes.filter(node => node.props.text === '+6').length, 1);
-  assert.equal(nodes.filter(node => node.props.text === '−0').length, 7);
+  assert.equal(nodes.filter(node => node.props.text === '−0').length, 0);
   assert.equal(nodes.filter(node => node.props.text === '+1').length, 6);
   assert.equal(nodes.filter(node => node.type === 'RichText' && node.props.spans.some(span => span.text === 'src/')).length, 6);
   assert.ok(nodes.some(node => node.type === 'Tooltip' && node.props.message.includes('src/0.ts')));

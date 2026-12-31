@@ -142,17 +142,6 @@ class FileDiffDisplay extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 6),
-                        ] else if (stats.additions > 0) ...<Widget>[
-                          Text(
-                            '-0',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: palette.ink3,
-                              fontWeight: FontWeight.w600,
-                              fontFamily: 'monospace',
-                              fontSize: 11,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
                         ],
                         if (onToggleExpand != null)
                           Icon(

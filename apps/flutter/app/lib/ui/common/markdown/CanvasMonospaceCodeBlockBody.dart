@@ -118,14 +118,15 @@ class _CodeLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final codeStyle = markdownCodeTextStyle(
       context,
-      color: const Color(0xFFD4D4D4),
+      color: isDark ? const Color(0xFFE2E4E9) : const Color(0xFF27272A),
     );
     final lineNumberStyle =
         markdownCodeTextStyle(
           context,
-          color: const Color(0xFF6E7681),
+          color: isDark ? const Color(0xFF5D6270) : const Color(0xFFA1A5B0),
         )?.copyWith(
           fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
         );

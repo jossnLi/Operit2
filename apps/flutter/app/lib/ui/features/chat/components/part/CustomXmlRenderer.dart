@@ -697,8 +697,6 @@ class _ThinkPanelState extends State<_ThinkPanel> {
   /// Builds the expandable thinking panel.
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = theme.colorScheme.secondary;
     final contentText = widget.text.trim();
     if (contentText.isEmpty && !widget.isStreaming) {
       return const SizedBox.shrink();
@@ -724,61 +722,61 @@ class _ThinkPanelState extends State<_ThinkPanel> {
         // The visible preview/body owns its text semantics. A collapsed header
         // must not also expose the full hidden transcript to accessibility.
         label: thinkingTitle,
-        child: Container(
-          margin: const EdgeInsets.symmetric(vertical: 3),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-          decoration: BoxDecoration(
-            color: palette.isDark
-                ? palette.surfaceAlt.withValues(alpha: 0.7)
-                : palette.surfaceAlt,
-            borderRadius: BorderRadius.circular(14),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               MessagePressShieldRegion(
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: _handleHeaderTap,
-                    borderRadius: BorderRadius.circular(4),
-                    child: Padding(
-                      padding: ChatActivityRowStyle.headerPadding,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: <Widget>[
-                          _ThinkingTitle(
-                            text: thinkingTitle,
-                            color: widget.isStreaming
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.onSurfaceVariant,
-                            streaming: widget.isStreaming,
+                child: InkWell(
+                  onTap: _handleHeaderTap,
+                  borderRadius: BorderRadius.circular(6),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3.5),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: <Widget>[
+                        _ThinkingTitle(
+                          text: thinkingTitle,
+                          color: widget.isStreaming
+                              ? palette.ink2
+                              : palette.ink3,
+                          streaming: widget.isStreaming,
+                        ),
+                        const SizedBox(width: 3),
+                        AnimatedRotation(
+                          turns: _expanded ? 0.25 : 0,
+                          duration: ChatActivityDisclosure.duration,
+                          curve: ChatActivityDisclosure.curve,
+                          child: Icon(
+                            OperitIcons.chevron_right_rounded,
+                            size: 14,
+                            color: palette.ink3.withValues(alpha: 0.7),
                           ),
-                          if (!_expanded && previewText.isNotEmpty) ...<Widget>[
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                              ),
-                              child: Text(
-                                '·',
-                                style: ChatActivityRowStyle.textStyle(context)
-                                    .copyWith(
-                                      color: theme.colorScheme.outlineVariant,
-                                    ),
-                              ),
+                        ),
+                        if (!_expanded && previewText.isNotEmpty) ...<Widget>[
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
                             ),
-                            Expanded(
-                              child: _ThinkingPreviewTicker(
-                                text: previewText,
-                                textOffset: _previewBuffer.textOffset,
-                                isStreaming: widget.isStreaming,
-                                textColor: theme.colorScheme.onSurfaceVariant
-                                    .withValues(alpha: 0.7),
-                              ),
+                            child: Text(
+                              '·',
+                              style: ChatActivityRowStyle.textStyle(context)
+                                  .copyWith(
+                                    color: palette.ink3.withValues(alpha: 0.5),
+                                  ),
                             ),
-                          ],
+                          ),
+                          Expanded(
+                            child: _ThinkingPreviewTicker(
+                              text: previewText,
+                              textOffset: _previewBuffer.textOffset,
+                              isStreaming: widget.isStreaming,
+                              textColor: palette.ink3.withValues(alpha: 0.8),
+                            ),
+                          ),
                         ],
-                      ),
+                      ],
                     ),
                   ),
                 ),
@@ -787,71 +785,59 @@ class _ThinkPanelState extends State<_ThinkPanel> {
                 child: shouldRenderBody
                     ? Padding(
                         key: ValueKey<int>(_expandSession),
-                        padding: const EdgeInsets.only(top: 2, bottom: 4),
-                        child: Stack(
-                          children: <Widget>[
-                            PositionedDirectional(
-                              start: 10,
-                              top: 0,
-                              bottom: 0,
-                              child: Container(
-                                width: 1,
-                                decoration: BoxDecoration(
-                                  color: color.withValues(alpha: 0.2),
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
+                        padding: const EdgeInsets.only(top: 2, bottom: 6),
+                        child: Container(
+                          margin: const EdgeInsets.only(left: 4),
+                          padding: const EdgeInsets.only(left: 11),
+                          decoration: BoxDecoration(
+                            border: Border(
+                              left: BorderSide(
+                                color: palette.line.withValues(alpha: 0.85),
+                                width: 1.4,
                               ),
                             ),
-                            Padding(
-                              padding: const EdgeInsetsDirectional.only(
-                                start: ChatActivityRowStyle.contentInset,
+                          ),
+                          child: MessagePressShieldRegion(
+                            child: GestureDetector(
+                              key: const ValueKey<String>(
+                                'thinking-body-toggle',
                               ),
-                              child: MessagePressShieldRegion(
-                                child: GestureDetector(
-                                  key: const ValueKey<String>(
-                                    'thinking-body-toggle',
-                                  ),
-                                  behavior: HitTestBehavior.translucent,
-                                  onTap: _handleBodyTap,
-                                  child: SizedBox(
-                                    width: double.infinity,
-                                    child: AnimatedSize(
-                                      alignment: Alignment.topCenter,
-                                      duration: const Duration(
-                                        milliseconds: 240,
-                                      ),
-                                      curve: Curves.easeOutCubic,
-                                      child: ConstrainedBox(
-                                        constraints: bodyConstraints,
-                                        child:
-                                            NotificationListener<
-                                              ScrollNotification
-                                            >(
-                                              onNotification:
-                                                  _handleScrollNotification,
-                                              child: SingleChildScrollView(
-                                                controller: _scrollController,
-                                                physics: bodyScrollPhysics,
-                                                child: _ThinkMarkdownBody(
-                                                  contentText: contentText,
-                                                  contentStream:
-                                                      hasStreamingMarkdown
-                                                      ? widget
-                                                            .markdownEventStream
-                                                      : null,
-                                                  textColor: widget.textColor,
-                                                  splitMarkdownContent: widget
-                                                      .splitMarkdownContent,
-                                                ),
-                                              ),
+                              behavior: HitTestBehavior.translucent,
+                              onTap: _handleBodyTap,
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: AnimatedSize(
+                                  alignment: Alignment.topCenter,
+                                  duration: const Duration(milliseconds: 240),
+                                  curve: Curves.easeOutCubic,
+                                  child: ConstrainedBox(
+                                    constraints: bodyConstraints,
+                                    child:
+                                        NotificationListener<
+                                          ScrollNotification
+                                        >(
+                                          onNotification:
+                                              _handleScrollNotification,
+                                          child: SingleChildScrollView(
+                                            controller: _scrollController,
+                                            physics: bodyScrollPhysics,
+                                            child: _ThinkMarkdownBody(
+                                              contentText: contentText,
+                                              contentStream:
+                                                  hasStreamingMarkdown
+                                                  ? widget.markdownEventStream
+                                                  : null,
+                                              textColor: widget.textColor,
+                                              splitMarkdownContent:
+                                                  widget.splitMarkdownContent,
                                             ),
-                                      ),
-                                    ),
+                                          ),
+                                        ),
                                   ),
                                 ),
                               ),
                             ),
-                          ],
+                          ),
                         ),
                       )
                     : null,

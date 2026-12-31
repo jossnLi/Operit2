@@ -11,6 +11,7 @@ import 'style/MessageHeaderMetadata.dart';
 import '../../../common/components/OperitDialog.dart';
 import '../../../theme/OperitGlassSurface.dart';
 import '../../../theme/OperitSurfaceScrim.dart';
+import 'package:operit_ui/operit_ui.dart' show OperitPalette;
 
 import '../../../../core/logging/ClientLogger.dart';
 import '../../../../core/proxy/generated/CoreProxyClients.g.dart';
@@ -91,7 +92,6 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
   static const Duration _longPressDuration = Duration(milliseconds: 500);
   static const double _longPressMoveTolerance = 12;
 
-  Offset? _menuPosition;
   Offset? _longPressStartPosition;
   int? _longPressPointer;
   Timer? _longPressTimer;
@@ -118,11 +118,6 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
             : null,
         child: GestureDetector(
           behavior: HitTestBehavior.translucent,
-          onSecondaryTapDown: _isActionable
-              ? (details) {
-                  _menuPosition = details.globalPosition;
-                }
-              : null,
           onSecondaryTap: _isActionable ? _showContextMenu : null,
           child: widget.child,
         ),
@@ -136,7 +131,6 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
     }
     _longPressPointer = event.pointer;
     _longPressStartPosition = event.position;
-    _menuPosition = event.position;
     scheduleMicrotask(() {
       if (!mounted || _longPressPointer != event.pointer) {
         return;
@@ -614,121 +608,337 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
   }
 
   Future<void> _showInfoDialog() {
-    final l10n = AppLocalizations.of(context);
-    final message = widget.message;
-    final anchor = _menuPosition;
-    return showOperitDialog<void>(
-      context: context,
-      builder: (context) {
-        return CursorAnchoredDialog(
-          anchorGlobalPosition: anchor,
-          child: Material(
-            type: MaterialType.transparency,
-            child: OperitGlassSurface(
-              color: OperitSurfaceScrim.isActive(context)
-                  ? Theme.of(
-                      context,
-                    ).colorScheme.surface.withValues(alpha: 0.94)
-                  : Theme.of(context).colorScheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: OperitSurfaceScrim.panelBorder(context),
-              ),
-              layer: OperitGlassSurfaceLayer.card,
-              clip: true,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 320),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
+    return showMessageMetricsSheet(context, widget.message);
+  }
+}
+
+/// Opens the v2 visual message metrics bottom sheet (replaces legacy 12-line text dialog).
+Future<void> showMessageMetricsSheet(
+  BuildContext context,
+  ChatUiMessage message,
+) {
+  return showOperitSheet<void>(
+    context: context,
+    builder: (sheetContext) => _MessageMetricsSheet(message: message),
+  );
+}
+
+class _MessageMetricsSheet extends StatelessWidget {
+  const _MessageMetricsSheet({required this.message});
+
+  final ChatUiMessage message;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final isEn = Localizations.localeOf(context).languageCode == 'en';
+    final rawTs = message.completedAt > 0
+        ? message.completedAt
+        : message.timestamp;
+    final dateStr = rawTs > 0
+        ? _formatFullDateTime(DateTime.fromMillisecondsSinceEpoch(rawTs))
+        : '';
+    final cachePercent = message.inputTokens > 0
+        ? ((message.cachedInputTokens * 100.0) / message.inputTokens)
+              .round()
+              .clamp(0, 100)
+        : 0;
+    final speedText = formatTokenSpeed(message);
+    final waitText = message.waitDurationMs > 0
+        ? formatDurationSeconds(message.waitDurationMs)
+        : '--';
+    final outputText = message.outputDurationMs > 0
+        ? formatDurationSeconds(message.outputDurationMs)
+        : '--';
+    final identitySub = <String>[
+      if (message.provider.isNotEmpty) message.provider,
+      if (message.roleName.isNotEmpty) message.roleName,
+    ].join(' · ');
+
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 560,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.82,
+        ),
+        child: Material(
+          color: palette.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+          clipBehavior: Clip.antiAlias,
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Center(
+                    child: Container(
+                      width: 34,
+                      height: 3.5,
+                      decoration: BoxDecoration(
+                        color: palette.line,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(
-                        l10n?.chatMessageInfoDialogTitle ?? '消息信息',
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              isEn ? 'Response Metrics' : '回复指标',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: palette.ink,
+                              ),
+                            ),
+                            if (dateStr.isNotEmpty) ...<Widget>[
+                              const SizedBox(height: 2),
+                              Text(
+                                dateStr,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: palette.ink3,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        l10n?.chatMessageSender(message.sender) ??
-                            '发送者: ${message.sender}',
-                      ),
-                      Text(
-                        l10n?.chatMessageTimestamp(
-                              message.timestamp.toString(),
-                            ) ??
-                            '时间戳: ${message.timestamp}',
-                      ),
-                      if (message.roleName.isNotEmpty)
-                        Text(
-                          l10n?.chatMessageRole(message.roleName) ??
-                              '回复者: ${message.roleName}',
+                      IconButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: Icon(
+                          OperitIcons.close_rounded,
+                          size: 18,
+                          color: palette.ink3,
                         ),
-                      if (message.modelName.isNotEmpty)
-                        Text(
-                          l10n?.chatMessageModel(message.modelName) ??
-                              '模型: ${message.modelName}',
-                        ),
-                      if (message.provider.isNotEmpty)
-                        Text(
-                          l10n?.chatMessageProvider(message.provider) ??
-                              '提供商: ${message.provider}',
-                        ),
-                      Text(
-                        l10n?.chatMessageTokensInput(
-                              message.inputTokens.toString(),
-                            ) ??
-                            '输入 token: ${message.inputTokens}',
-                      ),
-                      Text(
-                        l10n?.chatMessageTokensCached(
-                              message.cachedInputTokens.toString(),
-                            ) ??
-                            '缓存输入 token: ${message.cachedInputTokens}',
-                      ),
-                      Text(
-                        l10n?.chatMessageCacheHitRate(
-                              formatCacheHitRate(message),
-                            ) ??
-                            '缓存命中率: ${formatCacheHitRate(message)}',
-                      ),
-                      Text(
-                        l10n?.chatMessageTokensOutput(
-                              message.outputTokens.toString(),
-                            ) ??
-                            '输出 token: ${message.outputTokens}',
-                      ),
-                      if (formatTokenSpeed(message).isNotEmpty)
-                        Text(
-                          l10n?.chatMessageTokenSpeed(
-                                formatTokenSpeed(message),
-                              ) ??
-                              'Token 速率: ${formatTokenSpeed(message)}',
-                        ),
-                      Text(
-                        l10n?.chatMessageWaitDuration(
-                              '${message.waitDurationMs}ms',
-                            ) ??
-                            '等待耗时: ${message.waitDurationMs}ms',
-                      ),
-                      Text(
-                        l10n?.chatMessageOutputDuration(
-                              '${message.outputDurationMs}ms',
-                            ) ??
-                            '输出耗时: ${message.outputDurationMs}ms',
+                        visualDensity: VisualDensity.compact,
                       ),
                     ],
                   ),
-                ),
+                  if (message.modelName.isNotEmpty || identitySub.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(
+                            color: palette.line.withValues(alpha: 0.65),
+                            width: 0.8,
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              message.modelName.isNotEmpty
+                                  ? message.modelName
+                                  : message.sender,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: palette.ink,
+                              ),
+                            ),
+                          ),
+                          if (identitySub.isNotEmpty)
+                            Text(
+                              identitySub,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: palette.ink3,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: _MetricCell(
+                          label: isEn ? 'Input Tokens' : '输入 Token',
+                          value: formatCompactTokenCount(message.inputTokens),
+                          hint: message.cachedInputTokens > 0
+                              ? (isEn
+                                    ? 'Cached ${formatCompactTokenCount(message.cachedInputTokens)}'
+                                    : '命中缓存 ${formatCompactTokenCount(message.cachedInputTokens)}')
+                              : null,
+                          hintColor: palette.ok,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: _MetricCell(
+                          label: isEn ? 'Output Tokens' : '输出 Token',
+                          value: formatCompactTokenCount(message.outputTokens),
+                          hint: speedText.isNotEmpty ? speedText : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: _MetricCell(
+                          label: isEn ? 'First Token Wait' : '首字延迟',
+                          value: waitText,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: _MetricCell(
+                          label: isEn ? 'Output Duration' : '输出耗时',
+                          value: outputText,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        top: BorderSide(
+                          color: palette.line.withValues(alpha: 0.65),
+                          width: 0.8,
+                        ),
+                        bottom: BorderSide(
+                          color: palette.line.withValues(alpha: 0.65),
+                          width: 0.8,
+                        ),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: <Widget>[
+                            Text(
+                              isEn
+                                  ? 'Prompt Cache Hit Rate'
+                                  : 'Prompt 缓存命中率',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: palette.ink2,
+                              ),
+                            ),
+                            Text(
+                              '$cachePercent%',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                fontFamily: 'monospace',
+                                color: cachePercent > 0
+                                    ? palette.ok
+                                    : palette.ink3,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 7),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          child: LinearProgressIndicator(
+                            value: cachePercent / 100.0,
+                            minHeight: 5,
+                            backgroundColor: palette.line,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              palette.ok,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: <Widget>[
+                      Text(
+                        isEn ? 'Message ID' : '消息标识',
+                        style: TextStyle(fontSize: 12.5, color: palette.ink3),
+                      ),
+                      Text(
+                        '${message.timestamp}',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontFamily: 'monospace',
+                          color: palette.ink2,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
+}
+
+class _MetricCell extends StatelessWidget {
+  const _MetricCell({
+    required this.label,
+    required this.value,
+    this.hint,
+    this.hintColor,
+  });
+
+  final String label;
+  final String value;
+  final String? hint;
+  final Color? hintColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(label, style: TextStyle(fontSize: 11.5, color: palette.ink3)),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 19,
+            fontWeight: FontWeight.w600,
+            color: palette.ink,
+            fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+          ),
+        ),
+        if (hint != null) ...<Widget>[
+          const SizedBox(height: 2),
+          Text(
+            hint!,
+            style: TextStyle(
+              fontSize: 11.5,
+              color: hintColor ?? palette.ink3,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+String _formatFullDateTime(DateTime dt) {
+  String d2(int v) => v.toString().padLeft(2, '0');
+  return '${dt.year}-${d2(dt.month)}-${d2(dt.day)} ${d2(dt.hour)}:${d2(dt.minute)}:${d2(dt.second)}';
 }
 
 enum _MessageMenuAction {
@@ -799,6 +1009,7 @@ class _MessageActionSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
     final colorScheme = Theme.of(context).colorScheme;
     final overWallpaper = OperitSurfaceScrim.isActive(context);
     return Align(
@@ -806,13 +1017,13 @@ class _MessageActionSheet extends StatelessWidget {
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: 560,
-          maxHeight: MediaQuery.sizeOf(context).height * 0.86,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.84,
         ),
         child: OperitGlassSurface(
           color: overWallpaper
-              ? colorScheme.surface.withValues(alpha: 0.94)
-              : colorScheme.surfaceContainerLow,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+              ? colorScheme.surface.withValues(alpha: 0.96)
+              : palette.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
           border: Border.all(color: OperitSurfaceScrim.panelBorder(context)),
           layer: OperitGlassSurfaceLayer.card,
           clip: true,
@@ -823,73 +1034,31 @@ class _MessageActionSheet extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  const SizedBox(height: 9),
+                  const SizedBox(height: 10),
                   Container(
-                    width: 38,
-                    height: 4,
+                    width: 34,
+                    height: 3.5,
                     decoration: BoxDecoration(
-                      color: colorScheme.onSurfaceVariant.withValues(
-                        alpha: 0.22,
-                      ),
+                      color: palette.line,
                       borderRadius: BorderRadius.circular(999),
                     ),
                   ),
                   Flexible(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
-                            child: Row(
-                              children: <Widget>[
-                                Container(
-                                  width: 38,
-                                  height: 38,
-                                  decoration: BoxDecoration(
-                                    color: colorScheme.surfaceContainerHighest
-                                        .withValues(alpha: 0.7),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    isAi
-                                        ? OperitIcons.smart_toy_outlined
-                                        : OperitIcons.person_outline_rounded,
-                                    size: 19,
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: <Widget>[
-                                      Text(
-                                        senderLabel,
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w600,
-                                          color: colorScheme.onSurface,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        previewText.isEmpty
-                                            ? '（无文本内容）'
-                                            : previewText,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 12.5,
-                                          color: colorScheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
+                            padding: const EdgeInsets.fromLTRB(2, 0, 2, 14),
+                            child: Text(
+                              previewText.isEmpty ? senderLabel : previewText,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: palette.ink3,
+                              ),
                             ),
                           ),
                           if (quickActions.isNotEmpty) ...<Widget>[
@@ -900,7 +1069,7 @@ class _MessageActionSheet extends StatelessWidget {
                                   i < quickActions.length;
                                   i++
                                 ) ...<Widget>[
-                                  if (i > 0) const SizedBox(width: 10),
+                                  if (i > 0) const SizedBox(width: 8),
                                   Expanded(
                                     child: _SheetQuickActionCard(
                                       entry: quickActions[i],
@@ -909,56 +1078,57 @@ class _MessageActionSheet extends StatelessWidget {
                                               quickActions[i].selection,
                                             )
                                           : null,
-                                      highlighted:
-                                          quickActions[i].builtInAction ==
-                                          _MessageMenuAction.multiSelect,
+                                      highlighted: false,
                                     ),
                                   ),
                                 ],
                               ],
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 14),
                           ],
                           if (listEntries.isNotEmpty)
-                            _SheetGroupContainer(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: <Widget>[
-                                  for (
-                                    var i = 0;
-                                    i < listEntries.length;
-                                    i++
-                                  ) ...<Widget>[
-                                    if (i > 0)
-                                      Divider(
-                                        height: 1,
-                                        thickness: 0.7,
-                                        indent: 44,
-                                        endIndent: 14,
-                                        color: colorScheme.outlineVariant
-                                            .withValues(alpha: 0.28),
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                for (
+                                  var i = 0;
+                                  i < listEntries.length;
+                                  i++
+                                ) ...<Widget>[
+                                  if (i > 0 &&
+                                      (listEntries[i].builtInAction ==
+                                              _MessageMenuAction.info ||
+                                          listEntries[i].builtInAction ==
+                                              _MessageMenuAction.rollback))
+                                    Divider(
+                                      height: 12,
+                                      thickness: 0.7,
+                                      color: palette.line.withValues(
+                                        alpha: 0.7,
                                       ),
-                                    _SheetActionRow(
-                                      entry: listEntries[i],
-                                      onTap: listEntries[i].enabled
-                                          ? () => onSelected(
-                                              listEntries[i].selection,
-                                            )
-                                          : null,
                                     ),
-                                  ],
+                                  _SheetActionRow(
+                                    entry: listEntries[i],
+                                    onTap: listEntries[i].enabled
+                                        ? () => onSelected(
+                                            listEntries[i].selection,
+                                          )
+                                        : null,
+                                  ),
                                 ],
-                              ),
+                              ],
                             ),
                           if (deleteEntry != null) ...<Widget>[
-                            const SizedBox(height: 10),
-                            _SheetGroupContainer(
-                              child: _SheetActionRow(
-                                entry: deleteEntry!,
-                                onTap: deleteEntry!.enabled
-                                    ? () => onSelected(deleteEntry!.selection)
-                                    : null,
-                              ),
+                            Divider(
+                              height: 12,
+                              thickness: 0.7,
+                              color: palette.line.withValues(alpha: 0.7),
+                            ),
+                            _SheetActionRow(
+                              entry: deleteEntry!,
+                              onTap: deleteEntry!.enabled
+                                  ? () => onSelected(deleteEntry!.selection)
+                                  : null,
                             ),
                           ],
                         ],
@@ -971,29 +1141,6 @@ class _MessageActionSheet extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _SheetGroupContainer extends StatelessWidget {
-  const _SheetGroupContainer({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.28),
-          width: 0.8,
-        ),
-      ),
-      child: child,
     );
   }
 }
@@ -1011,34 +1158,25 @@ class _SheetQuickActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     final enabled = onTap != null;
-    final Color foreground;
-    final Color background;
-    if (!enabled) {
-      foreground = colorScheme.onSurfaceVariant.withValues(alpha: 0.4);
-      background = colorScheme.surfaceContainerHighest.withValues(alpha: 0.3);
-    } else if (highlighted) {
-      foreground = colorScheme.primary;
-      background = colorScheme.primary.withValues(alpha: 0.18);
-    } else {
-      foreground = colorScheme.onSurface;
-      background = colorScheme.surfaceContainerHighest.withValues(alpha: 0.55);
-    }
+    final foreground = enabled
+        ? palette.ink
+        : palette.ink3.withValues(alpha: 0.45);
     return Material(
-      color: background,
+      color: palette.surfaceAlt.withValues(alpha: enabled ? 0.7 : 0.35),
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: SizedBox(
-          height: 76,
+          height: 62,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
               if (entry.icon case final icon?)
-                Icon(icon, size: 20, color: foreground),
-              const SizedBox(height: 7),
+                Icon(icon, size: 18, color: enabled ? palette.ink2 : foreground),
+              const SizedBox(height: 6),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Text(
@@ -1049,7 +1187,7 @@ class _SheetQuickActionCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11.5,
                     height: 1.2,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: foreground,
                   ),
                 ),
@@ -1070,22 +1208,23 @@ class _SheetActionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = OperitPalette.of(context);
     final enabled = onTap != null;
     final Color foreground;
     if (!enabled) {
-      foreground = colorScheme.onSurface.withValues(alpha: 0.38);
+      foreground = palette.ink3.withValues(alpha: 0.45);
     } else if (entry.destructive) {
-      foreground = colorScheme.error;
+      foreground = palette.bad;
     } else {
-      foreground = colorScheme.onSurface;
+      foreground = palette.ink;
     }
     return InkWell(
+      borderRadius: BorderRadius.circular(10),
       onTap: onTap,
       child: SizedBox(
-        height: 50,
+        height: 44,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Row(
             children: <Widget>[
               if (entry.icon case final icon?)
@@ -1093,10 +1232,10 @@ class _SheetActionRow extends StatelessWidget {
                   icon,
                   size: 18,
                   color: entry.destructive && enabled
-                      ? colorScheme.error
+                      ? palette.bad
                       : enabled
-                      ? colorScheme.onSurfaceVariant
-                      : colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+                      ? palette.ink2
+                      : palette.ink3.withValues(alpha: 0.45),
                 ),
               const SizedBox(width: 12),
               Expanded(
@@ -1105,9 +1244,9 @@ class _SheetActionRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: 14,
                     height: 1.3,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w400,
                     color: foreground,
                   ),
                 ),

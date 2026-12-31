@@ -334,12 +334,12 @@ class _MarkdownLine extends StatelessWidget {
         children: [
           if (listType == MarkdownNodeType.unorderedList)
             Padding(
-              padding: const EdgeInsets.only(top: 8, right: 8),
+              padding: const EdgeInsets.only(top: 10, left: 3, right: 9),
               child: Container(
                 width: 4,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: .7),
+                  color: color.withValues(alpha: 0.62),
                   shape: BoxShape.circle,
                 ),
               ),
@@ -398,7 +398,7 @@ class _MarkdownHeading extends StatelessWidget {
     final effectiveLevel = headerLevel ?? 1;
     final style = _markdownHeaderStyle(theme, effectiveLevel)?.copyWith(
       color: color,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w600,
       height: markdownLineHeight,
       letterSpacing: markdownLetterSpacing,
     );
@@ -832,15 +832,26 @@ class _StreamingCursorState extends State<StreamingCursor>
       heightFactor: 1,
       child: FadeTransition(
         opacity: _controller == null
-            ? const AlwaysStoppedAnimation<double>(0.85)
-            : Tween<double>(begin: 0.25, end: 0.85).animate(_controller!),
+            ? const AlwaysStoppedAnimation<double>(0.9)
+            : Tween<double>(begin: 0.22, end: 0.92).animate(
+                CurvedAnimation(
+                  parent: _controller!,
+                  curve: Curves.easeInOutSine,
+                ),
+              ),
         child: SizedBox(
-          width: 7,
-          height: 16,
+          width: 2.5,
+          height: 15,
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: color,
-              borderRadius: BorderRadius.circular(2),
+              borderRadius: BorderRadius.circular(99),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: color.withValues(alpha: 0.38),
+                  blurRadius: 6,
+                ),
+              ],
             ),
           ),
         ),

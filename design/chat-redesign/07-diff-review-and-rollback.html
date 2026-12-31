@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>07 · 变更审查 Diff Sheet &amp; 撤销确认弹窗（v2）</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .diff-box {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .diff-meta-bar {
+    padding: 7px 12px;
+    background: var(--bg-subtle);
+    border-bottom: 1px solid var(--line-faint);
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--ink-3);
+  }
+  .diff-lines {
+    font-family: "Cascadia Mono", Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.66;
+  }
+  .dl {
+    display: flex;
+    padding: 1px 10px;
+    gap: 8px;
+  }
+  .dl.hunk {
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 3px 10px;
+  }
+  .dl.add {
+    background: rgba(27, 138, 90, 0.07);
+    color: var(--ink);
+  }
+  .dl.add .sg { color: var(--ok); }
+  .ln { width: 22px; text-align: right; color: var(--ink-4); flex: none; }
+  .sg { width: 10px; flex: none; font-weight: 600; }
+  .tx { flex: 1; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+  .action-pair {
+    display: flex;
+    gap: 10px;
+  }
+  .btn-cancel {
+    flex: 1;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--surface-soft);
+    color: var(--ink);
+    font-size: 13.5px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn-dark {
+    flex: 1.25;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--ink-strong);
+    color: var(--bg);
+    font-size: 13.5px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn-red {
+    flex: 1.25;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--bad);
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-card {
+    width: 100%;
+    background: var(--surface);
+    border-radius: 24px;
+    padding: 22px 20px 18px;
+    box-shadow: var(--shadow-float);
+  }
+  .affected-list {
+    margin: 14px 0 18px;
+    border-top: 1px solid var(--line-faint);
+    border-bottom: 1px solid var(--line-faint);
+    padding: 6px 0;
+  }
+  .af-row {
+    padding: 7px 2px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+  }
+  .af-tag {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--bad);
+  }
+</style>
+</head>
+<body class="dual-canvas">
+  <div class="phone-col">
+    <div class="phone-label">A · 变更审查 Diff Sheet（清爽单色标签切换）</div>
+    <div class="phone-frame">
+      <div class="status-bar"><span>15:39</span><div class="status-icons"><span>5G</span></div></div>
+      <div class="top-nav">
+        <div class="icon-btn"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="14" y2="17"/></svg></div>
+        <div class="nav-center"><div class="nav-title">能否修改代码并提交到 GitHub</div></div>
+        <div class="icon-btn"></div>
+      </div>
+      <div class="chat-scroll" style="opacity:0.25">
+        <div class="ai-turn"><div class="prose"><p>贪吃蛇游戏已经开发完成并运行。</p></div></div>
+      </div>
+
+      <div class="sheet-scrim">
+        <div class="sheet" style="max-height: 83%;">
+          <div class="sheet-handle"></div>
+          <div class="sheet-head">
+            <div>
+              <div class="sheet-title">审查变更</div>
+              <div class="sheet-sub">2 个新增文件 · +688 行</div>
+            </div>
+            <div class="sheet-x">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </div>
+          </div>
+
+          <div class="underline-tabs">
+            <div class="u-tab active" style="display:inline-flex;align-items:center;gap:5px;">
+              <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none"><path d="M4 3l1.5 16.5L12 21.5l6.5-2L20 3H4z" fill="#E34F26"/><path d="M12 4.5v15.2l5.1-1.5 1.2-13.7H12z" fill="#EF652A"/><path d="M12 7.8H8.2l.2 2.5h3.6V7.8zm0 5h-2.1l-.1-1.3H8.3l.3 3.6h3.4v-2.3zm0-5v2.5h3.4l-.3 3.5-3.1.8v2.4l5.3-1.5.6-7.7H12z" fill="#FFFFFF"/></svg>
+              <span>index.html</span>
+              <span class="num-add" style="font-size:11px;">+671</span>
+            </div>
+            <div class="u-tab" style="display:inline-flex;align-items:center;gap:5px;">
+              <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none"><rect width="22" height="16" x="1" y="4" rx="3" stroke="#4B8BF5" stroke-width="2"/><path d="M4 15V9l2.5 3L9 9v6M13 12h3M14.5 9.5v5.5m0 0l-2-2m2 2l2-2" stroke="#4B8BF5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>README.md</span>
+              <span class="num-add" style="font-size:11px;">+17</span>
+            </div>
+          </div>
+
+          <div class="diff-box">
+            <div class="diff-meta-bar">
+              <span class="mono">snake-game/index.html</span>
+              <span>新增</span>
+            </div>
+            <div class="diff-lines">
+              <div class="dl hunk">@@ -0,0 +1,12 @@</div>
+              <div class="dl add"><span class="ln">1</span><span class="sg">+</span><span class="tx">&lt;!DOCTYPE html&gt;</span></div>
+              <div class="dl add"><span class="ln">2</span><span class="sg">+</span><span class="tx">&lt;html lang="zh-CN"&gt;</span></div>
+              <div class="dl add"><span class="ln">3</span><span class="sg">+</span><span class="tx">&lt;head&gt;</span></div>
+              <div class="dl add"><span class="ln">4</span><span class="sg">+</span><span class="tx">  &lt;meta charset="UTF-8" /&gt;</span></div>
+              <div class="dl add"><span class="ln">5</span><span class="sg">+</span><span class="tx">  &lt;title&gt;Snake · 贪吃蛇&lt;/title&gt;</span></div>
+              <div class="dl add"><span class="ln">6</span><span class="sg">+</span><span class="tx">&lt;/head&gt;</span></div>
+              <div class="dl add"><span class="ln">7</span><span class="sg">+</span><span class="tx">&lt;body&gt;</span></div>
+              <div class="dl add"><span class="ln">8</span><span class="sg">+</span><span class="tx">  &lt;canvas id="board" width="400"&gt;&lt;/canvas&gt;</span></div>
+              <div class="dl add"><span class="ln">9</span><span class="sg">+</span><span class="tx">  &lt;script&gt;</span></div>
+              <div class="dl add"><span class="ln">10</span><span class="sg">+</span><span class="tx">    const GRID = 20;</span></div>
+              <div class="dl add"><span class="ln">11</span><span class="sg">+</span><span class="tx">    const best = localStorage.getItem('best');</span></div>
+              <div class="dl add"><span class="ln">12</span><span class="sg">+</span><span class="tx">    function tick() { updateSnake(); }</span></div>
+              <div class="dl" style="background:var(--bg-subtle);color:var(--ink-3);padding:4px 10px;">… 展开其余 659 行 …</div>
+            </div>
+          </div>
+
+          <div class="action-pair">
+            <div class="btn-cancel">撤销此文件</div>
+            <div class="btn-dark">在工作区打开</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="phone-col">
+    <div class="phone-label">B · 撤销确认弹窗（克制、清晰、高安全辨识）</div>
+    <div class="phone-frame">
+      <div class="status-bar"><span>15:39</span><div class="status-icons"><span>5G</span></div></div>
+      <div class="top-nav">
+        <div class="icon-btn"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="14" y2="17"/></svg></div>
+        <div class="nav-center"><div class="nav-title">能否修改代码并提交到 GitHub</div></div>
+        <div class="icon-btn"></div>
+      </div>
+      <div class="chat-scroll" style="opacity:0.25">
+        <div class="user-turn"><div class="user-bubble">直接开始</div></div>
+        <div class="ai-turn"><div class="prose"><p>贪吃蛇游戏已经开发完成并运行。</p></div></div>
+      </div>
+
+      <div class="sheet-scrim centered">
+        <div class="modal-card">
+          <div style="font-size:16.5px;font-weight:600;color:var(--ink-strong);margin-bottom:6px;">撤销本轮文件变更？</div>
+          <div style="font-size:13px;color:var(--ink-2);line-height:1.58;">
+            工作区将恢复至执行前状态，以下 2 个新建文件将被移除，对话记录不受影响。
+          </div>
+
+          <div class="affected-list">
+            <div class="af-row">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 3l1.5 16.5L12 21.5l6.5-2L20 3H4z" fill="#E34F26"/><path d="M12 4.5v15.2l5.1-1.5 1.2-13.7H12z" fill="#EF652A"/><path d="M12 7.8H8.2l.2 2.5h3.6V7.8zm0 5h-2.1l-.1-1.3H8.3l.3 3.6h3.4v-2.3zm0-5v2.5h3.4l-.3 3.5-3.1.8v2.4l5.3-1.5.6-7.7H12z" fill="#FFFFFF"/></svg>
+              <span class="mono" style="color:var(--ink-strong);">snake-game/index.html</span>
+              <span class="af-tag">移除</span>
+            </div>
+            <div class="af-row">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect width="22" height="16" x="1" y="4" rx="3" stroke="#4B8BF5" stroke-width="2"/><path d="M4 15V9l2.5 3L9 9v6M13 12h3M14.5 9.5v5.5m0 0l-2-2m2 2l2-2" stroke="#4B8BF5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="mono" style="color:var(--ink-strong);">snake-game/README.md</span>
+              <span class="af-tag">移除</span>
+            </div>
+          </div>
+
+          <div class="action-pair">
+            <div class="btn-cancel">取消</div>
+            <div class="btn-red">确认撤销</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

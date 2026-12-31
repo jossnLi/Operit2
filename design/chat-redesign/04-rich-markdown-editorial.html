@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>04 · 图一风格编辑级富文本排版全景（v2）</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="single-phone">
+  <div class="status-bar">
+    <span>15:42</span>
+    <div class="status-icons">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+      <svg width="20" height="12" viewBox="0 0 24 14" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1" y="2" width="18" height="10" rx="2.5"/><rect x="3.5" y="4.5" width="11" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M21 5v4" stroke-linecap="round"/></svg>
+    </div>
+  </div>
+
+  <div class="top-nav">
+    <div class="icon-btn">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="14" y2="17"/></svg>
+    </div>
+    <div class="nav-center">
+      <div class="nav-title">内置角色图标体系映射</div>
+      <div class="nav-sub">operit_ui</div>
+    </div>
+    <div class="nav-right">
+      <div class="icon-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="chat-scroll">
+    <div class="ai-turn">
+      <div class="work-toggle">
+        <span>已工作 2m</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg>
+      </div>
+
+      <div class="prose">
+        <p>
+          已从 GitHub 官方开源图标库
+          <a class="clean-link" href="#">
+            <svg viewBox="0 0 24 24" fill="currentColor" style="width:13.5px;height:13.5px;color:var(--accent)"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.94c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.58.24 2.75.12 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.13v3.16c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+            <span>lucide-icons/lucide</span>
+            <svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          </a>
+          （项目内置于 <span class="code-pill">operit_ui</span> 的 <span class="code-pill">OperitIcons</span> 映射中）为各内置角色与记忆模块匹配官方线性图标（无容器、无底色）：
+        </p>
+
+        <ul>
+          <li><strong>Operit（默认角色）：</strong><span class="code-pill">bot</span>（<span class="code-pill">SmartToyOutlined</span>）</li>
+          <li><strong>学术润色 / 文献写作：</strong><span class="code-pill">book-open</span>（<span class="code-pill">MenuBookOutlined</span>）</li>
+          <li><strong>代码审查 / 研发类角色：</strong><span class="code-pill">code</span>（<span class="code-pill">Code</span>）</li>
+          <li><strong>记忆自动提取与召回：</strong><span class="code-pill">brain</span>（<span class="code-pill">PsychologyOutlined</span>）</li>
+        </ul>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="mono">dart</span>
+            <span style="display:inline-flex;align-items:center;gap:4px;color:var(--ink-2);">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              复制
+            </span>
+          </div>
+          <pre><span class="tok-kw">final</span> icon = <span class="tok-fn">resolveRoleIcon</span>(
+  role: <span class="tok-str">'default_assistant'</span>,
+  fallback: OperitIcons.smart_toy_outlined,
+);</pre>
+        </div>
+
+        <div class="editorial-quote">
+          所有内置角色图标统一保持 <span class="code-pill">1.6px</span> 轻描边权重，明暗主题自动继承正文次级灰阶。
+        </div>
+
+        <table class="editorial-table">
+          <thead>
+            <tr><th>场景</th><th>图标键</th><th>用途</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>默认对话</td><td><span class="code-pill">bot</span></td><td>主助理身份</td></tr>
+            <tr><td>群组讨论</td><td><span class="code-pill">users</span></td><td>多角色协同</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ai-footer">
+        <div class="ai-actions">
+          <div class="ghost-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></div>
+          <div class="ghost-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg></div>
+          <div class="ghost-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></div>
+        </div>
+        <div class="ai-meta">claude-sonnet · 15:42</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

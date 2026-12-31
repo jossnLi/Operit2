@@ -14,6 +14,8 @@ import 'ChatActivityDisclosure.dart';
 import 'ChatActivityRowStyle.dart';
 import 'FileDiffDisplay.dart';
 import 'ToolCallTimingRegistry.dart';
+import '../workspace/WorkspaceFileIcon.dart';
+import '../workspace/WorkspaceInlineDiff.dart' show unifiedDiffStats;
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
 
@@ -536,17 +538,27 @@ class _ToolCallRowState extends State<ToolCallRow> {
         : presentation.isSuccess == false
         ? l10n.failed
         : l10n.completed;
-    final color = presentation.isSuccess == false
-        ? theme.colorScheme.error
-        : theme.colorScheme.onSurfaceVariant;
-    // 行尾状态收成一个符号：运行中是呼吸点 + 文案，完成是方框勾，失败是红叹号。
-    // 这一步花了多久退到 tooltip，不再每行都挂一串数字。
     final durationLabel = _resolveDurationLabel();
+    final target = presentation.target;
+    final showOfficialIcon = _shouldRenderOfficialFileIcon(
+      target: target,
+      toolName: presentation.toolName,
+      iconHint: presentation.display?.icon,
+    );
+    var totalAdditions = 0;
+    var totalDeletions = 0;
+    for (final diff in presentation.fileDiffs) {
+      final stats = unifiedDiffStats(diff.diffContent);
+      totalAdditions += stats.additions;
+      totalDeletions += stats.deletions;
+    }
+
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         InkWell(
+          borderRadius: BorderRadius.circular(6),
           onTap: presentation.hasDetails
               ? () => setState(() {
                   _expanded = !_expanded;
@@ -554,47 +566,73 @@ class _ToolCallRowState extends State<ToolCallRow> {
                 })
               : null,
           child: Padding(
-            padding: ChatActivityRowStyle.headerPadding,
+            padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
               children: [
-                // The action family is the row's label; the concrete target
-                // reads as machine text next to it, so a command never looks
-                // like prose.
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 11.5,
-                    height: 1.25,
-                    fontWeight: FontWeight.w500,
-                    color: color,
+                    fontSize: 12.8,
+                    height: 1.35,
+                    fontWeight: FontWeight.w400,
+                    color: presentation.isSuccess == false
+                        ? theme.colorScheme.error
+                        : palette.ink3,
                   ),
                 ),
-                if (presentation.target.isNotEmpty) ...[
-                  const SizedBox(width: 8),
+                if (target.isNotEmpty) ...[
+                  const SizedBox(width: 7),
+                  if (showOfficialIcon) ...[
+                    buildWorkspaceFileIcon(target, size: 14),
+                    const SizedBox(width: 6),
+                  ],
                   Expanded(
                     child: Text(
-                      presentation.target,
+                      target,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11,
-                        height: 1.3,
-                        fontFamily: 'OperitTerminalMono',
-                        color: theme.colorScheme.onSurfaceVariant.withValues(
-                          alpha: 0.85,
-                        ),
+                        fontSize: 12.8,
+                        height: 1.35,
+                        color: palette.ink2,
                       ),
                     ),
                   ),
                 ] else
                   const Spacer(),
+                if (totalAdditions > 0) ...[
+                  const SizedBox(width: 6),
+                  Text(
+                    '+$totalAdditions',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.2,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'OperitTerminalMono',
+                      color: palette.ok,
+                    ),
+                  ),
+                ],
+                if (totalDeletions > 0) ...[
+                  const SizedBox(width: 4),
+                  Text(
+                    '-$totalDeletions',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.2,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'OperitTerminalMono',
+                      color: palette.bad,
+                    ),
+                  ),
+                ],
                 const SizedBox(width: 6),
                 _ToolRowStatus(
                   isStreaming: widget.isStreaming,
                   isFailure: presentation.isSuccess == false,
                   label: status,
                   durationLabel: durationLabel,
-                  accent: palette.ink,
+                  accent: palette.ink2,
                   onError: palette.bad,
                 ),
                 if (presentation.hasDetails) ...[
@@ -605,10 +643,8 @@ class _ToolCallRowState extends State<ToolCallRow> {
                     curve: ChatActivityDisclosure.curve,
                     child: Icon(
                       OperitIcons.chevron_right_rounded,
-                      size: 15,
-                      color: theme.colorScheme.onSurfaceVariant.withValues(
-                        alpha: 0.55,
-                      ),
+                      size: 14,
+                      color: palette.ink3.withValues(alpha: 0.65),
                     ),
                   ),
                 ],
@@ -618,9 +654,18 @@ class _ToolCallRowState extends State<ToolCallRow> {
         ),
         ChatActivityDisclosure(
           child: _expanded && presentation.hasDetails
-              ? Padding(
+              ? Container(
                   key: const ValueKey('tool-details'),
-                  padding: const EdgeInsets.only(bottom: 10, top: 2),
+                  margin: const EdgeInsets.only(left: 4, top: 2, bottom: 6),
+                  padding: const EdgeInsets.only(left: 11),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      left: BorderSide(
+                        color: palette.line.withValues(alpha: 0.85),
+                        width: 1.4,
+                      ),
+                    ),
+                  ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -669,19 +714,7 @@ class _ToolCallRowState extends State<ToolCallRow> {
         ),
       ],
     );
-    // One quiet block per tool step: the row and its details share the same
-    // tinted card, so a stream of steps reads as one column of records.
-    final card = Container(
-      margin: const EdgeInsets.symmetric(vertical: 3),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
-      decoration: BoxDecoration(
-        color: palette.isDark
-            ? palette.surfaceAlt.withValues(alpha: 0.7)
-            : palette.surfaceAlt,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: content,
-    );
+    // Borderless quiet activity log row (v2 design, no nested gray cards).
     return operitDesignBridgeEnabled
         ? OperitDesignSource(
             source: {
@@ -689,9 +722,9 @@ class _ToolCallRowState extends State<ToolCallRow> {
               'tool': presentation.toolName,
               'expanded': _expanded,
             },
-            child: card,
+            child: content,
           )
-        : card;
+        : content;
   }
 }
 
@@ -1228,4 +1261,32 @@ List<String> extractParamPayloadsForSize(String params) {
   return payloads.isNotEmpty
       ? payloads
       : <String>[normalizeEscapedTextForDisplay(params)];
+}
+
+bool _shouldRenderOfficialFileIcon({
+  required String target,
+  required String toolName,
+  String? iconHint,
+}) {
+  final trimmed = target.trim();
+  if (trimmed.isEmpty) return false;
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return true;
+  }
+  if (iconHint == 'file' || iconHint == 'edit' || iconHint == 'web' || iconHint == 'navigate') {
+    return true;
+  }
+  final lowerTool = toolName.toLowerCase();
+  if (lowerTool.contains('file') ||
+      lowerTool.contains('read') ||
+      lowerTool.contains('write') ||
+      lowerTool.contains('edit') ||
+      lowerTool.contains('patch')) {
+    return true;
+  }
+  final normalized = trimmed.replaceAll('\\', '/');
+  final lastSegment = normalized.contains('/')
+      ? normalized.split('/').last
+      : normalized;
+  return lastSegment.contains('.') && !lastSegment.contains(' ');
 }

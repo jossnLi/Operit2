@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>03 · 工作过程详情抽屉（v2 极简日志流）</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .log-list {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    overflow: hidden;
+  }
+  .expanded-note {
+    margin-top: -3px;
+    margin-left: 4px;
+    padding: 4px 0 4px 12px;
+    border-left: 1.5px solid var(--line);
+    font-size: 12.5px;
+    line-height: 1.62;
+    color: var(--ink-2);
+  }
+  .mini-terminal {
+    margin-top: 4px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--line-faint);
+    font-family: "Cascadia Mono", Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.58;
+    color: var(--ink-2);
+  }
+  .mini-diff {
+    margin-top: 5px;
+    border-radius: 10px;
+    border: 1px solid var(--line-faint);
+    overflow: hidden;
+    font-family: "Cascadia Mono", Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.58;
+  }
+  .md-line {
+    padding: 1.5px 9px;
+    display: flex;
+    gap: 8px;
+  }
+  .md-line.add {
+    background: var(--ok-soft);
+    color: var(--ok);
+  }
+  .md-line.ctx {
+    background: var(--bg-subtle);
+    color: var(--ink-3);
+  }
+  .log-end {
+    margin-left: auto;
+    font-family: "Cascadia Mono", Consolas, monospace;
+    font-size: 11px;
+    color: var(--ink-4);
+    font-variant-numeric: tabular-nums;
+    flex: none;
+  }
+</style>
+</head>
+<body class="single-phone">
+  <div class="status-bar"><span>15:39</span><div class="status-icons"><span>5G</span></div></div>
+  <div class="top-nav">
+    <div class="icon-btn"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="14" y2="17"/></svg></div>
+    <div class="nav-center"><div class="nav-title">能否修改代码并提交到 GitHub</div></div>
+    <div class="icon-btn"></div>
+  </div>
+  <div class="chat-scroll" style="opacity:0.28">
+    <div class="user-turn"><div class="user-bubble">直接开始</div></div>
+    <div class="ai-turn"><div class="prose"><p>贪吃蛇游戏已经开发完成并运行。</p></div></div>
+  </div>
+
+  <!-- Zero-Bloat Borderless Activity Sheet -->
+  <div class="sheet-scrim">
+    <div class="sheet" style="max-height: 86%;">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div>
+          <div class="sheet-title">工作过程</div>
+          <div class="sheet-sub">共 7m 20s · 29 次思考 · 32 次调用 · 2 文件变更</div>
+        </div>
+        <div class="sheet-x">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </div>
+      </div>
+
+      <!-- Delicate Underline Tabs -->
+      <div class="underline-tabs">
+        <div class="u-tab active">全部</div>
+        <div class="u-tab">思考 29</div>
+        <div class="u-tab">文件 2</div>
+        <div class="u-tab">命令 30</div>
+      </div>
+
+      <!-- Clean Borderless Log Rows (No heavy stacked cards!) -->
+      <div class="log-list">
+        <div class="log-row">
+          <span style="color:var(--ink-strong);font-weight:500;">思考了 8 秒</span>
+          <svg class="log-chev" style="transform:rotate(90deg)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 18 6-6-6-6"/></svg>
+          <span class="log-end">15:20</span>
+        </div>
+        <div class="expanded-note">
+          采用零构建单页 <span class="code-pill">index.html</span> 实现贪吃蛇，避免引入构建依赖。桌面端监听方向键与 WASD，移动端补充虚拟方向键与滑动手势，并在本地启动静态服务做控制台校验。
+        </div>
+
+        <div class="log-row">
+          <span class="log-verb">读取</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" style="color:var(--ink-3)"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+          <span class="log-target">workspace/下载</span>
+          <span class="log-end">0.3s</span>
+        </div>
+
+        <div class="log-row">
+          <span class="log-verb">写入</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 3l1.5 16.5L12 21.5l6.5-2L20 3H4z" fill="#E34F26"/><path d="M12 4.5v15.2l5.1-1.5 1.2-13.7H12z" fill="#EF652A"/><path d="M12 7.8H8.2l.2 2.5h3.6V7.8zm0 5h-2.1l-.1-1.3H8.3l.3 3.6h3.4v-2.3zm0-5v2.5h3.4l-.3 3.5-3.1.8v2.4l5.3-1.5.6-7.7H12z" fill="#FFFFFF"/></svg>
+          <span class="log-target" style="color:var(--ink-strong);font-weight:500;">snake-game/index.html</span>
+          <span class="num-add" style="font-size:11.5px;">+671</span>
+          <span class="log-end">1.4s</span>
+        </div>
+        <div class="expanded-note">
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-3);margin-bottom:2px;">
+            <span>新增文件</span>
+            <span style="color:var(--accent);">查看完整 Diff →</span>
+          </div>
+          <div class="mini-diff">
+            <div class="md-line add"><span>+1</span><span>&lt;!DOCTYPE html&gt;</span></div>
+            <div class="md-line add"><span>+2</span><span>&lt;html lang="zh-CN"&gt;</span></div>
+            <div class="md-line add"><span>+3</span><span>  &lt;title&gt;Snake · 贪吃蛇&lt;/title&gt;</span></div>
+            <div class="md-line ctx"><span>…</span><span>其余 668 行已折叠</span></div>
+          </div>
+        </div>
+
+        <div class="log-row">
+          <span class="log-verb">写入</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect width="22" height="16" x="1" y="4" rx="3" stroke="#4B8BF5" stroke-width="2"/><path d="M4 15V9l2.5 3L9 9v6M13 12h3M14.5 9.5v5.5m0 0l-2-2m2 2l2-2" stroke="#4B8BF5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="log-target">snake-game/README.md</span>
+          <span class="num-add" style="font-size:11.5px;">+17</span>
+          <span class="log-end">0.6s</span>
+        </div>
+
+        <div class="log-row">
+          <span class="log-verb">运行</span>
+          <span class="log-target" style="color:var(--ink-strong);font-weight:500;">python3 -m http.server 8765</span>
+          <svg class="log-chev" style="transform:rotate(90deg)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 18 6-6-6-6"/></svg>
+          <span class="log-end">0.9s</span>
+        </div>
+        <div class="expanded-note">
+          <div class="mini-terminal">
+            Serving HTTP on 127.0.0.1 port 8765<br>
+            GET /snake-game/ HTTP/1.1 200 OK
+          </div>
+        </div>
+
+        <div class="log-row">
+          <span class="log-verb">校验</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#4285F4"/><path d="M12 2.5A9.5 9.5 0 0 1 20.5 8H12a4 4 0 0 0-3.5 2L5 4.5A9.5 9.5 0 0 1 12 2.5Z" fill="#EA4335"/><path d="M20.5 8a9.5 9.5 0 0 1-8.5 13.5l3.5-6A4 4 0 0 0 12 8h8.5Z" fill="#FBBC05"/><path d="M12 21.5A9.5 9.5 0 0 1 5 4.5l3.5 5.5a4 4 0 0 0 7 5.5l-3.5 6Z" fill="#34A853"/><circle cx="12" cy="12" r="4" fill="#FFFFFF"/><circle cx="12" cy="12" r="3" fill="#4285F4"/></svg>
+          <span class="log-target">127.0.0.1:8765/snake-game/</span>
+          <span class="log-meta">0 err</span>
+          <span class="log-end">3.1s</span>
+        </div>
+
+        <div class="log-row muted">
+          <span>思考了 4 秒 · 整理最终回复</span>
+          <svg class="log-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 18 6-6-6-6"/></svg>
+          <span class="log-end">15:27</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

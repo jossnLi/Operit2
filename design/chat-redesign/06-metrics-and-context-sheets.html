@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>06 · 回复指标详情 Sheet &amp; 补充上下文 Sheet（v2）</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .model-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0 14px;
+    border-bottom: 1px solid var(--line-faint);
+    margin-bottom: 14px;
+  }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 14px;
+    margin-bottom: 16px;
+  }
+  .stat-k {
+    font-size: 11.5px;
+    color: var(--ink-3);
+    margin-bottom: 2px;
+  }
+  .stat-v {
+    font-size: 19px;
+    font-weight: 600;
+    color: var(--ink-strong);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+  .stat-hint {
+    font-size: 11.5px;
+    color: var(--ink-3);
+    margin-top: 2px;
+  }
+  .cache-section {
+    padding: 12px 0;
+    border-top: 1px solid var(--line-faint);
+    border-bottom: 1px solid var(--line-faint);
+    margin-bottom: 12px;
+  }
+  .cache-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    margin-bottom: 7px;
+  }
+  .bar-bg {
+    height: 5px;
+    border-radius: 999px;
+    background: var(--line);
+    overflow: hidden;
+  }
+  .bar-val {
+    width: 72%;
+    height: 100%;
+    background: var(--ok);
+    border-radius: 999px;
+  }
+  .kv-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-size: 12.5px;
+  }
+  .kv-r {
+    display: flex;
+    justify-content: space-between;
+  }
+  .kv-r span:first-child { color: var(--ink-3); }
+  .kv-r span:last-child { color: var(--ink-2); }
+  .ctx-text {
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--ink);
+    padding: 12px 14px;
+    background: var(--bg-subtle);
+    border-radius: 14px;
+    margin-bottom: 16px;
+  }
+  .sheet-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .btn-soft {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--surface-soft);
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+  }
+  .btn-ink {
+    height: 36px;
+    padding: 0 18px;
+    border-radius: 999px;
+    background: var(--ink-strong);
+    color: var(--bg);
+    font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+  }
+</style>
+</head>
+<body class="dual-canvas">
+  <div class="phone-col">
+    <div class="phone-label">A · 回复指标详情 Sheet（无框高精致数据排版）</div>
+    <div class="phone-frame">
+      <div class="status-bar"><span>15:39</span><div class="status-icons"><span>5G</span></div></div>
+      <div class="top-nav">
+        <div class="icon-btn"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="14" y2="17"/></svg></div>
+        <div class="nav-center"><div class="nav-title">能否修改代码并提交到 GitHub</div></div>
+        <div class="icon-btn"></div>
+      </div>
+      <div class="chat-scroll" style="opacity:0.25">
+        <div class="user-turn"><div class="user-bubble">直接开始</div></div>
+        <div class="ai-turn"><div class="prose"><p>贪吃蛇游戏已经开发完成并运行。</p></div></div>
+      </div>
+
+      <div class="sheet-scrim">
+        <div class="sheet">
+          <div class="sheet-handle"></div>
+          <div class="sheet-head" style="margin-bottom:6px;">
+            <div>
+              <div class="sheet-title">回复指标</div>
+              <div class="sheet-sub">2026-12-31 15:27:14</div>
+            </div>
+            <div class="sheet-x">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </div>
+          </div>
+
+          <div class="model-line">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span style="font-size:14px;font-weight:600;color:var(--ink-strong);">gpt-5.6-luna</span>
+              <span class="tier-micro">max</span>
+            </div>
+            <span style="font-size:12px;color:var(--ink-3);">Codex · Operit</span>
+          </div>
+
+          <div class="stat-grid">
+            <div>
+              <div class="stat-k">输入 Token</div>
+              <div class="stat-v">42.8k</div>
+              <div class="stat-hint" style="color:var(--ok);">命中缓存 30.8k</div>
+            </div>
+            <div>
+              <div class="stat-k">输出 Token</div>
+              <div class="stat-v">3,420</div>
+              <div class="stat-hint">84.2 tokens/s</div>
+            </div>
+            <div>
+              <div class="stat-k">首字延迟</div>
+              <div class="stat-v">1.4s</div>
+              <div class="stat-hint">输出耗时 40.6s</div>
+            </div>
+            <div>
+              <div class="stat-k">总工作耗时</div>
+              <div class="stat-v">7m 20s</div>
+              <div class="stat-hint">29 思考 · 32 调用</div>
+            </div>
+          </div>
+
+          <div class="cache-section">
+            <div class="cache-top">
+              <span style="color:var(--ink-2);">Prompt 缓存命中率</span>
+              <span class="mono" style="color:var(--ok);font-weight:600;">72%</span>
+            </div>
+            <div class="bar-bg"><div class="bar-val"></div></div>
+          </div>
+
+          <div class="kv-rows">
+            <div class="kv-r"><span>消息标识</span><span class="mono">1798702034192</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="phone-col">
+    <div class="phone-label">B · 补充上下文 Sheet（简洁分标签阅读）</div>
+    <div class="phone-frame">
+      <div class="status-bar"><span>15:39</span><div class="status-icons"><span>5G</span></div></div>
+      <div class="top-nav">
+        <div class="icon-btn"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="14" y2="17"/></svg></div>
+        <div class="nav-center"><div class="nav-title">能否修改代码并提交到 GitHub</div></div>
+        <div class="icon-btn"></div>
+      </div>
+      <div class="chat-scroll" style="opacity:0.25">
+        <div class="user-turn"><div class="user-bubble">直接开始</div></div>
+      </div>
+
+      <div class="sheet-scrim">
+        <div class="sheet">
+          <div class="sheet-handle"></div>
+          <div class="sheet-head">
+            <div>
+              <div class="sheet-title">补充上下文</div>
+              <div class="sheet-sub">随该条消息附带的 2 项上下文</div>
+            </div>
+            <div class="sheet-x">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </div>
+          </div>
+
+          <div class="underline-tabs">
+            <div class="u-tab active">附加指令</div>
+            <div class="u-tab">@workspace 环境</div>
+          </div>
+
+          <div class="ctx-text">
+            请在当前工作区创建 <span class="code-pill">snake-game/</span> 目录，优先用原生 HTML/CSS/JS 实现，无需安装 npm 依赖；完成后启动本地预览并在内置浏览器中验证无控制台报错。暂不执行 Git 提交。
+          </div>
+
+          <div class="sheet-actions">
+            <div class="btn-soft">复制全部</div>
+            <div class="btn-ink">完成</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

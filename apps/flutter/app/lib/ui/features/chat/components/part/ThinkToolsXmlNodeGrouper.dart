@@ -13,6 +13,7 @@ import '../../../../common/interactions/MessagePressShield.dart';
 import '../../../../common/markdown/MarkdownNodeGrouper.dart';
 
 import 'package:operit2/ui/common/icons/operit_icons.dart';
+import 'ActivityInspectorSheet.dart';
 
 const Duration _groupFadeDuration = Duration(milliseconds: 800);
 const Duration _contentFadeDuration = Duration(milliseconds: 200);
@@ -371,6 +372,12 @@ class _ThinkToolsXmlGroupState extends State<_ThinkToolsXmlGroup> {
     final l10n =
         AppLocalizations.of(context) ??
         lookupAppLocalizations(Localizations.localeOf(context));
+    final isEn = Localizations.localeOf(context).languageCode == 'en';
+    final measuredDuration =
+        _completedDuration ??
+        _measuredGroupDurations['${widget.rendererId}-${widget.group.stableKey}'] ??
+        widget.defaultCompletedDuration;
+
     String buildDynamicTitle() {
       final counts = <String>[
         if (thinkCount > 0) l10n.toolGroupThinkingCount(thinkCount),
@@ -384,21 +391,33 @@ class _ThinkToolsXmlGroupState extends State<_ThinkToolsXmlGroup> {
 
       if (isExecutionActive) {
         final elapsed = _stopwatch.elapsed.inSeconds;
-        final timeSuffix = elapsed > 0
-            ? ' (${formatExecutionDuration(_stopwatch.elapsed)})'
+        final timePart = elapsed > 0
+            ? ' ${formatExecutionDuration(_stopwatch.elapsed)}'
             : '';
-        return '${l10n.toolGroupExecuting}$timeSuffix · $countsSummary';
+        return isEn
+            ? 'Working$timePart · $countsSummary'
+            : '正在工作$timePart · $countsSummary';
       }
 
-      final measuredDuration =
-          _completedDuration ??
-          _measuredGroupDurations['${widget.rendererId}-${widget.group.stableKey}'] ??
-          widget.defaultCompletedDuration;
-      final timeSuffix =
-          (measuredDuration != null && measuredDuration.inSeconds > 0)
-          ? ' (${formatExecutionDuration(measuredDuration)})'
-          : '';
-      return '${l10n.toolGroupCompleted}$timeSuffix · $countsSummary';
+      if (measuredDuration != null && measuredDuration.inSeconds > 0) {
+        final durText = formatExecutionDuration(measuredDuration);
+        return isEn ? 'Worked $durText' : '已工作 $durText';
+      }
+      return isEn ? 'Worked · $countsSummary' : '已工作 · $countsSummary';
+    }
+
+    String buildInspectorSubtitle() {
+      final parts = <String>[];
+      if (measuredDuration != null && measuredDuration.inSeconds > 0) {
+        final durText = formatExecutionDuration(measuredDuration);
+        parts.add(isEn ? 'Total $durText' : '共 $durText');
+      }
+      if (thinkCount > 0) parts.add(l10n.toolGroupThinkingCount(thinkCount));
+      if (toolCount > 0) parts.add(l10n.toolGroupCallCount(toolCount));
+      if (searchCount > 0 && toolCount == 0) {
+        parts.add(l10n.toolGroupSearchCount(searchCount));
+      }
+      return parts.join(' · ');
     }
 
     final titleText = buildDynamicTitle();
@@ -417,6 +436,8 @@ class _ThinkToolsXmlGroupState extends State<_ThinkToolsXmlGroup> {
     _wasExecutionActive = isExecutionActive;
     _scheduleFollowLatest();
 
+    final mutedColor = widget.textColor.withValues(alpha: 0.56);
+    final activeColor = widget.textColor.withValues(alpha: 0.78);
     return SelectionContainer.disabled(
       child: _ThinkToolsGroupAlpha(
         visible: widget.forceExpandGroups || widget.isVisible,
@@ -424,65 +445,51 @@ class _ThinkToolsXmlGroupState extends State<_ThinkToolsXmlGroup> {
             ? _instantDuration
             : _groupFadeDuration,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(0, 0, 0, 4),
+          padding: const EdgeInsets.fromLTRB(0, 0, 0, 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
+              // Figure-1 authentic borderless, containerless status toggle row
               MessagePressShieldRegion(
-                child: Material(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(999),
-                    side: BorderSide(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.outlineVariant.withValues(alpha: 0.25),
-                      width: 0.8,
-                    ),
-                  ),
-                  child: InkWell(
-                    onTap: () {
-                      setState(() {
-                        final nextExpanded = !_expanded;
-                        _expanded = nextExpanded;
-                        _userOverride = nextExpanded;
-                      });
-                    },
-                    borderRadius: BorderRadius.circular(999),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          AnimatedRotation(
-                            turns: _expanded ? 0.25 : 0,
-                            duration: widget.forceExpandGroups
-                                ? _instantDuration
-                                : _arrowRotationDuration,
-                            child: Icon(
-                              OperitIcons.chevron_right_rounded,
-                              size: 16,
-                              color: widget.textColor.withValues(alpha: 0.7),
-                            ),
+                child: InkWell(
+                  onTap: () {
+                    setState(() {
+                      final nextExpanded = !_expanded;
+                      _expanded = nextExpanded;
+                      _userOverride = nextExpanded;
+                    });
+                  },
+                  borderRadius: BorderRadius.circular(6),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(
+                          titleText,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                fontSize: 13,
+                                height: 1.4,
+                                color: isExecutionActive
+                                    ? activeColor
+                                    : mutedColor,
+                                fontWeight: FontWeight.w400,
+                              ),
+                        ),
+                        const SizedBox(width: 3),
+                        AnimatedRotation(
+                          turns: _expanded ? 0.25 : 0,
+                          duration: widget.forceExpandGroups
+                              ? _instantDuration
+                              : _arrowRotationDuration,
+                          child: Icon(
+                            OperitIcons.chevron_right_rounded,
+                            size: 15,
+                            color: mutedColor.withValues(alpha: 0.85),
                           ),
-                          const SizedBox(width: 4),
-                          Text(
-                            titleText,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: isExecutionActive
-                                      ? Theme.of(context).colorScheme.primary
-                                      : widget.textColor.withValues(alpha: 0.7),
-                                  fontWeight: FontWeight.w500,
-                                ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -500,37 +507,28 @@ class _ThinkToolsXmlGroupState extends State<_ThinkToolsXmlGroup> {
                     shouldRenderNode: _renderToolGroupXmlNode,
                   );
                   return Padding(
-                    padding: const EdgeInsets.only(top: 2, bottom: 4, left: 10),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        border: Border(
-                          left: BorderSide(
-                            color: Theme.of(context).colorScheme.outlineVariant
-                                .withValues(alpha: 0.35),
-                            width: 1.0,
+                    padding: const EdgeInsets.only(top: 4, bottom: 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            maxHeight: _maxBodyHeight,
                           ),
-                        ),
-                      ),
-                      padding: const EdgeInsets.only(left: 12),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          maxHeight: _maxBodyHeight,
-                        ),
-                        child: NotificationListener<ScrollNotification>(
-                          onNotification: _handleBodyScrollNotification,
-                          child: Listener(
-                            onPointerDown: _handleBodyPointerStart,
-                            onPointerUp: _handleBodyPointerEnd,
-                            onPointerCancel: _handleBodyPointerEnd,
-                            onPointerPanZoomStart: _handleBodyPointerStart,
-                            onPointerPanZoomEnd: _handleBodyPointerEnd,
-                            child: Scrollbar(
-                              controller: _bodyScrollController,
+                          child: NotificationListener<ScrollNotification>(
+                            onNotification: _handleBodyScrollNotification,
+                            child: Listener(
+                              onPointerDown: _handleBodyPointerStart,
+                              onPointerUp: _handleBodyPointerEnd,
+                              onPointerCancel: _handleBodyPointerEnd,
+                              onPointerPanZoomStart: _handleBodyPointerStart,
+                              onPointerPanZoomEnd: _handleBodyPointerEnd,
                               child: ListView(
                                 controller: _bodyScrollController,
                                 primary: false,
                                 shrinkWrap: true,
-                                padding: const EdgeInsets.only(right: 14),
+                                padding: EdgeInsets.zero,
                                 children: <Widget>[
                                   for (final child in bodyChildren)
                                     _KeepAliveGroupItem(child: child),
@@ -539,7 +537,71 @@ class _ThinkToolsXmlGroupState extends State<_ThinkToolsXmlGroup> {
                             ),
                           ),
                         ),
-                      ),
+                        if (!isExecutionActive && bodyChildren.length > 3)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: MessagePressShieldRegion(
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(6),
+                                onTap: () {
+                                  final inspectorItems =
+                                      _buildInspectorItems(
+                                        slice: slice,
+                                        widgets: bodyChildren,
+                                      );
+                                  final fileCount = inspectorItems
+                                      .where(
+                                        (e) =>
+                                            e.category ==
+                                            ActivityInspectorFilter.files,
+                                      )
+                                      .length;
+                                  final commandCount = inspectorItems
+                                      .where(
+                                        (e) =>
+                                            e.category ==
+                                            ActivityInspectorFilter.commands,
+                                      )
+                                      .length;
+                                  showActivityInspectorSheet(
+                                    context: context,
+                                    summarySubtitle: buildInspectorSubtitle(),
+                                    thinkingCount: thinkCount,
+                                    fileCount: fileCount,
+                                    commandCount: commandCount,
+                                    items: inspectorItems,
+                                  );
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 3,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: <Widget>[
+                                      Text(
+                                        isEn ? 'Inspect full activity' : '查看完整工作过程',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(
+                                              fontSize: 12,
+                                              color: mutedColor,
+                                            ),
+                                      ),
+                                      const SizedBox(width: 2),
+                                      Icon(
+                                        OperitIcons.chevron_right_rounded,
+                                        size: 14,
+                                        color: mutedColor,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   );
                 },
@@ -795,13 +857,40 @@ String formatExecutionDuration(Duration duration) {
 
   if (hours > 0) {
     final parts = <String>['${hours}h'];
-    if (minutes > 0) parts.add('${minutes}min');
+    if (minutes > 0) parts.add('${minutes}m');
     if (seconds > 0) parts.add('${seconds}s');
     return parts.join(' ');
   }
 
   if (seconds > 0) {
-    return '${minutes}min ${seconds}s';
+    return '${minutes}m ${seconds}s';
   }
-  return '${minutes}min';
+  return '${minutes}m';
+}
+
+List<ActivityInspectorItem> _buildInspectorItems({
+  required List<MarkdownNodeStable> slice,
+  required List<Widget> widgets,
+}) {
+  final xmlNodes = slice
+      .where((node) => node.type == MarkdownNodeType.xmlBlock)
+      .toList(growable: false);
+  final out = <ActivityInspectorItem>[];
+  for (var i = 0; i < widgets.length; i++) {
+    final node = i < xmlNodes.length ? xmlNodes[i] : null;
+    final tag = node == null ? null : _extractXmlTagName(node);
+    final toolName = (node == null ? '' : (_extractToolName(node) ?? ''))
+        .toLowerCase();
+    final category = switch (tag) {
+      'think' || 'thinking' => ActivityInspectorFilter.thinking,
+      _ when toolName.contains('file') ||
+          toolName.contains('edit') ||
+          toolName.contains('write') ||
+          toolName.contains('read') ||
+          toolName.contains('patch') => ActivityInspectorFilter.files,
+      _ => ActivityInspectorFilter.commands,
+    };
+    out.add(ActivityInspectorItem(category: category, widget: widgets[i]));
+  }
+  return out;
 }

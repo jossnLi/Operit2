@@ -3,22 +3,28 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart'
     show MessagePartKind;
 import 'package:operit2/l10n/generated/app_localizations.dart';
+import 'package:operit2/ui/common/icons/operit_icons.dart';
 import 'package:operit_ui/operit_ui.dart'
     show
+        OperitPalette,
         resolveThemeBubbleMaxWidth,
         themeBubbleAvatarGap,
         themeBubbleAvatarSize;
 
 import '../../../../../common/ChatAvatarImage.dart';
+import '../../../../../common/interactions/MessagePressShield.dart';
 import '../../../../../common/markdown/MarkdownImageRenderer.dart';
 import '../../../../../common/markdown/MarkdownNodeGrouper.dart';
 import '../../../../../common/markdown/StreamMarkdownRenderer.dart';
 import '../../../../../common/markdown/StreamMarkdownRendererState.dart';
 import '../../../../../../data/preferences/UserPreferencesManager.dart';
 import '../../../../../theme/OperitTheme.dart';
+import '../../MessageContextMenu.dart'
+    show cleanMessageContent, showMessageMetricsSheet;
 import '../../part/StructuredMessagePartRenderer.dart';
 import '../../part/ThinkToolsXmlNodeGrouper.dart';
 import '../../part/ToolCallResultMergeRender.dart';
@@ -331,12 +337,12 @@ class _BubbleAiMessageComposableState extends State<BubbleAiMessageComposable> {
               ? Padding(
                   padding: const EdgeInsetsDirectional.only(top: 8),
                   child: AiTypingIndicator(
-                    style: AiTypingStyle.dots,
+                    style: typingStyle,
                     color: textColor,
                     label: l10n?.settingsAppearanceTypingLabelGenerating,
                     showLabel: snapshot.aiTypingShowText,
                     respectReduceMotion: snapshot.aiTypingRespectReduceMotion,
-                    scale: 0.82,
+                    scale: 0.85,
                   ),
                 )
               : const SizedBox(height: 0, width: 0),
@@ -349,6 +355,9 @@ class _BubbleAiMessageComposableState extends State<BubbleAiMessageComposable> {
     final isInteracting = _isMessageHovered || _isMessageTouched;
     final layoutChild = snapshot.bubbleWideLayoutEnabled
         ? _WideAiBubbleLayout(
+            message: widget.message,
+            isStreaming: widget.isStreaming,
+            enableDialogs: widget.enableDialogs,
             bubbleShowAvatar: snapshot.bubbleShowAvatar,
             avatarImagePath: avatarImagePath,
             avatarShape: snapshot.avatarShape,
@@ -491,6 +500,9 @@ class _AnimatedAiBubbleVisibility extends StatelessWidget {
 
 class _WideAiBubbleLayout extends StatelessWidget {
   const _WideAiBubbleLayout({
+    required this.message,
+    required this.isStreaming,
+    required this.enableDialogs,
     required this.bubbleShowAvatar,
     required this.avatarImagePath,
     required this.avatarShape,
@@ -513,6 +525,9 @@ class _WideAiBubbleLayout extends StatelessWidget {
     required this.messageBody,
   });
 
+  final ChatUiMessage message;
+  final bool isStreaming;
+  final bool enableDialogs;
   final bool bubbleShowAvatar;
   final String? avatarImagePath;
   final String avatarShape;
@@ -613,7 +628,18 @@ class _WideAiBubbleLayout extends StatelessWidget {
               );
             },
           ),
-          if (metadataText.isNotEmpty)
+          if (!isStreaming)
+            Padding(
+              padding: const EdgeInsets.only(top: 6, left: 2, right: 2),
+              child: _AiEditorialFooterBar(
+                message: message,
+                metadataText: metadataText,
+                tooltipText: tooltipText,
+                enableDialogs: enableDialogs,
+                isInteracting: isInteracting,
+              ),
+            )
+          else if (metadataText.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 4, left: 4),
               child: _BubbleMetadataLabel(
@@ -623,6 +649,123 @@ class _WideAiBubbleLayout extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Quiet Claude/ChatGPT-style ghost action bar + clickable model/time signature.
+class _AiEditorialFooterBar extends StatefulWidget {
+  const _AiEditorialFooterBar({
+    required this.message,
+    required this.metadataText,
+    required this.tooltipText,
+    required this.enableDialogs,
+    required this.isInteracting,
+  });
+
+  final ChatUiMessage message;
+  final String metadataText;
+  final String tooltipText;
+  final bool enableDialogs;
+  final bool isInteracting;
+
+  @override
+  State<_AiEditorialFooterBar> createState() => _AiEditorialFooterBarState();
+}
+
+class _AiEditorialFooterBarState extends State<_AiEditorialFooterBar> {
+  bool _copied = false;
+  Timer? _copiedReset;
+
+  @override
+  void dispose() {
+    _copiedReset?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _copyMessage() async {
+    final cleaned = cleanMessageContent(widget.message.copySourceText);
+    if (cleaned.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: cleaned));
+    if (!mounted) return;
+    setState(() => _copied = true);
+    _copiedReset?.cancel();
+    _copiedReset = Timer(const Duration(milliseconds: 1400), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    return MessagePressShieldRegion(
+      child: Row(
+        children: <Widget>[
+          if (widget.enableDialogs) ...<Widget>[
+            _GhostFooterIcon(
+              icon: _copied
+                  ? OperitIcons.check_rounded
+                  : OperitIcons.content_copy_outlined,
+              color: _copied ? palette.ok : palette.ink3,
+              tooltip: _copied ? '已复制' : '复制',
+              onTap: _copyMessage,
+            ),
+            const SizedBox(width: 2),
+            _GhostFooterIcon(
+              icon: OperitIcons.info_outline_rounded,
+              color: palette.ink3,
+              tooltip: '回复指标',
+              onTap: () => showMessageMetricsSheet(context, widget.message),
+            ),
+          ],
+          const Spacer(),
+          if (widget.metadataText.isNotEmpty)
+            InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: widget.enableDialogs
+                  ? () => showMessageMetricsSheet(context, widget.message)
+                  : null,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                child: _BubbleMetadataLabel(
+                  text: widget.metadataText,
+                  tooltip: widget.tooltipText,
+                  externalActive: widget.isInteracting,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GhostFooterIcon extends StatelessWidget {
+  const _GhostFooterIcon({
+    required this.icon,
+    required this.color,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: SizedBox(
+          width: 28,
+          height: 28,
+          child: Icon(icon, size: 15, color: color),
+        ),
       ),
     );
   }

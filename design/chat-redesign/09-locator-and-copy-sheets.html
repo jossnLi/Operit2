@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>09 · 对话目录与定位 Sheet &amp; 选择性复制 Sheet（v2）</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .search-input {
+    height: 38px;
+    border-radius: 12px;
+    background: var(--bg-subtle);
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink-3);
+    font-size: 13px;
+    margin-bottom: 12px;
+  }
+  .toc-list {
+    display: flex;
+    flex-direction: column;
+  }
+  .toc-row {
+    padding: 11px 2px;
+    border-bottom: 1px solid var(--line-faint);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .toc-row:last-child { border-bottom: none; }
+  .toc-row.current {
+    margin: 4px -8px 0;
+    padding: 11px 10px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    border-bottom: none;
+  }
+  .toc-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--ink-3);
+  }
+  .toc-row.current .toc-meta span:first-child {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .toc-text {
+    font-size: 13.5px;
+    color: var(--ink-strong);
+    line-height: 1.48;
+  }
+  .copy-area {
+    background: var(--bg-subtle);
+    border-radius: 14px;
+    padding: 14px;
+    font-size: 13px;
+    line-height: 1.68;
+    color: var(--ink);
+    margin-bottom: 16px;
+  }
+  .sel {
+    background: rgba(47, 111, 235, 0.14);
+    border-radius: 3px;
+    padding: 0 2px;
+  }
+  .copy-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .btn-ink {
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: var(--ink-strong);
+    color: var(--bg);
+    font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+</style>
+</head>
+<body class="dual-canvas">
+  <div class="phone-col">
+    <div class="phone-label">A · 对话目录与定位 Sheet（无框扁平列表，取代右侧刻度尺）</div>
+    <div class="phone-frame">
+      <div class="status-bar"><span>15:39</span><div class="status-icons"><span>5G</span></div></div>
+      <div class="top-nav">
+        <div class="icon-btn"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="14" y2="17"/></svg></div>
+        <div class="nav-center"><div class="nav-title">能否修改代码并提交到 GitHub</div></div>
+        <div class="icon-btn"></div>
+      </div>
+      <div class="chat-scroll" style="opacity:0.25">
+        <div class="ai-turn"><div class="prose"><p>贪吃蛇游戏已经开发完成并运行。</p></div></div>
+      </div>
+
+      <div class="sheet-scrim">
+        <div class="sheet" style="max-height: 82%;">
+          <div class="sheet-handle"></div>
+          <div class="sheet-head">
+            <div>
+              <div class="sheet-title">对话目录</div>
+              <div class="sheet-sub">14 轮对话 · 点击快速跳转</div>
+            </div>
+            <div class="sheet-x">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </div>
+          </div>
+
+          <div class="search-input">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <span>搜索提问、代码或文件名…</span>
+          </div>
+
+          <div class="underline-tabs">
+            <div class="u-tab active">全部</div>
+            <div class="u-tab">我的提问</div>
+            <div class="u-tab">已收藏 2</div>
+          </div>
+
+          <div class="toc-list">
+            <div class="toc-row">
+              <div class="toc-meta"><span>你 · #1</span><span>15:12</span></div>
+              <div class="toc-text">帮我在当前工作区写一个支持手机触控和键盘的贪吃蛇游戏</div>
+            </div>
+            <div class="toc-row">
+              <div class="toc-meta"><span>Operit · #2</span><span>15:14</span></div>
+              <div class="toc-text">给出原生 Canvas 单文件与 Vite 工程两种方案对比…</div>
+            </div>
+            <div class="toc-row">
+              <div class="toc-meta"><span>你 · #3</span><span>15:19</span></div>
+              <div class="toc-text">直接开始（附 2 项上下文）</div>
+            </div>
+            <div class="toc-row current">
+              <div class="toc-meta"><span>Operit · #4（当前位置）</span><span>15:27</span></div>
+              <div class="toc-text">贪吃蛇游戏已经开发完成并运行。已编辑 2 个文件（+688），预览地址 127.0.0.1:8765/snake-game/</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="phone-col">
+    <div class="phone-label">B · 选择性复制 Sheet（轻巧底划线切换，零厚重分段框）</div>
+    <div class="phone-frame">
+      <div class="status-bar"><span>15:39</span><div class="status-icons"><span>5G</span></div></div>
+      <div class="top-nav">
+        <div class="icon-btn"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="14" y2="17"/></svg></div>
+        <div class="nav-center"><div class="nav-title">能否修改代码并提交到 GitHub</div></div>
+        <div class="icon-btn"></div>
+      </div>
+      <div class="chat-scroll" style="opacity:0.25">
+        <div class="ai-turn"><div class="prose"><p>贪吃蛇游戏已经开发完成并运行。</p></div></div>
+      </div>
+
+      <div class="sheet-scrim">
+        <div class="sheet" style="max-height: 78%;">
+          <div class="sheet-handle"></div>
+          <div class="sheet-head">
+            <div>
+              <div class="sheet-title">复制消息</div>
+              <div class="sheet-sub">支持自由划选片段或整段复制</div>
+            </div>
+            <div class="sheet-x">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </div>
+          </div>
+
+          <div class="underline-tabs">
+            <div class="u-tab active">纯文本</div>
+            <div class="u-tab">Markdown 源码</div>
+          </div>
+
+          <div class="copy-area">
+            贪吃蛇游戏已经开发完成并运行。<br><br>
+            文件位置：<br>
+            • <span class="sel">snake-game/index.html</span><br>
+            • <span class="sel">snake-game/README.md</span><br><br>
+            已实现功能：<br>
+            • 控制方式：支持方向键 / WASD、手机方向按钮及滑动控制<br>
+            • 核心玩法：吃食物、实时计分与本地最高分存储<br><br>
+            当前运行地址：http://127.0.0.1:8765/snake-game/
+          </div>
+
+          <div class="copy-foot">
+            <span style="font-size:12px;color:var(--ink-3);">已划选 43 字</span>
+            <div class="btn-ink">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>复制纯文本</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

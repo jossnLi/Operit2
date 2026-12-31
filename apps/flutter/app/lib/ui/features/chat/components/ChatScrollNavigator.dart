@@ -171,6 +171,7 @@ class _ChatScrollNavigatorState extends State<ChatScrollNavigator> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final showPermanentTickRail = constraints.maxWidth >= 600;
         final previewWidth = math.min(
           210.0,
           math.max(
@@ -193,7 +194,7 @@ class _ChatScrollNavigatorState extends State<ChatScrollNavigator> {
                   icon: const Icon(OperitIcons.refresh_rounded),
                 ),
               ),
-            if (geometry != null)
+            if (showPermanentTickRail && geometry != null)
               Positioned(
                 right: 0,
                 top: 0,
@@ -217,7 +218,8 @@ class _ChatScrollNavigatorState extends State<ChatScrollNavigator> {
                   onTapTick: _handleJumpToMessage,
                 ),
               ),
-            if (hoveredIndex != null &&
+            if (showPermanentTickRail &&
+                hoveredIndex != null &&
                 hoveredIndex < entries.length &&
                 previewWidth > 0)
               Positioned(

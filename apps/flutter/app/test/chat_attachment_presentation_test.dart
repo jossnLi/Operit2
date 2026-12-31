@@ -259,7 +259,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(content), findsNothing);
         expect(find.text('相关记忆'), findsNothing);
-        await tester.tap(find.text('补充信息'));
+        await tester.tap(find.text('补充上下文'));
         await tester.pumpAndSettle();
         expect(find.text(content), findsOneWidget);
         expect(tester.takeException(), isNull);
@@ -291,7 +291,7 @@ void main() {
           lessThanOrEqualTo(18),
         );
         expect(find.text(_context.content), findsNothing);
-        await tester.tap(find.text('补充信息'));
+        await tester.tap(find.text('补充上下文'));
         await tester.pumpAndSettle();
         expect(find.byType(SelectableText), findsOneWidget);
         expect(find.text(_context.content), findsOneWidget);
@@ -328,7 +328,7 @@ void main() {
         );
         expect(tester.getSize(fileCard), const Size(72, 72));
         expect(find.text('Context 3'), findsNothing);
-        await tester.tap(find.text('补充信息 · 5'));
+        await tester.tap(find.text('附 5 项上下文'));
         await tester.pumpAndSettle();
         expect(find.text('Context 4'), findsOneWidget);
         expect(find.text(_file.filename), findsOneWidget);
@@ -492,12 +492,12 @@ void main() {
       );
       await tester.pump();
       expect(find.byType(ChatAttachmentImagePreview), findsNWidgets(3));
-      expect(find.text('补充信息'), findsOneWidget);
+      expect(find.text('补充上下文'), findsOneWidget);
       await tester.tap(find.text('5'));
       await tester.pump();
       await tester.pump();
       expect(find.byType(ChatAttachmentImagePreview), findsNWidgets(5));
-      expect(find.text('补充信息'), findsOneWidget);
+      expect(find.text('补充上下文'), findsOneWidget);
       await tester.tap(find.text('收起 (5)'));
       await tester.pump();
       expect(find.byType(ChatAttachmentImagePreview), findsNWidgets(3));
@@ -540,7 +540,7 @@ void main() {
     );
     await tester.pumpWidget(_app(contexts));
     await tester.pumpAndSettle();
-    expect(find.text('补充信息 · 30'), findsOneWidget);
+    expect(find.text('附 30 项上下文'), findsOneWidget);
     expect(tester.getSize(find.byType(ChatMessageAttachments)), Size.zero);
     expect(
       tester.getSize(find.byType(ChatMessageContextMetadata)).height,

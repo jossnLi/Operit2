@@ -505,9 +505,9 @@ class _StreamMarkdownRendererState extends State<StreamMarkdownRenderer> {
   }
 }
 
-const double _markdownParagraphBreakHeight = 4;
-const double _markdownParagraphBottomPadding = 6;
-const double _markdownListItemBottomPadding = 2;
+const double _markdownParagraphBreakHeight = 8;
+const double _markdownParagraphBottomPadding = 10;
+const double _markdownListItemBottomPadding = 4.5;
 const int _markdownViewportWidgetCacheLimit = 128;
 final _StaticMarkdownNodeCache _staticMarkdownNodeCache =
     _StaticMarkdownNodeCache(maxEntries: 48);
@@ -1125,7 +1125,8 @@ int _markdownVisibleLength(String text, List<MarkdownNodeStable> children) {
   for (final child in children) {
     length +=
         (child.type == MarkdownNodeType.inlineLatex ||
-            child.type == MarkdownNodeType.footnoteReference)
+            child.type == MarkdownNodeType.footnoteReference ||
+            isInlineCodeChipNode(child))
         ? 1
         : _markdownVisibleLength(child.content, child.children);
   }

@@ -102,19 +102,30 @@ class _EnhancedCodeBlockState extends State<EnhancedCodeBlock> {
         widget.language.toLowerCase() == 'htm';
     final isPreviewMode =
         (isMermaid && showRenderedMermaid) || (isHtml && showRenderedHtml);
-    const codeBlockBackground = Color(0xFF1E1E1E);
-    const toolbarBackground = Color(0xFF252526);
-    const borderColor = Color(0xFF33363B);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final codeBlockBackground = isDark
+        ? const Color(0xFF18191C)
+        : const Color(0xFFFAFAFA);
+    final toolbarBackground = isDark
+        ? const Color(0xFF1D1F24)
+        : const Color(0xFFF5F5F7);
+    final borderColor = isDark
+        ? const Color(0xFF282A31)
+        : const Color(0xFFEBEBEF);
+    final toolbarMutedColor = isDark
+        ? const Color(0xFF8E939E)
+        : const Color(0xFF717684);
     final toolbarButtonStyle = IconButton.styleFrom(
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       padding: EdgeInsets.zero,
-      minimumSize: const Size(22, 22),
-      fixedSize: const Size(22, 22),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+      minimumSize: const Size(24, 24),
+      fixedSize: const Size(24, 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
     );
     final codeBody = CanvasMonospaceCodeBlockBody(
       lines: _lines,
-      highlightLine: (line) => _highlightSyntaxLine(line, widget.language),
+      highlightLine: (line) =>
+          _highlightSyntaxLine(line, widget.language, isDark: isDark),
       autoWrapEnabled: autoWrapEnabled,
     );
     return MessagePressShieldRegion(
@@ -124,10 +135,10 @@ class _EnhancedCodeBlockState extends State<EnhancedCodeBlock> {
             : '${widget.language} Code block',
         child: Container(
           width: double.infinity,
-          margin: const EdgeInsets.symmetric(vertical: 2),
+          margin: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
             color: codeBlockBackground,
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: borderColor, width: 1),
           ),
           clipBehavior: Clip.antiAlias,
@@ -136,35 +147,32 @@ class _EnhancedCodeBlockState extends State<EnhancedCodeBlock> {
             children: <Widget>[
               MediaQuery.withNoTextScaling(
                 child: Container(
-                  height: 24,
+                  height: 32,
                   width: double.infinity,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: toolbarBackground,
                     border: Border(
-                      bottom: BorderSide(color: borderColor, width: 0.5),
+                      bottom: BorderSide(color: borderColor, width: 0.7),
                     ),
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: Row(
                     children: <Widget>[
                       Expanded(
                         child: widget.language.isNotEmpty
-                            ? Padding(
-                                padding: const EdgeInsets.only(left: 4),
-                                child: Text(
-                                  widget.language,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(
-                                        color: const Color(0xFFAAAAAA),
-                                        fontSize: 11,
-                                        height: 1.0,
-                                        fontFamily: markdownCodeFontFamily,
-                                        fontFamilyFallback:
-                                            markdownCodeFontFamilyFallback,
-                                      ),
-                                ),
+                            ? Text(
+                                widget.language,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: toolbarMutedColor,
+                                      fontSize: 11.5,
+                                      height: 1.0,
+                                      fontFamily: markdownCodeFontFamily,
+                                      fontFamilyFallback:
+                                          markdownCodeFontFamilyFallback,
+                                    ),
                               )
                             : const SizedBox.shrink(),
                       ),
@@ -484,13 +492,45 @@ class _HtmlWebViewState extends State<_HtmlWebView> {
   }
 }
 
-const Color _syntaxTextColor = Color(0xFFD4D4D4);
-const Color _syntaxKeywordColor = Color(0xFF569CD6);
-const Color _syntaxStringColor = Color(0xFFCE9178);
-const Color _syntaxCommentColor = Color(0xFF6A9955);
-const Color _syntaxNumberColor = Color(0xFFB5CEA8);
-const Color _syntaxTypeColor = Color(0xFF4EC9B0);
-const Color _syntaxFunctionColor = Color(0xFFDCDCAA);
+class _SyntaxPalette {
+  const _SyntaxPalette({
+    required this.text,
+    required this.keyword,
+    required this.string,
+    required this.comment,
+    required this.number,
+    required this.type,
+    required this.function,
+  });
+
+  final Color text;
+  final Color keyword;
+  final Color string;
+  final Color comment;
+  final Color number;
+  final Color type;
+  final Color function;
+
+  static const _SyntaxPalette dark = _SyntaxPalette(
+    text: Color(0xFFE2E4E9),
+    keyword: Color(0xFFC4B5FD),
+    string: Color(0xFF6EE7B7),
+    comment: Color(0xFF6E7380),
+    number: Color(0xFFFBBF24),
+    type: Color(0xFF7DAEFF),
+    function: Color(0xFF93C5FD),
+  );
+
+  static const _SyntaxPalette light = _SyntaxPalette(
+    text: Color(0xFF27272A),
+    keyword: Color(0xFF7C3AED),
+    string: Color(0xFF0F766E),
+    comment: Color(0xFF8E939E),
+    number: Color(0xFFB45309),
+    type: Color(0xFF2F6FEB),
+    function: Color(0xFF2563EB),
+  );
+}
 
 final RegExp _identifierPattern = RegExp(r'^[A-Za-z_$][A-Za-z0-9_$]*$');
 final RegExp _numberPattern = RegExp(
@@ -649,7 +689,12 @@ const Set<String> _hashCommentLanguages = <String>{
   'ini',
 };
 
-InlineSpan _highlightSyntaxLine(String line, String language) {
+InlineSpan _highlightSyntaxLine(
+  String line,
+  String language, {
+  bool isDark = true,
+}) {
+  final palette = isDark ? _SyntaxPalette.dark : _SyntaxPalette.light;
   final lower = language.toLowerCase();
   final keywords = lower == 'mermaid' ? _mermaidKeywords : _generalKeywords;
   final trimmedLeft = line.trimLeft();
@@ -658,7 +703,7 @@ InlineSpan _highlightSyntaxLine(String line, String language) {
       (_hashCommentLanguages.contains(lower) && trimmedLeft.startsWith('#'))) {
     return TextSpan(
       text: line,
-      style: const TextStyle(color: _syntaxCommentColor),
+      style: TextStyle(color: palette.comment),
     );
   }
   final pattern = _hashCommentLanguages.contains(lower)
@@ -668,7 +713,7 @@ InlineSpan _highlightSyntaxLine(String line, String language) {
   for (final match in pattern.allMatches(line)) {
     final token = match.group(0)!;
     if (token.startsWith('`') && token.endsWith('`') && token.length >= 2) {
-      _appendTemplateStringSpans(spans, token, language);
+      _appendTemplateStringSpans(spans, token, language, isDark: isDark);
       continue;
     }
     final isComment =
@@ -678,19 +723,19 @@ InlineSpan _highlightSyntaxLine(String line, String language) {
     final isIdentifier = _identifierPattern.hasMatch(token);
     final Color color;
     if (isComment) {
-      color = _syntaxCommentColor;
+      color = palette.comment;
     } else if (isString) {
-      color = _syntaxStringColor;
+      color = palette.string;
     } else if (keywords.contains(token)) {
-      color = _syntaxKeywordColor;
+      color = palette.keyword;
     } else if (_generalTypes.contains(token)) {
-      color = _syntaxTypeColor;
+      color = palette.type;
     } else if (_numberPattern.hasMatch(token)) {
-      color = _syntaxNumberColor;
+      color = palette.number;
     } else if (isIdentifier && _looksLikeFunction(line, match.end)) {
-      color = _syntaxFunctionColor;
+      color = palette.function;
     } else {
-      color = _syntaxTextColor;
+      color = palette.text;
     }
     spans.add(
       TextSpan(
@@ -705,8 +750,10 @@ InlineSpan _highlightSyntaxLine(String line, String language) {
 void _appendTemplateStringSpans(
   List<InlineSpan> spans,
   String token,
-  String language,
-) {
+  String language, {
+  bool isDark = true,
+}) {
+  final palette = isDark ? _SyntaxPalette.dark : _SyntaxPalette.light;
   var cursor = 0;
   while (cursor < token.length) {
     final exprStart = token.indexOf(r'${', cursor);
@@ -714,7 +761,7 @@ void _appendTemplateStringSpans(
       spans.add(
         TextSpan(
           text: token.substring(cursor),
-          style: const TextStyle(color: _syntaxStringColor),
+          style: TextStyle(color: palette.string),
         ),
       );
       break;
@@ -724,7 +771,7 @@ void _appendTemplateStringSpans(
       spans.add(
         TextSpan(
           text: token.substring(cursor),
-          style: const TextStyle(color: _syntaxStringColor),
+          style: TextStyle(color: palette.string),
         ),
       );
       break;
@@ -733,24 +780,24 @@ void _appendTemplateStringSpans(
       spans.add(
         TextSpan(
           text: token.substring(cursor, exprStart),
-          style: const TextStyle(color: _syntaxStringColor),
+          style: TextStyle(color: palette.string),
         ),
       );
     }
     spans.add(
-      const TextSpan(
+      TextSpan(
         text: r'${',
-        style: TextStyle(color: _syntaxKeywordColor),
+        style: TextStyle(color: palette.keyword),
       ),
     );
     final expr = token.substring(exprStart + 2, exprEnd);
     if (expr.isNotEmpty) {
-      spans.add(_highlightSyntaxLine(expr, language));
+      spans.add(_highlightSyntaxLine(expr, language, isDark: isDark));
     }
     spans.add(
-      const TextSpan(
+      TextSpan(
         text: '}',
-        style: TextStyle(color: _syntaxKeywordColor),
+        style: TextStyle(color: palette.keyword),
       ),
     );
     cursor = exprEnd + 1;

@@ -577,7 +577,7 @@ String _getAttachmentDisplayLabel(AttachmentData attachment) {
 }
 
 /// Supplementary prompt context is message metadata, separate from attachments.
-/// Its single quiet entry stays the same size regardless of the plugin count.
+/// Renders a quiet whisper trigger and opens a structured tabbed bottom sheet.
 class ChatMessageContextMetadata extends StatelessWidget {
   const ChatMessageContextMetadata({
     super.key,
@@ -594,24 +594,38 @@ class ChatMessageContextMetadata extends StatelessWidget {
         .where((attachment) => attachment.isInlineContext)
         .toList();
     if (contexts.isEmpty) return const SizedBox.shrink();
-    final theme = Theme.of(context);
+    final palette = OperitPalette.of(context);
+    final label = contexts.length == 1
+        ? '补充上下文'
+        : '附 ${contexts.length} 项上下文';
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(3),
+        borderRadius: BorderRadius.circular(6),
         onTap: enableDialogs ? () => _showDetails(context, contexts) : null,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
-          child: Text(
-            contexts.length == 1 ? '补充信息' : '补充信息 · ${contexts.length}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelSmall?.copyWith(
-              fontSize: 10,
-              height: 1.2,
-              fontWeight: FontWeight.normal,
-              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
-            ),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                OperitIcons.attach_file_rounded,
+                size: 11.5,
+                color: palette.ink3.withValues(alpha: 0.85),
+              ),
+              const SizedBox(width: 3),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  height: 1.2,
+                  fontWeight: FontWeight.w400,
+                  color: palette.ink3,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -619,57 +633,229 @@ class ChatMessageContextMetadata extends StatelessWidget {
   }
 
   void _showDetails(BuildContext context, List<AttachmentData> contexts) {
-    final content = contexts.length == 1
-        ? contexts.single.content
-        : contexts
+    showOperitSheet<void>(
+      context: context,
+      builder: (sheetContext) => _SupplementaryContextSheet(contexts: contexts),
+    );
+  }
+}
+
+class _SupplementaryContextSheet extends StatefulWidget {
+  const _SupplementaryContextSheet({required this.contexts});
+
+  final List<AttachmentData> contexts;
+
+  @override
+  State<_SupplementaryContextSheet> createState() =>
+      _SupplementaryContextSheetState();
+}
+
+class _SupplementaryContextSheetState
+    extends State<_SupplementaryContextSheet> {
+  int _selectedIndex = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = OperitPalette.of(context);
+    final current =
+        widget.contexts[_selectedIndex.clamp(0, widget.contexts.length - 1)];
+    final allContent = widget.contexts.length == 1
+        ? widget.contexts.single.content
+        : widget.contexts
               .map((entry) => '${_contextLabel(entry)}\n${entry.content}')
               .join('\n\n');
-    showOperitDialog<void>(
-      context: context,
-      builder: (dialogContext) => OperitDialogScaffold(
-        title: '补充信息',
-        maxWidth: 520,
-        maxHeight: 360,
-        expandContent: false,
-        showCloseButton: true,
-        actions: <Widget>[
-          OperitDialogButton(
-            label: MaterialLocalizations.of(dialogContext).copyButtonLabel,
-            onTap: () => Clipboard.setData(ClipboardData(text: content)),
-          ),
-        ],
-        child: SingleChildScrollView(
-          child: contexts.length == 1
-              ? SelectableText(
-                  content,
-                  style: Theme.of(
-                    dialogContext,
-                  ).textTheme.bodySmall?.copyWith(height: 1.5),
-                )
-              : Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    for (final entry in contexts)
-                      ExpansionTile(
-                        tilePadding: EdgeInsets.zero,
-                        title: Text(
-                          _contextLabel(entry),
-                          style: Theme.of(dialogContext).textTheme.bodySmall,
-                        ),
-                        children: <Widget>[
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: SelectableText(
-                              entry.content,
-                              style: Theme.of(
-                                dialogContext,
-                              ).textTheme.bodySmall?.copyWith(height: 1.5),
-                            ),
-                          ),
-                        ],
+
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 560,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.78,
+        ),
+        child: Material(
+          color: palette.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+          clipBehavior: Clip.antiAlias,
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Center(
+                    child: Container(
+                      width: 34,
+                      height: 3.5,
+                      decoration: BoxDecoration(
+                        color: palette.line,
+                        borderRadius: BorderRadius.circular(999),
                       ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              '补充上下文',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: palette.ink,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '随该条消息附带的 ${widget.contexts.length} 项上下文',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: palette.ink3,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: Icon(
+                          Icons.close,
+                          size: 18,
+                          color: palette.ink3,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ],
+                  ),
+                  if (widget.contexts.length > 1) ...<Widget>[
+                    const SizedBox(height: 8),
+                    Container(
+                      decoration: BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(
+                            color: palette.line.withValues(alpha: 0.65),
+                            width: 0.8,
+                          ),
+                        ),
+                      ),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: <Widget>[
+                            for (
+                              var i = 0;
+                              i < widget.contexts.length;
+                              i++
+                            ) ...<Widget>[
+                              if (i > 0) const SizedBox(width: 18),
+                              GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () =>
+                                    setState(() => _selectedIndex = i),
+                                child: Container(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  decoration: BoxDecoration(
+                                    border: Border(
+                                      bottom: BorderSide(
+                                        color: i == _selectedIndex
+                                            ? palette.ink
+                                            : Colors.transparent,
+                                        width: 1.8,
+                                      ),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    _contextLabel(widget.contexts[i]),
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: i == _selectedIndex
+                                          ? FontWeight.w600
+                                          : FontWeight.w500,
+                                      color: i == _selectedIndex
+                                          ? palette.ink
+                                          : palette.ink3,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
                   ],
-                ),
+                  const SizedBox(height: 12),
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: palette.surfaceAlt,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: SingleChildScrollView(
+                        child: SelectableText(
+                          current.content,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            height: 1.68,
+                            color: palette.ink,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: <Widget>[
+                      TextButton.icon(
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(text: allContent));
+                          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                            const SnackBar(content: Text('已复制补充上下文')),
+                          );
+                        },
+                        icon: Icon(
+                          Icons.copy_outlined,
+                          size: 14,
+                          color: palette.ink2,
+                        ),
+                        label: const Text('复制全部'),
+                        style: TextButton.styleFrom(
+                          backgroundColor: palette.surfaceAlt,
+                          foregroundColor: palette.ink2,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          shape: const StadiumBorder(),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: palette.ink,
+                          foregroundColor: palette.surface,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 8,
+                          ),
+                          shape: const StadiumBorder(),
+                        ),
+                        child: const Text('完成'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

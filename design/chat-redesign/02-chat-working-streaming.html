@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>02 · AI 实时工作中（v2 参考图无框极简活动流）</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .stream-fade {
+    position: relative;
+  }
+  .shimmer-line {
+    margin-top: 6px;
+    font-size: 13px;
+    background: linear-gradient(90deg, var(--ink-3) 0%, var(--ink-strong) 45%, var(--ink-3) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 450;
+  }
+  .spinner-dots {
+    display: grid;
+    grid-template-columns: 4px 4px;
+    gap: 2px;
+  }
+  .spinner-dots span {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--ink-2);
+  }
+  .spinner-dots span:nth-child(2) { opacity: 0.4; }
+  .spinner-dots span:nth-child(3) { opacity: 0.65; }
+  .spinner-dots span:nth-child(4) { opacity: 0.25; }
+  .circle-ring {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1.3px solid var(--ink-4);
+  }
+  .file-dot {
+    width: 14px;
+    height: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+</style>
+</head>
+<body class="single-phone">
+  <div class="status-bar">
+    <span>15:35</span>
+    <div class="status-icons">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+      <svg width="20" height="12" viewBox="0 0 24 14" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1" y="2" width="18" height="10" rx="2.5"/><rect x="3.5" y="4.5" width="11" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M21 5v4" stroke-linecap="round"/></svg>
+    </div>
+  </div>
+
+  <div class="top-nav">
+    <div class="icon-btn">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="14" y2="17"/></svg>
+    </div>
+    <div class="nav-center">
+      <div class="nav-title">能否修改代码并提交到 GitHub</div>
+      <div class="nav-sub">下载 · 工作中</div>
+    </div>
+    <div class="nav-right">
+      <div class="icon-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="chat-scroll">
+    <div class="user-turn">
+      <div class="user-bubble">直接开始</div>
+      <div class="context-whisper">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+        <span>附 2 项上下文</span>
+      </div>
+    </div>
+
+    <div class="ai-turn">
+      <!-- Reference-inspired ultra-light step checklist card -->
+      <div class="plan-card">
+        <div class="plan-row done">
+          <span class="plan-dot done">
+            <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m8.5 12.2 2.3 2.3 4.7-4.8"/></svg>
+          </span>
+          <span>创建贪吃蛇单页结构与触控交互</span>
+        </div>
+        <div class="plan-row done">
+          <span class="plan-dot done">
+            <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m8.5 12.2 2.3 2.3 4.7-4.8"/></svg>
+          </span>
+          <span>编写说明文档与本地最高分逻辑</span>
+        </div>
+        <div class="plan-row active">
+          <span class="plan-dot active">
+            <span class="spinner-dots"><span></span><span></span><span></span><span></span></span>
+          </span>
+          <span>内置浏览器校验页面加载与控制台</span>
+        </div>
+        <div class="plan-row">
+          <span class="plan-dot"><span class="circle-ring"></span></span>
+          <span>整理运行地址与文件变更汇总</span>
+        </div>
+      </div>
+
+      <!-- Reference-inspired pure borderless activity log stream -->
+      <div class="activity-stream">
+        <div class="activity-phase">
+          <span>开发贪吃蛇并在内置浏览器中校验</span>
+          <span class="dur">1m 42s</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:var(--ink-3)"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+
+        <div class="log-row faded">
+          <span>思考了 5 秒</span>
+          <svg class="log-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 18 6-6-6-6"/></svg>
+        </div>
+
+        <div class="log-row">
+          <span class="log-verb">运行</span>
+          <span class="log-target">检查当前工作区目录结构</span>
+          <svg class="log-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 18 6-6-6-6"/></svg>
+        </div>
+
+        <div class="log-row">
+          <span class="log-verb">写入</span>
+          <span class="file-dot">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 3l1.5 16.5L12 21.5l6.5-2L20 3H4z" fill="#E34F26"/><path d="M12 4.5v15.2l5.1-1.5 1.2-13.7H12z" fill="#EF652A"/><path d="M12 7.8H8.2l.2 2.5h3.6V7.8zm0 5h-2.1l-.1-1.3H8.3l.3 3.6h3.4v-2.3zm0-5v2.5h3.4l-.3 3.5-3.1.8v2.4l5.3-1.5.6-7.7H12z" fill="#FFFFFF"/></svg>
+          </span>
+          <span class="log-target">snake-game/index.html</span>
+          <span class="log-meta" style="color:var(--ok);">+671</span>
+        </div>
+
+        <div class="log-row">
+          <span class="log-verb">写入</span>
+          <span class="file-dot">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect width="22" height="16" x="1" y="4" rx="3" stroke="#4B8BF5" stroke-width="2"/><path d="M4 15V9l2.5 3L9 9v6M13 12h3M14.5 9.5v5.5m0 0l-2-2m2 2l2-2" stroke="#4B8BF5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="log-target">snake-game/README.md</span>
+          <span class="log-meta" style="color:var(--ok);">+17</span>
+        </div>
+
+        <div class="log-row muted">
+          <span>思考了 8 秒</span>
+          <svg class="log-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 18 6-6-6-6"/></svg>
+        </div>
+
+        <div class="log-row">
+          <span class="log-verb">运行</span>
+          <span class="log-target">启动本地静态服务 127.0.0.1:8765</span>
+          <svg class="log-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 18 6-6-6-6"/></svg>
+        </div>
+
+        <div class="log-row">
+          <span class="log-verb">校验</span>
+          <span class="file-dot">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#4285F4"/><path d="M12 2.5A9.5 9.5 0 0 1 20.5 8H12a4 4 0 0 0-3.5 2L5 4.5A9.5 9.5 0 0 1 12 2.5Z" fill="#EA4335"/><path d="M20.5 8a9.5 9.5 0 0 1-8.5 13.5l3.5-6A4 4 0 0 0 12 8h8.5Z" fill="#FBBC05"/><path d="M12 21.5A9.5 9.5 0 0 1 5 4.5l3.5 5.5a4 4 0 0 0 7 5.5l-3.5 6Z" fill="#34A853"/><circle cx="12" cy="12" r="4" fill="#FFFFFF"/><circle cx="12" cy="12" r="3" fill="#4285F4"/></svg>
+          </span>
+          <span class="log-target">127.0.0.1:8765/snake-game/</span>
+          <span class="log-meta">0 err</span>
+        </div>
+
+        <div class="shimmer-line">正在验证手机触控手势与暂停状态切换…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Composer in Generating State -->
+  <div class="composer-wrap">
+    <div class="composer-pill">
+      <div class="composer-input">发送补充指令，随时引导当前任务…</div>
+      <div class="composer-row">
+        <div class="c-icon-btn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+        </div>
+        <div class="model-quiet">
+          <span>gpt-5.6-luna</span>
+          <span class="tier-micro">max</span>
+        </div>
+        <div class="send-circle stop">
+          <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor"><rect x="1.5" y="1.5" width="9" height="9" rx="2"/></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
