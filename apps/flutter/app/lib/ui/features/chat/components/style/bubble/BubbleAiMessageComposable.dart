@@ -719,22 +719,32 @@ class _AiEditorialFooterBarState extends State<_AiEditorialFooterBar> {
               onTap: () => showMessageMetricsSheet(context, widget.message),
             ),
           ],
-          const Spacer(),
-          if (widget.metadataText.isNotEmpty)
-            InkWell(
-              borderRadius: BorderRadius.circular(6),
-              onTap: widget.enableDialogs
-                  ? () => showMessageMetricsSheet(context, widget.message)
-                  : null,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                child: _BubbleMetadataLabel(
-                  text: widget.metadataText,
-                  tooltip: widget.tooltipText,
-                  externalActive: widget.isInteracting,
+          if (widget.metadataText.isNotEmpty) ...<Widget>[
+            const SizedBox(width: 8),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(6),
+                  onTap: widget.enableDialogs
+                      ? () => showMessageMetricsSheet(context, widget.message)
+                      : null,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
+                    child: _BubbleMetadataLabel(
+                      text: widget.metadataText,
+                      tooltip: widget.tooltipText,
+                      externalActive: widget.isInteracting,
+                    ),
+                  ),
                 ),
               ),
             ),
+          ] else
+            const Spacer(),
         ],
       ),
     );
