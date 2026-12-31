@@ -68,16 +68,16 @@ export function nativeUi(ctx: ComposeDslContext, enabled = true) {
   }
   /** Settings section: an 11pt caption outside one recessed, hairline-bordered block. */
   function section(key: string, title: string, _name: string, controls: ComposeNode[], children: ComposeNode[], first = false): ComposeNode {
-    const line = colors.outlineVariant;
-    const rule = colors.outlineVariant.copy({ alpha: 0.4 });
+    const line = colors.outlineVariant.copy({ alpha: 0.55 });
+    const rule = colors.outlineVariant.copy({ alpha: 0.35 });
     return ctx.UI.Box({ key, fillMaxWidth: true, paddingBottom: 4 }, ctx.UI.Column({ fillMaxWidth: true, spacing: 0 }, [
-      ctx.UI.Spacer({ height: first ? 6 : 20 }),
-      ctx.UI.Row({ fillMaxWidth: true, paddingHorizontal: 2, paddingBottom: 8, spacing: 8, verticalAlignment: "center" }, [
-        ctx.UI.Text({ text: title, fontSize: 11, color: colors.onSurfaceVariant.copy({ alpha: 0.62 }), weight: 1 }),
+      ctx.UI.Spacer({ height: first ? 4 : 14 }),
+      ctx.UI.Row({ fillMaxWidth: true, paddingHorizontal: 2, paddingBottom: 6, spacing: 8, verticalAlignment: "center" }, [
+        ctx.UI.Text({ text: title, fontSize: 12, fontWeight: "600", color: colors.onSurfaceVariant, weight: 1 }),
         ctx.UI.FlowRow({ spacing: 4, runSpacing: 2, itemVerticalAlignment: "center" }, controls),
       ]),
-      ctx.UI.Surface({ fillMaxWidth: true, color: colors.surfaceContainerLow, shape: { cornerRadius: 16 }, modifier: ctx.Modifier.border(1, line, { cornerRadius: 16 }) },
-        ctx.UI.Column({ fillMaxWidth: true, spacing: 0 }, children.flatMap((child, index) => index === 0 ? [child] : [ctx.UI.Box({ fillMaxWidth: true, height: 1, modifier: ctx.Modifier.background(rule) }), child]))),
+      ctx.UI.Surface({ fillMaxWidth: true, color: colors.surfaceContainerLow.copy({ alpha: 0.86 }), shape: { cornerRadius: 16 }, modifier: ctx.Modifier.border(1, line, { cornerRadius: 16 }) },
+        ctx.UI.Column({ fillMaxWidth: true, spacing: 0 }, children.flatMap((child, index) => index === 0 ? [child] : [ctx.UI.Box({ fillMaxWidth: true, height: 1, paddingHorizontal: 14 }, ctx.UI.Box({ fillMaxSize: true, modifier: ctx.Modifier.background(rule) })), child]))),
     ]));
   }
   /** Entity row inside a section block: clean icon without backdrop container, 13/500 title, text actions. */
@@ -94,8 +94,8 @@ export function nativeUi(ctx: ComposeDslContext, enabled = true) {
       ]),
     ]);
     const body = size.width > 440
-      ? ctx.UI.Row({ fillMaxWidth: true, paddingHorizontal: 15, paddingVertical: 9, spacing: 10, verticalAlignment: "center" }, [content, ctx.UI.Row({ spacing: 4, verticalAlignment: "center" }, controls)])
-      : ctx.UI.Column({ fillMaxWidth: true, paddingHorizontal: 15, paddingVertical: 10, spacing: 8 }, [content, ctx.UI.Row({ horizontalArrangement: "end", spacing: 6 }, controls)]);
+      ? ctx.UI.Row({ fillMaxWidth: true, paddingHorizontal: 14, paddingVertical: 10, spacing: 10, verticalAlignment: "center" }, [content, ctx.UI.Row({ spacing: 4, verticalAlignment: "center" }, controls)])
+      : ctx.UI.Column({ fillMaxWidth: true, paddingHorizontal: 14, paddingVertical: 10, spacing: 8 }, [content, ctx.UI.Row({ horizontalArrangement: "end", spacing: 6 }, controls)]);
     return ctx.UI.Box({ key, fillMaxWidth: true }, body);
   }
   /** Metadata inside a row degrades to 10.5 grey text; no pill and no accent. */
