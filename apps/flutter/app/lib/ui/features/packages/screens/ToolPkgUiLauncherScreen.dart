@@ -25,6 +25,8 @@ import '../../../common/components/AdaptiveSidePanel.dart';
 import '../../../common/contributions/PluginWorkspacePresentation.dart';
 import '../../chat/components/WorkspaceShell.dart';
 import '../../../theme/OperitGlassSurface.dart';
+import '../../../theme/OperitPageSurface.dart';
+import '../../../theme/OperitSurfaceScrim.dart';
 import '../../../common/components/M3LoadingIndicator.dart';
 import '../../../common/icons/MaterialIconNameResolver.dart';
 import '../../../common/markdown/StreamMarkdownRenderer.dart';
@@ -1290,14 +1292,22 @@ class _ToolPkgUiLauncherScreenState extends State<ToolPkgUiLauncherScreen> {
     if (!widget.showLauncherChrome) {
       return content;
     }
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(toolPkgContainerDisplayName(widget.plugin)),
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
+    return OperitPageSurface.backdrop(
+      context,
+      Scaffold(
+        backgroundColor: OperitPageSurface.fill(context),
+        appBar: AppBar(
+          title: Text(toolPkgContainerDisplayName(widget.plugin)),
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          backgroundColor: OperitSurfaceScrim.colorOf(context),
+          surfaceTintColor: Colors.transparent,
+        ),
+        body: OperitSurfaceScrim.wrap(
+          context,
+          child: SafeArea(child: content),
+        ),
       ),
-      body: SafeArea(child: content),
     );
   }
 

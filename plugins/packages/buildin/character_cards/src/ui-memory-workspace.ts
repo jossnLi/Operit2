@@ -147,17 +147,18 @@ export function renderMemoryWorkspace(ctx: ComposeDslContext, target: MemoryTarg
     const selected = data?.items.find(item => item.uuid === state.selected), edge = data?.graph.edges.find(item => item.id === state.selectedEdge);
     const colors = ctx.MaterialTheme.colorScheme;
     const isGraph = state.viewMode === "graph";
+    const searchActive = state.appliedQuery !== "";
     const searchControl = ctx.UI.Row(
       {
         fillMaxWidth: true,
-        height: 40,
-        paddingHorizontal: 12,
+        height: 42,
+        paddingHorizontal: 14,
         verticalAlignment: "center",
         spacing: 8,
         modifier: ctx.Modifier
-          .clip({ cornerRadius: 12 })
-          .background(colors.surfaceContainerLow)
-          .border(state.appliedQuery !== "" ? 1.2 : 0, state.appliedQuery !== "" ? colors.primary : colors.surfaceContainerLow, { cornerRadius: 12 }),
+          .clip({ cornerRadius: 14 })
+          .background(colors.surfaceContainerLow.copy({ alpha: 0.86 }))
+          .border(searchActive ? 1.5 : 1.2, searchActive ? colors.primary : colors.outlineVariant.copy({ alpha: 0.85 }), { cornerRadius: 14 }),
       },
       [
         ctx.UI.Icon({ name: "Search", size: 17, tint: state.appliedQuery !== "" ? colors.primary : colors.onSurfaceVariant }),
@@ -207,8 +208,9 @@ export function renderMemoryWorkspace(ctx: ComposeDslContext, target: MemoryTarg
             return ctx.UI.Surface(
               {
                 key: "memory-folder-chip:" + (f.id === "" ? "root" : f.id),
-                color: active ? colors.onSurface : colors.surfaceContainerHigh,
+                color: active ? colors.onSurface : colors.surfaceContainerLow.copy({ alpha: 0.82 }),
                 shape: { cornerRadius: 999 },
+                modifier: active ? undefined : ctx.Modifier.border(1, colors.outlineVariant.copy({ alpha: 0.55 }), { cornerRadius: 999 }),
                 onClick: () => {
                   update({ folder: f.id, page: 0, selected: null, selectedEdge: null, linkSource: null });
                   if (live.current.appliedQuery !== "") void search();
@@ -240,7 +242,6 @@ export function renderMemoryWorkspace(ctx: ComposeDslContext, target: MemoryTarg
         ]);
 
         const listNodes: ComposeNode[] = [];
-        const ruleColor = colors.outlineVariant.copy({ alpha: 0.45 });
         for (let idx = 0; idx < projection.items.length; idx++) {
           const item = projection.items[idx];
           const hit = scores.get(item.uuid);
@@ -248,28 +249,43 @@ export function renderMemoryWorkspace(ctx: ComposeDslContext, target: MemoryTarg
           const isSelected = selected?.uuid === item.uuid || state.linkSource === item.uuid;
           const folderLabel = (item.folderPath ?? "") === "" ? "根目录" : item.folderPath!;
           const isCore = item.importance >= 0.75;
-          if (idx > 0) {
-            listNodes.push(ctx.UI.Box({ fillMaxWidth: true, height: 1, modifier: ctx.Modifier.background(ruleColor) }));
-          }
           listNodes.push(
             ctx.UI.Surface(
               {
                 key: "memory-select:" + item.uuid,
                 fillMaxWidth: true,
-                color: isSelected ? colors.primary.copy({ alpha: 0.06 }) : colors.surface,
-                shape: { cornerRadius: 10 },
+                color: isSelected ? colors.primaryContainer.copy({ alpha: 0.28 }) : colors.surfaceContainerLow.copy({ alpha: 0.82 }),
+                shape: { cornerRadius: 16 },
+                modifier: ctx.Modifier.border(
+                  isSelected ? 1.4 : 1,
+                  isSelected ? colors.primary : colors.outlineVariant.copy({ alpha: 0.58 }),
+                  { cornerRadius: 16 },
+                ),
                 onClick: () => select("memory", item.uuid),
               },
-              ctx.UI.Column({ fillMaxWidth: true, paddingVertical: 12, paddingHorizontal: 2, spacing: 5 }, [
-                ctx.UI.Row({ fillMaxWidth: true, verticalAlignment: "center", spacing: 6 }, [
-                  ...(isCore ? [ctx.UI.Box({ width: 5, height: 5, modifier: ctx.Modifier.clip({ type: "circle" }).background(colors.primary) })] : []),
-                  ctx.UI.Text({ text: item.title, fontSize: 14.5, fontWeight: "600", weight: 1, maxLines: 2, overflow: "ellipsis" }),
+              ctx.UI.Column({ fillMaxWidth: true, paddingHorizontal: 14, paddingVertical: 13, spacing: 6 }, [
+                ctx.UI.Row({ fillMaxWidth: true, verticalAlignment: "center", spacing: 7 }, [
+                  ...(isCore ? [ctx.UI.Box({ width: 6, height: 6, modifier: ctx.Modifier.clip({ type: "circle" }).background(colors.primary) })] : []),
+                  ctx.UI.Text({ text: item.title, fontSize: 14.5, fontWeight: "600", color: colors.onSurface, weight: 1, maxLines: 2, overflow: "ellipsis" }),
                 ]),
-                ctx.UI.Text({ text: item.content, fontSize: 12.5, lineHeight: 1.48, color: colors.onSurfaceVariant, maxLines: 2, overflow: "ellipsis" }),
-                ctx.UI.Row({ fillMaxWidth: true, verticalAlignment: "center", spacing: 10 }, [
-                  ...(hit ? [ctx.UI.Text({ text: `相关度 ${Math.round(hit.score * 100)}%`, fontSize: 11.5, fontWeight: "600", color: colors.primary })] : []),
-                  ctx.UI.Text({ text: folderLabel, fontSize: 11.5, color: colors.onSurfaceVariant.copy({ alpha: 0.75 }) }),
-                  ...(relCount > 0 ? [ctx.UI.Text({ text: `${relCount} 条关联`, fontSize: 11.5, color: colors.onSurfaceVariant.copy({ alpha: 0.75 }) })] : []),
+                ctx.UI.Text({ text: item.content, fontSize: 12.5, lineHeight: 1.5, color: colors.onSurfaceVariant, maxLines: 2, overflow: "ellipsis" }),
+                ctx.UI.FlowRow({ fillMaxWidth: true, spacing: 6, runSpacing: 4, itemVerticalAlignment: "center" }, [
+                  ...(hit ? [
+                    ctx.UI.Surface(
+                      { color: colors.primary.copy({ alpha: 0.12 }), shape: { cornerRadius: 6 } },
+                      ctx.UI.Text({ text: `相关度 ${Math.round(hit.score * 100)}%`, fontSize: 11, fontWeight: "600", color: colors.primary, paddingHorizontal: 7, paddingVertical: 2 }),
+                    ),
+                  ] : []),
+                  ctx.UI.Surface(
+                    { color: colors.surfaceContainerHigh.copy({ alpha: 0.72 }), shape: { cornerRadius: 6 } },
+                    ctx.UI.Text({ text: folderLabel, fontSize: 11, color: colors.onSurfaceVariant, paddingHorizontal: 7, paddingVertical: 2 }),
+                  ),
+                  ...(relCount > 0 ? [
+                    ctx.UI.Surface(
+                      { color: colors.surfaceContainerHigh.copy({ alpha: 0.72 }), shape: { cornerRadius: 6 } },
+                      ctx.UI.Text({ text: `${relCount} 条关联`, fontSize: 11, color: colors.onSurfaceVariant, paddingHorizontal: 7, paddingVertical: 2 }),
+                    ),
+                  ] : []),
                 ]),
               ]),
             ),
@@ -420,7 +436,7 @@ export function renderMemoryWorkspace(ctx: ComposeDslContext, target: MemoryTarg
 
     layers.push(
       ctx.UI.Surface(
-        { key: "memory-graph-page", fillMaxSize: true, color: colors.surface },
+        { key: "memory-graph-page", fillMaxSize: true, color: colors.surface.copy({ alpha: 0 }) },
         ctx.UI.Box({ fillMaxSize: true }, [body, ...fabOverlay]),
       ),
     );
@@ -429,68 +445,113 @@ export function renderMemoryWorkspace(ctx: ComposeDslContext, target: MemoryTarg
       const itemByUuid = new Map((data?.items ?? []).map(item => [item.uuid, item]));
       const itemById = new Map((data?.items ?? []).map(item => [item.id, item]));
       const folderLabel = (selected.folderPath ?? "") === "" ? "根目录" : selected.folderPath!;
+      const detailSections: ComposeNode[] = [
+        ctx.UI.Surface(
+          {
+            fillMaxWidth: true,
+            color: colors.surfaceContainerLow.copy({ alpha: 0.78 }),
+            shape: { cornerRadius: 14 },
+            modifier: ctx.Modifier.border(1, colors.outlineVariant.copy({ alpha: 0.58 }), { cornerRadius: 14 }),
+          },
+          ctx.UI.Text({ text: selected.content, fontSize: 13.5, lineHeight: 1.58, color: colors.onSurface, padding: 14 }),
+        ),
+        ctx.UI.FlowRow({ fillMaxWidth: true, spacing: 8, runSpacing: 6 }, [
+          `目录 ${folderLabel}`,
+          `重要度 ${selected.importance.toFixed(2)}`,
+          `可信度 ${selected.credibility.toFixed(2)}`,
+          `来源 ${selected.source === "manual" ? "手动" : selected.source}`,
+        ].map(meta => ctx.UI.Surface(
+          {
+            color: colors.surfaceContainerHigh.copy({ alpha: 0.85 }),
+            shape: { cornerRadius: 8 },
+            modifier: ctx.Modifier.border(1, colors.outlineVariant.copy({ alpha: 0.35 }), { cornerRadius: 8 }),
+          },
+          ctx.UI.Text({ text: meta, fontSize: 11.5, color: colors.onSurfaceVariant, paddingHorizontal: 10, paddingVertical: 5 }),
+        ))),
+        ...(relations.length === 0 ? [] : [
+          ctx.UI.Text({ text: `关联记忆 (${relations.length})`, fontSize: 12.5, fontWeight: "600", color: colors.onSurfaceVariant }),
+          ctx.UI.Surface(
+            {
+              fillMaxWidth: true,
+              color: colors.surfaceContainerLow.copy({ alpha: 0.78 }),
+              shape: { cornerRadius: 14 },
+              modifier: ctx.Modifier.border(1, colors.outlineVariant.copy({ alpha: 0.58 }), { cornerRadius: 14 }),
+            },
+            ctx.UI.Column({ fillMaxWidth: true }, relations.map((relation, idx) => {
+              const peerId = relation.sourceId === selected.uuid ? relation.targetId : relation.sourceId;
+              const peer = itemByUuid.get(peerId) ?? itemById.get(peerId);
+              return ctx.UI.Column({ fillMaxWidth: true }, [
+                ...(idx > 0 ? [ctx.UI.Box({ fillMaxWidth: true, height: 1, modifier: ctx.Modifier.background(colors.outlineVariant.copy({ alpha: 0.4 })) })] : []),
+                ctx.UI.Row({ fillMaxWidth: true, paddingHorizontal: 12, paddingVertical: 9, spacing: 8, verticalAlignment: "center" }, [
+                  ctx.UI.Text({ text: peer?.title ?? "关联记忆", fontSize: 13, fontWeight: "500", weight: 1, maxLines: 1, overflow: "ellipsis" }),
+                  ctx.UI.Surface(
+                    { color: colors.primary.copy({ alpha: 0.1 }), shape: { cornerRadius: 6 } },
+                    ctx.UI.Text({ text: `${relation.label ?? "关联"} · ${relation.weight.toFixed(2)}`, fontSize: 11, color: colors.primary, paddingHorizontal: 7, paddingVertical: 2 }),
+                  ),
+                  ui.iconButton("link-delete:" + relation.id, "删除关系", "DeleteOutline", () => open({ type: "delete-link", id: relation.id })),
+                ]),
+              ]);
+            })),
+          ),
+        ]),
+      ];
+      const needsScroll = selected.content.length > 260 || relations.length > 2;
+      const scrollHeight = ui.size.height > 0 ? Math.min(440, Math.max(240, Math.round(ui.size.height * 0.52))) : 380;
+      const detailBody = needsScroll
+        ? ctx.UI.Box(
+            { fillMaxWidth: true, height: scrollHeight },
+            ctx.UI.LazyColumn(
+              { key: "memory-detail-scroll", fillMaxSize: true },
+              detailSections.map((sectionNode, idx) => ctx.UI.Box({ key: "memory-detail-sec:" + idx, fillMaxWidth: true, paddingBottom: 10 }, sectionNode)),
+            ),
+          )
+        : ctx.UI.Column({ fillMaxWidth: true, spacing: 12 }, detailSections);
       layers.push(
         ctx.UI.Surface(
           {
             key: "memory-detail-backdrop",
             fillMaxSize: true,
-            color: colors.scrim.copy({ alpha: 0.42 }),
+            color: colors.scrim.copy({ alpha: 0.44 }),
             onClick: () => update({ selected: null }),
           },
           ctx.UI.Box(
-            { fillMaxSize: true, contentAlignment: "bottomCenter" },
+            { fillMaxSize: true, contentAlignment: "bottomCenter", paddingTop: 64 },
             ctx.UI.Surface(
               {
                 key: "memory-detail-sheet",
                 fillMaxWidth: true,
-                color: colors.surface,
-                shape: { topStart: 24, topEnd: 24 },
-                shadowElevation: 12,
+                color: colors.surface.copy({ alpha: 0.96 }),
+                shape: { topStart: 26, topEnd: 26 },
+                shadowElevation: 16,
+                modifier: ctx.Modifier
+                  .clip({ topStart: 26, topEnd: 26 })
+                  .border(1, colors.outlineVariant.copy({ alpha: 0.45 }), { topStart: 26, topEnd: 26 }),
                 onClick: () => {},
               },
-              ctx.UI.Column({ fillMaxWidth: true, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 22, spacing: 12 }, [
-                ctx.UI.Box({ fillMaxWidth: true, contentAlignment: "center" }, ctx.UI.Box({ width: 36, height: 4, modifier: ctx.Modifier.clip({ cornerRadius: 999 }).background(colors.outlineVariant) })),
+              ctx.UI.Column({ fillMaxWidth: true, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 20, spacing: 12 }, [
+                ctx.UI.Box({ fillMaxWidth: true, contentAlignment: "center" }, ctx.UI.Box({ width: 38, height: 4, modifier: ctx.Modifier.clip({ cornerRadius: 999 }).background(colors.outlineVariant.copy({ alpha: 0.85 })) })),
                 ctx.UI.Row({ fillMaxWidth: true, verticalAlignment: "center", spacing: 10 }, [
-                  ctx.UI.Text({ text: selected.title, fontSize: 16.5, fontWeight: "700", weight: 1, maxLines: 2, overflow: "ellipsis" }),
+                  ctx.UI.Text({ text: selected.title, fontSize: 16.5, fontWeight: "700", color: colors.onSurface, weight: 1, maxLines: 2, overflow: "ellipsis" }),
                   ui.iconButton("memory-detail-close", "关闭", "Close", () => update({ selected: null })),
                 ]),
-                ctx.UI.Surface(
-                  { fillMaxWidth: true, color: colors.surfaceContainerLow, shape: { cornerRadius: 14 }, modifier: ctx.Modifier.border(1, colors.outlineVariant.copy({ alpha: 0.65 }), { cornerRadius: 14 }) },
-                  ctx.UI.Text({ text: selected.content, fontSize: 13.5, lineHeight: 1.55, color: colors.onSurfaceVariant, padding: 12 }),
-                ),
-                ctx.UI.FlowRow({ fillMaxWidth: true, spacing: 8, runSpacing: 6 }, [
-                  `目录 ${folderLabel}`,
-                  `重要度 ${selected.importance.toFixed(2)}`,
-                  `可信度 ${selected.credibility.toFixed(2)}`,
-                  `来源 ${selected.source === "manual" ? "手动" : selected.source}`,
-                ].map(meta => ctx.UI.Surface(
-                  { color: colors.surfaceContainerHigh, shape: { cornerRadius: 8 } },
-                  ctx.UI.Text({ text: meta, fontSize: 11.5, color: colors.onSurfaceVariant, paddingHorizontal: 9, paddingVertical: 4 }),
-                ))),
-                ...(relations.length === 0 ? [] : [
-                  ctx.UI.Text({ text: `关联记忆 (${relations.length})`, fontSize: 12.5, fontWeight: "600", color: colors.onSurfaceVariant }),
-                  ctx.UI.Surface(
-                    { fillMaxWidth: true, color: colors.surfaceContainerLow, shape: { cornerRadius: 14 }, modifier: ctx.Modifier.border(1, colors.outlineVariant.copy({ alpha: 0.65 }), { cornerRadius: 14 }) },
-                    ctx.UI.Column({ fillMaxWidth: true }, relations.map((relation, idx) => {
-                      const peerId = relation.sourceId === selected.uuid ? relation.targetId : relation.sourceId;
-                      const peer = itemByUuid.get(peerId) ?? itemById.get(peerId);
-                      return ctx.UI.Column({ fillMaxWidth: true }, [
-                        ...(idx > 0 ? [ctx.UI.Box({ fillMaxWidth: true, height: 1, modifier: ctx.Modifier.background(colors.outlineVariant.copy({ alpha: 0.4 })) })] : []),
-                        ctx.UI.Row({ fillMaxWidth: true, paddingHorizontal: 12, paddingVertical: 9, spacing: 8, verticalAlignment: "center" }, [
-                          ctx.UI.Text({ text: peer?.title ?? "关联记忆", fontSize: 13, fontWeight: "500", weight: 1, maxLines: 1, overflow: "ellipsis" }),
-                          ctx.UI.Surface(
-                            { color: colors.primary.copy({ alpha: 0.1 }), shape: { cornerRadius: 6 } },
-                            ctx.UI.Text({ text: `${relation.label ?? "关联"} · ${relation.weight.toFixed(2)}`, fontSize: 11, color: colors.primary, paddingHorizontal: 7, paddingVertical: 2 }),
-                          ),
-                          ui.iconButton("link-delete:" + relation.id, "删除关系", "DeleteOutline", () => open({ type: "delete-link", id: relation.id })),
-                        ]),
-                      ]);
-                    })),
-                  ),
-                ]),
-                ctx.UI.Row({ fillMaxWidth: true, spacing: 8 }, [
+                detailBody,
+                ctx.UI.Row({ fillMaxWidth: true, spacing: 8, verticalAlignment: "center" }, [
                   ctx.UI.Box({ weight: 1.3 }, ui.primary("memory-edit-selected", "编辑记忆", () => editMemory(selected))),
-                  ctx.UI.Box({ weight: 1 }, ui.button("memory-add-link-selected", "添加关联", () => newLink(selected.title))),
+                  ctx.UI.Surface(
+                    {
+                      key: "memory-add-link-selected",
+                      weight: 1,
+                      height: 38,
+                      color: colors.surfaceContainerLow.copy({ alpha: 0.9 }),
+                      shape: { cornerRadius: 999 },
+                      modifier: ctx.Modifier.border(1, colors.outlineVariant.copy({ alpha: 0.75 }), { cornerRadius: 999 }),
+                      onClick: () => newLink(selected.title),
+                    },
+                    ctx.UI.Box(
+                      { fillMaxSize: true, contentAlignment: "center" },
+                      ctx.UI.Text({ text: "添加关联", fontSize: 13, fontWeight: "600", color: colors.onSurface }),
+                    ),
+                  ),
                   ui.iconButton("memory-delete-selected", "删除", "DeleteOutline", () => open({ type: "delete-memory", title: selected.title })),
                 ]),
               ]),

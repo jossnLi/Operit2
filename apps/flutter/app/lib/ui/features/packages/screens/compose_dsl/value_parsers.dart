@@ -378,6 +378,23 @@ BorderRadius? _borderRadius(Object? raw) {
     if (radius != null) {
       return BorderRadius.circular(radius);
     }
+    final topLeft = _number(raw['topStart']) ?? _number(raw['topLeft']);
+    final topRight = _number(raw['topEnd']) ?? _number(raw['topRight']);
+    final bottomLeft =
+        _number(raw['bottomStart']) ?? _number(raw['bottomLeft']);
+    final bottomRight =
+        _number(raw['bottomEnd']) ?? _number(raw['bottomRight']);
+    if (topLeft != null ||
+        topRight != null ||
+        bottomLeft != null ||
+        bottomRight != null) {
+      return BorderRadius.only(
+        topLeft: Radius.circular(topLeft ?? 0),
+        topRight: Radius.circular(topRight ?? 0),
+        bottomLeft: Radius.circular(bottomLeft ?? 0),
+        bottomRight: Radius.circular(bottomRight ?? 0),
+      );
+    }
   }
   final token = _string(raw).toLowerCase();
   if (token == 'circle' || token == 'pill') {
